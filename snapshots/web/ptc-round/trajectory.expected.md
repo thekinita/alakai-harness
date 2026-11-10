@@ -1,0 +1,10 @@
+- heading "Code typescript Wrap lines Copy code" [level=3]:
+  - button "Code"
+  - text: typescript
+  - button "Wrap lines"
+  - button "Copy code"
+- code: "const bashResult = await tools.bash({ command: \"echo CODE_ROUND_OK\", description: \"Echo CODE_ROUND_OK\" }); let readError = null; try { await tools.read({ file_path: \"missing.txt\" }); } catch (e) { readError = { toolName: e.toolName, message: e.message }; } return { bash: bashResult.stdout.text.trim(), readError };"
+- heading "Output Copy output" [level=3]:
+  - button "Output"
+  - button "Copy output"
+- text: "Error: code run failed (exception): TypeError: tools.bash is not a function at eval (eval at evaluate (file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:1293:33), <anonymous>:5:32) at Object.evaluate (file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:1301:4) at file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:7353:16 at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:{{clock}}) at Object.run (file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:7298:12) at Proxy.<anonymous> (file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:278:99) at onMessage (file:///C:/Users/theki/code/deepseek-harness/packages/ptc-runtime/ptc-runtime-node/lib/process.js:189:23) at process.processTicksAndRejections (node:internal/process/task_queues:104:5) File sandbox: workspace-write; enforcement: partial."

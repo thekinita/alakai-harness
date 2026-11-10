@@ -1,0 +1,4 @@
+- listitem:
+  - text: openai-codex Signed in
+  - button "Edit openai-codex": Edit
+  - button "Delete openai-codex": Delete

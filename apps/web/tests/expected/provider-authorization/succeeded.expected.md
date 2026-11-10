@@ -1,0 +1,5 @@
+- dialog "Sign in with ChatGPT":
+  - heading "Sign in with ChatGPT" [level=2]
+  - button "Close"
+  - status: Signed in. You can retry your request.
+  - button "Close"

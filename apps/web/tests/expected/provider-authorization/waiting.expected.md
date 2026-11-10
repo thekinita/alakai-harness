@@ -1,0 +1,10 @@
+- dialog "Sign in with ChatGPT":
+  - heading "Sign in with ChatGPT" [level=2]
+  - button "Close"
+  - paragraph: Enter this code on the verification page to finish signing in.
+  - paragraph:
+    - link "Open sign-in page":
+      - /url: https://auth.openai.com/codex/device
+  - paragraph:
+    - code: DISPLAY-CODE
+  - button "Cancel"

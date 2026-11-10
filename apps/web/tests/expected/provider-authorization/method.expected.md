@@ -1,0 +1,9 @@
+- dialog "Sign in with ChatGPT":
+  - heading "Sign in with ChatGPT" [level=2]
+  - button "Close"
+  - text: "Select OpenAI Codex login method:"
+  - combobox "Select OpenAI Codex login method:":
+    - option "Browser login (default)" [selected]
+    - option "Device code login (headless)"
+  - button "Cancel"
+  - button "Continue"
