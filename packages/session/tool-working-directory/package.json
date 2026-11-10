@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-working-directory",
+  "name": "@alakai-harness/alakai-tool-working-directory",
   "description": "Read and change the active Session working directory",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,19 +30,19 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*"
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-working-directory": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-fs-local": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-working-directory": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*",
+    "@alakai-harness/alakai-fs-local": "workspace:*",
+    "@alakai-harness/alakai-agent-loop": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*"
   }
 }

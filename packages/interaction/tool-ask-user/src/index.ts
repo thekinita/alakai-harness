@@ -3,14 +3,14 @@
  * The tool pauses until a UI provider returns a human answer, then feeds that
  * answer back into the agent loop as an ordinary tool result.
  *
- * @module @deepseek-ai/dsh-tool-ask-user
+ * @module @alakai-harness/alakai-tool-ask-user
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@alakai-harness/alakai-tools'
 import z from '@deepseek-ai/schemastery'
 import { registerTimedAskUser, skippedAnswerGuidance } from './timed.ts'
-import '@deepseek-ai/dsh-user-questions'
+import '@alakai-harness/alakai-user-questions'
 
 /** Cordis row selecting the tool schema and its default foreground wait. */
 export interface Config {

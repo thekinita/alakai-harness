@@ -3,16 +3,16 @@ requires = ["hatchling==1.32.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "deepseek-harness-sdk"
+name = "alakai-harness-sdk"
 version = "0.0.0.dev0"
-description = "Python SDK for DeepSeek Harness"
+description = "Python SDK for Alakaʻi Harness"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "DeepSeek" }]
 dependencies = [
   "pydantic>=2.12,<3",
-  "deepseek-harness-runtime-bin==0.0.0.dev0",
+  "alakai-harness-runtime-bin==0.0.0.dev0",
 ]
 
 [project.urls]
@@ -29,11 +29,11 @@ addopts = "-q"
 testpaths = ["tests"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/deepseek_harness"]
+packages = ["src/alakai_harness"]
 # The release job uses Twine 6.2.0, which accepts core metadata through 2.4.
 core-metadata-version = "2.4"
 
 # Editable installs see runtime executables injected after installation instead
 # of freezing a wheel snapshot.
 [tool.uv.sources]
-deepseek-harness-runtime-bin = { path = "../sdk-runtime", editable = true }
+alakai-harness-runtime-bin = { path = "../sdk-runtime", editable = true }

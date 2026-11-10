@@ -3,7 +3,7 @@ description: "Read the Session’s current directory or enter an existing direct
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-working-directory
+# @alakai-harness/alakai-tool-working-directory
 
 ## Summary
 
@@ -26,7 +26,7 @@ Read the Session’s current directory or enter an existing directory with the s
 Mount alongside `tools` and `workingDirectory`. Call `working_directory({})` to read or `working_directory({ cd: "src" })` to change directory. The tool has no configuration fields.
 
 ```yaml
-- name: '@deepseek-ai/dsh-tool-working-directory'
+- name: '@alakai-harness/alakai-tool-working-directory'
 ```
 
 -----
@@ -61,7 +61,7 @@ No runtime invariant companion is published because the tool delegates all direc
 
 #### What the model sees
 
-The [tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-working-directory) defines the optional `cd` argument and canonical `cwd` result. Directory notices are owned by `dsh-working-directory`.
+The [tool catalog](../../../docs/tool-catalog.md#alakai-harnessalakai-tool-working-directory) defines the optional `cd` argument and canonical `cwd` result. Directory notices are owned by `alakai-working-directory`.
 
 #### Token effect
 

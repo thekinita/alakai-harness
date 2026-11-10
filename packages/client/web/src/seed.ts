@@ -13,10 +13,10 @@ import * as ReactDomClient from 'react-dom/client'
 import * as Cordis from '@deepseek-ai/cordis'
 import * as Zod from 'zod'
 import * as ReactVirtual from '@tanstack/react-virtual'
-import * as ClientStore from '@deepseek-ai/dsh-client-store'
-import * as UiSlots from '@deepseek-ai/dsh-client-ui-slots'
-import * as UiPrimitives from '@deepseek-ai/dsh-client-ui-primitives'
-import * as UiDockkit from '@deepseek-ai/dsh-client-ui-dockkit'
+import * as ClientStore from '@alakai-harness/alakai-client-store'
+import * as UiSlots from '@alakai-harness/alakai-client-ui-slots'
+import * as UiPrimitives from '@alakai-harness/alakai-client-ui-primitives'
+import * as UiDockkit from '@alakai-harness/alakai-client-ui-dockkit'
 import type { PlatformModule } from './platform.ts'
 
 /**
@@ -35,9 +35,9 @@ export function getStaticModules(): Record<string, unknown> {
     '@deepseek-ai/cordis': Cordis,
     'zod': Zod,
     '@tanstack/react-virtual': ReactVirtual,
-    '@deepseek-ai/dsh-client-store': ClientStore,
-    '@deepseek-ai/dsh-client-ui-slots': UiSlots,
-    '@deepseek-ai/dsh-client-ui-primitives': UiPrimitives,
-    '@deepseek-ai/dsh-client-ui-dockkit': UiDockkit,
+    '@alakai-harness/alakai-client-store': ClientStore,
+    '@alakai-harness/alakai-client-ui-slots': UiSlots,
+    '@alakai-harness/alakai-client-ui-primitives': UiPrimitives,
+    '@alakai-harness/alakai-client-ui-dockkit': UiDockkit,
   } satisfies Record<PlatformModule, unknown>
 }

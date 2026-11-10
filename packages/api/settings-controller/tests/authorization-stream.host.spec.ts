@@ -1,8 +1,8 @@
 /** Sign-in owns its prompt, uplink and cancellation; only committed grants report success. */
 import { Context } from '@deepseek-ai/cordis'
-import AuthorizationService from '@deepseek-ai/dsh-authorization'
-import type { AuthorizationSession } from '@deepseek-ai/dsh-authorization'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
+import AuthorizationService from '@alakai-harness/alakai-authorization'
+import type { AuthorizationSession } from '@alakai-harness/alakai-authorization'
+import { credentialKey } from '@alakai-harness/alakai-credentials'
 import { expect, it, onTestFinished } from 'vitest'
 import { MemoryCredentials } from '../../../credentials/authorization/tests/memory.ts'
 import CredentialsController from '../src/credentials.ts'

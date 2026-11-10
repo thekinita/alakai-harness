@@ -1,6 +1,6 @@
 /** Credential-free values exchanged by one browser authorization attempt. */
 
-import type { AuthorizationEntry, AuthorizationNotice, AuthorizationPrompt, AuthorizationStatus } from '@deepseek-ai/dsh-authorization/types'
+import type { AuthorizationEntry, AuthorizationNotice, AuthorizationPrompt, AuthorizationStatus } from '@alakai-harness/alakai-authorization/types'
 
 /** Registered sign-in methods and the presence of their stored credential. */
 export interface AuthorizationView extends AuthorizationEntry {

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-goal-round-driver",
+  "name": "@alakai-harness/alakai-goal-round-driver",
   "description": "Race-fenced same-session goal-round driver",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -29,28 +29,28 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-goal": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-goal": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-subagent": "workspace:*"
+    "@alakai-harness/alakai-subagent": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-goal": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-agent-loop": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*",
+    "@alakai-harness/alakai-goal": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-subagent": "workspace:*"
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-subagent": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-subagent": {
+    "@alakai-harness/alakai-subagent": {
       "optional": true
     }
   }

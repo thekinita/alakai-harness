@@ -1,16 +1,16 @@
 /**
  * Host owner of browser credential-reference management and interactive sign-in.
  *
- * @module @deepseek-ai/dsh-api-settings-controller/src/credentials.ts
+ * @module @alakai-harness/alakai-api-settings-controller/src/credentials.ts
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { credentialKey, credentialRef, isCredentialKeySegment } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-authorization'
-import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
-import type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import type { RemoteStream } from '@deepseek-ai/dsh-typert-protocol'
+import { credentialKey, credentialRef, isCredentialKeySegment } from '@alakai-harness/alakai-credentials'
+import type {} from '@alakai-harness/alakai-authorization'
+import type { CredentialProvider } from '@alakai-harness/alakai-credentials'
+import type { CredentialInfo } from '@alakai-harness/alakai-credentials/types'
+import { Remote, RemoteError, TypertRemoteService } from '@alakai-harness/alakai-typert-protocol'
+import type { RemoteStream } from '@alakai-harness/alakai-typert-protocol'
 import type { AuthorizationAnswer, AuthorizationUpdate, AuthorizationView } from './authorization-types.ts'
 import { authorizationStream } from './authorization-stream.ts'
 import { z } from 'zod'
@@ -112,7 +112,7 @@ export class CredentialsController extends TypertRemoteService {
   /** Resolve the optional sign-in registry or report the missing composition. */
   private authorizationProvider() {
     const authorization = this.ctx.get('authorization')
-    if (authorization === undefined) throw new RemoteError('gateway/internal', 'authorization service is absent: mount @deepseek-ai/dsh-authorization', {})
+    if (authorization === undefined) throw new RemoteError('gateway/internal', 'authorization service is absent: mount @alakai-harness/alakai-authorization', {})
     return authorization
   }
 
@@ -169,7 +169,7 @@ export class CredentialsController extends TypertRemoteService {
     if (credentials === undefined) {
       throw new RemoteError(
         'gateway/internal',
-        'credentials service is absent: this deployment does not mount a credential provider (e.g. @deepseek-ai/dsh-credentials-local) in its composition',
+        'credentials service is absent: this deployment does not mount a credential provider (e.g. @alakai-harness/alakai-credentials-local) in its composition',
         {},
       )
     }

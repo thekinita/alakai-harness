@@ -1,4 +1,4 @@
 - id: sandbox
-  name: '@deepseek-ai/dsh-sandbox-local'
+  name: '@alakai-harness/alakai-sandbox-local'
 - id: skills
-  name: '@deepseek-ai/dsh-skill'
+  name: '@alakai-harness/alakai-skill'

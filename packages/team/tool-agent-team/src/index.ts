@@ -2,12 +2,12 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SubagentError } from '@deepseek-ai/dsh-subagent'
-import { TeamTaskId } from '@deepseek-ai/dsh-agent-team'
-import type { TeamTaskView } from '@deepseek-ai/dsh-agent-team'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { InferValue, ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { SubagentError } from '@alakai-harness/alakai-subagent'
+import { TeamTaskId } from '@alakai-harness/alakai-agent-team'
+import type { TeamTaskView } from '@alakai-harness/alakai-agent-team'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type { InferValue, ValueSchemaSpec } from '@alakai-harness/alakai-tools'
 
 /** Cordis plugin name. */
 export const name = 'tool-agent-team'

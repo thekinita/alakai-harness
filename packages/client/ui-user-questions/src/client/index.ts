@@ -11,20 +11,20 @@
  * the generic question flow. Both use the same carrier and composer seat.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { InboxWireState } from '@deepseek-ai/dsh-agent/types'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { PendingInteractionPublisher } from '@deepseek-ai/dsh-client-ui-session/client'
-import type { TypertClientEventListener } from '@deepseek-ai/dsh-typert-protocol'
-import type { AskUserQuestionItem, PendingUserQuestion, UserQuestionProjectionView } from '@deepseek-ai/dsh-user-questions/types'
+import type { InboxWireState } from '@alakai-harness/alakai-agent/types'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type {} from '@alakai-harness/alakai-client-ui-chat/client'
+import type { ComposerChainProps } from '@alakai-harness/alakai-client-ui-conversation/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { PendingInteractionPublisher } from '@alakai-harness/alakai-client-ui-session/client'
+import type { TypertClientEventListener } from '@alakai-harness/alakai-typert-protocol'
+import type { AskUserQuestionItem, PendingUserQuestion, UserQuestionProjectionView } from '@alakai-harness/alakai-user-questions/types'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type { UserQuestionPanels, UserQuestionRecord } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type { UserQuestionPanels, UserQuestionRecord } from '@alakai-harness/alakai-client-ui-tool/client'
+import type { ToolCallId } from '@alakai-harness/alakai-llm'
+import { brandString } from '@alakai-harness/alakai-brand'
 import { createWaterfallRequest, PendingQuestion, type QuestionRpcChannel } from './contract/slots.ts'
 import { createQuestionDraftStore } from './draft-store.ts'
 import { QuestionComposer } from './QuestionComposer.tsx'
@@ -37,7 +37,7 @@ export type {
 } from './contract/slots.ts'
 export type { QuestionKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** The question composer's copy. */
     question: QuestionKey

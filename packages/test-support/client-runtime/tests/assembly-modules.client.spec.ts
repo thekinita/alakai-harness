@@ -6,19 +6,19 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import * as modulesClient from '@deepseek-ai/dsh-client-modules/client'
-import { parseBootManifest } from '@deepseek-ai/dsh-client-modules/client'
-import type { WebBootGraph } from '@deepseek-ai/dsh-client-modules/client'
-import * as uiRenderer from '@deepseek-ai/dsh-client-ui-renderer/client'
-import * as typertRegistry from '@deepseek-ai/dsh-typert-registry/client'
+import * as modulesClient from '@alakai-harness/alakai-client-modules/client'
+import { parseBootManifest } from '@alakai-harness/alakai-client-modules/client'
+import type { WebBootGraph } from '@alakai-harness/alakai-client-modules/client'
+import * as uiRenderer from '@alakai-harness/alakai-client-ui-renderer/client'
+import * as typertRegistry from '@alakai-harness/alakai-typert-registry/client'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { ClientRoster } from '../src/assembly/index.ts'
 import { MODULES_PACKAGE, createInProcessModules, loadPluginModules } from '../src/assembly/modules.ts'
 
-const RENDERER = '@deepseek-ai/dsh-client-ui-renderer'
-const TYPERT = '@deepseek-ai/dsh-typert-registry'
-const BRAND = '@deepseek-ai/dsh-client-ui-brand-official'
-const MISSING = '@deepseek-ai/dsh-client-does-not-exist'
+const RENDERER = '@alakai-harness/alakai-client-ui-renderer'
+const TYPERT = '@alakai-harness/alakai-typert-registry'
+const BRAND = '@alakai-harness/alakai-client-ui-brand-official'
+const MISSING = '@alakai-harness/alakai-client-does-not-exist'
 
 const row = (name: string, immediately = false) => ({ name, inject: [], immediately })
 
@@ -72,7 +72,7 @@ describe('createInProcessModules', () => {
     await expect(system.import(MODULES_PACKAGE, '', {})).resolves.toBe(modulesClient)
     expect(system.loadCache.get(TYPERT)?.exports).toBe(typertRegistry)
     expect(system.loadCache.get(RENDERER)?.exports).toBe(uiRenderer)
-    await expect(system.import('@deepseek-ai/dsh-client-unknown', '', {})).rejects.toThrow('cannot resolve')
+    await expect(system.import('@alakai-harness/alakai-client-unknown', '', {})).rejects.toThrow('cannot resolve')
   })
 
   it('rejects loudly instead of fetching when a graph row has no loaded module', async () => {

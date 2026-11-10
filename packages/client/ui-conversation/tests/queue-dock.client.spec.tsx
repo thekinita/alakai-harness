@@ -1,27 +1,27 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
 /**
  * QueueDock rendering and operations: authoritative rows, inline editing,
  * collapse state, removal, QueueDock Steer, failure notices, and live retirement.
  */
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@alakai-harness/alakai-client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import type {
   SessionListState, SessionSnapshot, UseProjection,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { InboxState } from '@deepseek-ai/dsh-agent/types'
-import type { UserMessage } from '@deepseek-ai/dsh-llm/types'
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import type { InboxState } from '@alakai-harness/alakai-agent/types'
+import type { UserMessage } from '@alakai-harness/alakai-llm/types'
+import type { MessageId } from '@alakai-harness/alakai-llm/brand'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { SnapshotSelectorHook } from '@alakai-harness/alakai-client-ui-slots'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import {
   allowAllAccess, bindSnapshotSelector, conversationSnapshot, makeTranslate,
-} from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
+} from '@alakai-harness/alakai-client-test-runtime'
+import type { SessionStatusSnapshot } from '@alakai-harness/alakai-client-ui-session/client'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import type { InputState } from '../src/client/contract/input.ts'
 import { ru } from '../src/client/locales.ts'
 import { QueueDock, queueDockEntry, type QueueDockInjected, type QueueDockProps } from '../src/client/queue/QueueDock.tsx'

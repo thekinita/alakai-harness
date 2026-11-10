@@ -1,17 +1,17 @@
 /** Source-safe lifecycle for the optional speech Remote and browser UI. */
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-experimental-api-speech-to-text/remote'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type {} from '@alakai-harness/alakai-experimental-api-speech-to-text/remote'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { TypertRemoteContribution } from '@alakai-harness/alakai-typert-protocol'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { VoiceInput, type VoiceInputInjected } from './VoiceInput.tsx'
 import { Recording } from './audio.ts'
 import { createMicrophoneDeviceStore } from './microphone-device.ts'
 import { en, ru, NS } from './locales.ts'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
 import { observeReadiness } from './readiness.ts'
 import { VoicePreparation } from './PreparationCard.tsx'
 import { VoiceSetupPrompt } from './VoiceSetupPrompt.tsx'
@@ -34,7 +34,7 @@ function registerUi(ctx: Context): void {
     }, 'voice-input: plugin navigation presence')
   })
   const actions: VoiceInputInjected = {
-    openSettings: () => { ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-voice-input-bundle') },
+    openSettings: () => { ctx.get('pluginNavigation')?.openBundle('@alakai-harness/alakai-experimental-voice-input-bundle') },
     hooks: { speechReadiness: readiness.state, microphoneDevice: microphone, pluginNavigation },
     selectMicrophone: (device) => { microphone.set(device) },
     createRecording: () => {
@@ -55,10 +55,10 @@ function registerUi(ctx: Context): void {
     name: 'conversation.input.activity', locale: NS, inject: () => actions,
   }, VoiceInput))
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({ name: 'plugins.bundle.config',
-    key: '@deepseek-ai/dsh-experimental-voice-input-bundle', locale: NS, inject: () => actions,
+    key: '@alakai-harness/alakai-experimental-voice-input-bundle', locale: NS, inject: () => actions,
   }, VoicePreparation))
   ctx.slots.inject('plugins.bundle.activation', () => ctx.slots.register({ name: 'plugins.bundle.activation',
-    key: '@deepseek-ai/dsh-experimental-voice-input-bundle', locale: NS, inject: () => actions,
+    key: '@alakai-harness/alakai-experimental-voice-input-bundle', locale: NS, inject: () => actions,
   }, VoiceSetupPrompt))
 
 }

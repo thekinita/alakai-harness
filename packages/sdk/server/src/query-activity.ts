@@ -1,9 +1,9 @@
 /** Observe command-admitted activity through quiescence and preserve a goal's first terminal outcome. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { GoalView } from '@deepseek-ai/dsh-goal'
-import type { CommandExecution, JsonRpcTransportPeer } from '@deepseek-ai/dsh-sdk-protocol'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type { GoalView } from '@alakai-harness/alakai-goal'
+import type { CommandExecution, JsonRpcTransportPeer } from '@alakai-harness/alakai-sdk-protocol'
 
 /** One command's SDK completion observer; its listeners end at completion, rejection, or shutdown. */
 export class QueryActivity {

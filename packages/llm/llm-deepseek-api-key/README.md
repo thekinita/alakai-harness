@@ -3,7 +3,7 @@ description: "DeepSeek API-key authentication, model discovery, and the official
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-llm-deepseek-api-key
+# @alakai-harness/alakai-llm-deepseek-api-key
 
 ## Summary
 
@@ -27,7 +27,7 @@ Authentication resolution returns the validated API key in `x-api-key` for both 
 
 ```yaml
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
   config:
     reasoningEffort: high
     apiKeyEnv: DEEPSEEK_API_KEY

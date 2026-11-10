@@ -6,15 +6,15 @@
  * the Session rather than to one share, so several shares over it share one installation, and the host
  * releases it once no share is left. Stopping a share stops whatever turn the Session is running, with
  * the owner's own cancellation, without asking which turn or which requester it was.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/source-access
+ * @module @alakai-harness/alakai-experimental-liveshare/src/host/source-access
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { SessionId, type Session } from '@deepseek-ai/dsh-session'
-import { scopeOf } from '@deepseek-ai/dsh-scope'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
-import { identityKeyOf } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+import { SessionId, type Session } from '@alakai-harness/alakai-session'
+import { scopeOf } from '@alakai-harness/alakai-scope'
+import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
+import type { ShareRpcActor } from '@alakai-harness/alakai-experimental-liveshare-protocol'
+import { identityKeyOf } from '@alakai-harness/alakai-experimental-liveshare-protocol'
 import {
   installSourceSessionAccess,
   type ForkEnforcementFs,

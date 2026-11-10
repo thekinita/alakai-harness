@@ -87,8 +87,8 @@ it('skips installation and signing on a helper match and exports the original pr
 
 it.each([
   ['refs/heads/release-candidate', 'test', true, ''],
-  ['refs/tags/dsh-v1.2.3', 'production', true, ''],
-  ['refs/tags/dsh-v1.2.4', 'production', false, 'Release tag must match product version'],
+  ['refs/tags/alakai-v1.2.3', 'production', true, ''],
+  ['refs/tags/alakai-v1.2.4', 'production', false, 'Release tag must match product version'],
   ['refs/heads/master', 'invalid', false, 'Invalid preset'],
   ['refs/pull/42/merge', 'test', false, 'Select a trusted repository branch or release tag'],
   ['', 'test', false, 'Select a trusted repository branch or release tag'],
@@ -102,7 +102,7 @@ it.each([
   expect(source).toBeDefined()
   const result = spawnSync(process.execPath, ['-e', source!], {
     cwd: directory, encoding: 'utf8', timeout: 60_000,
-    env: { ...process.env, GITHUB_REF: ref, DSH_PACKAGING_PRESET: preset, PACKAGE_SOURCE_REF: 'refs/tags/dsh-v0.0.0' },
+    env: { ...process.env, GITHUB_REF: ref, ALAKAI_PACKAGING_PRESET: preset, PACKAGE_SOURCE_REF: 'refs/tags/alakai-v0.0.0' },
   })
   expect(result.error).toBeUndefined()
   expect(result.signal).toBeNull()

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-mcp-resources",
+  "name": "@alakai-harness/alakai-mcp-resources",
   "description": "Scoped MCP resource discovery and reading through shared model tools",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,28 +30,28 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-ptc-runtime": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-ptc": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*"
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-ptc-runtime": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
+    "@alakai-harness/alakai-tool-executor-native": "workspace:*",
+    "@alakai-harness/alakai-tool-executor-ptc": "workspace:*",
+    "@alakai-harness/alakai-tool-testkit": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@alakai-harness/alakai-util-values": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-system-prompt": {
+    "@alakai-harness/alakai-system-prompt": {
       "optional": true
     }
   }

@@ -4,13 +4,13 @@
  * detail document.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
 // Type-only: the ctx.remote Context merge, the forwarded events, and the `plugins.tab` slot declaration.
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-plugin-manager/types'
-import type {} from '@deepseek-ai/dsh-plugin-market/types'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type {} from '@alakai-harness/alakai-plugin-manager/types'
+import type {} from '@alakai-harness/alakai-plugin-market/types'
+import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
 import { DiscoverSection } from './DiscoverSection.tsx'
 import { en, ru, type PluginMarketLocaleKey } from './locales.ts'
 import { DiscoverController } from './market-store.ts'
@@ -18,7 +18,7 @@ import { DiscoverController } from './market-store.ts'
 export type { DiscoverFace, DiscoverState } from './market-store.ts'
 export type { PluginMarketLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Discover tab copy. */
     'pluginMarket': PluginMarketLocaleKey

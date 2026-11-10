@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-webhook-github",
-  "description": "Signed GitHub HTTP webhook adapter for the DeepSeek Harness webhook runtime",
+  "name": "@alakai-harness/alakai-webhook-github",
+  "description": "Signed GitHub HTTP webhook adapter for the Alakaʻi Harness webhook runtime",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -38,13 +38,13 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-webhook": "workspace:*"
+    "@alakai-harness/alakai-credentials": "workspace:*",
+    "@alakai-harness/alakai-host-webserver": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-webhook": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:*",
+    "@alakai-harness/alakai-util-values": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "@octokit/webhooks": "^14.2.0"
   },
@@ -52,9 +52,9 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-webhook": "workspace:*"
+    "@alakai-harness/alakai-credentials": "workspace:*",
+    "@alakai-harness/alakai-host-webserver": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-webhook": "workspace:*"
   }
 }

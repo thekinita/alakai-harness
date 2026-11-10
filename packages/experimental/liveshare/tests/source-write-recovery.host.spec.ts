@@ -11,11 +11,11 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { Peer } from '@deepseek-ai/dsh-client-connection'
-import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
+import { Peer } from '@alakai-harness/alakai-client-connection'
+import RemoteAccessService from '@alakai-harness/alakai-api-remote-access'
 import { randomUUID } from 'node:crypto'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import { Session, SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { createScope } from '@alakai-harness/alakai-scope'
+import { Session, SessionId, SESSION_FORMAT_VERSION } from '@alakai-harness/alakai-session'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,7 +24,7 @@ import type {
   TunnelRegistrationToken,
   TunnelRequestToken,
   TunnelWorkerEvent,
-} from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+} from '@alakai-harness/alakai-experimental-liveshare-protocol'
 import type {} from '../src/index.ts'
 import { apply } from '../src/host/share-host.ts'
 import { SHARED_TOOL_PROFILES } from '../src/host/shared-tools.ts'

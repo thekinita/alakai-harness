@@ -1,9 +1,9 @@
 /** Replay first additions to an empty tool set and subsequent replacements through Messages serialization. */
 import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-agent'
-import { createUserMessage, projectToolUpdates } from '@deepseek-ai/dsh-llm'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import type {} from '@alakai-harness/alakai-agent'
+import { createUserMessage, projectToolUpdates } from '@alakai-harness/alakai-llm'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
 import { resolveAdapterOptions } from '../../src/config.ts'
 import { serialize } from '../../src/serialize.ts'
 

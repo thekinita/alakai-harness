@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
+import { useDisclosure } from '@alakai-harness/alakai-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import type { StartedToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ToolCallOwnerProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import { IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { StartedToolCall, ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import type { ToolCallOwnerProps } from '@alakai-harness/alakai-client-ui-tool/client'
+import { IconGlobeOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import { webCardModel, webFetchHref } from '../src/client/tool/models/web-card-model.ts'
 import { GenericToolCard } from '../src/client/tool/toolviews/GenericToolCard.tsx'
 import { WebRow, webToolview } from '../src/client/tool/toolviews/web-row.tsx'
-import { contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
-import { ru } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import { contextMenuHook, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import { ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
+import { PartialArguments } from '@alakai-harness/alakai-util-values'
 
 afterEach(cleanup)
 
 
 const t = makeTranslate(ru, commonRu)
 
-const SEARCH_ARGS = '{"queries":["deepseek harness"]}'
+const SEARCH_ARGS = '{"queries":["alakai harness"]}'
 const FETCH_ARGS = '{"url":"https://example.com/page"}'
 
 interface SearchMeta {

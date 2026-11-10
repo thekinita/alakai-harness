@@ -2,9 +2,9 @@
   "dialogs": [
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Добавьте команду «Desktop» в свой терминал.",
-      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd",
       "buttons": [
         "Установить",
         "Отмена"
@@ -14,9 +14,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда «Desktop» установлена.",
-      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nТекущая команда dsh: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd.",
+      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd\n\nТекущая команда alakai: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd.",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -27,9 +27,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда Desktop требует ремонта.",
-      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd",
+      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -40,9 +40,9 @@
     },
     {
       "type": "warning",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда «Desktop» установлена.",
-      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nТекущая команда dsh: C:\\Program Files\\nodejs\\dsh.cmd.\n\nДругой dsh имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.",
+      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd\n\nТекущая команда alakai: C:\\Program Files\\nodejs\\alakai.cmd.\n\nДругой alakai имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -53,9 +53,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Добавьте команду «Desktop» в свой терминал.",
-      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd\n\nНе удалось проверить вашу команду оболочки. Псевдоним или другая установка dsh может иметь приоритет.",
+      "detail": "Команда Desktop: C:\\Users\\user\\AppData\\Local\\Programs\\Alakaʻi Harness\\resources\\runtime\\cli\\bin\\alakai.cmd\n\nНе удалось проверить вашу команду оболочки. Псевдоним или другая установка alakai может иметь приоритет.",
       "buttons": [
         "Установить",
         "Отмена"

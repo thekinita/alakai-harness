@@ -12,7 +12,7 @@ export const DOCUMENTATION_LANGUAGE_EXCLUDES = [
   '**/__pycache__/**', '**/.pytest_cache/**', '**/.doc-typecheck-*/**', '**/.node-next-types-*/**',
   '.artifacts/**', '.agents/notes/archived/**', 'scripts/fixtures/**', 'snapshots/**',
   '**/tests/fixtures/**', '**/tests/expected/**',
-  'python/sdk-runtime/src/deepseek_harness_runtime/runtime/**',
+  'python/sdk-runtime/src/alakai_harness_runtime/runtime/**',
 ]
 
 /** One maintained source path and its complete Markdown or retired pairing record. */

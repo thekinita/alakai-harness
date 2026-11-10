@@ -6,9 +6,9 @@
  * gate, and the per-key ensureReady strong-wait policy.
  */
 import { describe, expect, it } from 'vitest'
-import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import { CommandDefinitionId } from '@deepseek-ai/dsh-commands/brand'
-import { builtinCommandTokens } from '@deepseek-ai/dsh-commands/builtin'
+import type { SessionId } from '@alakai-harness/alakai-api-remotes/client'
+import { CommandDefinitionId } from '@alakai-harness/alakai-commands/brand'
+import { builtinCommandTokens } from '@alakai-harness/alakai-commands/builtin'
 import type { CommandDescriptor } from '../src/client/directory.ts'
 import { CommandDirectory } from '../src/client/directory.ts'
 import { en, ru } from '../src/client/locales.ts'
@@ -56,12 +56,12 @@ function bench() {
 
 describe('status and resolve (per key)', () => {
   it.each([
-    ['goal', '@deepseek-ai/dsh-command-goal'],
-    ['plan', '@deepseek-ai/dsh-plan-mode'],
-    ['feedback', '@deepseek-ai/dsh-command-feedback'],
-    ['compact', '@deepseek-ai/dsh-command-compact'],
-    ['permission', '@deepseek-ai/dsh-permission-presets'],
-    ['export', '@deepseek-ai/dsh-session-log-export'],
+    ['goal', '@alakai-harness/alakai-command-goal'],
+    ['plan', '@alakai-harness/alakai-plan-mode'],
+    ['feedback', '@alakai-harness/alakai-command-feedback'],
+    ['compact', '@alakai-harness/alakai-command-compact'],
+    ['permission', '@alakai-harness/alakai-permission-presets'],
+    ['export', '@alakai-harness/alakai-session-log-export'],
   ] as const)('the Russian %s menu inserts a single canonical token resolving the builtin identity', async (name, definition) => {
     const descriptor = { definitionId: CommandDefinitionId(definition), name: `renamed-${name}`, description: '' }
     const { dir, pull } = bench()
@@ -77,7 +77,7 @@ describe('status and resolve (per key)', () => {
 
   it('resolves bilingual aliases by definition identity and retains exact-name priority', async () => {
     const goal = {
-      definitionId: CommandDefinitionId('@deepseek-ai/dsh-command-goal'),
+      definitionId: CommandDefinitionId('@alakai-harness/alakai-command-goal'),
       name: 'objective',
       description: 'Reworded description.',
     }

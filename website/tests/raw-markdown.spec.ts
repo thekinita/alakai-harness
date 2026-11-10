@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('raw Markdown development middleware', () => {
   it.each([undefined, 'document', 'empty'])('serves an explicit raw fetch with destination %s', (destination) => {
-    const { res, next } = request('/deepseek-harness/reference/index.md?dsh-raw=1#section', destination, 'GET', '/deepseek-harness/')
+    const { res, next } = request('/alakai-harness/reference/index.md?alakai-raw=1#section', destination, 'GET', '/alakai-harness/')
     expect(rawMarkdownRoute).toHaveBeenCalledWith('reference/index.md')
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/markdown; charset=utf-8')
     expect(res.end).toHaveBeenCalledWith('# Reference\n')
@@ -33,11 +33,11 @@ describe('raw Markdown development middleware', () => {
 
   it.each([
     ['/reference/index.md', 'script'],
-    ['/reference/index.md?dsh-raw=1', 'script'],
+    ['/reference/index.md?alakai-raw=1', 'script'],
     ['/reference/index.md', 'empty'],
-    ['/reference/index.md?dsh-raw=0', 'empty'],
-    ['/reference/index.md?dsh-raw=1', 'style'],
-    ['/reference/index.md?dsh-raw=1', 'image'],
+    ['/reference/index.md?alakai-raw=0', 'empty'],
+    ['/reference/index.md?alakai-raw=1', 'style'],
+    ['/reference/index.md?alakai-raw=1', 'image'],
   ])('delegates %s (%s) to Vite', (url, destination) => {
     const { res, next } = request(url, destination)
     expect(next).toHaveBeenCalledExactlyOnceWith()
@@ -46,7 +46,7 @@ describe('raw Markdown development middleware', () => {
   })
 
   it.each(['/missing.md', '/reference.md'])('returns 404 for explicit unpublished route %s', (url) => {
-    const { res, next } = request(`${url}?dsh-raw=1`, 'empty')
+    const { res, next } = request(`${url}?alakai-raw=1`, 'empty')
     expect(res.statusCode).toBe(404)
     expect(res.end).toHaveBeenCalledExactlyOnceWith()
     expect(next).not.toHaveBeenCalled()
@@ -54,7 +54,7 @@ describe('raw Markdown development middleware', () => {
 
   it('preserves llms.txt and omits bodies for HEAD', () => {
     expect(request('/llms.txt').res.end).toHaveBeenCalledWith('# Index\n')
-    for (const url of ['/llms.txt', '/reference/index.md?dsh-raw=1']) {
+    for (const url of ['/llms.txt', '/reference/index.md?alakai-raw=1']) {
       const { res } = request(url, undefined, 'HEAD')
       expect(res.setHeader).toHaveBeenCalledOnce()
       expect(res.end).toHaveBeenCalledWith(undefined)
@@ -64,8 +64,8 @@ describe('raw Markdown development middleware', () => {
   it('delegates missing paths, unrelated routes, other bases and non-read methods', () => {
     for (const { next } of [
       request(undefined), request('/missing.md'), request('/guide.html'),
-      request('/reference/index.md?dsh-raw=1', 'empty', 'GET', '/deepseek-harness/'),
-      request('/reference/index.md?dsh-raw=1', 'empty', 'POST'),
+      request('/reference/index.md?alakai-raw=1', 'empty', 'GET', '/alakai-harness/'),
+      request('/reference/index.md?alakai-raw=1', 'empty', 'POST'),
     ]) expect(next).toHaveBeenCalledExactlyOnceWith()
   })
 
@@ -78,6 +78,6 @@ describe('raw Markdown development middleware', () => {
 
   it('does not turn a projection error into a successful raw response', () => {
     vi.mocked(rawMarkdownRoute).mockImplementation(() => { throw new Error('Source missing') })
-    expect(() => request('/reference/index.md?dsh-raw=1', 'empty')).toThrow('Source missing')
+    expect(() => request('/reference/index.md?alakai-raw=1', 'empty')).toThrow('Source missing')
   })
 })

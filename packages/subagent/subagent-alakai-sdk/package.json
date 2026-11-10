@@ -1,0 +1,66 @@
+{
+  "name": "@alakai-harness/alakai-subagent-alakai-sdk",
+  "description": "Out-of-process SDK subagent backend: drives a child Alakaʻi Harness runtime subprocess over stdio JSON-RPC through the TypeScript SDK client",
+  "version": "0.2.2-rc.1",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/subagent/subagent-alakai-sdk"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-sdk-client": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-subagent": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*"
+  },
+  "dependencies": {
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@deepseek-ai/schemastery": "workspace:~"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-agent-instructions": "workspace:*",
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-llm-deepseek": "workspace:*",
+    "@alakai-harness/alakai-llm-deepseek-api-key": "workspace:*",
+    "@alakai-harness/alakai-loader-smoke": "workspace:*",
+    "@alakai-harness/alakai-sdk-client": "workspace:*",
+    "@alakai-harness/alakai-sdk-protocol": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-checkpoint-policy": "workspace:*",
+    "@alakai-harness/alakai-session-persistence-jsonl": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-skill-filesystem": "workspace:*",
+    "@alakai-harness/alakai-subagent": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-tool-subagent": "workspace:*"
+  }
+}

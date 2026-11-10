@@ -7,20 +7,20 @@
  * removes it (HMR safety). The carrier and framework are exercised unmodified.
  */
 
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { TodoItem } from '@deepseek-ai/dsh-tool-todo'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import UserQuestionService from '@deepseek-ai/dsh-user-questions'
-import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import SessionStore from '@alakai-harness/alakai-session'
+import type { Session } from '@alakai-harness/alakai-session'
+import type { TodoItem } from '@alakai-harness/alakai-tool-todo'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import UserQuestionService from '@alakai-harness/alakai-user-questions'
+import * as ToolTodo from '@alakai-harness/alakai-tool-todo'
 
 interface Bench {
   ctx: Context

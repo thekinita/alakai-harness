@@ -1,17 +1,17 @@
 /** Register the official plugin card body, its catalog-text Remote and its localized copy. */
 import { createElement } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import type {} from '@deepseek-ai/dsh-client-ui-action-cards/client'
-import type {} from '@deepseek-ai/dsh-plugin-recommendations/remote'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
+import type {} from '@alakai-harness/alakai-client-ui-action-cards/client'
+import type {} from '@alakai-harness/alakai-plugin-recommendations/remote'
+import type { TypertRemoteContribution } from '@alakai-harness/alakai-typert-protocol'
 import { PluginCardBody, type CatalogDetails, type PluginCardServices } from './Card.tsx'
 import { en, ru, type RecommendationKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap { pluginRecommendations: RecommendationKey }
 }
 

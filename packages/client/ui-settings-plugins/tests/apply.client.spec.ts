@@ -2,11 +2,11 @@
 
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
-import type { PluginsSettingsSectionInjected } from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { apply, inject } from '@alakai-harness/alakai-client-ui-settings-plugins/client'
+import type { PluginsSettingsSectionInjected } from '@alakai-harness/alakai-client-ui-settings-plugins/client'
 import { apply as hostApply } from '../src/index.ts'
 
 // These specs assert the shipped Russian copy. The lane has no jsdom `window`,
@@ -17,7 +17,7 @@ async function bench() {
   const ctx = new Context()
   await ctx.plugin(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   ctx.provide('locale', locale)
   return { ctx, slots: ctx.get('slots') as SlotRegistry }
 }
@@ -48,7 +48,7 @@ describe('ui-settings-plugins apply', () => {
     const section = slots.entries('settings.section')[0]!
     expect(section.options).toMatchObject({ id: 'plugins', order: 15 })
     // The nav label is a locale-following thunk; owners resolve it at read time.
-    expect(resolveSlotLabel(section.options.label)).toBe("Встроенные плагины")
+    expect(resolveSlotLabel(section.options.label)).toBe('Встроенные плагины')
     expect(slots.spec('settings.plugins.tab')).toMatchObject({ kind: 'list', scope: 'root' })
     expect(slots.entries('settings.plugins.tab')).toHaveLength(0)
   })

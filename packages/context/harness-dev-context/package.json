@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-harness-dev-context",
-  "description": "Model context naming the DeepSeek Harness checkout and Web GUI URL without letting either change the system prompt",
+  "name": "@alakai-harness/alakai-harness-dev-context",
+  "description": "Model context naming the Alakaʻi Harness checkout and Web GUI URL without letting either change the system prompt",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -33,19 +33,19 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-web-app": "workspace:*"
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-web-app": "workspace:*"
   }
 }

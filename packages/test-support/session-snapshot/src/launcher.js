@@ -4,7 +4,7 @@
  * stdout tee, SDK client, update collection, permission fallback, and process
  * shutdown so e2e and snapshot suites do not each reconstruct that boundary.
  *
- * @module @deepseek-ai/dsh-session-snapshot/launcher
+ * @module @alakai-harness/alakai-session-snapshot/launcher
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 import * as yaml from 'js-yaml';
 import { client as createAcpClientApp, methods, ndJsonStream, } from '@agentclientprotocol/sdk';
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include';
-import { resolveExampleLaunch } from '@deepseek-ai/dsh-loader-smoke';
+import { resolveExampleLaunch } from '@alakai-harness/alakai-loader-smoke';
 const EXIT_MARKER_GRACE_MS = 250;
 /**
  * Boot an ACP agent subprocess and connect an SDK client to its stdio.
@@ -31,13 +31,13 @@ export function launchAcpTestAgent(options) {
         libBin: agent.libBinScript,
         configArgs: agent.profile === undefined
             ? ['--config', selectedConfig]
-            : profileArgs(agent.profile, agent.configPath, selectedConfig, options.env?.DSH_SNAPSHOT, cwd),
+            : profileArgs(agent.profile, agent.configPath, selectedConfig, options.env?.ALAKAI_SNAPSHOT, cwd),
         tsconfigPath: agent.tsconfigPath,
         ...agent.profile === undefined ? {} : { sourceImport: 'tsx/esm' },
         env: {
             ...options.env,
-            DSH_HOME: join(cwd, '.dsh'),
-            DSH_AGENTS_HOME: join(cwd, '.agents'),
+            ALAKAI_HOME: join(cwd, '.alakai'),
+            ALAKAI_AGENTS_HOME: join(cwd, '.agents'),
         },
     });
     const child = spawn(launch.command, launch.args, {
@@ -93,7 +93,7 @@ export function launchAcpTestAgent(options) {
     };
     const requestPermission = options.requestPermission
         ?? (() => Promise.resolve({ outcome: { outcome: 'cancelled' } }));
-    const clientApp = createAcpClientApp({ name: 'deepseek-harness-acp-test-client' })
+    const clientApp = createAcpClientApp({ name: 'alakai-harness-acp-test-client' })
         .onNotification(methods.client.session.update, ({ params }) => {
         return trackClientCallback(() => {
             updates.push(params.update);
@@ -233,7 +233,7 @@ export function launchAcpTestAgent(options) {
         },
     };
 }
-/** Build one dsh profile invocation from the base and optional scenario patches. */
+/** Build one alakai profile invocation from the base and optional scenario patches. */
 function profileArgs(profile, basePatch, selectedPatch, snapshotMode, cwd) {
     const base = resolve(cwd, basePatch);
     const selected = resolve(cwd, selectedPatch);
@@ -242,7 +242,7 @@ function profileArgs(profile, basePatch, selectedPatch, snapshotMode, cwd) {
     const patches = snapshotMode === 'replay'
         ? [base, replayPatchPath(selected)]
         : [...new Set([base, selected])];
-    const materializedRoot = join(cwd, '.dsh-profile-patches');
+    const materializedRoot = join(cwd, '.alakai-profile-patches');
     mkdirSync(materializedRoot, { recursive: true });
     const materializedDir = mkdtempSync(join(materializedRoot, 'launch-'));
     const materialized = patches.map((file, index) => materializeProfilePatch(file, cwd, profile, materializedDir, index));
@@ -271,15 +271,15 @@ function packageDirFromPatch(source, packageName) {
 }
 /**
  * Install an authored patch's resolvable bare package into the temporary
- * profile. This mirrors `dsh plugin` while retaining the bare entry
+ * profile. This mirrors `alakai plugin` while retaining the bare entry
  * name and package identity used by request metadata.
  */
 function linkProfilePackage(source, cwd, profile, packageName) {
     const packageDir = packageDirFromPatch(source, packageName);
-    // The package may instead belong to the dsh installation; profile boot heals those links.
+    // The package may instead belong to the alakai installation; profile boot heals those links.
     if (packageDir === undefined)
         return;
-    const link = join(cwd, '.dsh', 'profiles', profile, 'node_modules', packageName);
+    const link = join(cwd, '.alakai', 'profiles', profile, 'node_modules', packageName);
     mkdirSync(dirname(link), { recursive: true });
     if (existsSync(link)) {
         if (realpathSync(link) !== packageDir) {

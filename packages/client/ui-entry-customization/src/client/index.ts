@@ -1,18 +1,18 @@
 /** Rows for the More menus of the left sidebar, Conversation View tabs, and right-sidebar guide. */
 import type { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-product-analytics/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-ui-sidebar/client'
+import type {} from '@alakai-harness/alakai-client-ui-conversation/client'
+import type {} from '@alakai-harness/alakai-client-ui-sidebar-right/client'
+import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
+import type {} from '@alakai-harness/alakai-client-ui-workspace/client'
 import { EntryMenuContent, type EntryMenuInjected, type EntryRegion } from './EntryMenuContent.tsx'
 import { en, ru } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** More menu rows: navigation actions, and Creator draft prompts. */
     entryCustomization: keyof typeof en

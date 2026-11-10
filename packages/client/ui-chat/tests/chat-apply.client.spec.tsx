@@ -1,31 +1,31 @@
 // @vitest-environment jsdom
-import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { apply as applyMenus, inject as injectMenus } from '@alakai-harness/alakai-client-ui-context-menu/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, fireEvent, render } from '@testing-library/react'
 import { useRef } from 'react'
 import {
   SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
-} from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+} from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
+import type { SessionBinding } from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
 import {
   apply as applyConversation, inject as injectConversation,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
 import type {
   ConversationLocationDataSource, ConversationLocationDataStore, ConversationTurnDataMap,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
 import {
   apply as applyChat, EMPTY_CHAT_SNAPSHOT, inject as injectChat,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@alakai-harness/alakai-client-ui-chat/client'
 import type {
   ChatFlowInjected, ChatNodeInjected, ChatSnapshot, TranscriptViewRowInjected, UseChatNodeTurnData, UseDisclosure,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { QuotaNoticeInjected } from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@alakai-harness/alakai-client-ui-chat/client'
+import type { QuotaNoticeInjected } from '@alakai-harness/alakai-client-ui-chat/client'
 import type { PerformanceUsageRowInjected } from '../src/client/settings/PerformanceUsageRow.tsx'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../src/chat-settings.ts'
 import { ActivityPill, UsagePill } from '../src/client/chat/StatsPills.tsx'
@@ -33,7 +33,7 @@ import { createFlowMotion, type InputFoldDriver } from '../src/client/chat/flow-
 import { CHAT_FLOW_INJECT, CHAT_NODE_INJECT } from '../src/client/apply.ts'
 import { UserContent } from '../src/client/chat/UserContent.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@alakai-harness/alakai-client-ui-conversation/client' {
   interface ConversationTurnDataMap {
     metric: number
   }
@@ -209,7 +209,7 @@ describe('Chat apply wiring', () => {
     { desktop: true, initial: 'standard', choice: 'detailed' },
   ] as const)('mirrors the Host transcript preference into its Settings row (desktop: $desktop)', async ({ desktop, initial, choice }) => {
     if (desktop) {
-      vi.stubGlobal('dshDesktop', {})
+      vi.stubGlobal('alakaiDesktop', {})
       onTestFinished(() => { vi.unstubAllGlobals() })
     }
     const b = await bench()

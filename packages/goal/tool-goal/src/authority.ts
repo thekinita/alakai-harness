@@ -1,11 +1,11 @@
 /** Execution-time authority checks for the model-facing goal tools. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { GoalView } from '@deepseek-ai/dsh-goal'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
-import type { SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type { GoalView } from '@alakai-harness/alakai-goal'
+import { HarnessError } from '@alakai-harness/alakai-llm'
+import type { SessionEvent, SessionSeq } from '@alakai-harness/alakai-session'
+import type { ToolRunContext } from '@alakai-harness/alakai-tools'
 
 /** The calling agent plus the immutable event cut and open-turn start seq used for authority checks. */
 export interface GoalToolExecution {

@@ -4,7 +4,7 @@
  * `docs/subsystems/llm-streaming.md#appidentity--app-attribution`.
  *
  * App-attribution vocabulary for provider requests.
- * @module @deepseek-ai/dsh-llm/attribution
+ * @module @alakai-harness/alakai-llm/attribution
  */
 
 import { createRequire } from 'node:module'
@@ -38,7 +38,7 @@ export interface AppIdentity {
  * can suppress attribution entirely.
  */
 export const APP_IDENTITY: AppIdentity = {
-  product: 'deepseek-harness',
+  product: 'alakai-harness',
   version,
   url: 'https://github.com/deepseek-ai/deepseek-harness',
 }

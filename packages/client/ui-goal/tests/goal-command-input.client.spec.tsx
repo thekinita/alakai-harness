@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { SessionLiveEventEntry } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionLiveEventEntry } from '@alakai-harness/alakai-api-session-controller/client'
 import type {
   ConversationNodeDefinition, ConversationViewDefinition, UserTextInput,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
+import { ConversationNodeAssembler } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type {
   ChatConversationViewNode, ChatSnapshot,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@alakai-harness/alakai-client-ui-chat/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import type { PropsRenderFactories } from '@alakai-harness/alakai-client-ui-slots'
 import { createUserTextFixture } from '../../ui-conversation/tests/user-text-component-fixture.client.tsx'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import { commandDefinition } from '@deepseek-ai/dsh-client-ui-chat/src/client/conversation-nodes/command.ts'
-import { chatViewDefinition } from '@deepseek-ai/dsh-client-ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import type { SessionEvent } from '@alakai-harness/alakai-session/types'
+import { commandDefinition } from '@alakai-harness/alakai-client-ui-chat/src/client/conversation-nodes/command.ts'
+import { chatViewDefinition } from '@alakai-harness/alakai-client-ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts'
 import { GoalCommandInputView } from '../src/client/GoalCommandInputView.tsx'
 import {
   goalCommandInputDefinition, goalCommandText,
@@ -141,7 +141,7 @@ describe('goal command input projection', () => {
       renderFactorySlot: textFactories(),
     } as Parameters<typeof GoalCommandInputView>[0]
     const view = render(<GoalCommandInputView {...props} />)
-    const bubble = view.getByRole('group', { name: "Ввод команды" })
+    const bubble = view.getByRole('group', { name: 'Ввод команды' })
 
     expect(bubble.textContent).toBe('/goal ship it')
     expect(within(bubble).queryByRole('button')).toBeNull()
@@ -162,7 +162,7 @@ describe('goal command input projection', () => {
     expect(commands).toHaveLength(2)
     expect(commands[0]).toEqual([{ start: 0, end: 5, name: 'goal' }])
     expect(commands[1]).toBe(commands[0])
-    expect(view.getByRole('group', { name: "Ввод команды" }).textContent).toBe('/goal ship it')
+    expect(view.getByRole('group', { name: 'Ввод команды' }).textContent).toBe('/goal ship it')
   })
 
   it('renders a bare /goal as one command chip and nothing else', () => {
@@ -176,7 +176,7 @@ describe('goal command input projection', () => {
       renderFactorySlot: textFactories(),
     } as Parameters<typeof GoalCommandInputView>[0]
     const view = render(<GoalCommandInputView {...props} />)
-    const bubble = view.getByRole('group', { name: "Ввод команды" })
+    const bubble = view.getByRole('group', { name: 'Ввод команды' })
     expect(bubble.textContent).toBe('/goal')
     expect([...bubble.querySelectorAll('[data-ref-chip]')].map(chip => chip.textContent)).toEqual(['/goal'])
   })
@@ -192,7 +192,7 @@ describe('goal command input projection', () => {
       renderFactorySlot: textFactories(),
     } as Parameters<typeof GoalCommandInputView>[0]
     const view = render(<GoalCommandInputView {...props} />)
-    const bubble = view.getByRole('group', { name: "Ввод команды" })
+    const bubble = view.getByRole('group', { name: 'Ввод команды' })
     expect(bubble.textContent).toBe('/goal 检查 /goal 的语法')
     const chips = [...bubble.querySelectorAll('[data-ref-chip]')]
     expect(chips.map(chip => chip.textContent)).toEqual(['/goal'])

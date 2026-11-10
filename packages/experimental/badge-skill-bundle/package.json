@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-badge-skill-bundle",
-  "description": "Let agents add a “powered by dsh” badge to documents, pull requests, and other outputs.",
+  "name": "@alakai-harness/alakai-experimental-badge-skill-bundle",
+  "description": "Let agents add a “powered by alakai” badge to documents, pull requests, and other outputs.",
   "version": "0.2.2-rc.1",
   "icon": "./icon.svg",
   "publishConfig": {
@@ -33,13 +33,13 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "alakai": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-skill-badge": "workspace:*"
+    "@alakai-harness/alakai-skill-badge": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

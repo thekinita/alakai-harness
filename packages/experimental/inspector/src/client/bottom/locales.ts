@@ -8,7 +8,7 @@ export const en = {
   frameTitle: 'NodeJS inspector',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Shared Inspector frontend copy. */
     inspectorPanel: keyof typeof en

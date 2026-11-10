@@ -1,14 +1,14 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { carrierKeyOf, createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SessionStore, { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ApprovalService, { ApprovalOutcome, ApprovalRequest, setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { ToolCallId, createUserMessage } from '@alakai-harness/alakai-llm'
+import { carrierKeyOf, createScope } from '@alakai-harness/alakai-scope'
+import type { Scope } from '@alakai-harness/alakai-scope'
+import SessionStore, { Session, SessionId } from '@alakai-harness/alakai-session'
+import type { SessionEvent } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ApprovalService, { ApprovalOutcome, ApprovalRequest, setApprovalPolicy } from '@alakai-harness/alakai-user-approval'
 
 // Keep the Agent structural while exercising committed events on a real managed Session.
 function fakeAgent(ctx: Context, seed: Array<{ type: 'turn/start' | 'turn/end' | 'user/message' }> = [{ type: 'turn/start' }, { type: 'user/message' }]): { agent: Agent; appended: Array<{ type: string; data: Record<string, unknown> }> } {

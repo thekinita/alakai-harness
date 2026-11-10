@@ -1,0 +1,10 @@
+version: 1
+scenario: subagent-alakai-sdk-dynamic-route
+profile: sdk
+composition: sdk-alakai-sdk-dynamic-route
+recording: authored
+header:
+  class: sdk-alakai-sdk-dynamic-route
+  pin: true
+  childSystemPrompts: [1]
+  childToolSchemas: [1]

@@ -2,9 +2,9 @@
 /** What the viewer page's own plugin blocks under its access snapshot, and whose scopes it touches. */
 
 import { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { apply, inject, viewerSignInHref } from '../src/client/viewer-session-plugin.ts'
 import { publishViewerCapabilities, viewerCapabilities } from '../src/client/viewer-capabilities.ts'
 import { viewerContextFacts } from '../src/client/viewer-context.ts'
@@ -12,7 +12,7 @@ import { viewerStatus, viewerStatusFacts } from '../src/client/viewer-status.ts'
 import { en, ru } from '../src/client/locales.ts'
 import { cleanup, render } from '@testing-library/react'
 import { createElement, createRef } from 'react'
-import { DraftEditor } from '@deepseek-ai/dsh-client-ui-conversation/src/client/input/editor/DraftEditor.tsx'
+import { DraftEditor } from '@alakai-harness/alakai-client-ui-conversation/src/client/input/editor/DraftEditor.tsx'
 import {
   provideViewerConnection, provideViewerLocale, provideViewerRemoteAccess, type ViewerRemoteAccess,
 } from './viewer-plugin-services.client.ts'
@@ -22,7 +22,7 @@ const CHILD = 'fx-child' as SessionId
 const OTHER = 'fx-other' as SessionId
 
 interface ViewerTargetWindow {
-  __DSH_LIVESHARE_VIEWER__?: { shareId: string; sessionId: string; basePath?: string }
+  __ALAKAI_LIVESHARE_VIEWER__?: { shareId: string; sessionId: string; basePath?: string }
 }
 
 /** Blocks one Session's composer carries, keyed by the store the plugin wrote. */
@@ -35,7 +35,7 @@ type BlockRecord = { readonly reason: string }
  */
 async function bench(
   initial?: Parameters<typeof provideViewerRemoteAccess>[1],
-  language: "ru" | 'en' = "ru",
+  language: 'ru' | 'en' = 'ru',
   options: { readonly target?: boolean; readonly missingConversation?: boolean } = {},
 ) {
   const rows = createSnapshotStore<{ byId: Record<string, unknown> }>({ byId: {} })
@@ -71,7 +71,7 @@ async function bench(
   const access = provideViewerRemoteAccess(ctx, initial)
   const connection = provideViewerConnection(ctx)
   if (options.target !== false) {
-    (globalThis as ViewerTargetWindow).__DSH_LIVESHARE_VIEWER__ = {
+    (globalThis as ViewerTargetWindow).__ALAKAI_LIVESHARE_VIEWER__ = {
       shareId: 'share-1',
       sessionId: SHARED,
       basePath: '',
@@ -143,7 +143,7 @@ function listRows(page: Awaited<ReturnType<typeof bench>>, options: { ownFork: b
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  delete (globalThis as ViewerTargetWindow).__DSH_LIVESHARE_VIEWER__
+  delete (globalThis as ViewerTargetWindow).__ALAKAI_LIVESHARE_VIEWER__
   viewerCapabilities.set({ mode: 'view' })
   viewerStatusFacts.set({})
   viewerStatus.set('connecting')
@@ -156,7 +156,7 @@ describe('viewer page state lifetime', () => {
       return Promise.resolve(url.includes('/__liveshare/context')
         ? Response.json({
           ownerDisplayName: 'Owner',
-          dshVersion: '0.1.5-rc.2',
+          alakaiVersion: '0.1.5-rc.2',
           viewer: { providerId: 'oidc', subjectId: 'subject-42', displayName: '许翰翔' },
           capabilities: { sessionMode: 'write', online: true },
         })
@@ -168,7 +168,7 @@ describe('viewer page state lifetime', () => {
         expect(viewerCapabilities.getSnapshot().mode).toBe('write')
         expect(viewerContextFacts.getSnapshot()).toMatchObject({
           owner: 'Owner',
-          dshVersion: '0.1.5-rc.2',
+          alakaiVersion: '0.1.5-rc.2',
           viewerSubjectId: 'subject-42',
           viewerDisplayName: '许翰翔',
         })
@@ -245,7 +245,7 @@ describe('viewer sign-in return address', () => {
 })
 
 describe('viewer session plugin', () => {
-  for (const [language, dictionary] of [["ru", ru], ['en', en]] as const) {
+  for (const [language, dictionary] of [['ru', ru], ['en', en]] as const) {
     describe(`readable viewer in ${language}`, () => {
       it('renders localized blocked-composer copy and keeps read navigation available', async () => {
         // The share grants writing but this page's snapshot holds no prompt for it, which is the state a
@@ -371,7 +371,7 @@ describe('viewer session plugin', () => {
         capabilities: { sessionMode: 'view', sessionModeReason: 'fork-not-permitted' },
       })
       page.access.push({ type: 'upsert', grant: { resource: { kind: 'session', id: CHILD }, actions: [] } })
-      expect(page.blocks.get(CHILD)?.reason).toBe("Владелец не разрешает ответвлять этот сеанс")
+      expect(page.blocks.get(CHILD)?.reason).toBe('Владелец не разрешает ответвлять этот сеанс')
       expect(page.blocks.get(SHARED)).toBeUndefined()
     } finally {
       await page.fiber.dispose()
@@ -410,19 +410,19 @@ describe('viewer session plugin', () => {
         capabilities: { sessionMode: 'view', sessionModeReason: 'share-stopped' },
       })
       deliverGrants(page.access, {})
-      expect(page.blocks.get(SHARED)?.reason).toBe("Общий доступ остановлен")
-      expect(page.blocks.get(CHILD)?.reason).toBe("Общий доступ остановлен")
+      expect(page.blocks.get(SHARED)?.reason).toBe('Общий доступ остановлен')
+      expect(page.blocks.get(CHILD)?.reason).toBe('Общий доступ остановлен')
 
       // Expiry reads the same way, and a deployment that cannot fork at all leaves the shared Session
       // stating that it is read-only.
       publishViewerCapabilities({
         capabilities: { sessionMode: 'view', sessionModeReason: 'share-expired' },
       })
-      expect(page.blocks.get(SHARED)?.reason).toBe("Общий доступ истёк")
+      expect(page.blocks.get(SHARED)?.reason).toBe('Общий доступ истёк')
       publishViewerCapabilities({
         capabilities: { sessionMode: 'view', sessionModeReason: 'fork-not-implemented' },
       })
-      expect(page.blocks.get(SHARED)?.reason).toContain("Только чтение")
+      expect(page.blocks.get(SHARED)?.reason).toContain('Только чтение')
     } finally {
       await page.fiber.dispose()
     }
@@ -443,8 +443,8 @@ describe('viewer session plugin', () => {
         capabilities: { sessionMode: 'view', sessionModeReason: 'viewer-not-authorized' },
       })
       deliverGrants(page.access, {})
-      expect(page.blocks.get(SHARED)?.reason).toBe("Ваша учётная запись больше не имеет доступа к этому общему доступу")
-      expect(page.blocks.get(CHILD)?.reason).toBe("Ваша учётная запись больше не имеет доступа к этому общему доступу")
+      expect(page.blocks.get(SHARED)?.reason).toBe('Ваша учётная запись больше не имеет доступа к этому общему доступу')
+      expect(page.blocks.get(CHILD)?.reason).toBe('Ваша учётная запись больше не имеет доступа к этому общему доступу')
     } finally {
       await page.fiber.dispose()
     }
@@ -478,7 +478,7 @@ describe('viewer session plugin', () => {
         capabilities: { sessionMode: 'view', ...(reason === undefined ? {} : { sessionModeReason: reason }) },
       })
       page.access.push({ type: 'remove', resource: { kind: 'session', id: CHILD } })
-      expect(page.blocks.get(CHILD)?.reason).toBe("Владелец не разрешает ответвлять этот сеанс")
+      expect(page.blocks.get(CHILD)?.reason).toBe('Владелец не разрешает ответвлять этот сеанс')
     } finally { await page.fiber.dispose() }
   })
 
@@ -490,7 +490,7 @@ describe('viewer session plugin', () => {
       listRows(page, { ownFork: true })
       expect(page.blocks.get(CHILD)).toBeUndefined()
       page.access.push({ type: 'remove', resource: { kind: 'session', id: CHILD } })
-      expect(page.blocks.get(CHILD)?.reason).toContain("Владелец не разрешает ответвлять этот сеанс")
+      expect(page.blocks.get(CHILD)?.reason).toContain('Владелец не разрешает ответвлять этот сеанс')
       page.access.push({ type: 'upsert', grant: { resource: { kind: 'session', id: CHILD }, actions: WRITES } })
       expect(page.blocks.get(CHILD)).toBeUndefined()
       // A list change re-reads the same answers and keeps them.
@@ -568,7 +568,7 @@ describe('viewer session plugin', () => {
       expect(location.reload).toHaveBeenCalledOnce()
 
       // A served document that names no base path points the page at its own origin's root.
-      ;(globalThis as ViewerTargetWindow).__DSH_LIVESHARE_VIEWER__ = { shareId: 'share-1', sessionId: SHARED }
+      ;(globalThis as ViewerTargetWindow).__ALAKAI_LIVESHARE_VIEWER__ = { shareId: 'share-1', sessionId: SHARED }
       viewerStatus.set('reauthenticate')
       await vi.waitFor(() => { expect(bannerAction('sign-in')).toBeDefined() })
       bannerAction('sign-in').click()
@@ -612,7 +612,7 @@ describe('viewer session plugin', () => {
 
   it('addresses no composer when a Session exposes no conversation face', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('the share is not read here'))))
-    const page = await bench(undefined, "ru", { missingConversation: true })
+    const page = await bench(undefined, 'ru', { missingConversation: true })
     try {
       listRows(page, { ownFork: false })
       await vi.waitFor(() => { expect(page.scopesAsked).toContain(SHARED) })
@@ -626,7 +626,7 @@ describe('viewer session plugin', () => {
   it('reads the bare page when the served document names no share', async () => {
     const request = vi.fn((_input: unknown) => Promise.reject(new Error('context unavailable')))
     vi.stubGlobal('fetch', request)
-    const page = await bench(undefined, "ru", { target: false })
+    const page = await bench(undefined, 'ru', { target: false })
     try {
       await vi.waitFor(() => { expect(request).toHaveBeenCalled() })
       // No share and no base path named: the context read asks for the empty share.

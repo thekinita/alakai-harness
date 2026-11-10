@@ -6,7 +6,7 @@ export const NS = 'session-inspector'
 /** Dictionary keys accepted by this plugin's translator. */
 export type SessionInspectorKey = keyof typeof en
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Session Inspector tab and table labels. */
     'session-inspector': SessionInspectorKey

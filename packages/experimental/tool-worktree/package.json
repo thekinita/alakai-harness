@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-tool-worktree",
+  "name": "@alakai-harness/alakai-experimental-tool-worktree",
   "description": "Model tool that creates and enters a new Git worktree",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -34,38 +34,38 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-experimental-worktree": "workspace:*"
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-experimental-worktree": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-fs-local": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-local": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-subprocess-local": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*",
-    "@deepseek-ai/dsh-experimental-worktree": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*"
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*",
+    "@alakai-harness/alakai-fs-local": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-sandbox-local": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-subprocess-local": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-tool-executor-native": "workspace:*",
+    "@alakai-harness/alakai-tool-testkit": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-working-directory": "workspace:*",
+    "@alakai-harness/alakai-experimental-worktree": "workspace:*",
+    "@alakai-harness/alakai-agent-loop": "workspace:*"
   },
   "icon": "./icon.svg",
-  "dsh": {
+  "alakai": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-experimental-worktree": "workspace:*"
+    "@alakai-harness/alakai-experimental-worktree": "workspace:*"
   }
 }

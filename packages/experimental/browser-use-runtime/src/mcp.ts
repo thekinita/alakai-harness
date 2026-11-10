@@ -1,17 +1,17 @@
 /** Session-owned MCP browser processes and provider catalog activation. @module */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { Agent } from '@alakai-harness/alakai-agent'
 import Schema from '@deepseek-ai/schemastery'
-import { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/brand'
-import * as McpClient from '@deepseek-ai/dsh-mcp-client'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
+import { BrowserUseProviderName } from '@alakai-harness/alakai-browser-use/brand'
+import * as McpClient from '@alakai-harness/alakai-mcp-client'
+import { createScope } from '@alakai-harness/alakai-scope'
+import type { Scope } from '@alakai-harness/alakai-scope'
 import { SessionResources } from './index.ts'
-import type {} from '@deepseek-ai/dsh-browser-use'
-import type {} from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import type {} from '@alakai-harness/alakai-browser-use'
+import type {} from '@alakai-harness/alakai-tools'
+import type {} from '@alakai-harness/alakai-system-prompt'
+import type {} from '@alakai-harness/alakai-working-directory'
 
 /** Browser launch settings shared by the MCP integrations. */
 export interface BrowserMcpLaunchConfig {

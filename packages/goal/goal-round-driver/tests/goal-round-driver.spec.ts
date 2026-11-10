@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { agentEvents } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import GoalService, { GoalId } from '@deepseek-ai/dsh-goal'
-import type { GoalView } from '@deepseek-ai/dsh-goal'
-import { createUserMessage, LlmAdapter, LlmError  } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import type { UserMessage } from '@deepseek-ai/dsh-session'
-import type { SubagentRuntime } from '@deepseek-ai/dsh-subagent'
+import type { Agent, PreStepDecision } from '@alakai-harness/alakai-agent'
+import { agentEvents } from '@alakai-harness/alakai-agent'
+import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import { mountAgentLoopTestDependencies } from '@alakai-harness/alakai-agent-loop-testkit'
+import GoalService, { GoalId } from '@alakai-harness/alakai-goal'
+import type { GoalView } from '@alakai-harness/alakai-goal'
+import { createUserMessage, LlmAdapter, LlmError  } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, StreamChunk } from '@alakai-harness/alakai-llm'
+import type { ContextFormed } from '@alakai-harness/alakai-llm'
+import { SessionId } from '@alakai-harness/alakai-session'
+import type { UserMessage } from '@alakai-harness/alakai-session'
+import type { SubagentRuntime } from '@alakai-harness/alakai-subagent'
 import * as goalSession from '../src/index.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

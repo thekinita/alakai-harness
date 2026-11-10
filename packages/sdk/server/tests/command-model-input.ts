@@ -1,4 +1,4 @@
-import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions } from '@alakai-harness/alakai-llm'
 import { expect } from 'vitest'
 
 /**

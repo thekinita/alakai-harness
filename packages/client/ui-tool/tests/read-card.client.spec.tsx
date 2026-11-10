@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
+import { useDisclosure } from '@alakai-harness/alakai-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { Context } from '@deepseek-ai/cordis'
-import { contextMenuHook, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
-import type { StartedToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { contextMenuHook, bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import type { StartedToolCall, ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { CHAT_READ_MAX_LINES, readCallLine, readCardModel } from '../src/client/tool/models/read-card-model.ts'
 import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/toolviews/GenericToolCard.tsx'
-import { ru } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import { ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
+import { PartialArguments } from '@alakai-harness/alakai-util-values'
 import { ReadRow, readToolview } from '../src/client/tool/toolviews/read-row.tsx'
 
 afterEach(cleanup)

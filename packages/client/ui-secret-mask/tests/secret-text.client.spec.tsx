@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import { SecretText } from '../src/client/SecretText.tsx'
 import { en, ru } from '../src/client/locales.ts'
 
@@ -35,14 +35,14 @@ describe('SecretText', () => {
   it('reveals and hides the value from its own control', () => {
     const view = render(<SecretText {...props(KEY, true)} />)
     const run = view.container.querySelector('[data-secret]')!
-    const reveal = view.getByRole('button', { name: "Показать секрет" })
+    const reveal = view.getByRole('button', { name: 'Показать секрет' })
     expect(run.textContent).toBe(masked(KEY))
     expect(reveal.getAttribute('aria-pressed')).toBe('false')
     expect(reveal.querySelector('svg')).not.toBeNull()
 
     fireEvent.click(reveal)
     expect(run.textContent).toBe(KEY)
-    const hide = view.getByRole('button', { name: "Скрыть секрет" })
+    const hide = view.getByRole('button', { name: 'Скрыть секрет' })
     expect(hide.getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(hide)

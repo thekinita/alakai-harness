@@ -6,7 +6,7 @@ import TypertRegistry, {
   typertKey,
   typertPackageKey,
   type TypertContribution,
-} from '@deepseek-ai/dsh-typert-registry'
+} from '@alakai-harness/alakai-typert-registry'
 import type {
   InvocationDescriptor,
   TypertContext,
@@ -16,11 +16,11 @@ import type {
   TypertLookup,
   TypertRegistryChange,
   TypertRemoteContribution,
-} from '@deepseek-ai/dsh-typert-protocol'
-import { createTypertRemoteInfo, isTypertRemoteMethod } from '@deepseek-ai/dsh-typert-protocol/remote-info'
+} from '@alakai-harness/alakai-typert-protocol'
+import { createTypertRemoteInfo, isTypertRemoteMethod } from '@alakai-harness/alakai-typert-protocol/remote-info'
 import { apply as applyClientRegistry, inject as clientRegistryInject } from '../src/client/index.ts'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@alakai-harness/alakai-typert-protocol' {
   interface TypertLookupMap {
     fixture: TypertLookup<{ readonly id: string }, string>
   }
@@ -44,7 +44,7 @@ async function makeCtx(): Promise<Context> {
 
 function toolsContribution(schema: z.ZodType = z.object({ name: z.string() })): TypertContribution {
   return {
-    package: '@deepseek-ai/dsh-tools',
+    package: '@alakai-harness/alakai-tools',
     face: 'host',
     schemas: [{ name: 'ToolInput', create: () => schema }],
     invocations: [],
@@ -165,16 +165,16 @@ describe('TypertRegistry', () => {
     const contribution = toolsContribution()
     ctx.typert.register(contribution)
 
-    expect(typertKey('@deepseek-ai/dsh-tools', 'ToolInput')).toBe('@deepseek-ai/dsh-tools#ToolInput')
-    expect(typertPackageKey('@deepseek-ai/dsh-tools', 'host')).toBe('@deepseek-ai/dsh-tools#host')
-    expect(ctx.typert.get('@deepseek-ai/dsh-tools#ToolInput')).toMatchObject({
-      package: '@deepseek-ai/dsh-tools',
+    expect(typertKey('@alakai-harness/alakai-tools', 'ToolInput')).toBe('@alakai-harness/alakai-tools#ToolInput')
+    expect(typertPackageKey('@alakai-harness/alakai-tools', 'host')).toBe('@alakai-harness/alakai-tools#host')
+    expect(ctx.typert.get('@alakai-harness/alakai-tools#ToolInput')).toMatchObject({
+      package: '@alakai-harness/alakai-tools',
       face: 'host',
       name: 'ToolInput',
     })
-    expect(ctx.typert.get('@deepseek-ai/dsh-tools#ToolInput')?.schema).toBe(contribution.schemas[0]?.create())
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools', 'host')).toMatchObject({
-      key: '@deepseek-ai/dsh-tools#host',
+    expect(ctx.typert.get('@alakai-harness/alakai-tools#ToolInput')?.schema).toBe(contribution.schemas[0]?.create())
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools', 'host')).toMatchObject({
+      key: '@alakai-harness/alakai-tools#host',
       model: { services: [{ key: 'tools' }] },
     })
     expect(ctx.typert.list()).toHaveLength(1)
@@ -184,12 +184,12 @@ describe('TypertRegistry', () => {
   it('withdraws schemas and package metadata through the exact contribution disposer', async () => {
     const ctx = await makeCtx()
     const dispose = ctx.typert.register(toolsContribution())
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools')).toBeDefined()
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools')).toBeDefined()
 
     await dispose()
 
-    expect(ctx.typert.get('@deepseek-ai/dsh-tools#ToolInput')).toBeUndefined()
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools')).toBeUndefined()
+    expect(ctx.typert.get('@alakai-harness/alakai-tools#ToolInput')).toBeUndefined()
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools')).toBeUndefined()
     expect(ctx.typert.listPackages()).toEqual([])
   })
 
@@ -200,11 +200,11 @@ describe('TypertRegistry', () => {
       { inject: ['typert'] },
     ))
     await fiber
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools')).toBeDefined()
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools')).toBeDefined()
 
     await fiber.dispose()
 
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools')).toBeUndefined()
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools')).toBeUndefined()
     expect(ctx.typert.list()).toEqual([])
   })
 
@@ -214,7 +214,7 @@ describe('TypertRegistry', () => {
     ctx.typert.register(original)
 
     expect(() => ctx.typert.register(toolsContribution(z.never()))).toThrow('package face')
-    expect(ctx.typert.get('@deepseek-ai/dsh-tools#ToolInput')?.schema).toBe(original.schemas[0]?.create())
+    expect(ctx.typert.get('@alakai-harness/alakai-tools#ToolInput')?.schema).toBe(original.schemas[0]?.create())
 
     const duplicateBatch: TypertContribution = {
       ...toolsContribution(),
@@ -257,16 +257,16 @@ describe('TypertRegistry', () => {
     ctx.typert.register({ ...toolsContribution(), schemas: [{ name: 'ToolInput', create }] })
     expect(create).not.toHaveBeenCalled()
 
-    expect(ctx.typert.resolve('@deepseek-ai/dsh-tools#ToolInput').name).toBe('ToolInput')
+    expect(ctx.typert.resolve('@alakai-harness/alakai-tools#ToolInput').name).toBe('ToolInput')
     expect(create).toHaveBeenCalledOnce()
-    expect(ctx.typert.resolve('@deepseek-ai/dsh-tools#ToolInput').schema).toBe(schema)
+    expect(ctx.typert.resolve('@alakai-harness/alakai-tools#ToolInput').schema).toBe(schema)
     expect(create).toHaveBeenCalledOnce()
-    expect(() => ctx.typert.resolve('@deepseek-ai/dsh-tools#Missing')).toThrow('contributes no schema named "Missing"')
+    expect(() => ctx.typert.resolve('@alakai-harness/alakai-tools#Missing')).toThrow('contributes no schema named "Missing"')
     expect(() => ctx.typert.resolve('@fixture/absent#Value')).toThrow('has no registered contribution')
     expect(() => ctx.typert.resolve('invalid')).toThrow('expected "<package>#<name>"')
-    const projected = ctx.typert.toJSONSchema('@deepseek-ai/dsh-tools#ToolInput')
+    const projected = ctx.typert.toJSONSchema('@alakai-harness/alakai-tools#ToolInput')
     expect(projected).toMatchObject({ type: 'object', properties: { name: { type: 'string' } } })
-    expect(ctx.typert.toJSONSchema('@deepseek-ai/dsh-tools#ToolInput')).not.toBe(projected)
+    expect(ctx.typert.toJSONSchema('@alakai-harness/alakai-tools#ToolInput')).not.toBe(projected)
   })
 
   it('registers local invocations atomically with generated reflection', async () => {
@@ -288,7 +288,7 @@ describe('TypertRegistry', () => {
     await dispose()
     expect(ctx.typert.local.list()).toEqual([])
     expect(ctx.typert.local.hasSeen('goals/create')).toBe(true)
-    expect(ctx.typert.getPackage('@deepseek-ai/dsh-tools')).toBeUndefined()
+    expect(ctx.typert.getPackage('@alakai-harness/alakai-tools')).toBeUndefined()
     expect(changes).toEqual(['local:goals/create', 'local:goals/create'])
   })
 

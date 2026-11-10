@@ -1,6 +1,6 @@
 /** Client-side cron parsing and the localized sentence the Run time card derives from it. */
 import { describe, expect, it } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import { cronPreview, parseCronExpression } from '../src/client/task-cron.ts'
 import { en, ru } from '../src/client/task-manager-locales.ts'
 
@@ -41,7 +41,7 @@ describe('Vixie star flags mirrored from the Host', () => {
     const conjunction = cronPreview(parsed('0 9 */2 * 1'), tEn, 'en')
     expect(conjunction).toContain(' and ')
     expect(conjunction).not.toContain(' or ')
-    expect(cronPreview(parsed('0 9 */2 * 1'), tRu, "ru-RU")).toContain(' и ')
+    expect(cronPreview(parsed('0 9 */2 * 1'), tRu, 'ru-RU')).toContain(' и ')
     // Without a star on either side the fields stay alternatives.
     expect(cronPreview(parsed('0 9 1 * 1'), tEn, 'en')).toContain(' or ')
   })
@@ -60,7 +60,7 @@ describe('Vixie star flags mirrored from the Host', () => {
     expect(cronPreview(parsed('0 9 1 * 0-6'), tEn, 'en')).toBe('Every day at 09:00')
     // Neither side covers every value: both are named as alternatives.
     expect(cronPreview(parsed('0 9 1,2 * 1,3'), tEn, 'en')).toBe('Day 1, 2 of every month or Mon, Wed at 09:00')
-    expect(cronPreview(parsed('0 9 1,2 * 1,3'), tRu, "ru-RU")).toBe('День 1, 2 каждого месяца или Пн., ср..  в 09:00')
+    expect(cronPreview(parsed('0 9 1,2 * 1,3'), tRu, 'ru-RU')).toBe('День 1, 2 каждого месяца или Пн., ср..  в 09:00')
   })
 })
 
@@ -173,7 +173,7 @@ describe('cronPreview', () => {
     ['*/15 * * 3 *', 'Every day in March every 15 minutes', 'Каждый день в март  каждые 15 минут'],
   ])('describes %s', (expression, english, russian) => {
     expect(cronPreview(parsed(expression), tEn, 'en')).toBe(english)
-    expect(cronPreview(parsed(expression), tRu, "ru-RU")).toBe(russian)
+    expect(cronPreview(parsed(expression), tRu, 'ru-RU')).toBe(russian)
   })
 
   it('joins a repeated hour phrase in its lower-case form after a day phrase', () => {

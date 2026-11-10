@@ -1,20 +1,20 @@
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { MenuRegistry } from '@alakai-harness/alakai-client-ui-context-menu/src/client/registry.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type {
   ISessions, SessionListState, SessionReference, SessionSnapshot, SessionSummary,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import { SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceId, WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { HostObservable, PropsRenderSlots, StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ShortcutCommand } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { RemoteError, StaticRemoteAccess, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import { SessionForkError } from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceId, WorkspaceSnapshot, WorkspaceView } from '@alakai-harness/alakai-api-workspace-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { HostObservable, PropsRenderSlots, StoredEntry } from '@alakai-harness/alakai-client-ui-slots'
+import type { ShortcutCommand } from '@alakai-harness/alakai-client-shortcuts/client'
+import { RemoteError, StaticRemoteAccess, TestRemote } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { apply, inject } from '@alakai-harness/alakai-client-ui-workspace/client'
+import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@alakai-harness/alakai-client-ui-workspace/client'
 import {
   type ArchiveSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type RowToastInjected, type SessionArchiveConfirmInjected, type SessionRenameDialogInjected,

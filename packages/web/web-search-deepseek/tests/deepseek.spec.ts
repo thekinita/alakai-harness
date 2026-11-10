@@ -4,25 +4,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
-import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY } from '@deepseek-ai/dsh-launch-environment'
-import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import WebRuntime, { WebError, type WebSearchResult } from '@deepseek-ai/dsh-web'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { credentialRef } from '@alakai-harness/alakai-credentials'
+import LocalCredentialProvider from '@alakai-harness/alakai-credentials-local'
+import { createLaunchEnvironmentSnapshot, ALAKAI_LAUNCH_ENVIRONMENT_KEY } from '@alakai-harness/alakai-launch-environment'
+import type { DeepSeekAccount } from '@alakai-harness/alakai-deepseek-account'
+import SessionStore, { SessionId } from '@alakai-harness/alakai-session'
+import WebRuntime, { WebError, type WebSearchResult } from '@alakai-harness/alakai-web'
 import {
   DeepSeekSearchProvider,
   DEEPSEEK_PROVIDER_ID,
-} from '@deepseek-ai/dsh-web-search-deepseek'
-import * as deepseekPlugin from '@deepseek-ai/dsh-web-search-deepseek'
+} from '@alakai-harness/alakai-web-search-deepseek'
+import * as deepseekPlugin from '@alakai-harness/alakai-web-search-deepseek'
 import { citationSnippets, mapAnthropicResponse } from '../src/provider.ts'
-import type { AnthropicResponse } from '@deepseek-ai/dsh-web-search-deepseek/src/types.ts'
+import type { AnthropicResponse } from '@alakai-harness/alakai-web-search-deepseek/src/types.ts'
 
 /** Construct the provider over a fixed options value; production passes a live thunk. */
-import type { DeepSeekSearchProviderOptions } from '@deepseek-ai/dsh-web-search-deepseek'
+import type { DeepSeekSearchProviderOptions } from '@alakai-harness/alakai-web-search-deepseek'
 
 const searchProvider = (options: DeepSeekSearchProviderOptions): DeepSeekSearchProvider =>
   new DeepSeekSearchProvider(() => options)
@@ -193,7 +193,7 @@ describe('DeepSeekSearchProvider request mapping', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     try {
-      ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: { DEEPSEEK_API_KEY: value } }]))
+      ctx.provide(ALAKAI_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: { DEEPSEEK_API_KEY: value } }]))
       await ctx.plugin(WebRuntime, { searchProvider: DEEPSEEK_PROVIDER_ID })
       await ctx.plugin(deepseekPlugin)
       await expect(ctx.web.search({ query: 'q' })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR' })
@@ -696,7 +696,7 @@ describe('web-search-deepseek plugin registration', () => {
   it('resolves the credential for each search so a stored or rotated key needs no restart', async () => {
     const previous = process.env.DEEPSEEK_API_KEY
     delete process.env.DEEPSEEK_API_KEY
-    const dir = await mkdtemp(join(tmpdir(), 'dsh-web-search-credentials-'))
+    const dir = await mkdtemp(join(tmpdir(), 'alakai-web-search-credentials-'))
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse(searchResponse()))
     vi.stubGlobal('fetch', fetchMock)
     const ctx = new Context()
@@ -883,7 +883,7 @@ describe('web-search-deepseek search readiness', () => {
   })
 
   it('becomes ready once a search key is stored', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'dsh-web-search-ready-'))
+    const dir = await mkdtemp(join(tmpdir(), 'alakai-web-search-ready-'))
     try {
       const ctx = await compose({ credentialsDir: dir })
       expect(await ctx.web.searchReady('deepseek-official')).toBe(false)
@@ -956,7 +956,7 @@ describe('web-search-deepseek search readiness', () => {
   })
 
   it('is not ready when the credential store cannot be read', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'dsh-web-search-store-'))
+    const dir = await mkdtemp(join(tmpdir(), 'alakai-web-search-store-'))
     try {
       const ctx = await compose({ credentialsDir: dir })
       await ctx.credentials.set(credentialRef('DEEPSEEK_API_KEY'), 'stored-key')

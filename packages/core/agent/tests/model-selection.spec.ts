@@ -6,10 +6,10 @@ import {
   type Agent,
   type AgentOptions,
   type ModelSelection,
-} from '@deepseek-ai/dsh-agent'
-import { createUserMessage, ReasoningEffortId, type UserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, type EpochHeader } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+} from '@alakai-harness/alakai-agent'
+import { createUserMessage, ReasoningEffortId, type UserMessage } from '@alakai-harness/alakai-llm'
+import SessionStore, { Session, SessionId, type EpochHeader } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import { AgentModel, modelSelectionProjectionDefinition } from '../src/model-selection.ts'
 
 const INITIAL = { provider: 'alpha', model: 'a0' }

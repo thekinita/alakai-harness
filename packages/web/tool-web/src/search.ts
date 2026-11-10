@@ -6,11 +6,11 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView, ToolResult, WebSearchResultView, WebSource } from '@deepseek-ai/dsh-tools'
-import { truncateWithoutSplittingSurrogatePair } from '@deepseek-ai/dsh-output-retention'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type { GenericCallView, ToolResult, WebSearchResultView, WebSource } from '@alakai-harness/alakai-tools'
+import { truncateWithoutSplittingSurrogatePair } from '@alakai-harness/alakai-output-retention'
+import type { JsonValue } from '@alakai-harness/alakai-util-values'
+import type { WebSearchResult, WebSearchSource } from '@alakai-harness/alakai-web'
 import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
 
 /**
@@ -337,7 +337,7 @@ function mergeSearchResults(
  * @param maxQueries - the deployment's query cap enforced before provider calls.
  * @param summaryMaxChars - the deployment's per-source summary cap in the output value.
  * @param timeoutMs - the cooperative tool-call budget (ms) attached as the tool's
- *   `ToolDefinition.timeoutMs` for `@deepseek-ai/dsh-tool-call-timeout-policy` to enforce.
+ *   `ToolDefinition.timeoutMs` for `@alakai-harness/alakai-tool-call-timeout-policy` to enforce.
  * @param fetchEnabled - whether the same composition exposes `web_fetch`, which
  *   permits recommending that follow-up tool when it is also visible at assembly.
  */

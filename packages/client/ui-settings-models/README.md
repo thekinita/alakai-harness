@@ -1,15 +1,15 @@
 ---
-description: "Models settings and product-onboarding plugin for the dsh web client: provider rows, API-key management, model lists, and the DeepSeek first-run dialogs."
+description: "Models settings and product-onboarding plugin for the alakai web client: provider rows, API-key management, model lists, and the DeepSeek first-run dialogs."
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-settings-models
+# @alakai-harness/alakai-client-ui-settings-models
 
 Desktop product events use the optional [product analytics service](../product-analytics/README.md); ordinary Web interactions are excluded.
 
 ## Summary
 
-`dsh-client-ui-settings-models` is the Models settings page of the dsh web client: users configure API keys (stored write-only under the profile's credential reference), edit each provider's model list, and hand-declare custom pi-ai routes, with provider rows and one editor card at a time. The page joins the provider directory, the settings document, and the credential descriptions into one shared snapshot, so a row's state stays consistent across all three. It also walks first-run users through two ordered dialogs — a versioned preview notice and the conditional official-DeepSeek credential step.
+`alakai-client-ui-settings-models` is the Models settings page of the alakai web client: users configure API keys (stored write-only under the profile's credential reference), edit each provider's model list, and hand-declare custom pi-ai routes, with provider rows and one editor card at a time. The page joins the provider directory, the settings document, and the credential descriptions into one shared snapshot, so a row's state stays consistent across all three. It also walks first-run users through two ordered dialogs — a versioned preview notice and the conditional official-DeepSeek credential step.
 
 ## Table of Contents
 
@@ -40,7 +40,7 @@ Host configuration `credentialOnboarding` defaults to `true`. The Electron prelo
 <a id="provider-sign-in"></a>
 ### Provider sign-in
 
-For a saved provider with a registered OAuth flow and no stored sign-in, its row offers **Sign in**; Codex offers **Sign in with ChatGPT**. Save a newly added provider first, then start sign-in from its row. The dialog presents the provider's method choices, browser link, device code, and any requested reply. Cancel, closing the dialog, or leaving the page cancels the attempt. Failure offers Retry. Success confirms that DSH stored the credential; close the dialog and retry the model request. The sign-in action then hides, and a green dot with **Signed in** appears beside the provider name. This status reports stored-record presence, not a live credential check. DSH uses its own credential store and does not import another Codex installation's login.
+For a saved provider with a registered OAuth flow and no stored sign-in, its row offers **Sign in**; Codex offers **Sign in with ChatGPT**. Save a newly added provider first, then start sign-in from its row. The dialog presents the provider's method choices, browser link, device code, and any requested reply. Cancel, closing the dialog, or leaving the page cancels the attempt. Failure offers Retry. Success confirms that ALAKAI stored the credential; close the dialog and retry the model request. The sign-in action then hides, and a green dot with **Signed in** appears beside the provider name. This status reports stored-record presence, not a live credential check. ALAKAI uses its own credential store and does not import another Codex installation's login.
 
 ### API keys
 
@@ -94,7 +94,7 @@ The page never holds a full settings section: it holds only the REDACTED descrip
 
 ### Validation
 
-A typed API key is judged on its own field: after trimming, it must be non-empty and every character must be printable ASCII (`[\x21-\x7E]`), which is exactly what an HTTP header value can carry — the twin of `normalizeApiKey` in `@deepseek-ai/dsh-llm`, mirrored here because the source-plane split forbids importing it. A value matching a pasted `NAME=value` environment line or wrapped in matching quotes is refused as the same format failure. Empty ids, duplicate ids, empty explicit names, and unreadable, non-positive, or fractional capacities fail before any write. DeepSeek's `models` is one replace-by-value array: the editor shows inherited effective rows until the first model edit materializes the complete array in the user layer, while reset unsets that override.
+A typed API key is judged on its own field: after trimming, it must be non-empty and every character must be printable ASCII (`[\x21-\x7E]`), which is exactly what an HTTP header value can carry — the twin of `normalizeApiKey` in `@alakai-harness/alakai-llm`, mirrored here because the source-plane split forbids importing it. A value matching a pasted `NAME=value` environment line or wrapped in matching quotes is refused as the same format failure. Empty ids, duplicate ids, empty explicit names, and unreadable, non-positive, or fractional capacities fail before any write. DeepSeek's `models` is one replace-by-value array: the editor shows inherited effective rows until the first model edit materializes the complete array in the user layer, while reset unsets that override.
 
 ### Concurrency and credentials
 

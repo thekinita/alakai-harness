@@ -1,8 +1,8 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-agent'
-import { CompactionId, compactCheckpointSource } from '@deepseek-ai/dsh-compaction'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-tools'
+import type {} from '@alakai-harness/alakai-agent'
+import { CompactionId, compactCheckpointSource } from '@alakai-harness/alakai-compaction'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import type {} from '@alakai-harness/alakai-tools'
 
 export const name = 'workspace-context-compaction'
 

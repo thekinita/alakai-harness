@@ -2,11 +2,11 @@
 
 import { Service } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-api-gateway'
-import { snapshotJsonValue, type JsonValue } from '@deepseek-ai/dsh-util-values'
-import { assertSupportedJsonSchema, validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
-import type { JsonSchemaNode } from '@deepseek-ai/dsh-tools'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type {} from '@alakai-harness/alakai-api-gateway'
+import { snapshotJsonValue, type JsonValue } from '@alakai-harness/alakai-util-values'
+import { assertSupportedJsonSchema, validateJsonSchemaValue } from '@alakai-harness/alakai-tools'
+import type { JsonSchemaNode } from '@alakai-harness/alakai-tools'
 import type {
   CordisInspectMethodManifest, CordisInspectPlatform, CordisInspectProviderManifest,
   CordisInspectProviderView, CordisInspectQueryRequest, CordisInspectQueryResolution,

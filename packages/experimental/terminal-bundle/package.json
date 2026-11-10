@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-terminal-bundle",
+  "name": "@alakai-harness/alakai-experimental-terminal-bundle",
   "description": "Keep shell processes alive across tool calls.",
   "version": "0.2.2-rc.1",
   "icon": "./icon.svg",
@@ -33,15 +33,15 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "alakai": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-tool-terminal": "workspace:*",
-    "@deepseek-ai/dsh-terminal": "workspace:*",
-    "@deepseek-ai/dsh-terminal-bash": "workspace:*"
+    "@alakai-harness/alakai-tool-terminal": "workspace:*",
+    "@alakai-harness/alakai-terminal": "workspace:*",
+    "@alakai-harness/alakai-terminal-bash": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

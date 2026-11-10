@@ -1,8 +1,8 @@
 /** Session-owned observable state excluding Conversation target data. */
-import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
-import type { RemoteFailure } from '@deepseek-ai/dsh-typert-protocol'
+import type { FileAttachmentRef } from '@alakai-harness/alakai-attachment'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { SubagentAddress } from '@alakai-harness/alakai-subagent/client'
+import type { RemoteFailure } from '@alakai-harness/alakai-typert-protocol'
 import type { SessionRequestId } from '../../types.ts'
 
 /** One image displayed by a local submission echo before durable admission. */

@@ -4,18 +4,18 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import { LlmAdapter } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import PermissionPresetService from '@deepseek-ai/dsh-permission-presets'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import ShellExecutor from '@deepseek-ai/dsh-shell'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import { ApprovalService } from '@deepseek-ai/dsh-user-approval'
+import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import { mountAgentLoopTestDependencies } from '@alakai-harness/alakai-agent-loop-testkit'
+import CommandRuntime from '@alakai-harness/alakai-commands'
+import { LlmAdapter } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@alakai-harness/alakai-llm'
+import PermissionPresetService from '@alakai-harness/alakai-permission-presets'
+import SandboxPolicyService from '@alakai-harness/alakai-sandbox-policy'
+import { SessionId } from '@alakai-harness/alakai-session'
+import type { SessionEvent } from '@alakai-harness/alakai-session'
+import ShellExecutor from '@alakai-harness/alakai-shell'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import { ApprovalService } from '@alakai-harness/alakai-user-approval'
 import { expect, it } from 'vitest'
 import { HarnessSdkJsonRpcServer } from '../src/server.ts'
 
@@ -164,7 +164,7 @@ async function switchAndContinue(path: 'sdk' | 'native', cwd: string) {
 }
 
 it('preserves native permission events, unchanged defaults, and the next model request through query', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'dsh-sdk-permission-parity-'))
+  const cwd = await mkdtemp(join(tmpdir(), 'alakai-sdk-permission-parity-'))
   try {
     const native = await switchAndContinue('native', cwd)
     const sdk = await switchAndContinue('sdk', cwd)
@@ -180,7 +180,7 @@ it('preserves native permission events, unchanged defaults, and the next model r
     expect(texts).toContain('PERMISSION_READY')
     expect(sdk.approvalInputs).toHaveLength(1)
     expect(content).toEqual(expect.arrayContaining(sdk.approvalInputs.flat()))
-    expect(texts.some(text => text.includes('Current DSH file policy: read-only.'))).toBe(true)
+    expect(texts.some(text => text.includes('Current ALAKAI file policy: read-only.'))).toBe(true)
     expect(texts).not.toContain('/permission read-only')
     expect(texts).not.toContain('preset read-only')
   } finally {

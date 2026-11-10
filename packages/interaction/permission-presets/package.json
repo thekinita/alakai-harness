@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-permission-presets",
-  "description": "User-facing permission presets (ctx.permissionPresets) for the DeepSeek Harness: one product-level Permissions select bundling the sandbox-mode and approval-policy knobs, written through to their own session events",
+  "name": "@alakai-harness/alakai-permission-presets",
+  "description": "User-facing permission presets (ctx.permissionPresets) for the Alakaʻi Harness: one product-level Permissions select bundling the sandbox-mode and approval-policy knobs, written through to their own session events",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -50,15 +50,15 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-user-approval": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-shell": "workspace:*",
+    "@alakai-harness/alakai-commands": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-user-approval": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
@@ -66,17 +66,17 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-user-approval": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-shell": "workspace:*",
+    "@alakai-harness/alakai-commands": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-user-approval": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-settings": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*"
+    "@alakai-harness/alakai-settings": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*"
   }
 }

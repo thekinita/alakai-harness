@@ -1,3 +1,3 @@
-- name: '@deepseek-ai/dsh-session'
-- name: '@deepseek-ai/dsh-session-projection'
+- name: '@alakai-harness/alakai-session'
+- name: '@alakai-harness/alakai-session-projection'
 - name: './legacy-plugin.ts'

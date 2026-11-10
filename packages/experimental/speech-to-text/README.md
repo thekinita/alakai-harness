@@ -3,7 +3,7 @@ description: "Named experimental transcription providers and cancellation owners
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-experimental-speech-to-text
+# @alakai-harness/alakai-experimental-speech-to-text
 
 ## Summary
 

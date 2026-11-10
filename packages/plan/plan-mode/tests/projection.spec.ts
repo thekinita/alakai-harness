@@ -1,18 +1,18 @@
 /** Plan projection behavior. */
 
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import UserQuestionService from '@deepseek-ai/dsh-user-questions'
-import { CommandId } from '@deepseek-ai/dsh-commands/brand'
-import PlanModeController from '@deepseek-ai/dsh-plan-mode'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import SessionStore from '@alakai-harness/alakai-session'
+import type { Session } from '@alakai-harness/alakai-session'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import UserQuestionService from '@alakai-harness/alakai-user-questions'
+import { CommandId } from '@alakai-harness/alakai-commands/brand'
+import PlanModeController from '@alakai-harness/alakai-plan-mode'
 
 interface Bench {
   ctx: Context

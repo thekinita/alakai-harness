@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { en as commonEn, ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/index.ts'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { en as commonEn, ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/index.ts'
 import { ContextMeter, type ContextMeterProps } from '../src/client/skeleton/ContextMeter.tsx'
 import { contextOccupancy } from '../src/client/context-occupancy.ts'
 import css from '../src/client/skeleton/ContextMeter.module.css'

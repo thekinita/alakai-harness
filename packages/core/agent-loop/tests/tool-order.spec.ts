@@ -5,21 +5,21 @@
  * happened to register in. Registration order is a concurrent loading artifact
  * and must not leak downstream.
  */
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, foldRequestHeader } from '@deepseek-ai/dsh-session'
-import SystemPrompt, { TOOL_ORDER_REST } from '@deepseek-ai/dsh-system-prompt'
-import type { Config as SystemPromptConfig } from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
+import LlmRuntime from '@alakai-harness/alakai-llm'
+import SessionStore, { SessionId, foldRequestHeader } from '@alakai-harness/alakai-session'
+import SystemPrompt, { TOOL_ORDER_REST } from '@alakai-harness/alakai-system-prompt'
+import type { Config as SystemPromptConfig } from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import AgentRegistry, { type Agent } from '@alakai-harness/alakai-agent'
 
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
 async function harness(adapter: MockAdapter, toolOrder?: SystemPromptConfig['toolOrder']) {

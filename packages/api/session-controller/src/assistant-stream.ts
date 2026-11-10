@@ -1,9 +1,9 @@
 /** Process-local assistant state retained for reconnecting Web followers. */
 
-import type { AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
-import { AssistantStreamAccumulator } from '@deepseek-ai/dsh-llm'
-import type { SessionSeqCursor } from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type { AssistantStreamFrame } from '@alakai-harness/alakai-agent'
+import { AssistantStreamAccumulator } from '@alakai-harness/alakai-llm'
+import type { SessionSeqCursor } from '@alakai-harness/alakai-session'
+import type { JsonValue } from '@alakai-harness/alakai-util-values'
 import type {
   SessionAssistantStreamAttempt,
   SessionAssistantStreamBaseline,

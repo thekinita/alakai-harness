@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-ptc-runtime-node",
+  "name": "@alakai-harness/alakai-ptc-runtime-node",
   "description": "Node PTC execution with async function, REPL and VM Script evaluators and optional retained state",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -40,16 +40,16 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-ptc-runtime": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*"
+    "@alakai-harness/alakai-ptc-runtime": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
+    "@alakai-harness/alakai-fs": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:*",
+    "@alakai-harness/alakai-util-values": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "acorn": "^8.18.0",
     "acorn-walk": "^8.3.5",
@@ -57,16 +57,16 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-ptc-runtime": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-fs-local": "workspace:*",
-    "@deepseek-ai/dsh-subprocess-local": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-local": "workspace:*"
+    "@alakai-harness/alakai-ptc-runtime": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
+    "@alakai-harness/alakai-fs": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-fs-local": "workspace:*",
+    "@alakai-harness/alakai-subprocess-local": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-sandbox-local": "workspace:*"
   }
 }

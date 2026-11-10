@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import SessionStore, { SessionId, SessionLogOffset, SessionSeq } from '@alakai-harness/alakai-session'
+import type { Session, SessionSeq as SessionSeqType } from '@alakai-harness/alakai-session'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import SessionTitleService from '@alakai-harness/alakai-session-title'
 
 const CONFIG = { fallbackMaxWords: 8, fallbackMaxBytes: 64, maxTitleBytes: 256 }
 

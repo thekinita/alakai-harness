@@ -6,15 +6,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import LlmRuntime, { createUserMessage, LlmAdapter, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmCallConfig, StreamChunk } from '@deepseek-ai/dsh-llm'
-import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import type { Session, SessionSeq } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import * as providerPlugin from '@deepseek-ai/dsh-session-title-first-prompt-llm'
+import LlmRuntime, { createUserMessage, LlmAdapter, ReasoningEffortId } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, LlmCallConfig, StreamChunk } from '@alakai-harness/alakai-llm'
+import * as LlmPiAi from '@alakai-harness/alakai-llm-pi-ai'
+import SessionStore, { SessionId } from '@alakai-harness/alakai-session'
+import type { Session, SessionSeq } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import SessionTitleService from '@alakai-harness/alakai-session-title'
+import * as providerPlugin from '@alakai-harness/alakai-session-title-first-prompt-llm'
 import { anthropicTextEvents, closeMockServers, mockServer } from '../../../llm/llm-pi-ai/tests/mock-server.ts'
 
 let root: string | undefined
@@ -51,19 +51,19 @@ async function loadComposition(
   entries: readonly string[] = [],
   entryModules: ReadonlyMap<string, unknown> = new Map(),
 ): Promise<Context> {
-  root = await mkdtemp(join(tmpdir(), 'dsh-title-loader-'))
+  root = await mkdtemp(join(tmpdir(), 'alakai-title-loader-'))
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
-    "- name: '@deepseek-ai/dsh-llm'",
-    "- name: '@deepseek-ai/dsh-session'",
-    "- name: '@deepseek-ai/dsh-session-projection'",
-    "- name: '@deepseek-ai/dsh-agent'",
-    "- name: '@deepseek-ai/dsh-session-title'",
+    "- name: '@alakai-harness/alakai-llm'",
+    "- name: '@alakai-harness/alakai-session'",
+    "- name: '@alakai-harness/alakai-session-projection'",
+    "- name: '@alakai-harness/alakai-agent'",
+    "- name: '@alakai-harness/alakai-session-title'",
     '  config:',
     '    fallbackMaxWords: 5',
     '    fallbackMaxBytes: 40',
     '    maxTitleBytes: 80',
-    "- name: '@deepseek-ai/dsh-session-title-first-prompt-llm'",
+    "- name: '@alakai-harness/alakai-session-title-first-prompt-llm'",
     '  config:',
     '    targetWords: 5',
     '    targetCjkCharacters: 10',
@@ -77,12 +77,12 @@ async function loadComposition(
   await context.plugin(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-llm', LlmRuntime],
-    ['@deepseek-ai/dsh-session', SessionStore],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-agent', AgentRegistry],
-    ['@deepseek-ai/dsh-session-title', SessionTitleService],
-    ['@deepseek-ai/dsh-session-title-first-prompt-llm', providerPlugin],
+    ['@alakai-harness/alakai-llm', LlmRuntime],
+    ['@alakai-harness/alakai-session', SessionStore],
+    ['@alakai-harness/alakai-session-projection', SessionProjectionRegistry],
+    ['@alakai-harness/alakai-agent', AgentRegistry],
+    ['@alakai-harness/alakai-session-title', SessionTitleService],
+    ['@alakai-harness/alakai-session-title-first-prompt-llm', providerPlugin],
     ...entryModules,
   ])
   context.loader.internal = {
@@ -170,7 +170,7 @@ describe('session-title Loader composition', () => {
       'maxOutputTokens: 64',
       'timeoutMs: 60000',
     ], [
-      "- name: '@deepseek-ai/dsh-llm-pi-ai'",
+      "- name: '@alakai-harness/alakai-llm-pi-ai'",
       '  config:',
       '    providers:',
       '      gateway:',
@@ -183,7 +183,7 @@ describe('session-title Loader composition', () => {
       '            reasoningEfforts: { low: low, high: high, max: max }',
       '            compat:',
       '              forceAdaptiveThinking: true',
-    ], new Map([['@deepseek-ai/dsh-llm-pi-ai', LlmPiAi]]))
+    ], new Map([['@alakai-harness/alakai-llm-pi-ai', LlmPiAi]]))
 
     const { session, messageSeq } = await promptThenRequest(ctx, 'pi-ai-title', {
       provider: 'gateway',

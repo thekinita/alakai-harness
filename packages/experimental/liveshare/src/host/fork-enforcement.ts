@@ -15,7 +15,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { Agent } from '@alakai-harness/alakai-agent'
 import type {
   FsEditOutcome,
   FsEditRequest,
@@ -23,11 +23,11 @@ import type {
   FsVersion,
   FsWriteOutcome,
   FsWriteIntent,
-} from '@deepseek-ai/dsh-fs'
-import type { PreToolDecision, ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import { scopeOf } from '@deepseek-ai/dsh-scope'
+} from '@alakai-harness/alakai-fs'
+import type { PreToolDecision, ToolDefinition, ToolExecution } from '@alakai-harness/alakai-tools'
+import type { Session } from '@alakai-harness/alakai-session'
+import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
+import { scopeOf } from '@alakai-harness/alakai-scope'
 import { forkToolGuard, installChildEnforcement, type ForkToolExecution } from './fork-tool-guard.ts'
 import { READ_ONLY_FORK_CEILING, WRITE_FORK_CEILING } from './fork-policy.ts'
 import type { ForkRegistry } from './fork-registry.ts'

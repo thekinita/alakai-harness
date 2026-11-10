@@ -1,11 +1,11 @@
 /** Cordis-owned file transfers and localized feedback shared across independent entries. */
 import type { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
-import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { DesktopFileDrag } from '@alakai-harness/alakai-util-file-drag'
+import type { FileDragActions } from '@alakai-harness/alakai-client-ui-primitives'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-ui-layout/client'
+import type {} from '@alakai-harness/alakai-client-locale/client'
 import { FileDragFeedback, type FileDragFailure, type FileDragFeedbackInjected } from './feedback.tsx'
 import { FileTransfers } from './transfers.ts'
 import { en, ru } from './locales.ts'
@@ -29,7 +29,9 @@ export const inject = ['slots', 'locale']
 
 /** @param ctx - client plugin context carrying slots and locale. */
 export function apply(ctx: Context): void {
-  const bridge = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; fileDrag?: DesktopFileDrag } }).dshDesktop
+  const bridge = (globalThis as typeof globalThis & {
+    alakaiDesktop?: { protocolVersion: number; fileDrag?: DesktopFileDrag }
+  }).alakaiDesktop
   const desktop = bridge?.protocolVersion === 1 ? bridge.fileDrag : undefined
   const failure = createSnapshotStore<FileDragFailure | null>(null)
   const t = ctx.locale.bind('fileDrag')

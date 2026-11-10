@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-jobs-local",
-  "description": "Process-local implementation of the DeepSeek Harness background job registry seam",
+  "name": "@alakai-harness/alakai-jobs-local",
+  "description": "Process-local implementation of the Alakaʻi Harness background job registry seam",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -29,10 +29,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-jobs": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
+    "@alakai-harness/alakai-jobs": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
@@ -41,13 +41,13 @@
   "devDependencies": {
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-jobs": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-agent-loop-testkit": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-jobs": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   }
 }

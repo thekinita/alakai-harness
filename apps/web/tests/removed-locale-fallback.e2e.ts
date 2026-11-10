@@ -12,7 +12,7 @@ it.each(['zh-CN', 'ja-JP', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR'])(
     })
     const scaffold = await launchWebScaffold()
     resources.scaffold = scaffold
-    const executablePath = process.env.DSH_PLAYWRIGHT_EXECUTABLE_PATH
+    const executablePath = process.env.ALAKAI_PLAYWRIGHT_EXECUTABLE_PATH
     const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
     resources.browser = browser
     const page = await browser.newPage({ locale: language, viewport: { width: 1440, height: 960 } })
@@ -21,7 +21,7 @@ it.each(['zh-CN', 'ja-JP', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR'])(
     await page.goto(scaffold.authenticatedUrl)
     await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('en')
     await page.getByRole('button', { name: 'Plugins', exact: true }).click()
-    const card = page.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-auto-review"]')
+    const card = page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-auto-review"]')
     await card.getByText(experimentalBundleDescription('auto-review', 'en'), { exact: true }).waitFor()
     expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')!.value).toEqual({})
     expect(tripwire.warnings).toEqual([])
@@ -37,8 +37,8 @@ it('resolves an unavailable saved language against the browser without overwriti
   const scaffold = await launchWebScaffold()
   resources.scaffold = scaffold
   await scaffold.ctx.settings.update('locale', { preference: 'ja' })
-  const executablePath = process.env.DSH_PLAYWRIGHT_EXECUTABLE_PATH
-    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
+  const executablePath = process.env.ALAKAI_PLAYWRIGHT_EXECUTABLE_PATH
+  const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
   resources.browser = browser
   const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1440, height: 960 } })
   const tripwire = watchConsole(page)

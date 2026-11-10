@@ -2,12 +2,12 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TeamProjection, TeamTaskId, TeamTaskView as TeamTask } from '@deepseek-ai/dsh-agent-team/client'
-import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { TeamProjection, TeamTaskId, TeamTaskView as TeamTask } from '@alakai-harness/alakai-agent-team/client'
+import type { SessionListState, SessionSummary } from '@alakai-harness/alakai-api-session-controller/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { TeamBoard, type TeamBoardProps } from '../src/client/TeamBoard.tsx'
 import { en, ru } from '../src/client/locales.ts'
 
@@ -124,7 +124,7 @@ describe('TeamBoard', () => {
     expect(row().querySelector('[data-icon="dsw-icon-chevron-down-outline-regular"]')).toBeTruthy()
     expect(screen.queryByText(task.description)).toBeNull()
     expect(screen.queryByText(ru.owner)).toBeNull()
-    expect(screen.queryByRole('button', { name: "Развернуть" })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Развернуть' })).toBeNull()
   })
 
   it('expands the full description before the owner and keeps only one task open', () => {

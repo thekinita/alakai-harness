@@ -1,9 +1,9 @@
 /** Page-store join: directory × namespaces × credentials, with last-good rows on failure. */
 import { describe, expect, it } from 'vitest'
-import type { RpcResponse } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
+import type { RpcResponse } from '@alakai-harness/alakai-api-remotes/client'
+import { RemoteError } from '@alakai-harness/alakai-client-test-runtime'
+import { credentialKey } from '@alakai-harness/alakai-credentials'
+import { SettingsDescribeMirror } from '@alakai-harness/alakai-client-ui-settings/src/client/settings-mirror.ts'
 import { settingsSchema } from './settings-schema.client.ts'
 import { deriveKeyRef, joinProviderDirectory, ModelsSettingsStore, providerUsable } from '../src/client/store.ts'
 

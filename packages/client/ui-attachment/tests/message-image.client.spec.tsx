@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
 
 import { useState } from 'react'
-import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderFactories, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { AttachmentId } from '@deepseek-ai/dsh-attachment'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { en, ru } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/src/client/conversation/assembly.ts'
+import { AttachmentId } from '@alakai-harness/alakai-attachment'
+import { SessionId } from '@alakai-harness/alakai-session/types'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { en, ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
+import { UiConversation } from '@alakai-harness/alakai-client-ui-conversation/src/client/conversation/assembly.ts'
 import { ImageGallery, MessageImage } from '../src/MessageImage.tsx'
 import type { MessageImageLabels } from '../src/MessageImage.tsx'
 import * as attachmentPlugin from '../src/client/index.ts'
@@ -346,7 +346,7 @@ describe('ImageGallery', () => {
     onTestFinished(() => runtime.dispose())
     const locale = new LocaleRuntime(runtime.ctx)
     locale.register('conversation', { en, ru })
-    locale.setLocale("ru")
+    locale.setLocale('ru')
     runtime.ctx.provide('locale', locale)
     new UiConversation(runtime.ctx, runtime.sessions)
     runtime.slots.installLocale(locale)

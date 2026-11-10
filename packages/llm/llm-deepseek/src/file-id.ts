@@ -1,6 +1,6 @@
-/** DeepSeek Files API identifiers. @module dsh-llm-deepseek/file-id */
+/** DeepSeek Files API identifiers. @module alakai-llm-deepseek/file-id */
 
-import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { Branded } from '@alakai-harness/alakai-brand'
 
 /** Opaque identifier returned by the DeepSeek Files API. */
 export type DeepSeekFileId = Branded<'DeepSeekFileId'>

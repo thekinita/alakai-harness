@@ -11,7 +11,7 @@ import { en, ru } from './locales.ts'
  * @param limits - Resolved parser limits.
  */
 export function apply(ctx: Context, limits: Config['excel']): void {
-  const id = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
+  const id = '@alakai-harness/alakai-client-ui-sidebar-documentpreview/excel'
   ctx.effect(() => ctx.locale.register('sidebarExcel', { en, ru }))
   const t = ctx.locale.bind('sidebarExcel')
   ctx.effect(() => ctx.documentPreviews.register({

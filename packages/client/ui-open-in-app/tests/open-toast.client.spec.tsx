@@ -2,7 +2,7 @@
 /** Mobile handoff feedback and native-open failures rendered outside the initiating panel. */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import {
   OpenInAppToast,
   type OpenInAppToastProps, type OpenInAppToastState,
@@ -86,13 +86,13 @@ describe('OpenInAppToast', () => {
 
   it('shows the other-device confirmation in Russian', () => {
     mount({ kind: 'opened', seq: 1 }, ru)
-    expect(screen.getByRole('alert').textContent).toBe("Открыто на другом устройстве")
+    expect(screen.getByRole('alert').textContent).toBe('Открыто на другом устройстве')
   })
 
   it.each([
-['en', en],
-["ru", ru],
-] as const)('localizes the other-device file-location confirmation: %s', (_locale, dictionary) => {
+    ['en', en],
+    ['ru', ru],
+  ] as const)('localizes the other-device file-location confirmation: %s', (_locale, dictionary) => {
     mount({ kind: 'revealed', seq: 2 }, dictionary)
     expect(screen.getByRole('alert').textContent).toBe(dictionary['path.revealed'])
   })

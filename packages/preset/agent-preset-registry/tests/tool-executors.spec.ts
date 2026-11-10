@@ -1,20 +1,20 @@
 /** Executor plugins follow the Loader-owned preset revision lifetime. */
-import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import { executeModelToolFixture } from '@alakai-harness/alakai-tool-testkit'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import Include from '@deepseek-ai/cordis-plugin-include'
-import AgentPreset from '@deepseek-ai/dsh-agent-preset'
-import FsLocal from '@deepseek-ai/dsh-fs-local'
-import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
-import { PtcRuntime, type PtcRunRequest, type PtcRunResult } from '@deepseek-ai/dsh-ptc-runtime'
-import * as PtcPlugin from '@deepseek-ai/dsh-tool-executor-ptc'
-import { NativeToolExecutor } from '@deepseek-ai/dsh-tool-executor-native'
+import AgentPreset from '@alakai-harness/alakai-agent-preset'
+import FsLocal from '@alakai-harness/alakai-fs-local'
+import WorkingDirectory from '@alakai-harness/alakai-working-directory'
+import { PtcRuntime, type PtcRunRequest, type PtcRunResult } from '@alakai-harness/alakai-ptc-runtime'
+import * as PtcPlugin from '@alakai-harness/alakai-tool-executor-ptc'
+import { NativeToolExecutor } from '@alakai-harness/alakai-tool-executor-native'
 import type { Context } from '@deepseek-ai/cordis'
 import { expect, it, onTestFinished } from 'vitest'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { defineTool, type ToolExecutor } from '@deepseek-ai/dsh-tools'
+import { ToolCallId } from '@alakai-harness/alakai-llm'
+import { defineTool, type ToolExecutor } from '@alakai-harness/alakai-tools'
 import { agentOn, declare, harness } from './harness.ts'
 
 it('loads scoped executor objects and retains them with the preset revision', async () => {
@@ -92,7 +92,7 @@ class ProgramFixture extends PtcRuntime {
 }
 
 it.each([true, false])('loads cordis.yml executor presets with runtime availability %s', async (hasRuntime) => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-executor-packages-'))
+  const root = await mkdtemp(join(tmpdir(), 'alakai-executor-packages-'))
   const ctx = await harness()
   onTestFinished(async () => {
     try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) }

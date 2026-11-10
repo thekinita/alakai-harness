@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "DSHCUANative",
+    name: "ALAKAICUANative",
     platforms: [.macOS(.v14)],
-    products: [.executable(name: "dsh-cua-native", targets: ["CuaNative"])],
+    products: [.executable(name: "alakai-cua-native", targets: ["CuaNative"])],
     targets: [
         .executableTarget(name: "CuaNative"),
         .testTarget(name: "CuaNativeTests", dependencies: ["CuaNative"], path: "tests/swift"),

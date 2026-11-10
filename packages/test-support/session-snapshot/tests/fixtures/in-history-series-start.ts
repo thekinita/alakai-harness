@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import type {} from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-tools'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import type {} from '@alakai-harness/alakai-system-prompt'
+import type {} from '@alakai-harness/alakai-tools'
 
 export const name = 'snapshot-in-history-series-start'
 export const inject = ['tools', 'systemPrompt']

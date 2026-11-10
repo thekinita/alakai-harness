@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-ptc-runtime",
-  "description": "Abstract PTC execution seam (ctx.ptcRuntime) for the DeepSeek Harness",
+  "name": "@alakai-harness/alakai-ptc-runtime",
+  "description": "Abstract PTC execution seam (ctx.ptcRuntime) for the Alakaʻi Harness",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -28,10 +28,10 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-sandbox": "workspace:*"
+    "@alakai-harness/alakai-sandbox": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-sandbox": "workspace:*"
+    "@alakai-harness/alakai-sandbox": "workspace:*"
   }
 }

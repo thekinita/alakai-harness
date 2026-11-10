@@ -1,20 +1,20 @@
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { AttachmentId } from '@deepseek-ai/dsh-attachment'
-import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
-import type { BasicCompactionConfig } from '@deepseek-ai/dsh-compaction-basic'
-import { selectCompactableRange } from '@deepseek-ai/dsh-compaction-basic/src/region.ts'
-import { frameSummary } from '@deepseek-ai/dsh-compaction-basic/src/summarizer.ts'
-import type { SummarizationInput, SummaryResult } from '@deepseek-ai/dsh-compaction-basic/src/summarizer.ts'
-import { CompactionId, toolPairingBalancedAfter, toolPairingBalancedBefore } from '@deepseek-ai/dsh-compaction'
+import { AttachmentId } from '@alakai-harness/alakai-attachment'
+import BasicCompactionEngine from '@alakai-harness/alakai-compaction-basic'
+import type { BasicCompactionConfig } from '@alakai-harness/alakai-compaction-basic'
+import { selectCompactableRange } from '@alakai-harness/alakai-compaction-basic/src/region.ts'
+import { frameSummary } from '@alakai-harness/alakai-compaction-basic/src/summarizer.ts'
+import type { SummarizationInput, SummaryResult } from '@alakai-harness/alakai-compaction-basic/src/summarizer.ts'
+import { CompactionId, toolPairingBalancedAfter, toolPairingBalancedBefore } from '@alakai-harness/alakai-compaction'
 import {
   resolveCompactSpec,
   resolveConfig,
   resolveTargetPolicy,
-} from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
-import type { CompactionResult } from '@deepseek-ai/dsh-compaction'
-import LlmRuntime, { createUserMessage, ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+} from '@alakai-harness/alakai-compaction-basic/src/config.ts'
+import type { CompactionResult } from '@alakai-harness/alakai-compaction'
+import LlmRuntime, { createUserMessage, ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@alakai-harness/alakai-llm'
+import type { ContextFormed } from '@alakai-harness/alakai-llm'
 import type {
   ContentBlock,
   GenerateOptions,
@@ -24,14 +24,14 @@ import type {
   Message,
   StreamChunk,
   TokenUsage,
-} from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import { agentEvents, type Agent, type RequestErrorAction } from '@deepseek-ai/dsh-agent'
-import ToolResultPruner from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+} from '@alakai-harness/alakai-llm'
+import SessionStore, { Session, SessionId, SessionSeq } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import TokenMeter from '@alakai-harness/alakai-token-meter'
+import { agentEvents, type Agent, type RequestErrorAction } from '@alakai-harness/alakai-agent'
+import ToolResultPruner from '@alakai-harness/alakai-compaction-tool-result-pruner'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

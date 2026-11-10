@@ -2,10 +2,10 @@
 /** InputHub restores drafts before views and follows Session-owned lexicon subscriptions. */
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { makeTranslate, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionReference } from '@alakai-harness/alakai-api-session-controller/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { makeTranslate, TestSessions } from '@alakai-harness/alakai-client-test-runtime'
+import { SessionId } from '@alakai-harness/alakai-session/types'
 import { $nodesOfType } from 'lexical'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { DraftSnapshot } from '../src/client/contract/draft-editor.ts'
@@ -27,7 +27,7 @@ const saved: DraftSnapshot = {
 
 async function storedSession(draft: unknown) {
   const id = SessionId(`draft-hub-${randomUUID()}`)
-  const key = `dsh.conversation.${id}`
+  const key = `alakai.conversation.${id}`
   const previous = localStorage.getItem(key)
   onTestFinished(() => {
     if (previous === null) localStorage.removeItem(key)

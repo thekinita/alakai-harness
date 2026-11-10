@@ -26,13 +26,13 @@ export const en = {
   'error.invalid': 'That address is invalid or too long.',
   'error.protocol': 'Only HTTP and HTTPS addresses are supported; use Document Preview for local files.',
   'error.credentials': 'Addresses cannot contain a username or password.',
-  'error.application-origin': 'The embedded browser cannot open the DSH application itself.',
+  'error.application-origin': 'The embedded browser cannot open the ALAKAI application itself.',
   'load.failed': 'The page could not load; reload or open it in the system browser.',
   'load.failed.detail': 'Page load failed ({code}): {description}',
   'address.unknown': 'The page navigated; this carrier cannot read its new URL.',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Sidebar Browser labels, navigation controls, and failures. */
     sidebarBrowser: SidebarBrowserKey
@@ -63,7 +63,7 @@ export const ru = {
   'error.invalid': 'Этот адрес недействителен или слишком длинный.',
   'error.protocol': 'Поддерживаются только адреса HTTP и HTTPS; используйте предварительный просмотр документа для локальных файлов.',
   'error.credentials': 'Адреса не могут содержать имя пользователя или пароль.',
-  'error.application-origin': 'Встроенный браузер не может открыть само приложение DSH.',
+  'error.application-origin': 'Встроенный браузер не может открыть само приложение ALAKAI.',
   'load.failed': 'Страница не может загрузиться; перезагрузите или откройте его в системном браузере.',
   'load.failed.detail': 'Ошибка загрузки страницы ({code}): {description}',
   'address.unknown': 'Страница перемещалась; этот оператор связи не может прочитать свой новый URL-адрес.',

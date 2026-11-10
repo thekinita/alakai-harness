@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-session",
-  "description": "Event-sourced session store for the DeepSeek Harness",
+  "name": "@alakai-harness/alakai-session",
+  "description": "Event-sourced session store for the Alakaʻi Harness",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -42,18 +42,18 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-scope": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-typert-registry": "workspace:*",
+    "@alakai-harness/alakai-scope": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-typert-registry": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-util-values": "workspace:*"
   }
 }

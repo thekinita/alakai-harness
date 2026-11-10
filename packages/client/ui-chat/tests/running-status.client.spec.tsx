@@ -2,8 +2,8 @@
 
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { RunningStatus } from '../src/client/chat/RunningStatus.tsx'
 import { ru } from '../src/client/locale.ts'
 

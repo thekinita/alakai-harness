@@ -1,5 +1,5 @@
-DeepSeek Harness
-DeepSeek Harness
+Alakaʻi Harness
+Alakaʻi Harness
 Добавьте ключ API, чтобы начать работу.
 Настройте официальные модели DeepSeek, чтобы начать использовать Harness.
 Введите ключ API [password]

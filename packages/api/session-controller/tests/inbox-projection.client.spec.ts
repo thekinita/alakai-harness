@@ -1,16 +1,16 @@
 /** Inbox projection delivery and queue-operation transport. */
 
 import { describe, expect, onTestFinished } from 'vitest'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { InboxState } from '@deepseek-ai/dsh-agent/types'
-import type { SessionControlFrame } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import type { InboxState } from '@alakai-harness/alakai-agent/types'
+import type { SessionControlFrame } from '@alakai-harness/alakai-api-session-controller/types'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { SessionManager } from '../src/client/sessions/manager.ts'
-import { ok } from '@deepseek-ai/dsh-remote-mock'
-import { createClientTest, type ClientTestFixtures, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+import { ok } from '@alakai-harness/alakai-remote-mock'
+import { createClientTest, type ClientTestFixtures, webApp } from '@alakai-harness/alakai-client-test-runtime/src/assembly/index.ts'
 import type { SessionRemotes } from '../src/client/sessions/remotes.ts'
 
-const it = createClientTest({ roster: webApp.closure(['@deepseek-ai/dsh-api-gateway']) })
+const it = createClientTest({ roster: webApp.closure(['@alakai-harness/alakai-api-gateway']) })
 
 function makeManager(remote: ClientTestFixtures['remote']): SessionManager {
   const manager = new SessionManager(remote as unknown as SessionRemotes)

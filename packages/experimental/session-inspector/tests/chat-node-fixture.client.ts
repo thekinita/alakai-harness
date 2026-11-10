@@ -1,10 +1,10 @@
 /** Real Location readers expose the store/source cycle reached by raw Node inspection. */
 
-import type { ChatConversationViewNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { ConversationLocationIndex } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type { ChatConversationViewNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import { ConversationLocationIndex } from '@alakai-harness/alakai-client-ui-conversation/client'
+import { SessionSeq, type SessionEvent } from '@alakai-harness/alakai-session/types'
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@alakai-harness/alakai-client-ui-conversation/client' {
   interface ConversationStepDataMap {
     'inspector-test': { readonly text: string }
   }

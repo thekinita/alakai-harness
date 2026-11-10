@@ -7,12 +7,12 @@ import type {
   SessionReference,
   SessionRetainInfo,
   SessionSnapshot,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import { MutableSessionEventSource } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { StaticRemoteAccess } from '@deepseek-ai/dsh-client-test-runtime'
-import type { HostObservable, RootStandardSourceContribution } from '@deepseek-ai/dsh-client-ui-slots'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import { MutableSessionEventSource } from '@alakai-harness/alakai-api-session-controller/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { StaticRemoteAccess } from '@alakai-harness/alakai-client-test-runtime'
+import type { HostObservable, RootStandardSourceContribution } from '@alakai-harness/alakai-client-ui-slots'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   apply,

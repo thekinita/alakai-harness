@@ -7,23 +7,23 @@
  * unless `maxConsecutiveWakes` caps it per owner. A notice carries the job's
  * output and result when it fits `inlineOutputBytes`, and `job_output`
  * withdraws a notice still pending.
- * @module @deepseek-ai/dsh-tool-jobs
+ * @module @alakai-harness/alakai-tool-jobs
  */
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { boundContextSummary, createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, MessageId } from '@deepseek-ai/dsh-llm'
-import { TextRetainer } from '@deepseek-ai/dsh-output-retention'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView, ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
-import { JobId } from '@deepseek-ai/dsh-jobs'
-import type { JobEvent, JobView, JobRead } from '@deepseek-ai/dsh-jobs'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-agent'
+import { boundContextSummary, createUserMessage, type ContentBlock } from '@alakai-harness/alakai-llm'
+import type { ContextFormed, MessageId } from '@alakai-harness/alakai-llm'
+import { TextRetainer } from '@alakai-harness/alakai-output-retention'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type { GenericCallView, ToolDefinition, ToolExecution } from '@alakai-harness/alakai-tools'
+import { JobId } from '@alakai-harness/alakai-jobs'
+import type { JobEvent, JobView, JobRead } from '@alakai-harness/alakai-jobs'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type {} from '@alakai-harness/alakai-agent'
 import { publicJob, renderModelDelta, statusLine } from './render.ts'
 import type { PublicJobSnapshot } from './render.ts'
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'tool-jobs': { kind: 'tool-jobs' } & ContextFormed
   }

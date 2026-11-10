@@ -10,8 +10,8 @@
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { en, NS, ru } from '../src/client/locales.ts'
@@ -38,7 +38,7 @@ async function bench() {
   onTestFinished(() => runtime.dispose())
   const locale = new LocaleRuntime(runtime.ctx)
   locale.register(NS, { en, ru })
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
   await runtime.declare({

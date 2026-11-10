@@ -2,15 +2,15 @@
 
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { type Agent, type AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionStore from '@deepseek-ai/dsh-session'
-import { LlmAttemptId, ToolCallId, createMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageSource } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import AgentRegistry, { type Agent, type AssistantStreamFrame } from '@alakai-harness/alakai-agent'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import SessionStore from '@alakai-harness/alakai-session'
+import { LlmAttemptId, ToolCallId, createMessage, createToolResultMessage, createUserMessage } from '@alakai-harness/alakai-llm'
+import type { MessageSource } from '@alakai-harness/alakai-llm'
+import type { Session, SessionEvent, SessionId } from '@alakai-harness/alakai-session'
 import { HistoryController } from '../src/history/controller.ts'
 import { WebController } from '../src/web/controller.ts'
-import type { SessionFollowFrame, SessionPage, SessionWireEvent } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { SessionFollowFrame, SessionPage, SessionWireEvent } from '@alakai-harness/alakai-api-session-controller/types'
 import { createSessionTestRemote, installSessionReadTestServices } from './test-remote.ts'
 
 type CheckpointSource = Extract<MessageSource, { readonly kind: 'compact-checkpoint' }>

@@ -24,7 +24,7 @@ describe('documentation language policy', () => {
     expect(documentationLanguageProblems(pair.map(source => ({ ...source, content: source.content.replace(/\[[^\]]+\]\([^)]*\)/u, '') }))).join('\n')).toContain('language-switch link')
   })
   it('discovers future source paths but excludes dependencies, build outputs, fixtures and sealed archives', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-doc-language-'))
+    const root = mkdtempSync(join(tmpdir(), 'alakai-doc-language-'))
     temporary.push(root)
     const write = (path: string, content: string): void => {
       const absolute = join(root, path)

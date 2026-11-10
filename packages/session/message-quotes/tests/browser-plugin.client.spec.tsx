@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /** Quote registrations follow their plugin and Slot declaration lifetimes. */
 import { Context } from '@deepseek-ai/cordis'
-import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionSnapshot } from '@alakai-harness/alakai-api-session-controller/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { TestSessions } from '@alakai-harness/alakai-client-test-runtime'
+import { UiConversation } from '@alakai-harness/alakai-client-ui-conversation/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { SessionId } from '@alakai-harness/alakai-session/types'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as plugin from '../src/client/index.ts'
 

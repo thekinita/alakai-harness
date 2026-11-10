@@ -2,15 +2,15 @@
 /** Code renderer registration lifetimes through the production document and Slot registries. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { CODE_HIGHLIGHT_EXTENSIONS } from '@deepseek-ai/dsh-client-ui-primitives'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { CODE_HIGHLIGHT_EXTENSIONS } from '@alakai-harness/alakai-client-ui-primitives'
 import { apply } from '../src/client/code/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import { DocumentPreviewRegistry } from '../src/client/document/registry.ts'
 import { documentTabInfoFactory } from '../src/client/document/contract.ts'
 
-const ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code'
+const ID = '@alakai-harness/alakai-client-ui-sidebar-documentpreview/code'
 const SLOT = 'sidebar.right.tab.document'
 const plugin = { inject: ['slots', 'locale', 'documentPreviews'], apply }
 let runtime: SlotTestRuntime | undefined
@@ -64,8 +64,8 @@ describe('code renderer registration', () => {
     const definition = h.previews.getSnapshot()[0]
     await act(async () => { h.locale.setLocale('en') })
     expect(definition?.title()).toBe('Code')
-    await act(async () => { h.locale.setLocale("ru") })
-    expect(definition?.title()).toBe("Код")
+    await act(async () => { h.locale.setLocale('ru') })
+    expect(definition?.title()).toBe('Код')
     await feature.dispose()
     expect(h.previews.getSnapshot()).toEqual([])
     expect(h.rt.slots.entries(SLOT)).toEqual([])

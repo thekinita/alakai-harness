@@ -1,5 +1,5 @@
 /** Real SDK probe ownership, failed negotiation recovery, and subprocess quiescence. */
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -10,8 +10,8 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { StreamableHTTPClientTransport, type Transport } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
 import { startConnection, resolveReconnectPolicy } from '../src/connection.ts'
 import { McpStatusCell } from '../src/status.ts'
 import { Config } from '../src/index.ts'
@@ -52,7 +52,7 @@ async function connection(factory: () => Transport, retry: boolean) {
 }
 
 async function stdioFixture() {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-mcp-negotiation-'))
+  const root = await mkdtemp(join(tmpdir(), 'alakai-mcp-negotiation-'))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const eventsPath = join(root, 'events.jsonl')
   const releasePath = join(root, 'release')

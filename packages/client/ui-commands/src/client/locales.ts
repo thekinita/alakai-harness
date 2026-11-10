@@ -5,7 +5,7 @@
  * popupSelect shell's copy.
  */
 
-import { builtinCommandTokens } from '@deepseek-ai/dsh-commands/builtin'
+import { builtinCommandTokens } from '@alakai-harness/alakai-commands/builtin'
 
 /** The command namespace key union. */
 export type CommandKey = keyof typeof en

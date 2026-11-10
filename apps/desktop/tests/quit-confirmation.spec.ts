@@ -43,7 +43,7 @@ describe('DesktopQuitConfirmation', () => {
     const f = setup('darwin', async () => ({ activeTasks: true, scheduledTasks: true }))
     expect(await f.confirmation.confirm()).toBe(true)
     expect(f.shown).toEqual([{
-      type: 'warning', title: 'DeepSeek Harness', message: 'Выйти из DeepSeek Harness?',
+      type: 'warning', title: 'Alakaʻi Harness', message: 'Выйти из Alakaʻi Harness?',
       detail: 'Выполнение задач будет прервано, а запланированные задачи не будут выполняться, пока приложение закрыто.',
       buttons: ['Выйти', 'Отмена'], defaultId: 0, cancelId: 1, noLink: true,
     }])
@@ -54,7 +54,7 @@ describe('DesktopQuitConfirmation', () => {
     f.answer(1)
     expect(await f.confirmation.confirm()).toBe(false)
     expect(f.shown).toEqual([{
-      type: 'none', icon: f.icon, title: 'DeepSeek Harness', message: 'Quit DeepSeek Harness?',
+      type: 'none', icon: f.icon, title: 'Alakaʻi Harness', message: 'Quit Alakaʻi Harness?',
       detail: 'Scheduled tasks will not run while the app is closed.',
       buttons: ['Quit', 'Cancel'], defaultId: 0, cancelId: 1, noLink: true,
     }])

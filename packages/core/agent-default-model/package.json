@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-agent-default-model",
+  "name": "@alakai-harness/alakai-agent-default-model",
   "description": "Default model selection shared by Agent entry points",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,17 +30,17 @@
   "license": "MIT",
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
-    "@deepseek-ai/dsh-config-editor": "workspace:*"
+    "@alakai-harness/alakai-config-editor": "workspace:*"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-settings": "workspace:*"
+    "@alakai-harness/alakai-settings": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-forge-github",
+  "name": "@alakai-harness/alakai-experimental-forge-github",
   "description": "GitHub provider for the experimental forge registry, read through the GitHub CLI on the host",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,19 +30,19 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
     "execa": "^10.0.1",
     "zod": "^4.4.3"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-experimental-forge": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*"
+    "@alakai-harness/alakai-experimental-forge": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-experimental-forge": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*"
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-experimental-forge": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-format-v2-to-v3",
+  "name": "@alakai-harness/alakai-session-format-v2-to-v3",
   "description": "Streaming system-prompt, canonical-envelope and PTC migration into V3",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -26,7 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "alakai": {
     "sessionFormatMigration": {
       "from": 2,
       "to": 3,
@@ -39,9 +39,9 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-session-format": "workspace:*",
-    "@deepseek-ai/dsh-session-format-v0-to-v1": "workspace:*",
-    "@deepseek-ai/dsh-session-format-v1-to-v2": "workspace:*"
+    "@alakai-harness/alakai-session-format": "workspace:*",
+    "@alakai-harness/alakai-session-format-v0-to-v1": "workspace:*",
+    "@alakai-harness/alakai-session-format-v1-to-v2": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

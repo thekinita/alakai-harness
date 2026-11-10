@@ -1,7 +1,7 @@
 /** Copy owned by the sidebar terminal feature. */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@alakai-harness/alakai-client-ui-slots'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     sidebarTerminal: keyof typeof en
   }

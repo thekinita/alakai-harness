@@ -1,12 +1,12 @@
 /** Git queries in a Session's current directory, using its permissions and execution world. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-fs'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { SubprocessCollectedOutputs } from '@deepseek-ai/dsh-subprocess'
-import { deadline } from '@deepseek-ai/dsh-timeout'
+import type {} from '@alakai-harness/alakai-fs'
+import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
+import type {} from '@alakai-harness/alakai-sandbox-policy'
+import type { Session } from '@alakai-harness/alakai-session'
+import type { SubprocessCollectedOutputs } from '@alakai-harness/alakai-subprocess'
+import { deadline } from '@alakai-harness/alakai-timeout'
 import { baseBranches, parseName, parseRemotes, parseTopLevel } from './parse.ts'
 import type { GitRemote } from './parse.ts'
 import type { ForgeBranches, ForgeCheckout } from './types.ts'

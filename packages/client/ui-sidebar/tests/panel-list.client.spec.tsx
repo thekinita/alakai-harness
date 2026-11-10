@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 /** Global panel rows and DOM focus through the production slot renderer. */
 import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import { IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { ILayout, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { en as commonEn } from '@alakai-harness/alakai-client-locale/src/locales/en.ts'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import { IconGlobeOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
+import type { ILayout, MainPanelId } from '@alakai-harness/alakai-client-ui-layout/client'
+import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import type { TrackProductEvent } from '@alakai-harness/alakai-client-product-analytics/client'
 import { apply, inject } from '../src/client/index.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     'sidebar-panel-test': 'alpha'
   }
@@ -268,7 +268,7 @@ describe('sidebar global panels', () => {
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     const entries = runtime.slots.entries('sidebar.panellist')
-    act(() => { locale.setLocale("ru") })
+    act(() => { locale.setLocale('ru') })
     await waitFor(() => {
       expect(within(navigation).getByRole('button', { name: 'Альфа-панель' }).textContent).toBe('Альфа-панель')
     })
@@ -322,7 +322,7 @@ describe('sidebar global panels', () => {
     expect(runtime.slots.spec('sidebar.panellist')).toBeUndefined()
     expect(runtime.slots.entries('sidebar.panellist')).toEqual([])
     expect(view.getByRole('heading', { name: 'Alpha content' })).toBeTruthy()
-    act(() => { locale.setLocale("ru") })
+    act(() => { locale.setLocale('ru') })
     expect(view.queryByRole('navigation')).toBeNull()
     await runtime.mount({ inject: [...inject], apply })
     const restored = await view.findByRole('button', { name: 'Альфа-панель' })
@@ -335,7 +335,7 @@ describe('sidebar global panels', () => {
 })
 
 describe('sidebar launcher pins', () => {
-  const PINS_KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
+  const PINS_KEY = 'alakai.slot.manual-order.sidebar.panellist.v1'
 
   it('ignores stored unpinned panels and shows all registered launchers', async () => {
     localStorage.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))

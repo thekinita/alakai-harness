@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-forge",
+  "name": "@alakai-harness/alakai-experimental-forge",
   "description": "Provider-neutral change request registry with shared status polling",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -33,8 +33,8 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*"
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

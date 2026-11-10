@@ -2,9 +2,9 @@
 /** Tool updates share the context disclosure while keeping names and counts readable. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { en as commonEn } from '@alakai-harness/alakai-client-locale/src/locales/en.ts'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { ContextInjectionRow } from '../src/client/chat/ContextInjectionRow.tsx'
 import { en, ru } from '../src/client/locale.ts'
 

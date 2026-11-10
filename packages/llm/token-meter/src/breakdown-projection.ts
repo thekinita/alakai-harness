@@ -7,11 +7,11 @@
  */
 
 import { z } from 'zod'
-import { canonicalHeader, deriveEventMessage, isSurfaceEvent, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { SurfaceEvent } from '@deepseek-ai/dsh-session'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+import { canonicalHeader, deriveEventMessage, isSurfaceEvent, SessionSeq } from '@alakai-harness/alakai-session'
+import type { SurfaceEvent } from '@alakai-harness/alakai-session'
+import type { ProjectionDefinition } from '@alakai-harness/alakai-session-projection'
 // Type-only: the `compaction/*` SessionEventMap merges (shadow-price events).
-import type {} from '@deepseek-ai/dsh-compaction'
+import type {} from '@alakai-harness/alakai-compaction'
 import { estimateMessage, estimateToolsTokens } from './estimate.ts'
 // Type-only: the client projection key and value declaration.
 import type {} from './projection.ts'

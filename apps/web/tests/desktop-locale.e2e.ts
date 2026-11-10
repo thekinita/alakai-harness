@@ -25,7 +25,7 @@ describe.skipIf(MODE === 'record')('web e2e: native and Client locale preference
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold()
-    const executablePath = process.env.DSH_PLAYWRIGHT_EXECUTABLE_PATH
+    const executablePath = process.env.ALAKAI_PLAYWRIGHT_EXECUTABLE_PATH
     browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
     page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: 'en-US' })
     tripwire = watchConsole(page)
@@ -35,13 +35,13 @@ describe.skipIf(MODE === 'record')('web e2e: native and Client locale preference
     })
     await page.exposeFunction('nativeLocaleChanged', (locale: string) => { reported.push(locale) })
     await page.addInitScript(() => {
-      Object.defineProperty(globalThis, 'dshDesktop', { value: { protocolVersion: 1 } })
+      Object.defineProperty(globalThis, 'alakaiDesktop', { value: { protocolVersion: 1 } })
       const bridge = globalThis as typeof globalThis & {
         nativeLocaleRead(): Promise<unknown>
         nativeLocaleChanged(locale: string): Promise<void>
-        __DSH_LOCALE__: { read(): Promise<unknown>; onChange(locale: string): void }
+        __ALAKAI_LOCALE__: { read(): Promise<unknown>; onChange(locale: string): void }
       }
-      bridge.__DSH_LOCALE__ = {
+      bridge.__ALAKAI_LOCALE__ = {
         read: () => bridge.nativeLocaleRead(),
         onChange: (locale) => { void bridge.nativeLocaleChanged(locale) },
       }
@@ -90,7 +90,7 @@ describe.skipIf(MODE === 'record')('web e2e: native and Client locale preference
     await enDialog.getByRole('button', { name: 'English', exact: true }).waitFor()
     await expect.poll(() => reported).toEqual(['en'])
     expect(await page.evaluate(() => document.documentElement.lang)).toBe('en')
-    expect(await page.evaluate(() => localStorage.getItem('dsh.locale'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('alakai.locale'))).toBeNull()
     await enDialog.getByRole('button', { name: 'English', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Русский', exact: true }).click()
     await ruDialog.getByRole('button', { name: 'Русский', exact: true }).waitFor()

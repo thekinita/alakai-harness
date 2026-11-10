@@ -1,8 +1,8 @@
 /** Admitted input and a settled turn for manual-continuation tests. */
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SessionSeq } from '@deepseek-ai/dsh-session/types'
-import type { TurnEndReason } from '@deepseek-ai/dsh-session/types'
+import type { SessionEvent } from '@alakai-harness/alakai-session/types'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import { SessionSeq } from '@alakai-harness/alakai-session/types'
+import type { TurnEndReason } from '@alakai-harness/alakai-session/types'
 
 /**
  * Build one settled turn with ordinary user input.

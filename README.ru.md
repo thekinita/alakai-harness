@@ -2,11 +2,11 @@
 
 [English](README.md) | Русский
 
-Alakaʻi Harness (`dsh`) — открытая среда для работы ИИ-агентов, разработанная [DeepSeek AI](https://deepseek.com).
+Alakaʻi Harness (`alakai`) — открытая среда для работы ИИ-агентов на основе исходного проекта [DeepSeek AI](https://deepseek.com).
 
 В её основе — архитектура **«всё является плагином»** и фреймворк [Cordis](https://github.com/cordiverse/cordis), принципы которого описаны в статье [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-Документация: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+Документация: [Alakaʻi Harness](docs/user/index.md)
 
 ## Предварительная версия для разработчиков
 
@@ -21,7 +21,7 @@ Alakaʻi Harness находится на стадии _предваритель�
 Установите `Node.js`, затем выполните:
 
 ```sh
-npx @deepseek-ai/dsh web
+npx @alakai-harness/alakai web
 ```
 
 По умолчанию команда запускает веб-интерфейс по адресу `http://127.0.0.1:3080` и при локальном запуске открывает его в браузере по умолчанию. При запуске через SSH команда только выводит URL сервера, поскольку локальным адресом переадресации управляет SSH-клиент или редактор. Чтобы запустить сервер без открытия браузера, добавьте `--no-open`. Подробнее — в [руководстве по веб-интерфейсу](docs/user/guide/index.md).
@@ -31,20 +31,18 @@ npx @deepseek-ai/dsh web
 Для запуска из репозитория:
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
 pnpm install
 pnpm run build
-pnpm dsh web
+pnpm alakai web
 ```
 
-`pnpm run build` собирает необходимые артефакты репозитория. `pnpm dsh web` использует готовые артефакты без повторной сборки.
+`pnpm run build` собирает необходимые артефакты репозитория. `pnpm alakai web` использует готовые артефакты без повторной сборки.
 
 ## Сообщество и поддержка
 
 - Отзывы и сообщения об ошибках можно отправлять через [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Добавьте тему [`dsh-plugin`](https://github.com/topics/dsh-plugin) в репозиторий своего плагина, чтобы его было проще найти.
-- Присоединяйтесь к <a href="https://discord.gg/4MrtZUhpxg">сообществу DeepSeek Harness в Discord</a>.
+- Добавьте тему [`alakai-plugin`](https://github.com/topics/dsh-plugin) в репозиторий своего плагина, чтобы его было проще найти.
+- Присоединяйтесь к <a href="https://discord.gg/4MrtZUhpxg">сообществу Alakaʻi Harness в Discord</a>.
 
 ## Участие в разработке
 

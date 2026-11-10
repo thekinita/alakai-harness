@@ -8,27 +8,27 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import LocalBashExecutor from '@deepseek-ai/dsh-bash-local'
-import ForgeService from '@deepseek-ai/dsh-experimental-forge'
-import * as ForgeGitHub from '@deepseek-ai/dsh-experimental-forge-github'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import LlmRuntime, { createUserMessage, LlmAdapter, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore, { pluginRecordOf, SessionId } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as ShellEnv from '@deepseek-ai/dsh-shell-env'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as ToolBash from '@deepseek-ai/dsh-tool-bash'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import LocalBashExecutor from '@alakai-harness/alakai-bash-local'
+import ForgeService from '@alakai-harness/alakai-experimental-forge'
+import * as ForgeGitHub from '@alakai-harness/alakai-experimental-forge-github'
+import LocalFileSystem from '@alakai-harness/alakai-fs-local'
+import LlmRuntime, { createUserMessage, LlmAdapter, ToolCallId } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@alakai-harness/alakai-llm'
+import SessionStore, { pluginRecordOf, SessionId } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import * as ShellEnv from '@alakai-harness/alakai-shell-env'
+import LocalSubprocessRuntime from '@alakai-harness/alakai-subprocess-local'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import * as ToolBash from '@alakai-harness/alakai-tool-bash'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
+import ToolRuntime from '@alakai-harness/alakai-tools'
+import WorkingDirectoryService from '@alakai-harness/alakai-working-directory'
 import ForgeSessionService from '../src/index.ts'
 import type { SessionChangeRequest, SessionChangeRequestsListener } from '../src/index.ts'
-import type { ShellExecution } from '@deepseek-ai/dsh-shell'
-import type { ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
+import type { ShellExecution } from '@alakai-harness/alakai-shell'
+import type { ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@alakai-harness/alakai-tools'
 
 /**
  * GitHub CLI fixture: `pr create` prints PR 8; `pr view` prints PR 9, whose description links PR 6;
@@ -147,7 +147,7 @@ afterEach(async () => {
 const suite = process.platform === 'win32' ? describe.skip : describe
 
 async function load() {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-forge-session-loader-')))
+  root = await realpath(await mkdtemp(join(tmpdir(), 'alakai-forge-session-loader-')))
   const bin = join(root, 'bin')
   await mkdir(bin)
   await writeFile(join(root, 'fake-gh.mjs'), FAKE_GH)
@@ -157,31 +157,31 @@ async function load() {
   await chmod(join(bin, 'git'), 0o755)
 
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-llm', LlmRuntime],
-    ['@deepseek-ai/dsh-session', SessionStore],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
-    ['@deepseek-ai/dsh-fs-local', LocalFileSystem],
-    ['@deepseek-ai/dsh-working-directory', WorkingDirectoryService],
-    ['@deepseek-ai/dsh-tools', ToolRuntime],
-    ['@deepseek-ai/dsh-tool-executor-native', NativeToolExecutor],
-    ['@deepseek-ai/dsh-agent', AgentRegistry],
-    ['@deepseek-ai/dsh-agent-loop', AgentLoop],
-    ['@deepseek-ai/dsh-subprocess-local', LocalSubprocessRuntime],
-    ['@deepseek-ai/dsh-shell-env', ShellEnv],
-    ['@deepseek-ai/dsh-bash-local', LocalBashExecutor],
-    ['@deepseek-ai/dsh-tool-bash', ToolBash],
-    ['@deepseek-ai/dsh-experimental-forge', ForgeService],
-    ['@deepseek-ai/dsh-experimental-forge-github', ForgeGitHub],
-    ['@deepseek-ai/dsh-experimental-forge-session', ForgeSessionService],
+    ['@alakai-harness/alakai-llm', LlmRuntime],
+    ['@alakai-harness/alakai-session', SessionStore],
+    ['@alakai-harness/alakai-session-projection', SessionProjectionRegistry],
+    ['@alakai-harness/alakai-system-prompt', SystemPrompt],
+    ['@alakai-harness/alakai-fs-local', LocalFileSystem],
+    ['@alakai-harness/alakai-working-directory', WorkingDirectoryService],
+    ['@alakai-harness/alakai-tools', ToolRuntime],
+    ['@alakai-harness/alakai-tool-executor-native', NativeToolExecutor],
+    ['@alakai-harness/alakai-agent', AgentRegistry],
+    ['@alakai-harness/alakai-agent-loop', AgentLoop],
+    ['@alakai-harness/alakai-subprocess-local', LocalSubprocessRuntime],
+    ['@alakai-harness/alakai-shell-env', ShellEnv],
+    ['@alakai-harness/alakai-bash-local', LocalBashExecutor],
+    ['@alakai-harness/alakai-tool-bash', ToolBash],
+    ['@alakai-harness/alakai-experimental-forge', ForgeService],
+    ['@alakai-harness/alakai-experimental-forge-github', ForgeGitHub],
+    ['@alakai-harness/alakai-experimental-forge-session', ForgeSessionService],
   ])
   const configs: Record<string, readonly string[]> = {
-    '@deepseek-ai/dsh-agent-loop': ['agents: []'],
-    '@deepseek-ai/dsh-shell-env': [`dshHome: ${JSON.stringify(join(root, 'dsh-home'))}`],
-    '@deepseek-ai/dsh-bash-local': ['timeoutMs: 20000'],
-    '@deepseek-ai/dsh-experimental-forge': ['activeIntervalMs: 600000', 'idleIntervalMs: 600000'],
-    '@deepseek-ai/dsh-experimental-forge-github': [`ghCommand: ${JSON.stringify(join(bin, 'gh'))}`],
-    '@deepseek-ai/dsh-experimental-forge-session': ['discoveryTimeoutMs: 20000'],
+    '@alakai-harness/alakai-agent-loop': ['agents: []'],
+    '@alakai-harness/alakai-shell-env': [`alakaiHome: ${JSON.stringify(join(root, 'alakai-home'))}`],
+    '@alakai-harness/alakai-bash-local': ['timeoutMs: 20000'],
+    '@alakai-harness/alakai-experimental-forge': ['activeIntervalMs: 600000', 'idleIntervalMs: 600000'],
+    '@alakai-harness/alakai-experimental-forge-github': [`ghCommand: ${JSON.stringify(join(bin, 'gh'))}`],
+    '@alakai-harness/alakai-experimental-forge-session': ['discoveryTimeoutMs: 20000'],
   }
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [...modules.keys()].flatMap(name => [
@@ -215,7 +215,7 @@ async function observerFixture() {
     isError: false, content: [{ type: 'text', text: '{"number":9}' }],
     value: { kind: 'foreground', cwd: root, exitCode: 0, signal: null, timedOut: false, aborted: false },
   }
-  const entry = [...ctx.loader.entries()].find(candidate => candidate.options.name === 'cordis:@deepseek-ai/dsh-experimental-forge-session')!
+  const entry = [...ctx.loader.entries()].find(candidate => candidate.options.name === 'cordis:@alakai-harness/alakai-experimental-forge-session')!
   const records = () => handle.agent.session.snapshotEvents().flatMap((event) => {
     const record = pluginRecordOf(event)
     return record?.type === 'plugin:forge-session/binding' ? [record.data] : []
@@ -369,7 +369,7 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
       ? [entry.update.snapshot.title, entry.update.snapshot.checksRollup]
       : null)).toEqual([['Change 7', 'pending'], ['Change 8', 'success'], ['Change 9', 'success']]) })
 
-    const entry = [...ctx.loader.entries()].find(candidate => candidate.options.name === 'cordis:@deepseek-ai/dsh-experimental-forge-session')
+    const entry = [...ctx.loader.entries()].find(candidate => candidate.options.name === 'cordis:@alakai-harness/alakai-experimental-forge-session')
     const row = ctx.sessionProjections.checkpoint(agent.session).forgeChangeRequests
     await entry?.fiber?.dispose()
     expect(ctx.sessionProjections.checkpoint(agent.session)).toHaveProperty('forgeChangeRequests', row)

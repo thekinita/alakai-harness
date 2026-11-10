@@ -15,7 +15,7 @@ import { launchWebScaffold, captureStableAria, compareOrRefreshGolden, webSnapsh
 import { RU_BROWSER_LOCALE } from './support.ts'
 
 it.each(['network', 'timeout'] as const)('offers a mirror after a GitHub %s, then another way on the mirror, and waits for replacement input', async (failure) => {
-  const scratch = await mkdtemp(join(tmpdir(), 'dsh-install-github-'))
+  const scratch = await mkdtemp(join(tmpdir(), 'alakai-install-github-'))
   onTestFinished(() => rm(scratch, { recursive: true, force: true }))
   const sockets = new Set<Socket>()
   let connections = 0
@@ -125,7 +125,7 @@ it.each(['network', 'timeout'] as const)('offers a mirror after a GitHub %s, the
 })
 
 it("shows the failed check's Git run and complete log in the installation details when no mirror is offered", async () => {
-  const scratch = await mkdtemp(join(tmpdir(), 'dsh-install-github-details-'))
+  const scratch = await mkdtemp(join(tmpdir(), 'alakai-install-github-details-'))
   onTestFinished(() => rm(scratch, { recursive: true, force: true }))
   const sockets = new Set<Socket>()
   const proxy = createServer((socket) => {
@@ -180,7 +180,7 @@ it("shows the failed check's Git run and complete log in the installation detail
   expect(await dialog.getByText('无法连接 github.com', { exact: false }).count()).toBe(1)
   // The details carry the failed check's own Git run and the complete log, not an empty terminal.
   await dialog.getByRole('button', { name: 'Показать детали установки', exact: true }).click()
-  await dialog.getByText(/git -c credential\.helper= ls-remote -- https:\/\/github\.com\/example\/dsh-plugin\.git HEAD/).waitFor()
+  await dialog.getByText(/git -c credential\.helper= ls-remote -- https:\/\/github\.com\/example\/alakai-plugin\.git HEAD/).waitFor()
   await dialog.getByText(/fatal: unable to access/).waitFor()
   expect(await dialog.getByText(/^完整日志：.*github-connection-.*git\.log$/).count()).toBe(1)
   expect(await readFile(attempts, 'utf8')).toBe('')

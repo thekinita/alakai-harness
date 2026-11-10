@@ -9,13 +9,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { ru } from '../src/client/locales.ts'
 import type {
   InputTriggerCrumb, MenuState, TriggerHit,
-} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+} from '@alakai-harness/alakai-client-ui-input-trigger/client'
 import { MenuView } from '../src/client/MenuView.tsx'
 
 const hit: TriggerHit = {
@@ -110,7 +110,7 @@ describe('MenuView', () => {
     // The icon token renders as an SVG glyph, not text.
     expect(options[0]?.querySelector('svg')).not.toBeNull()
     expect(options[1]?.querySelector('svg')).toBeNull()
-    const status = screen.getByRole('status', { name: "Загрузка…" })
+    const status = screen.getByRole('status', { name: 'Загрузка…' })
     expect(status.children).toHaveLength(2)
   })
 
@@ -131,7 +131,7 @@ describe('MenuView', () => {
     expect(options[0]?.querySelector('[data-glyph="plan"]')?.getAttribute('width')).toBe('14')
     // A label that is the name in another letter case renders no alias.
     expect(options[1]?.querySelectorAll('span')).toHaveLength(1)
-    expect(screen.getAllByText("Добавить")).toHaveLength(1)
+    expect(screen.getAllByText('Добавить')).toHaveLength(1)
   })
 
   it('keeps an opted-out source title hidden while its candidates are pending', () => {
@@ -140,7 +140,7 @@ describe('MenuView', () => {
       highlight: null,
     }))
     expect(screen.queryByText('reference')).toBeNull()
-    expect(screen.getByRole('status', { name: "Загрузка…" })).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Загрузка…' })).toBeTruthy()
   })
 
   it('renders retained items instead of skeletons while a refinement is pending', () => {
@@ -161,7 +161,7 @@ describe('MenuView', () => {
         { source: 'skill', status: 'pending', items: [] },
       ],
     }))
-    expect(titles(view.container)).toEqual(["Команды", 'mystery', "Навыки"])
+    expect(titles(view.container)).toEqual(['Команды', 'mystery', 'Навыки'])
   })
 
   it('renders contiguous candidate sections once without changing option indexes', () => {
@@ -178,7 +178,7 @@ describe('MenuView', () => {
       highlight: { source: 'reference', index: 0 },
     }))
     expect(screen.queryByText('reference')).toBeNull()
-    expect(screen.getAllByText("Файлы и папки")).toHaveLength(1)
+    expect(screen.getAllByText('Файлы и папки')).toHaveLength(1)
     expect(screen.getAllByText('对话')).toHaveLength(1)
     const options = screen.getAllByRole('option')
     expect(options.map(option => option.textContent)).toEqual([
@@ -202,7 +202,7 @@ describe('MenuView', () => {
       }],
       highlight: { source: 'reference', index: 0 },
     }))
-    const chevrons = screen.getAllByRole('button', { name: "Просмотреть папку" })
+    const chevrons = screen.getAllByRole('button', { name: 'Просмотреть папку' })
     expect(chevrons).toHaveLength(1)
     // The chevron drills; the row body still settles the pick untouched.
     fireEvent.mouseDown(chevrons[0]!)
@@ -348,7 +348,7 @@ describe('MenuView', () => {
       { label: 'src', value: 'src' },
       { label: 'module1', value: 'module1', current: true },
     ]]]))
-    const nav = screen.getByRole('navigation', { name: "Навигация по папкам" })
+    const nav = screen.getByRole('navigation', { name: 'Навигация по папкам' })
     expect([...nav.querySelectorAll('button')].map(button => button.textContent))
       .toEqual(['Workspace', 'src', 'module1'])
     // The listbox holds options alone; the header is its sibling, not a row.
@@ -360,7 +360,7 @@ describe('MenuView', () => {
       { label: 'Workspace', value: 'root' },
       { label: 'src', value: 'src', current: true },
     ]]]))
-    const crumbs = screen.getByRole('navigation', { name: "Навигация по папкам" }).querySelectorAll('button')
+    const crumbs = screen.getByRole('navigation', { name: 'Навигация по папкам' }).querySelectorAll('button')
     expect(fireEvent.mouseDown(crumbs[0]!)).toBe(false)
     expect(onCrumb).toHaveBeenCalledWith('command', 0)
     onCrumb.mockClear()

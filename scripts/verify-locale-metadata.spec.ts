@@ -10,7 +10,7 @@ const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })
 
 function fixture(ru: unknown = { meta: { title: 'Название {name}', description: 'Описание.' } }): string {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-locale-meta-'))
+  const root = mkdtempSync(join(tmpdir(), 'alakai-locale-meta-'))
   roots.push(root)
   const directory = join(root, 'packages/demo/plugin/locale')
   mkdirSync(directory, { recursive: true })
@@ -65,13 +65,13 @@ it('does not mistake package.json in the locale service package for a translatio
   expect(localeMetadataProblems(root)).toEqual([])
 })
 it('rejects empty discovery and loadable plugins without any locale directory', () => {
-  const empty = mkdtempSync(join(tmpdir(), 'dsh-locale-empty-'))
+  const empty = mkdtempSync(join(tmpdir(), 'alakai-locale-empty-'))
   roots.push(empty)
   expect(localeMetadataProblems(empty)).toEqual(['no package locale metadata found'])
   const root = fixture()
   const directory = join(root, 'packages/demo/new-plugin')
   mkdirSync(join(directory, 'src'), { recursive: true })
-  writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-new-plugin' }))
+  writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@alakai-harness/alakai-new-plugin' }))
   writeFileSync(join(directory, 'src/index.ts'), 'export function apply() {}')
   expect(localeMetadataProblems(root).join('\n')).toContain('new-plugin/locale')
 })
@@ -98,7 +98,7 @@ it('excludes packages formally classified as test helpers', () => {
   const directory = join(root, 'packages/test-support/llm-replay')
   mkdirSync(join(directory, 'src'), { recursive: true })
   writeFileSync(join(directory, 'src/index.ts'), 'export function apply() {}')
-  writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-llm-replay' }))
+  writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@alakai-harness/alakai-llm-replay' }))
   expect(localeMetadataProblems(root)).toEqual([])
 })
 it.each(['\u200b', '\ufeff', String.raw`\u200b`, String.raw`\ufeff`])('rejects invisible characters in JSON resources', (character) => {

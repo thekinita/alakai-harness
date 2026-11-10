@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
-import { AttachmentError, AttachmentId } from '@deepseek-ai/dsh-attachment'
-import type { ImageAttachmentRef, SaveImageAttachment } from '@deepseek-ai/dsh-attachment'
-import type { ModelSelection } from '@deepseek-ai/dsh-agent'
+import { AttachmentError, AttachmentId } from '@alakai-harness/alakai-attachment'
+import type { ImageAttachmentRef, SaveImageAttachment } from '@alakai-harness/alakai-attachment'
+import type { ModelSelection } from '@alakai-harness/alakai-agent'
 import {
   AcpContentError,
   admitAcpPrompt,

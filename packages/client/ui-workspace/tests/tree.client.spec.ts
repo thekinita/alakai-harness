@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type {
   SessionListState, SessionProjectionMap, SessionSummary,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceId, WorkspaceView } from '@alakai-harness/alakai-api-workspace-controller/client'
 import type {
   SessionPendingInteraction, SessionStatus, SessionStatusSnapshot,
-} from '@deepseek-ai/dsh-client-ui-session/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { SessionProjectionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
+} from '@alakai-harness/alakai-client-ui-session/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { JsonValue } from '@alakai-harness/alakai-util-values'
+import type { SessionProjectionSnapshot } from '@alakai-harness/alakai-api-session-controller/client'
 import {
   type ArchivedFilter,
   deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, owningGroupKey, owningParentFolder,

@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, isInaccessible, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { allowAllAccess, bindSnapshotSelector, makeTranslate, RemoteError } from '@alakai-harness/alakai-client-test-runtime'
+import type { RemoteResult } from '@alakai-harness/alakai-api-remotes/client'
+import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@alakai-harness/alakai-api-workspace-controller/client'
 import type {
   ScheduleDeleteResult, ScheduleId, ScheduleCatalogEntry, ScheduleDeliveryReceipt,
-} from '@deepseek-ai/dsh-schedule/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+} from '@alakai-harness/alakai-schedule/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { TaskManagerPage, type TaskManagerPageProps } from '../src/client/TaskManagerPage.tsx'
 import { createEditorStore } from '../src/client/editor-store.ts'
 import { TaskManagerIcon } from '../src/client/TaskManagerIcon.tsx'
@@ -1421,7 +1421,9 @@ describe('Task manager details', () => {
     expect(visibleText(detail, dictionary['detail.nextRun'])).toHaveLength(0)
     expect(nextRunTime(detail)).toBeNull()
     expect(row.textContent).not.toContain(dictionary['list.nextPrefix'])
-    expect(detail.textContent).not.toMatch(/execution completed|completed successfully|execution succeeded|выполнение завершено|выполнено успешно/i)
+    expect(detail.textContent).not.toMatch(
+      /execution completed|completed successfully|execution succeeded|выполнение завершено|выполнено успешно/i,
+    )
     const link = within(detail.querySelector('footer')!).getByRole('button', { name: dictionary['detail.openSession'] })
     fireEvent.click(link)
     expect(h.props.onOpenSession).toHaveBeenCalledExactlyOnceWith(alpha)
@@ -1666,20 +1668,20 @@ describe('Task manager details', () => {
 
   it('renders Russian labels and local time without translating stored user data', () => {
     mount({}, ru)
-    expect(screen.getByRole('heading', { level: 1, name: "Задачи автоматизации" })).toBeDefined()
-    expect(screen.getByRole('searchbox', { name: "Поиск задач" })).toBeDefined()
-    const statuses = screen.getByRole('group', { name: "Статус задачи" })
-    expect(within(statuses).getAllByRole('button')[0]?.textContent).toBe("Включено")
+    expect(screen.getByRole('heading', { level: 1, name: 'Задачи автоматизации' })).toBeDefined()
+    expect(screen.getByRole('searchbox', { name: 'Поиск задач' })).toBeDefined()
+    const statuses = screen.getByRole('group', { name: 'Статус задачи' })
+    expect(within(statuses).getAllByRole('button')[0]?.textContent).toBe('Включено')
     fireEvent.click(screen.getByRole('button', { name: 'Check metrics' }))
-    const detail = screen.getByRole('complementary', { name: "Подробности задачи" })
+    const detail = screen.getByRole('complementary', { name: 'Подробности задачи' })
     expect(within(detail).getByRole('button', { name: `${ru['rule.repeat']} ${ru['rule.everyMinutes']}` })).toBeDefined()
     expect(within(detail).getByRole('spinbutton', { name: ru['host.interval'] }).getAttribute('value')).toBe('5')
     expect(nextRunTime(detail)?.textContent).toBe(absoluteNextRun(every.scheduledAt, ru))
     expect(relativeText(detail)).toBe(relativeNextRun(every.scheduledAt, ru))
     chooseDelete(ru)
-    expect(screen.getByRole('dialog', { name: "Удалить эту задачу?" })).toBeDefined()
-    expect(screen.getByRole('button', { name: "Подтвердить удаление" })).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: "Закрыть подтверждение удаления" }))
+    expect(screen.getByRole('dialog', { name: 'Удалить эту задачу?' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Подтвердить удаление' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть подтверждение удаления' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: ru['detail.openSession'] })).toBeDefined()
   })
@@ -1696,7 +1698,7 @@ describe('Task manager details', () => {
     h.view.rerender(<TaskManagerPage {...h.props} t={makeTranslate(ru)} />)
     expect(time?.textContent).toBe(absoluteNextRun(at.scheduledAt, ru))
     expect(relativeText(row)).toBe(relativeNextRun(at.scheduledAt, ru))
-    expect(screen.getByRole('heading', { level: 1, name: "Задачи автоматизации" })).toBeDefined()
+    expect(screen.getByRole('heading', { level: 1, name: 'Задачи автоматизации' })).toBeDefined()
   })
 
   it('states the next run in the device zone even when the rule stores another one', () => {
@@ -1876,7 +1878,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // The Plugins page's macOS head clearance above that same row inset, so the
     // heading clears the hiddenInset titlebar and keeps the 76px total offset.
     expect(stylesheet).toMatch(
-      /\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*calc\(28px \+ var\(--dsh-frame-top-clearance, 0px\)\);/,
+      /\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*calc\(28px \+ var\(--alakai-frame-top-clearance, 0px\)\);/,
     )
     // The column keeps no top inset of its own, on either platform.
     expect(stylesheet).not.toMatch(

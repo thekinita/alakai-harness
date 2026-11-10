@@ -19,7 +19,7 @@ it.each(languages)('selects %s from the browser, localizes metadata and persists
   })
   const scaffold = await launchWebScaffold()
   resources.scaffold = scaffold
-  const executablePath = process.env.DSH_PLAYWRIGHT_EXECUTABLE_PATH
+  const executablePath = process.env.ALAKAI_PLAYWRIGHT_EXECUTABLE_PATH
   const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
   resources.browser = browser
   const page = await browser.newPage({ locale: tag, viewport: { width: 1440, height: 960 } })
@@ -71,7 +71,7 @@ it.each(forgePreviews)('reads the Forge preview in %s before activation', async 
   })
   const scaffold = await launchWebScaffold()
   resources.scaffold = scaffold
-  const executablePath = process.env.DSH_PLAYWRIGHT_EXECUTABLE_PATH
+  const executablePath = process.env.ALAKAI_PLAYWRIGHT_EXECUTABLE_PATH
   const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
   resources.browser = browser
   const page = await browser.newPage({ locale: tag, viewport: { width: 1440, height: 960 } })
@@ -80,7 +80,7 @@ it.each(forgePreviews)('reads the Forge preview in %s before activation', async 
   await page.goto(scaffold.authenticatedUrl)
   await expect.poll(() => page.locator('html').getAttribute('lang')).toBe(id)
   await page.getByRole('button', { name: plugins, exact: true }).click()
-  const card = page.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-forge-bundle"]')
+  const card = page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-forge-bundle"]')
   expect(await card.getByRole('switch').getAttribute('aria-checked')).toBe('false')
   await card.getByRole('button').click()
   const image = page.locator('[data-detail-document]').getByRole('img', { name: alt, exact: true })

@@ -1,20 +1,20 @@
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
   disabled: true
 
 - id: plugin-package-inventory-deepseek
   disabled: true
 
 - id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
+  name: '@alakai-harness/alakai-agent-default-model'
   config:
     provider: deepseek-official
     model: deepseek-v4-flash-vision-exp
 
 - id: session-persistence-jsonl
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  name: '@alakai-harness/alakai-session-persistence-jsonl'
   config:
-    root: !!js dshHomePath('sessions')
+    root: !!js alakaiHomePath('sessions')
     compression: none
 
 - id: tool-executor-native
@@ -24,7 +24,7 @@
   disabled: true
 
 - id: system-prompt
-  name: '@deepseek-ai/dsh-system-prompt'
+  name: '@alakai-harness/alakai-system-prompt'
   config:
     personaPrefix: |
       You are a coding assistant powered by the {{model}} model.
@@ -33,7 +33,7 @@
 
 - insert:
     - id: llm-replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@alakai-harness/alakai-llm-replay'
       config:
         providers:
           - id: deepseek-official
@@ -43,20 +43,20 @@
                 inputModalities: [text, image]
 
 - id: attachment-local
-  name: '@deepseek-ai/dsh-attachment-local'
+  name: '@alakai-harness/alakai-attachment-local'
 
 - insert:
     - id: computer-use
-      name: '@deepseek-ai/dsh-computer-use'
+      name: '@alakai-harness/alakai-computer-use'
     - id: cua-native
-      name: '@deepseek-ai/dsh-experimental-cua-macos'
+      name: '@alakai-harness/alakai-experimental-cua-macos'
       config:
         agentPreset: false
         helperPath: !!js process.cwd() + '/native-helper.mjs'
         allowedApps: [{"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "Fixture", "executablePath": "/fixture/app"}]
 
 - id: user-questions
-  name: '@deepseek-ai/dsh-user-questions'
+  name: '@alakai-harness/alakai-user-questions'
 
 - insert:
     - id: cua-permission-fixture

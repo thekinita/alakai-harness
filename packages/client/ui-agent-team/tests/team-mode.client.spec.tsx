@@ -2,8 +2,8 @@
 
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { SessionId } from '@alakai-harness/alakai-session'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import { TeamModeToggle, type TeamModeToggleProps } from '../src/client/TeamModeToggle.tsx'
 import { en, ru } from '../src/client/locales.ts'
 
@@ -31,7 +31,7 @@ it('renders only available mode and waits for persisted state before displaying 
   const view = render(<TeamModeToggle {...props(undefined, select)} />)
   expect(screen.queryByRole('switch')).toBeNull()
   view.rerender(<TeamModeToggle {...props(false, select)} />)
-  const toggle = screen.getByRole('switch', { name: "Включить совместную работу агентов" })
+  const toggle = screen.getByRole('switch', { name: 'Включить совместную работу агентов' })
   fireEvent.click(toggle)
   expect(select).toHaveBeenCalledWith(true)
   expect(toggle.getAttribute('aria-checked')).toBe('false')

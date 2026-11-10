@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 /** todo_write atomic Tool presentation and its plan-summary model. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
+import { useDisclosure } from '@alakai-harness/alakai-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TodoItem } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
+import type { TodoItem } from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { TodoRow, todoToolview } from '../src/client/tool/toolviews/todo-row.tsx'
 import { planSummary } from '../src/client/tool/toolviews/plan-summary.ts'
 import { CONVERSATION_NS as NS } from '../src/client/locale.ts'
-import { ru } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import { ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
+import { PartialArguments } from '@alakai-harness/alakai-util-values'
 
 type TodoRowProps = Parameters<typeof TodoRow>[0]
 

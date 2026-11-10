@@ -1,4 +1,4 @@
-DeepSeek Harness недоступен.
+Alakaʻi Harness недоступен.
 Приложение не могло запуститься или неожиданно остановилось.
 Desktop Host failed
 Plugin initialization failed

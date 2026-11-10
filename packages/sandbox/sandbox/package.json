@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-sandbox",
-  "description": "Abstract process-sandbox seam (ctx.sandbox) for the DeepSeek Harness: same-world confinement vocabulary and the SandboxProvider contract",
+  "name": "@alakai-harness/alakai-sandbox",
+  "description": "Abstract process-sandbox seam (ctx.sandbox) for the Alakaʻi Harness: same-world confinement vocabulary and the SandboxProvider contract",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -28,15 +28,15 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*"
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*"
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@alakai-harness/alakai-util-values": "workspace:*"
   }
 }

@@ -4,21 +4,21 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, FiberState } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account'
-import { DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import WebRuntime from '@deepseek-ai/dsh-web'
-import * as webApiPlugin from '@deepseek-ai/dsh-web-deepseek-api'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type { DeepSeekAccount } from '@alakai-harness/alakai-deepseek-account'
+import { ALAKAI_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@alakai-harness/alakai-launch-environment'
+import SessionStore, { SessionId } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import WebRuntime from '@alakai-harness/alakai-web'
+import * as webApiPlugin from '@alakai-harness/alakai-web-deepseek-api'
 import { provideRoutes, type RouteRow } from './routes.ts'
 
 /** A value the API-key route resolver throws instead of resolving; undefined lets it resolve normally. */
 const resolverThrow = vi.hoisted(() => ({ value: undefined as string | undefined }))
 
-vi.mock('@deepseek-ai/dsh-llm-deepseek-api-key', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@deepseek-ai/dsh-llm-deepseek-api-key')>()
+vi.mock('@alakai-harness/alakai-llm-deepseek-api-key', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@alakai-harness/alakai-llm-deepseek-api-key')>()
   return {
     ...original,
     resolveAdapterOptions: (...args: Parameters<typeof original.resolveAdapterOptions>) => {
@@ -79,7 +79,7 @@ async function mount(setup: Setup): Promise<{ ctx: Context; sent: () => Sent[] }
   vi.stubGlobal('fetch', fetchMock)
   const ctx = new Context()
   mounted.push(ctx)
-  ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: setup.environment ?? {} }]))
+  ctx.provide(ALAKAI_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: setup.environment ?? {} }]))
   if (setup.account !== undefined) ctx.provide('deepseekAccount', setup.account as DeepSeekAccount)
   if (setup.credentials !== undefined) ctx.provide('credentials', setup.credentials as never)
   if (setup.routes !== undefined) provideRoutes(ctx, setup.routes)

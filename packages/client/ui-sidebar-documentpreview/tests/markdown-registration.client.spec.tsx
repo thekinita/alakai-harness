@@ -2,11 +2,11 @@
 /** Markdown metadata, deferred slot registration, localization, and unload through the real renderer. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { apply as resourcesApply, inject as resourcesInject } from '@deepseek-ai/dsh-client-resources/src/client/index.ts'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import type { UseSidebarRightTabInfo } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { apply as resourcesApply, inject as resourcesInject } from '@alakai-harness/alakai-client-resources/src/client/index.ts'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import type { UseSidebarRightTabInfo } from '@alakai-harness/alakai-client-ui-sidebar-right/client'
+import { SessionId } from '@alakai-harness/alakai-session/types'
 import { DocumentPreviewRegistry } from '../src/client/document/registry.ts'
 import { documentTabInfoFactory } from '../src/client/document/contract.ts'
 import { apply, MARKDOWN_BODY_ID, markdownDefinition } from '../src/client/markdown/index.ts'
@@ -65,7 +65,7 @@ describe('Markdown implementation registration', () => {
     }, ({ renderSlot, SessionProvider }) => (
       <SessionProvider session={reference}>
         {renderSlot('sidebar.right.tab.document', {
-          resourceAddress: 'dsh-resource://file/session/markdown-registration/notes.md',
+          resourceAddress: 'alakai-resource://file/session/markdown-registration/notes.md',
           content: { kind: 'text', text: '# Notes\n\n```ts\nconst value = 1\n```\n\n![diagram](images/a.png)', pages: [], eof: true },
           wrap: false,
           scrollportRef: vi.fn(),
@@ -86,9 +86,9 @@ describe('Markdown implementation registration', () => {
     })
     expect(runtime.slots.entries('sidebar.right.tab.document')).toHaveLength(1)
     const t = locale.bind('documentMarkdown')
-    await act(async () => { locale.setLocale("ru") })
+    await act(async () => { locale.setLocale('ru') })
     expect(locale.bind('documentMarkdown')).toBe(t)
-    expect(view.getByRole('button', { name: "Копировать" })).toBeDefined()
+    expect(view.getByRole('button', { name: 'Копировать' })).toBeDefined()
     expect(useTabInfo).not.toHaveBeenCalled()
 
     await feature.dispose()
@@ -98,6 +98,6 @@ describe('Markdown implementation registration', () => {
     expect(t('code.copy')).toBe('code.copy')
     await runtime.mount({ inject: ['slots', 'locale', 'documentPreviews'], apply })
     expect(previews.getSnapshot()).toHaveLength(1)
-    expect(view.getByRole('button', { name: "Копировать" })).toBeDefined()
+    expect(view.getByRole('button', { name: 'Копировать' })).toBeDefined()
   })
 })

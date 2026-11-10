@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { ShortcutCatalogEntry, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
+import type { ShortcutCatalogEntry, ShortcutCommandId } from '@alakai-harness/alakai-client-shortcuts/client'
+import type { GlobalStandardProps } from '@alakai-harness/alakai-client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createSettingsShellStore } from '../src/client/shell-store.ts'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
+import { SessionId } from '@alakai-harness/alakai-session/types'
 import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
 import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
 import { en, ru } from '../src/client/locales.ts'
 import type { DesktopUpdateView } from '../src/types.ts'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Modal } from '@alakai-harness/alakai-client-ui-primitives'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -187,12 +187,12 @@ describe('SettingsRoot trigger', () => {
     const presentation = { phase: 'installing' as const, version: '1.0.1' }
     const f = mount({ dictionary: ru, connectionState: 'connecting',
       desktopUpdate: { failed: false, opening: false, presentation } })
-    expect(screen.getByRole('button', { name: "Подготовка к перезапуску…" })).toBeTruthy()
-    expect(screen.queryByText("Повторное подключение")).toBeNull()
+    expect(screen.getByRole('button', { name: 'Подготовка к перезапуску…' })).toBeTruthy()
+    expect(screen.queryByText('Повторное подключение')).toBeNull()
     f.setDesktopUpdate({ failed: false, opening: false,
       presentation: { phase: 'error', version: presentation.version, failure: 'install' } })
-    expect(screen.queryByRole('button', { name: "Повторить обновление" })).toBeNull()
-    expect(screen.getByText("Повторное подключение")).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Повторить обновление' })).toBeNull()
+    expect(screen.getByText('Повторное подключение')).toBeTruthy()
   })
   it.each([
     { column: 'expanded English', wide: true, dictionary: en, name: 'Settings' },
@@ -249,21 +249,21 @@ describe('SettingsRoot trigger', () => {
     vi.useFakeTimers()
     const mounted = mount({ dictionary: ru })
     mounted.setConnectionState('connecting')
-    const attempt = screen.getByRole('button', { name: "Повторное подключение, повторное подключение сейчас" })
-    expect(attempt.textContent).toContain("Повторное подключение")
+    const attempt = screen.getByRole('button', { name: 'Повторное подключение, повторное подключение сейчас' })
+    expect(attempt.textContent).toContain('Повторное подключение')
     fireEvent.click(attempt)
     expect(mounted.reconnect).toHaveBeenCalledOnce()
-    expect(attempt.textContent).toContain("Повторное подключение")
+    expect(attempt.textContent).toContain('Повторное подключение')
     // An attempt that resolves mid-hold keeps its label until the hold ends.
     act(() => { vi.advanceTimersByTime(100) })
     mounted.setConnectionState('connected')
-    expect(screen.getByRole('button', { name: "Повторное подключение, повторное подключение сейчас" }).textContent)
-      .toContain("Повторное подключение")
+    expect(screen.getByRole('button', { name: 'Повторное подключение, повторное подключение сейчас' }).textContent)
+      .toContain('Повторное подключение')
     act(() => { vi.advanceTimersByTime(700) })
-    expect(screen.getByRole('status', { name: "Подключено" })).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Подключено' })).toBeTruthy()
     // The full two-second confirmation follows the delayed appearance.
     act(() => { vi.advanceTimersByTime(1_999) })
-    expect(screen.getByRole('status', { name: "Подключено" })).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Подключено' })).toBeTruthy()
     act(() => { vi.advanceTimersByTime(1) })
     act(() => { vi.advanceTimersByTime(150) })
     expect(screen.queryByRole('status')).toBeNull()

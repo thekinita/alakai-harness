@@ -3,9 +3,9 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { SettingsFieldState, SettingsFormShell } from '@deepseek-ai/dsh-client-ui-primitives'
+import { bindSnapshotSelector } from '@alakai-harness/alakai-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { SettingsFieldState, SettingsFormShell } from '@alakai-harness/alakai-client-ui-primitives'
 import { WebSearchCard, type WebSearchCardProps } from '../src/client/WebSearchCard.tsx'
 import type { WebProviderOption, WebSearchCardState } from '../src/client/web-search-card-controller.ts'
 import { en, ru } from '../src/client/locales.ts'
@@ -111,7 +111,7 @@ describe('WebSearchCard', () => {
   it('offers legacy search in both locales and renders its own settings', () => {
     const { actions } = renderPage(legacy())
     expect(searchMenu().textContent).toBe('DeepSeek (legacy)')
-    expect(ru.providerLegacy).toBe("DeepSeek (прежняя версия)")
+    expect(ru.providerLegacy).toBe('DeepSeek (прежняя версия)')
     expect(screen.queryByLabelText(en.count)).toBeNull()
     fireEvent.change(screen.getByLabelText(en.credential), { target: { value: 'new-key' } })
     fireEvent.change(screen.getByLabelText(en.baseUrl), { target: { value: 'https://messages.test/v1' } })
@@ -138,9 +138,9 @@ describe('WebSearchCard', () => {
   it('titles the page and its two sections by the provider each one picks', () => {
     renderPage()
     expect(en.title).toBe('Web search and fetch')
-    expect(ru.title).toBe("Веб-поиск и загрузка")
+    expect(ru.title).toBe('Веб-поиск и загрузка')
     expect([en.searchSection, en.fetchSection]).toEqual(['Web search provider', 'Web fetch provider'])
-    expect([ru.searchSection, ru.fetchSection]).toEqual(["Поставщик веб-поиска", "Поставщик загрузки веб-страниц"])
+    expect([ru.searchSection, ru.fetchSection]).toEqual(['Поставщик веб-поиска', 'Поставщик загрузки веб-страниц'])
     expect(screen.getByRole('heading', { name: en.searchSection })).toBeTruthy()
     expect(screen.getByRole('heading', { name: en.fetchSection })).toBeTruthy()
     expect(screen.getByRole('region', { name: en.searchSection })).toBeTruthy()
@@ -263,7 +263,7 @@ describe('WebSearchCard', () => {
       },
     })
     expect(searchMenu().textContent).toBe('perplexity (not loaded)')
-    expect(ru.providerMissing).toBe("{id} (не загружен)")
+    expect(ru.providerMissing).toBe('{id} (не загружен)')
     expect(fetchMenu().textContent).toBe('jina')
     expect(screen.getAllByText(en.pluginProviderHint)).toHaveLength(1)
     expect(screen.queryByText(en.credential)).toBeNull()
@@ -302,7 +302,7 @@ describe('WebSearchCard', () => {
       expect(region(name).getByRole('status').textContent).toBe(`${en.providersFailed}${en.retry}`)
       fireEvent.click(region(name).getByRole('button', { name: en.retry }))
     }
-    expect(ru.providersFailed).toBe("Не удалось загрузить список поставщиков, поэтому это меню может быть неполным.")
+    expect(ru.providersFailed).toBe('Не удалось загрузить список поставщиков, поэтому это меню может быть неполным.')
     expect(actions.retryProviders).toHaveBeenCalledTimes(2)
     expect(searchMenu().textContent).toBe(en.providerDeepSeek)
   })

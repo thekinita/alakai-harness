@@ -1,12 +1,12 @@
 /** Discover the caller's entire subagent tree; the control plugin owns registration. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import { ROOT_AGENT_NAME } from '@deepseek-ai/dsh-subagent'
-import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type { ToolDefinition } from '@alakai-harness/alakai-tools'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type { SessionId } from '@alakai-harness/alakai-session'
+import { ROOT_AGENT_NAME } from '@alakai-harness/alakai-subagent'
+import type { SubagentDescendantListEntry } from '@alakai-harness/alakai-subagent'
 
 
 type ListAgentsStatus = 'running' | 'inactive' | 'corrupt' | 'unsupported' | 'unavailable'

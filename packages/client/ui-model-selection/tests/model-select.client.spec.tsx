@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-import * as uiPrimitives from '@deepseek-ai/dsh-client-ui-primitives'
+import * as uiPrimitives from '@alakai-harness/alakai-client-ui-primitives'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { RemoteError, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { RemoteError, SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { SessionId } from '@alakai-harness/alakai-session/types'
+import type { ModelSelection } from '@alakai-harness/alakai-api-remotes/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import type { ComponentProps } from 'react'
-import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { OwnerOf } from '@alakai-harness/alakai-client-ui-slots'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
 import { en, ru } from '../src/client/locales.ts'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 
 // The seat's key domain is model ∪ common; the stub mirrors the real lookup
 // chain: package dictionary, then common vocabulary, then the key.
@@ -150,7 +150,7 @@ describe('ModelSelect label slot', () => {
     expect(renderSlot).not.toHaveBeenCalled()
     expect(document.querySelector('[data-provider-id]')).toBeNull()
     act(() => { directory.set(state({ groups: [] })) })
-    expect(screen.getByRole('button', { name: "Выберите модель" })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Выберите модель' })).toBeTruthy()
     expect(renderSlot).not.toHaveBeenCalled()
   })
 })
@@ -287,8 +287,8 @@ describe('ModelSelect reasoning effort', () => {
       t={t}
     />)
 
-    const trigger = screen.getByRole('button', { name: "Выберите модель" })
-    expect(trigger.textContent).toBe("Выберите модель")
+    const trigger = screen.getByRole('button', { name: 'Выберите модель' })
+    expect(trigger.textContent).toBe('Выберите модель')
     fireEvent.click(trigger)
     expect(screen.queryByRole('menuitem', { name: /Усилие/ })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: /Модель/ })).toBeNull()
@@ -298,7 +298,7 @@ describe('ModelSelect reasoning effort', () => {
     expect(select).not.toHaveBeenCalled()
     expect(directory.getSnapshot().current).toEqual({ provider: 'deepseek-official', model: 'removed-model' })
     fireEvent.keyDown(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }), { key: 'Escape' })
-    expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
   })
 
   it.each(['model', 'provider'])('hides the saved id and effort when the selected %s disappears', (removed) => {
@@ -310,13 +310,13 @@ describe('ModelSelect reasoning effort', () => {
       snapshot.groups = removed === 'provider' ? [] : snapshot.groups.map(group => ({ ...group, models: [] }))
       snapshot.routable = false
     }) })
-    const trigger = screen.getByRole('button', { name: "Выберите модель" })
-    expect(trigger.textContent).toBe("Выберите модель")
+    const trigger = screen.getByRole('button', { name: 'Выберите модель' })
+    expect(trigger.textContent).toBe('Выберите модель')
     expect(directory.getSnapshot().current).toEqual(state().current)
     fireEvent.click(trigger)
     expect(screen.getByRole('status').textContent).toBe(ru['empty.models'])
     fireEvent.keyDown(trigger, { key: 'Tab', shiftKey: true })
-    expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
   })
 
   it.each([null, state().current])('shows loading until the catalog and Session projection are both ready (%j)', async (current) => {
@@ -335,8 +335,8 @@ describe('ModelSelect reasoning effort', () => {
       t={t}
     />)
 
-    expect(screen.getByRole('button', { name: "Загрузка моделей…" }).textContent)
-      .toContain("Загрузка моделей…")
+    expect(screen.getByRole('button', { name: 'Загрузка моделей…' }).textContent)
+      .toContain('Загрузка моделей…')
     directory.set(state())
     await waitFor(() => {
       expect(screen.getByRole('button', {
@@ -383,7 +383,7 @@ describe('ModelSelect reasoning effort', () => {
       ? ru['error.sessionInUse']
       : 'Не удалось выполнить операцию модели: session/model-unavailable: session already contains images.')
     // The selection failure does not render the in-menu load strip (no Retry).
-    expect(screen.queryByRole('button', { name: "Повторить" })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull()
     fireEvent.keyDown(trigger, { key: 'Tab' })
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }))
@@ -467,9 +467,9 @@ describe('ModelSelect reasoning effort', () => {
     // Outside the composer subtree — column overflow clips cannot crop it.
     expect(container.contains(menu)).toBe(false)
     expect(menu.parentElement).toBe(document.body)
-    const anchor = trigger.style.getPropertyValue('--dsh-model-anchor')
-    expect(anchor).toMatch(/^--dsh-model-/)
-    expect(menu.style.getPropertyValue('--dsh-model-anchor')).toBe(anchor)
+    const anchor = trigger.style.getPropertyValue('--alakai-model-anchor')
+    expect(anchor).toMatch(/^--alakai-model-/)
+    expect(menu.style.getPropertyValue('--alakai-model-anchor')).toBe(anchor)
     expect(menu.style.left).toBe('')
     expect(menu.style.top).toBe('')
     expect(measure).not.toHaveBeenCalled()
@@ -528,7 +528,7 @@ describe('ModelSelect keyboard walk', () => {
         })
       }
       vi.resetModules()
-      const detection = await import('@deepseek-ai/dsh-client-ui-primitives/src/focus.ts')
+      const detection = await import('@alakai-harness/alakai-client-ui-primitives/src/focus.ts')
       const device = vi.spyOn(uiPrimitives, 'isMobileDevice').mockImplementation(detection.isMobileDevice)
       onTestFinished(() => { device.mockRestore() })
       const select = vi.fn()
@@ -698,16 +698,16 @@ describe('ModelSelect keyboard walk', () => {
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(document.activeElement).toBe(trigger)
 
-    const retry = screen.getByRole('button', { name: "Повторить" })
+    const retry = screen.getByRole('button', { name: 'Повторить' })
     expect(fireEvent.mouseDown(retry)).toBe(false)
     fireEvent.click(retry)
     expect(load).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('group', { name: "Модель и рассуждения" })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Модель и рассуждения' })).toBeTruthy()
     retry.focus()
     // A control that is not a row keeps the browser's traversal.
     expect(fireEvent.keyDown(retry, { key: 'Tab' })).toBe(true)
     fireEvent.keyDown(retry, { key: 'Escape' })
-    expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
   })
 
   it('focuses the checked model in a small catalog', () => {
@@ -789,7 +789,7 @@ describe('ModelSelect catalog size', () => {
     render(<ModelSelect renderSlot={renderLabel} locked={false} available
       directory={createSnapshotStore(state({ groups: modelGroups(count), current: null }))}
       load={vi.fn()} resolveText={resolveText} select={vi.fn()} t={t} />)
-    const trigger = screen.getByRole('button', { name: "Выберите модель" })
+    const trigger = screen.getByRole('button', { name: 'Выберите модель' })
     fireEvent.click(trigger)
     const rows = screen.queryAllByRole('menuitemradio')
     expect(rows).toHaveLength(count)
@@ -813,7 +813,7 @@ describe('ModelSelect catalog size', () => {
 
     act(() => { directory.set(state({ groups: modelGroups(4), current })) })
     expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.queryByRole('button', { name: "Очистить поиск" })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Очистить поиск' })).toBeNull()
     const rows = screen.getAllByRole('menuitemradio')
     expect(rows).toHaveLength(4)
     expect(document.activeElement).toBe(rows[checked ? 2 : 0])
@@ -855,7 +855,7 @@ describe('ModelSelect catalog size', () => {
     expect(fireEvent.keyDown(rows[2]!, { key: 'Tab' })).toBe(false)
     expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'model-3' })
     await waitFor(() => { expect(document.activeElement).toBe(trigger) })
-    expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
     expect(trigger.hasAttribute('data-selection-focus')).toBe(true)
   })
 
@@ -871,7 +871,7 @@ describe('ModelSelect catalog size', () => {
     expect(row.hasAttribute('data-highlighted')).toBe(true)
     expect(fireEvent.keyDown(row, { key: 'Tab' })).toBe(false)
     expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'model-3' })
-    await waitFor(() => { expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull() })
+    await waitFor(() => { expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull() })
   })
 
   it.each(['Escape', 'Tab'])('leaves a small model pane with %s and returns to its root cell', (key) => {
@@ -895,13 +895,13 @@ describe('ModelSelect search', () => {
     render(<ModelSelect renderSlot={renderLabel} locked={false} available
       directory={createSnapshotStore(state({ groups: modelGroups(5), current: null }))}
       load={vi.fn()} resolveText={resolveText} select={vi.fn()} t={t} />)
-    const trigger = screen.getByRole('button', { name: "Выберите модель" })
+    const trigger = screen.getByRole('button', { name: 'Выберите модель' })
     fireEvent.click(trigger)
     const search = screen.getByRole('searchbox')
     expect(document.activeElement).toBe(search)
     fireEvent.change(search, { target: { value: 'zzzz' } })
     fireEvent.keyDown(search, { key: 'Escape' })
-    expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
     fireEvent.click(trigger)
     expect(screen.getByRole('searchbox').getAttribute('value')).toBe('')
     expect(document.activeElement).toBe(screen.getByRole('searchbox'))
@@ -986,7 +986,7 @@ describe('ModelSelect search', () => {
     fireEvent.keyDown(search, { key: 'Enter' })
     expect(select).not.toHaveBeenCalled()
     expect(fireEvent.keyDown(search, { key: 'Tab' })).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: "Очистить поиск" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Очистить поиск' }))
     const restored = screen.getAllByRole('menuitemradio')
     expect(search.getAttribute('aria-activedescendant')).toBe(restored[0]!.id)
     fireEvent.mouseMove(restored[4]!)
@@ -994,7 +994,7 @@ describe('ModelSelect search', () => {
     expect(document.activeElement).toBe(search)
     fireEvent.keyDown(search, { key })
     expect(select).toHaveBeenCalledWith({ provider: 'other', model: 'gamma' })
-    await waitFor(() => { expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull() })
+    await waitFor(() => { expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull() })
     const trigger = screen.getByRole('button', { name: /Выберите модель/ })
     await waitFor(() => { expect(document.activeElement).toBe(trigger) })
     expect(trigger.hasAttribute('data-selection-focus')).toBe(true)
@@ -1024,15 +1024,15 @@ describe('ModelSelect search', () => {
     expect(trigger.textContent).toContain('DeepSeek-V4-Flash')
     fireEvent.change(search, { target: { value: 'zzzz' } })
     const status = screen.getByRole('status')
-    expect(status.textContent).toBe("Нет подходящих моделей.")
+    expect(status.textContent).toBe('Нет подходящих моделей.')
     expect(status.closest('[role="menu"]')).toBeNull()
     expect(screen.queryByRole('menu')).toBeNull()
     expect(fireEvent.keyDown(search, { key: 'ArrowDown' })).toBe(false)
     expect(document.activeElement).toBe(search)
-    fireEvent.click(screen.getByRole('button', { name: "Очистить поиск" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Очистить поиск' }))
     expect(search.getAttribute('value')).toBe('')
     expect(document.activeElement).toBe(search)
-    expect(screen.queryByRole('button', { name: "Очистить поиск" })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Очистить поиск' })).toBeNull()
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(5)
     fireEvent.change(search, { target: { value: 'gmfl' } })
     fireEvent.keyDown(search, { key: 'Escape' })
@@ -1041,7 +1041,7 @@ describe('ModelSelect search', () => {
     const reopened = screen.getByRole('searchbox')
     fireEvent.change(reopened, { target: { value: 'gmfl' } })
     const row = screen.getByRole('menuitemradio', { name: 'Gemini Flash' })
-    expect(screen.getByRole('menu', { name: "Модель" }).contains(row)).toBe(true)
+    expect(screen.getByRole('menu', { name: 'Модель' }).contains(row)).toBe(true)
     fireEvent.keyDown(reopened, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(reopened)
     expect(reopened.getAttribute('aria-activedescendant')).toBe(row.id)
@@ -1055,7 +1055,7 @@ it('hides the inherited effort until a listed model is selected', async () => {
   const directory = createSnapshotStore<ModelDirectoryState>(state({ current: null, routable: false, retainedEffort: 'High' }))
   render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
     resolveText={resolveText} select={vi.fn()} t={t} />)
-  const trigger = screen.getByRole('button', { name: "Выберите модель" })
+  const trigger = screen.getByRole('button', { name: 'Выберите модель' })
   expect(trigger.hasAttribute('disabled')).toBe(false)
   await expect(`${trigger.textContent}\n`).toMatchFileSnapshot('./expected/unselected-model.txt')
   expect(trigger.textContent).not.toContain('High')
@@ -1066,7 +1066,7 @@ it('hides the inherited effort until a listed model is selected', async () => {
   const row = screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' })
   expect(document.activeElement).toBe(row)
   fireEvent.keyDown(row, { key: 'Escape' })
-  expect(screen.queryByRole('group', { name: "Модель и рассуждения" })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
   fireEvent.click(trigger)
   expect(screen.queryByRole('searchbox')).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }))
@@ -1080,7 +1080,7 @@ it('places account and official models before third-party models', async () => {
   const directory = createSnapshotStore<ModelDirectoryState>(state({ current: null, groups }))
   render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
     resolveText={resolveText} select={vi.fn()} t={t} />)
-  fireEvent.click(screen.getByRole('button', { name: "Выберите модель" }))
+  fireEvent.click(screen.getByRole('button', { name: 'Выберите модель' }))
   const names = screen.getAllByRole('menuitemradio').map(row => row.textContent)
   expect(names).toEqual([
     'deepseek-account-1', 'deepseek-account-2', 'deepseek-official-1', 'deepseek-official-2',
@@ -1113,7 +1113,7 @@ it('restores the account model name after login without changing the saved route
     resolveText={resolveText} select={vi.fn()} t={t} />)
   expect(screen.getByRole('button', { name: /Выберите модель, текущую/ }).textContent).toBe('DeepSeek FlashHigh')
   act(() => { directory.update((snapshot) => { snapshot.groups = []; snapshot.routable = false }) })
-  expect(screen.getByRole('button', { name: "Выберите модель" }).textContent).toBe("Выберите модель")
+  expect(screen.getByRole('button', { name: 'Выберите модель' }).textContent).toBe('Выберите модель')
   act(() => { directory.update((snapshot) => { snapshot.groups = groups; snapshot.routable = true }) })
   expect(screen.getByRole('button', { name: /Выберите модель, текущую/ }).textContent).toBe('DeepSeek FlashHigh')
   expect(directory.getSnapshot().current).toEqual(selected)

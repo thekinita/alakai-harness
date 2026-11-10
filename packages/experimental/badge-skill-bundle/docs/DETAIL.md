@@ -1,1 +1,1 @@
-![DSH badge skill feature preview](preview.svg)
+![ALAKAI badge skill feature preview](preview.svg)

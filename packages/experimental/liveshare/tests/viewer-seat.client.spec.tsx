@@ -9,7 +9,7 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ViewerModelSeat } from '../src/client/viewer-model.tsx'
@@ -21,7 +21,7 @@ import { en, NS, ru } from '../src/client/locales.ts'
 // The seats read their copy through the locale seat the served page's client tree provides.
 const locale = new LocaleRuntime(new Context())
 locale.register(NS, { ru, en })
-locale.setLocale("ru")
+locale.setLocale('ru')
 const t = locale.bind(NS)
 
 afterEach(() => {

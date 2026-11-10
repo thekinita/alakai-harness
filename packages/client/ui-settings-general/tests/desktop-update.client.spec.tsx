@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import { DesktopUpdateIndicator } from '../src/client/DesktopUpdateIndicator.tsx'
 import type { DesktopUpdateBridge, DesktopUpdatePresentation } from '../src/types.ts'
 import { DesktopUpdateSource } from '../src/client/desktop-update-source.ts'
@@ -64,7 +64,7 @@ it('keeps the newest event, hides for connection priority, and invokes only the 
   try {
     await f.emit(available)
     await act(async () => { f.status.resolve({ phase: 'idle' }) })
-    fireEvent.click(screen.getByRole('button', { name: "Обновить" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Обновить' }))
     await act(async () => {})
     expect(f.open).toHaveBeenCalledOnce()
     f.view.rerender(<f.Indicator hidden />)
@@ -74,9 +74,9 @@ it('keeps the newest event, hides for connection priority, and invokes only the 
     fireEvent.click(screen.getByRole('button', { name: '58%' }))
     expect(f.open).toHaveBeenCalledOnce()
     await f.emit({ phase: 'error', version: available.version, failure: 'download' })
-    const retry = screen.getByRole('button', { name: "Повторить обновление" })
+    const retry = screen.getByRole('button', { name: 'Повторить обновление' })
     fireEvent.focus(retry)
-    expect((await screen.findByRole('tooltip')).textContent).toBe("Не удалось загрузить обновление. Пожалуйста, попробуйте еще раз.")
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Не удалось загрузить обновление. Пожалуйста, попробуйте еще раз.')
     f.view.rerender(<f.Indicator wide={false} />)
     expect(screen.queryByRole('button')).toBeNull()
   } finally { f.view.unmount(); f.status.resolve(available) }
@@ -87,7 +87,7 @@ it('keeps bridge failures actionable and ignores status completion after unmount
   const f = fixture()
   await act(async () => { f.status.reject(new Error('IPC unavailable')) })
   f.open.mockRejectedValueOnce(new Error('IPC unavailable'))
-  fireEvent.click(screen.getByRole('button', { name: "Повторить обновление" }))
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить обновление' }))
   await act(async () => {})
   f.view.unmount()
   const late = fixture()
@@ -101,7 +101,7 @@ it('accepts initial status, coalesces actions, and ignores late events and actio
   const pending = Promise.withResolvers<undefined>()
   try {
     await act(async () => { f.status.resolve(available) })
-    expect(screen.getByRole('button', { name: "Обновить" })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Обновить' })).toBeTruthy()
     await f.emit({ phase: 'verifying', version: available.version })
     f.source.open()
     expect(f.open).not.toHaveBeenCalled()
@@ -131,7 +131,7 @@ it('renders the same semantic update in the active Web locale', async () => {
   const f = fixture()
   try {
     await f.emit(available)
-    expect(screen.getByRole('button', { name: "Обновить" })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Обновить' })).toBeTruthy()
     f.view.rerender(<f.Indicator dictionary={en} />)
     expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy()
   } finally { f.view.unmount(); f.status.resolve(available) }
@@ -148,8 +148,8 @@ it('shows fallback progress and error details when the shell omits optional fiel
     fireEvent.focus(screen.getByRole('button', { name: '0%' }))
     expect((await screen.findByRole('tooltip')).textContent).toContain('1.0.1')
     await f.emit({ phase: 'error' })
-    fireEvent.focus(screen.getByRole('button', { name: "Повторить обновление" }))
-    expect((await screen.findByRole('tooltip')).textContent).toBe("Не удалось установить обновление. Пожалуйста, повторите попытку позже.")
+    fireEvent.focus(screen.getByRole('button', { name: 'Повторить обновление' }))
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Не удалось установить обновление. Пожалуйста, повторите попытку позже.')
   } finally { f.view.unmount(); f.status.resolve({ phase: 'idle' }) }
 })
 
@@ -203,12 +203,12 @@ it('localizes fullscreen timeout guidance and preserves the retry action', async
 it('keeps a configuration error actionable while download progress continues', async () => {
   const f = fixture()
   await f.emit({ phase: 'idle', configurationError: 'format' })
-  const error = screen.getByRole('button', { name: "Настройки недоступны" })
+  const error = screen.getByRole('button', { name: 'Настройки недоступны' })
   fireEvent.click(error)
   await act(async () => {})
   expect(f.open).toHaveBeenCalledOnce()
   await f.emit({ phase: 'downloading', percent: 58, configurationError: 'cleanup' })
-  fireEvent.click(screen.getByRole('button', { name: "Настройки недоступны" }))
+  fireEvent.click(screen.getByRole('button', { name: 'Настройки недоступны' }))
   await act(async () => {})
   expect(f.open).toHaveBeenCalledTimes(2)
   f.view.unmount()

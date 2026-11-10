@@ -6,14 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, AgentStatus } from '@deepseek-ai/dsh-agent'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import * as CommandFeedback from '@deepseek-ai/dsh-command-feedback'
-import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
-import { unsupportedModel, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import type { Agent, AgentStatus } from '@alakai-harness/alakai-agent'
+import CommandRuntime from '@alakai-harness/alakai-commands'
+import SessionStore, { SessionId } from '@alakai-harness/alakai-session'
+import * as CommandFeedback from '@alakai-harness/alakai-command-feedback'
+import { getOrCreateAnonymousUserId } from '@alakai-harness/alakai-anonymous-user-id'
+import { unsupportedModel, unsupportedInbox } from '@alakai-harness/alakai-agent-loop-testkit'
 
 let root: string | undefined
 let context: Context | undefined
@@ -54,16 +54,16 @@ async function agent(ctx: Context): Promise<Agent> {
 
 describe('/feedback real Loader composition through cordis.yml', () => {
   it('boots cordis.yml and records feedback without model-visible output', async () => {
-    root = await mkdtemp(join(tmpdir(), 'dsh-command-feedback-loader-'))
-    vi.stubEnv('DSH_HOME', root)
+    root = await mkdtemp(join(tmpdir(), 'alakai-command-feedback-loader-'))
+    vi.stubEnv('ALAKAI_HOME', root)
     const configPath = join(root, 'cordis.yml')
     await writeFile(configPath, [
-      "- name: '@deepseek-ai/dsh-session-projection'",
-      "- name: '@deepseek-ai/dsh-agent'",
-      "- name: '@deepseek-ai/dsh-session-projection'",
-      "- name: '@deepseek-ai/dsh-session'",
-      "- name: '@deepseek-ai/dsh-commands'",
-      "- name: '@deepseek-ai/dsh-command-feedback'",
+      "- name: '@alakai-harness/alakai-session-projection'",
+      "- name: '@alakai-harness/alakai-agent'",
+      "- name: '@alakai-harness/alakai-session-projection'",
+      "- name: '@alakai-harness/alakai-session'",
+      "- name: '@alakai-harness/alakai-commands'",
+      "- name: '@alakai-harness/alakai-command-feedback'",
       '',
     ].join('\n'))
 
@@ -72,12 +72,12 @@ describe('/feedback real Loader composition through cordis.yml', () => {
     await context.plugin(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-      ['@deepseek-ai/dsh-agent', AgentRegistry],
-      ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-      ['@deepseek-ai/dsh-session', SessionStore],
-      ['@deepseek-ai/dsh-commands', CommandRuntime],
-      ['@deepseek-ai/dsh-command-feedback', CommandFeedback],
+      ['@alakai-harness/alakai-session-projection', SessionProjectionRegistry],
+      ['@alakai-harness/alakai-agent', AgentRegistry],
+      ['@alakai-harness/alakai-session-projection', SessionProjectionRegistry],
+      ['@alakai-harness/alakai-session', SessionStore],
+      ['@alakai-harness/alakai-commands', CommandRuntime],
+      ['@alakai-harness/alakai-command-feedback', CommandFeedback],
     ])
     context.loader.internal = {
       version: 'v2',
@@ -96,7 +96,7 @@ describe('/feedback real Loader composition through cordis.yml', () => {
     expect(context.commands.list(owner).map(command => command.name)).toContain('feedback')
 
     const accepted = await context.commands.execute(owner, '/feedback the diff view is unreadable', [], signal)
-    const userId = getOrCreateAnonymousUserId({ env: { DSH_HOME: root } })
+    const userId = getOrCreateAnonymousUserId({ env: { ALAKAI_HOME: root } })
     expect(accepted?.result).toEqual({
       kind: 'success',
       text: `Feedback recorded for session feedback-loader-agent\nAnonymous user: ${userId}.`,

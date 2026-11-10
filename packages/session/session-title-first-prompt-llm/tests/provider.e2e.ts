@@ -1,13 +1,13 @@
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as FirstMessageTitleProvider from '@deepseek-ai/dsh-session-title-first-prompt-llm'
+import LlmRuntime from '@alakai-harness/alakai-llm'
+import * as LlmDeepSeek from '@alakai-harness/alakai-llm-deepseek-api-key'
+import SessionStore, { SessionId } from '@alakai-harness/alakai-session'
+import SessionTitleService from '@alakai-harness/alakai-session-title'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import * as FirstMessageTitleProvider from '@alakai-harness/alakai-session-title-first-prompt-llm'
 
 const contexts: Context[] = []
 

@@ -14,7 +14,7 @@ it.each(['darwin', 'win32', 'linux'])('loads the exported patch directly on %s a
   await ctx.plugin(Loader)
   if (!ctx.loader.internal) throw new Error('Loader module importer is unavailable')
   const imported = vi.spyOn(ctx.loader.internal, 'import').mockImplementation(async (name: string) => {
-    if (platform !== 'darwin' && name === '@deepseek-ai/dsh-experimental-cua-macos') {
+    if (platform !== 'darwin' && name === '@alakai-harness/alakai-experimental-cua-macos') {
       throw new Error('native provider is absent from this installation')
     }
     return { name, apply: () => {} }
@@ -25,9 +25,9 @@ it.each(['darwin', 'win32', 'linux'])('loads the exported patch directly on %s a
     }
     await ctx.loader.await()
     const imports = imported.mock.calls.map(call => call[0])
-    expect(imports).toContain('@deepseek-ai/dsh-cua')
-    expect(imports).toContain('@deepseek-ai/dsh-computer-use')
-    expect(imports.includes('@deepseek-ai/dsh-experimental-cua-macos')).toBe(platform === 'darwin')
+    expect(imports).toContain('@alakai-harness/alakai-cua')
+    expect(imports).toContain('@alakai-harness/alakai-computer-use')
+    expect(imports.includes('@alakai-harness/alakai-experimental-cua-macos')).toBe(platform === 'darwin')
   } finally {
     await ctx.fiber.dispose()
     imported.mockRestore()

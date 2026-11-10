@@ -8,8 +8,8 @@
  * share-viewer sources and the component renders the Relay-asserted author.
  */
 
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
 import { cleanup, render } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
@@ -99,7 +99,7 @@ describe('shared-session origin chain', () => {
 
   it('renders the elected author in the active locale', () => {
     const view = render(createElement(SharedSessionOrigin, {
-      matched: { subjectId: 'subject-42' }, t: translate("ru"),
+      matched: { subjectId: 'subject-42' }, t: translate('ru'),
     } as never))
     expect(view.container.querySelector('[data-liveshare-origin="subject-42"]')?.textContent)
       .toBe('来自会话分享【subject-42】')
@@ -122,8 +122,8 @@ describe('shared-session origin chain', () => {
 })
 
 /** One package dictionary as the component's translator. */
-function translate(locale: "ru" | 'en') {
-  const dictionary = locale === "ru" ? ru : en
+function translate(locale: 'ru' | 'en') {
+  const dictionary = locale === 'ru' ? ru : en
   return (key: keyof typeof ru, params?: Record<string, string | number>): string => {
     let result = dictionary[key] ?? key
     for (const [name, value] of Object.entries(params ?? {})) result = result.replace(`{${name}}`, String(value))
@@ -140,7 +140,7 @@ async function renderBench() {
   const runtime = await SlotTestRuntime.create()
   onTestFinished(() => runtime.dispose())
   const locale = new LocaleRuntime(runtime.ctx)
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
   // The test runtime owns the Remote double; the face only needs its mount and

@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-storage",
-  "description": "Storage hub (ctx.storage): named backend registry plus mounted data-form facilities for the DeepSeek Harness",
+  "name": "@alakai-harness/alakai-storage",
+  "description": "Storage hub (ctx.storage): named backend registry plus mounted data-form facilities for the Alakaʻi Harness",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"

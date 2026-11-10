@@ -1,9 +1,9 @@
 /**
  * Validated plugin market index records.
- * @module @deepseek-ai/dsh-plugin-market-index/types
+ * @module @alakai-harness/alakai-plugin-market-index/types
  */
 
-import type { LocalizedText } from '@deepseek-ai/dsh-package-manifest'
+import type { LocalizedText } from '@alakai-harness/alakai-package-manifest'
 
 /** A market-declared category or label: an opaque id's display title. */
 export interface MarketDeclaration {
@@ -59,8 +59,8 @@ export type MarketSource =
 
 /** Runtime requirements of one version. */
 export interface MarketEngines {
-  /** SemVer range of DSH versions the version runs on; absent means any DSH version. */
-  readonly dsh?: string
+  /** SemVer range of ALAKAI versions the version runs on; absent means any ALAKAI version. */
+  readonly alakai?: string
 }
 
 /** One installable version of a plugin. */

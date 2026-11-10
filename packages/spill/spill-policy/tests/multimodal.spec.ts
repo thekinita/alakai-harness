@@ -1,30 +1,30 @@
 /** MCP admission, token retention, recovery files, and PTC forwarding together. */
-import { executeToolFixture, executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-executor-ptc'
+import { executeToolFixture, executeModelToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
+import * as PtcToolExecutor from '@alakai-harness/alakai-tool-executor-ptc'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import AttachmentStore, { AttachmentId } from '@deepseek-ai/dsh-attachment'
-import type { ImageAttachmentRef, SaveImageAttachment, StoredImageAttachment } from '@deepseek-ai/dsh-attachment'
-import FileSystem from '@deepseek-ai/dsh-fs-local'
-import { LlmAdapter, LlmRuntime, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, StreamChunk, ImageBlock, LlmImageRequestPricing, LlmResolvedModelInfo } from '@deepseek-ai/dsh-llm'
-import { deepSeekImageTokens } from '@deepseek-ai/dsh-llm-deepseek'
-import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
-import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import LocalSpillStore from '@deepseek-ai/dsh-spill-local'
-import { PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime'
-import type { PtcRunRequest, PtcRunSpec, PtcRunResult } from '@deepseek-ai/dsh-ptc-runtime'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { provideWorkingDirectoryFixture } from '@alakai-harness/alakai-agent-loop-testkit'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import AttachmentStore, { AttachmentId } from '@alakai-harness/alakai-attachment'
+import type { ImageAttachmentRef, SaveImageAttachment, StoredImageAttachment } from '@alakai-harness/alakai-attachment'
+import FileSystem from '@alakai-harness/alakai-fs-local'
+import { LlmAdapter, LlmRuntime, ToolCallId } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, StreamChunk, ImageBlock, LlmImageRequestPricing, LlmResolvedModelInfo } from '@alakai-harness/alakai-llm'
+import { deepSeekImageTokens } from '@alakai-harness/alakai-llm-deepseek'
+import { estimateContent } from '@alakai-harness/alakai-token-meter/estimate'
+import { createMcpToolDefinition } from '@alakai-harness/alakai-mcp-client'
+import { Session, SessionId } from '@alakai-harness/alakai-session'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import LocalSpillStore from '@alakai-harness/alakai-spill-local'
+import { PtcRuntime } from '@alakai-harness/alakai-ptc-runtime'
+import type { PtcRunRequest, PtcRunSpec, PtcRunResult } from '@alakai-harness/alakai-ptc-runtime'
+import type { JsonValue } from '@alakai-harness/alakai-util-values'
 import * as SpillPolicy from '../src/index.ts'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgZGIGAAAOAAeCcsnOAAAAAElFTkSuQmCC', 'base64')
@@ -67,7 +67,7 @@ class VisionAdapter extends LlmAdapter {
 }
 
 async function setup(content: JsonValue[], maxInlineTokens: number, mode: 'native' | 'ptc' = 'native') {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-multimodal-spill-'))
+  const root = await mkdtemp(join(tmpdir(), 'alakai-multimodal-spill-'))
   const ctx = new Context()
   provideWorkingDirectoryFixture(ctx, root)
   onTestFinished(async () => {

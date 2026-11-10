@@ -1,11 +1,11 @@
 /** GitHub GraphQL documents and their mapping into provider-neutral results. */
 
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import { changeRequestKey } from '@deepseek-ai/dsh-experimental-forge'
+import type { Branded } from '@alakai-harness/alakai-brand'
+import { changeRequestKey } from '@alakai-harness/alakai-experimental-forge'
 import type {
   ChangeRequestCheck, ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, CheckState, ChecksRollup, ForgeFailure, ForgeRepository,
   Mergeability, MergeMethod, ReviewDecision,
-} from '@deepseek-ai/dsh-experimental-forge'
+} from '@alakai-harness/alakai-experimental-forge'
 import { z } from 'zod'
 import { checkedRepository } from './urls.ts'
 

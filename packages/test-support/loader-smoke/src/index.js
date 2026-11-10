@@ -4,13 +4,13 @@
  *
  * It also owns the mode-aware launch resolver every example subprocess harness shares
  * ({@link resolveExampleLaunch}): booting an example bin from TypeScript source under `tsx` (the
- * zero-build dev path, resolving `@deepseek-ai/dsh-*` / `@cordisjs/*` through the tsconfig `paths`
+ * zero-build dev path, resolving `@alakai-harness/alakai-*` / `@cordisjs/*` through the tsconfig `paths`
  * map) or from built `lib/` under plain Node (resolving bare packages through real `exports`, as an
  * installed consumer does, while Node type-strips relative example-local TypeScript plugins).
  *
- * @module @deepseek-ai/dsh-loader-smoke
+ * @module @alakai-harness/alakai-loader-smoke
  */
-import { clearedProxyEnv } from '@deepseek-ai/dsh-http-proxy';
+import { clearedProxyEnv } from '@alakai-harness/alakai-http-proxy';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,12 +20,12 @@ const DEFAULT_PROCESS_TIMEOUT_MS = 30_000;
 /** Vitest deadline that leaves room for the subprocess-owned 30-second diagnostic timeout. */
 export const LOADER_SMOKE_TEST_TIMEOUT_MS = DEFAULT_PROCESS_TIMEOUT_MS + 15_000;
 /** Environment variable selecting the mode; CI sets it to `lib`, dev leaves it unset (`src`). */
-export const EXAMPLE_MODE_ENV = 'DSH_EXAMPLE_MODE';
+export const EXAMPLE_MODE_ENV = 'ALAKAI_EXAMPLE_MODE';
 /**
  * Parse an {@link ExampleMode} from a raw string, defaulting to `src` when absent so an unset
  * environment reproduces the dev/tsx behavior. Throws on any other value rather than silently
  * falling back, so a typo in a gate's env fails loud.
- * @param raw - the raw value; defaults to `process.env.DSH_EXAMPLE_MODE`.
+ * @param raw - the raw value; defaults to `process.env.ALAKAI_EXAMPLE_MODE`.
  * @returns the validated mode.
  */
 export function resolveExampleMode(raw = process.env[EXAMPLE_MODE_ENV]) {
@@ -67,7 +67,7 @@ function toLibBin(srcBin) {
 export function resolveExampleLaunch(options) {
     const mode = options.mode ?? resolveExampleMode();
     const configArgs = options.configArgs ?? [];
-    // A smoke launches a real `dsh` against local fixtures, so it must not inherit the machine's
+    // A smoke launches a real `alakai` against local fixtures, so it must not inherit the machine's
     // network policy: the harness honors the proxy environment, and a runner that exports one would
     // send a fixture-server request to a proxy that cannot resolve the fixture host. `undefined`
     // removes the name from the child rather than setting it empty.
@@ -113,8 +113,8 @@ export async function runLoaderSmoke(options) {
             ...options.sourceImport !== undefined ? { sourceImport: options.sourceImport } : {},
             tsconfigPath: options.tsconfigPath,
             env: {
-                DSH_HOME: join(cwd, '.dsh'),
-                DSH_AGENTS_HOME: join(cwd, '.agents'),
+                ALAKAI_HOME: join(cwd, '.alakai'),
+                ALAKAI_AGENTS_HOME: join(cwd, '.agents'),
                 ...options.env,
             },
         });

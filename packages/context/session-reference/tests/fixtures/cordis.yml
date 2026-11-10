@@ -1,20 +1,20 @@
-- name: '@deepseek-ai/dsh-session'
-- name: '@deepseek-ai/dsh-system-prompt'
-- name: '@deepseek-ai/dsh-tools'
-- name: '@deepseek-ai/dsh-tool-executor-native'
-- name: '@deepseek-ai/dsh-fs-local'
-- name: '@deepseek-ai/dsh-session-projection'
-- name: '@deepseek-ai/dsh-working-directory'
-- name: '@deepseek-ai/dsh-tool-fs'
-- name: '@deepseek-ai/dsh-session-query-sqlite'
+- name: '@alakai-harness/alakai-session'
+- name: '@alakai-harness/alakai-system-prompt'
+- name: '@alakai-harness/alakai-tools'
+- name: '@alakai-harness/alakai-tool-executor-native'
+- name: '@alakai-harness/alakai-fs-local'
+- name: '@alakai-harness/alakai-session-projection'
+- name: '@alakai-harness/alakai-working-directory'
+- name: '@alakai-harness/alakai-tool-fs'
+- name: '@alakai-harness/alakai-session-query-sqlite'
   config:
     path: ':memory:'
     openAt: never
-- name: '@deepseek-ai/dsh-session-reference'
+- name: '@alakai-harness/alakai-session-reference'
   config:
     maxReferenceBytes: 360
 - name: './source-session.ts'
-- name: '@deepseek-ai/dsh-spill-local'
+- name: '@alakai-harness/alakai-spill-local'
   config:
     root: '{{spillRoot}}'
     cleanupPeriodDays: 0

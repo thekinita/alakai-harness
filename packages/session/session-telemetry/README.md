@@ -3,7 +3,7 @@ description: "Session-telemetry capture seam for deployments and backend authors
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-session-telemetry
+# @alakai-harness/alakai-session-telemetry
 
 ## Summary
 

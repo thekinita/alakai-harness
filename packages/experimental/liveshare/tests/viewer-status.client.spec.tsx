@@ -8,7 +8,7 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apply, inject } from '../src/client/viewer-session-plugin.ts'
@@ -81,7 +81,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   document.getElementById(STATUS_ID)?.remove()
-  delete (globalThis as { __DSH_LIVESHARE_VIEWER__?: unknown }).__DSH_LIVESHARE_VIEWER__
+  delete (globalThis as { __ALAKAI_LIVESHARE_VIEWER__?: unknown }).__ALAKAI_LIVESHARE_VIEWER__
   viewerStatusFacts.set({})
   viewerStatus.set('connecting')
 })
@@ -170,7 +170,7 @@ describe('viewer status', () => {
       }
       return Promise.resolve(new Response('', { status: 404 }))
     }))
-    ;(globalThis as { __DSH_LIVESHARE_VIEWER__?: unknown }).__DSH_LIVESHARE_VIEWER__ = {
+    ;(globalThis as { __ALAKAI_LIVESHARE_VIEWER__?: unknown }).__ALAKAI_LIVESHARE_VIEWER__ = {
       shareId: 'share-1',
       sessionId: 'fx-shared',
       basePath: '',
@@ -192,7 +192,7 @@ describe('viewer status', () => {
     await fiber.await()
     try {
       await vi.waitFor(() => {
-        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe("Владелец сейчас не в сети; страница переподключится автоматически.")
+        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe('Владелец сейчас не в сети; страница переподключится автоматически.')
       })
 
       // The statement is plain DOM rather than a slot-rendered surface, so a language switch repaints
@@ -202,20 +202,20 @@ describe('viewer status', () => {
         expect(document.getElementById(MESSAGE_ID)?.textContent)
           .toBe('The owner is offline right now; this page reconnects automatically.')
       })
-      locale.setLocale("ru")
+      locale.setLocale('ru')
 
       // The share itself ends: the page states the owner's own action, not the connection.
       context = { capabilities: { sessionMode: 'view', sessionModeReason: 'share-stopped', online: true } }
       await act(async () => { window.dispatchEvent(new Event('focus')) })
       await vi.waitFor(() => {
-        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe("Владелец остановил этот общий доступ.")
+        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe('Владелец остановил этот общий доступ.')
       })
 
       // A reader the Relay does not know: the link is the thing to check, and the page says so.
       notFound = true
       await act(async () => { window.dispatchEvent(new Event('focus')) })
       await vi.waitFor(() => {
-        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe("Ссылка недействительна или этот общий доступ удалён.")
+        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe('Ссылка недействительна или этот общий доступ удалён.')
       })
     } finally {
       await fiber.dispose()
@@ -229,7 +229,7 @@ describe('viewer status', () => {
       // A reader the Relay does not admit cannot read the share's own answer at all.
       return Promise.resolve(new Response('', { status: 403 }))
     }))
-    ;(globalThis as { __DSH_LIVESHARE_VIEWER__?: unknown }).__DSH_LIVESHARE_VIEWER__ = {
+    ;(globalThis as { __ALAKAI_LIVESHARE_VIEWER__?: unknown }).__ALAKAI_LIVESHARE_VIEWER__ = {
       shareId: 'share-1',
       sessionId: '',
       basePath: '',
@@ -252,7 +252,7 @@ describe('viewer status', () => {
     try {
       await vi.waitFor(() => {
         // An unreadable share is not confirmed read-only, and no pending-approval state exists to claim.
-        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe("Подключение к общему доступу…")
+        expect(document.getElementById(MESSAGE_ID)?.textContent).toBe('Подключение к общему доступу…')
         expect(asked.length).toBeGreaterThan(0)
       })
       expect(document.querySelector('button[data-liveshare-action="request-access"]')).toBeNull()

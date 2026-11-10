@@ -10,16 +10,16 @@
  */
 
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@alakai-harness/alakai-agent-loop-testkit'
 import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import PermissionPresetService from '@deepseek-ai/dsh-permission-presets'
-import { AUTO_PRESET } from '@deepseek-ai/dsh-permission-presets'
-import ApprovalService from '@deepseek-ai/dsh-user-approval'
+import { SessionId } from '@alakai-harness/alakai-session'
+import type { Session } from '@alakai-harness/alakai-session'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { createScope } from '@alakai-harness/alakai-scope'
+import CommandRuntime from '@alakai-harness/alakai-commands'
+import PermissionPresetService from '@alakai-harness/alakai-permission-presets'
+import { AUTO_PRESET } from '@alakai-harness/alakai-permission-presets'
+import ApprovalService from '@alakai-harness/alakai-user-approval'
 import { omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
 
 async function harness(options: {

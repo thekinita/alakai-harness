@@ -2,12 +2,12 @@
 /** Click capture preserves draft edits and Session ownership without composer banners. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { bindSnapshotSelector, makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SpeechPreparationState, SpeechProviderId, Transcript } from '@deepseek-ai/dsh-experimental-speech-to-text/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import { bindSnapshotSelector, makeTranslate, RemoteError } from '@alakai-harness/alakai-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { SpeechPreparationState, SpeechProviderId, Transcript } from '@alakai-harness/alakai-experimental-speech-to-text/types'
+import type { RemoteResult } from '@alakai-harness/alakai-typert-protocol'
 import { VoiceInput, type VoiceInputProps } from '../src/client/VoiceInput.tsx'
 import { RecordingError, Recording } from '../src/client/audio.ts'
 import type { SpeechReadiness } from '../src/client/readiness.ts'
@@ -27,10 +27,10 @@ function fixture(recording?: Recording, navigable = true) {
     pruneAttachments: vi.fn(), submit: vi.fn() }
   const readiness = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
     providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: [
-'auto',
-"ru",
-'en',
-], preparation: { phase: 'ready' } }],
+      'auto',
+      'ru',
+      'en',
+    ], preparation: { phase: 'ready' } }],
     selection: { providerId: id, language: 'auto' }, maxAudioBytes: 100, maxDurationSeconds: 120,
   } })
   const transcribe = vi.fn<(request: unknown, signal: AbortSignal) => Promise<RemoteResult<Transcript>>>(
@@ -53,7 +53,7 @@ function stop(): void { fireEvent.click(screen.getByRole('button', { name: ru.st
 it('clicks to record, shows measured audio, and stops to insert without sending or a popup', async () => {
   const b = fixture()
   fireEvent.pointerEnter(screen.getByRole('button', { name: ru.start }).parentElement!)
-  expect((await screen.findByRole('tooltip')).textContent).toBe("Диктовать")
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Диктовать')
   fireEvent.mouseDown(screen.getByRole('button', { name: ru.start }))
   await start()
   expect(b.props.onActiveChange).toHaveBeenLastCalledWith(true)

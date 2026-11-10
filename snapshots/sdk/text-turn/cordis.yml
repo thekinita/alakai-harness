@@ -1,26 +1,26 @@
-# TypeScript SDK snapshot-record patch over `dsh --profile sdk`.
+# TypeScript SDK snapshot-record patch over `alakai --profile sdk`.
 
 # The fixture corpus must not depend on the developer's personal skill roots.
 # Ordinary product launches retain the sdk profile's default skill discovery.
 - id: skill-filesystem
-  name: '@deepseek-ai/dsh-skill-filesystem'
+  name: '@alakai-harness/alakai-skill-filesystem'
   config:
     includeDefaultRoots: false
 
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
   config:
     thinking: enabled
     reasoningEffort: max
 
 - id: session-persistence-jsonl
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  name: '@alakai-harness/alakai-session-persistence-jsonl'
   config:
-    root: !!js dshHomePath('sessions')
-    compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
+    root: !!js alakaiHomePath('sessions')
+    compression: !!js "process.env.ALAKAI_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: tool-subagent
-  name: '@deepseek-ai/dsh-tool-subagent'
+  name: '@alakai-harness/alakai-tool-subagent'
   config:
     provider: spawn
     toolName: subagent
@@ -28,10 +28,10 @@
 
 - insert:
     - id: snapshot-message-feedback
-      name: '@deepseek-ai/dsh-message-feedback'
-      disabled: !!js "process.env.DSH_SNAPSHOT_FEEDBACK !== '1'"
+      name: '@alakai-harness/alakai-message-feedback'
+      disabled: !!js "process.env.ALAKAI_SNAPSHOT_FEEDBACK !== '1'"
       config:
         maxNoteBytes: 1024
     - id: snapshot-feedback-producer
       name: './feedback-producer.mjs'
-      disabled: !!js "process.env.DSH_SNAPSHOT_FEEDBACK !== '1'"
+      disabled: !!js "process.env.ALAKAI_SNAPSHOT_FEEDBACK !== '1'"

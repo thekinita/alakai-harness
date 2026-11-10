@@ -1,19 +1,19 @@
 /** Register the card frame, the tool row, their copy and the body registry. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
-import type {} from '@deepseek-ai/dsh-action-cards/remote'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type {} from '@alakai-harness/alakai-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-ui-session/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-ui-tool/client'
+import type {} from '@alakai-harness/alakai-action-cards/remote'
+import type { TypertRemoteContribution } from '@alakai-harness/alakai-typert-protocol'
 import { ActionCardTail, type TailInjected } from './Card.tsx'
 import { ProposeRow } from './ProposeRow.tsx'
 import { ActionCardRegistry } from './registry.ts'
 import { en, ru, type ActionCardKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap { actionCards: ActionCardKey }
 }
 
@@ -46,7 +46,7 @@ export async function mountActionCards(ctx: Context, contribution: TypertRemoteC
 function registerUi(ctx: Context, registry: ActionCardRegistry): void {
   ctx.effect(() => ctx.locale.register('actionCards', { en, ru }), 'action-cards: locale')
   ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
-    name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',
+    name: 'conversation.chat.turnTail', id: '@alakai-harness/alakai-client-ui-action-cards', locale: 'actionCards',
     inject: (sessionId: SessionId): TailInjected => ({
       sessionId,
       hooks: { bodies: registry.source },

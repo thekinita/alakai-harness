@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 /**
  * Local DOM snapshots of the sidebar shell through the real assembly path:
  * SlotTestRuntime mounts the package apply on its own fiber, the auto frame
@@ -10,21 +10,22 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
  * the snapshots pin the shell chrome itself.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('../../ui-primitives/src/brand-artwork.ts', () => ({ ALAKAI_LOGO_URL: 'alakai-logo.png' }))
 import { act, cleanup, waitFor } from '@testing-library/react'
-import { SlotTestRuntime, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import { SlotTestRuntime, usePinnedBrowserLanguages } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { en as commonEn } from '@alakai-harness/alakai-client-locale/src/locales/en.ts'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import { apply, inject } from '@alakai-harness/alakai-client-ui-sidebar/client'
 
 // The service reads its initial locale from the browser; these specs assert
 // the shipped Russian copy, so they state the browser they assume.
-usePinnedBrowserLanguages("ru-RU")
+usePinnedBrowserLanguages('ru-RU')
 
 beforeEach(() => {
-  vi.stubEnv('DSH_CLIENT_COMMIT_HASH', 'abc1234')
-  vi.stubEnv('DSH_CLIENT_GIT_DIRTY', 'true')
-  vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
+  vi.stubEnv('ALAKAI_CLIENT_COMMIT_HASH', 'abc1234')
+  vi.stubEnv('ALAKAI_CLIENT_GIT_DIRTY', 'true')
+  vi.stubEnv('ALAKAI_CLIENT_VERSION', '1.2.3-rc.4')
 })
 
 afterEach(() => {
@@ -58,7 +59,7 @@ describe('sidebar shell snapshots', () => {
     const { runtime } = await bench()
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
     // Wordmark + capsule both start a session in the expanded state.
-    expect(slot.view.getAllByRole('button', { name: "Новая сессия" })).toHaveLength(2)
+    expect(slot.view.getAllByRole('button', { name: 'Новая сессия' })).toHaveLength(2)
     expect(slot.container).toMatchSnapshot()
     await runtime.dispose()
   })
@@ -91,11 +92,11 @@ describe('sidebar shell snapshots', () => {
   it('a locale switch refreshes mounted copy without re-registration', async () => {
     const { runtime, locale } = await bench()
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
-    expect(slot.view.getAllByRole('button', { name: "Новая сессия" })).toHaveLength(2)
+    expect(slot.view.getAllByRole('button', { name: 'Новая сессия' })).toHaveLength(2)
     // Same fiber, same registration: setLocale alone re-renders the outlet.
     act(() => { locale.setLocale('en') })
     expect(slot.view.getAllByRole('button', { name: 'New session' })).toHaveLength(2)
-    expect(slot.view.queryByRole('button', { name: "Новая сессия" })).toBeNull()
+    expect(slot.view.queryByRole('button', { name: 'Новая сессия' })).toBeNull()
     await runtime.dispose()
   })
 

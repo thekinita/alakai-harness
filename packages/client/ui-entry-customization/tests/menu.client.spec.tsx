@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
-import { makeTranslate, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
-import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
+import { makeTranslate, SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { Menu } from '@alakai-harness/alakai-client-ui-primitives'
+import type { PropsRenderSlots } from '@alakai-harness/alakai-client-ui-slots'
+import type { TrackProductEvent } from '@alakai-harness/alakai-client-product-analytics/client'
 import { EntryMenuContent } from '../src/client/EntryMenuContent.tsx'
 import { en } from '../src/client/locales.ts'
 import { apply, inject } from '../src/client/index.ts'
@@ -150,7 +150,7 @@ function Frame({ renderSlot }: PropsRenderSlots<Seats>) {
 }
 
 async function bench(
-  language: 'en' | "ru" = 'en',
+  language: 'en' | 'ru' = 'en',
   { analytics = true, navigation = true }: { analytics?: boolean; navigation?: boolean } = {},
 ) {
   const runtime = await SlotTestRuntime.create()
@@ -219,12 +219,12 @@ describe('More menu registrations', () => {
   })
 
   it.each([
-['en', 'sidebar.panellist.actions', 'Create a DSH plugin with a left sidebar entry.'],
-["ru", 'sidebar.panellist.actions', '创建一个带左侧栏入口的 DSH 插件。'],
-] as const)('starts an unsent %s Creator draft from %s', async (language, seat, prompt) => {
+    ['en', 'sidebar.panellist.actions', 'Create a ALAKAI plugin with a left sidebar entry.'],
+    ['ru', 'sidebar.panellist.actions', '创建一个带左侧栏入口的 ALAKAI 插件。'],
+  ] as const)('starts an unsent %s Creator draft from %s', async (language, seat, prompt) => {
     const b = await bench(language)
     fireEvent.click(within(b.view.getByRole('menu', { name: seat }))
-      .getByRole('menuitem', { name: language === "ru" ? "Создайте свой плагин" : 'Create your plugin' }))
+      .getByRole('menuitem', { name: language === 'ru' ? 'Создайте свой плагин' : 'Create your plugin' }))
     expect(b.startSession).toHaveBeenCalledExactlyOnceWith(undefined, {
       agentPreset: 'cordis', prompt, whenDraftExists: 'append',
     })

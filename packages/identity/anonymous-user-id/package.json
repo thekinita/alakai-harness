@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-anonymous-user-id",
-  "description": "Shared anonymous user identity for DeepSeek Harness telemetry and feedback correlation",
+  "name": "@alakai-harness/alakai-anonymous-user-id",
+  "description": "Shared anonymous user identity for Alakaʻi Harness telemetry and feedback correlation",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   }
 }

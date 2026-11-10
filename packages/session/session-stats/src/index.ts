@@ -6,7 +6,7 @@
  * compaction cannot change. The plugin owns only the fold; delivery is the
  * seam's.
  *
- * @module @deepseek-ai/dsh-session-stats
+ * @module @alakai-harness/alakai-session-stats
  */
 
 import type { Context } from '@deepseek-ai/cordis'

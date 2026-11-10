@@ -311,7 +311,7 @@ function registrationProblems(file: string): string[] {
 
 describe('shipped locale dictionaries', () => {
   it('discovers Russian dictionary names and refuses a registration missing Russian', () => {
-    const temporary = mkdtempSync(join(tmpdir(), 'dsh-locale-parity-'))
+    const temporary = mkdtempSync(join(tmpdir(), 'alakai-locale-parity-'))
     try {
       const file = join(temporary, 'locales.ts')
       writeFileSync(file, "export const ruSettings = { title: 'Настройки' }; export const settingsEn = { title: 'Settings' }; ctx.locale.register('test', { en: { title: 'Settings' } })")

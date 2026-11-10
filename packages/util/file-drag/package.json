@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-util-file-drag",
+  "name": "@alakai-harness/alakai-util-file-drag",
   "description": "Shared file drag names and native transfer requests",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*"
+    "@alakai-harness/alakai-brand": "workspace:*"
   },
   "dependencies": {
     "mime": "^4.1.1"

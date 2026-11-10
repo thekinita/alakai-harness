@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-plugin-manager",
-  "description": "Current-profile plugin and bundle management shared by dsh CLI, Web and agent tools",
+  "name": "@alakai-harness/alakai-plugin-manager",
+  "description": "Current-profile plugin and bundle management shared by alakai CLI, Web and agent tools",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -64,63 +64,63 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-atomic-write": "workspace:*",
-    "@deepseek-ai/dsh-official-bundles": "workspace:*",
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-atomic-write": "workspace:*",
+    "@alakai-harness/alakai-official-bundles": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "execa": "^10.0.1",
     "semver": "^7.8.5",
     "yaml": "^2.9.0",
     "zod": "4.4.3",
-    "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/dsh-plugin-detail": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
+    "@alakai-harness/alakai-util-values": "workspace:*",
+    "@alakai-harness/alakai-plugin-detail": "workspace:*",
+    "@alakai-harness/alakai-timeout": "workspace:*",
     "hosted-git-info": "^9.0.3"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-host-plugin-inventory": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-hmr": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-user-approval": "workspace:*"
+    "@alakai-harness/alakai-host-plugin-inventory": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-hmr": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-user-approval": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-hmr": {
+    "@alakai-harness/alakai-hmr": {
       "optional": true
     },
-    "@deepseek-ai/dsh-user-approval": {
+    "@alakai-harness/alakai-user-approval": {
       "optional": true
     }
   },
   "devDependencies": {
     "chokidar": "^4.0.3",
     "@types/semver": "^7.8.0",
-    "@deepseek-ai/dsh-package-manifest": "workspace:*",
+    "@alakai-harness/alakai-package-manifest": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-host-plugin-inventory": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-hmr": "workspace:*",
+    "@alakai-harness/alakai-host-plugin-inventory": "workspace:*",
+    "@alakai-harness/alakai-subprocess": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-tool-executor-native": "workspace:*",
+    "@alakai-harness/alakai-tool-testkit": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*",
+    "@alakai-harness/alakai-system-prompt": "workspace:*",
+    "@alakai-harness/alakai-hmr": "workspace:*",
     "@deepseek-ai/cordis-plugin-timer": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-user-approval": "workspace:*",
-    "@deepseek-ai/dsh-client-connection": "workspace:*",
+    "@alakai-harness/alakai-brand": "workspace:*",
+    "@alakai-harness/alakai-sandbox-policy": "workspace:*",
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@alakai-harness/alakai-sandbox": "workspace:*",
+    "@alakai-harness/alakai-user-approval": "workspace:*",
+    "@alakai-harness/alakai-client-connection": "workspace:*",
     "@types/hosted-git-info": "^3.0.5"
   }
 }

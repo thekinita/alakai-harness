@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-goal",
+  "name": "@alakai-harness/alakai-client-ui-goal",
   "description": "Session goal surface: GoalBar docked above the composer, read from the goal session projection",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -26,16 +26,16 @@
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
-  "dsh": {
+  "alakai": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-api-session-controller",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-chat",
-        "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-session"
+        "@alakai-harness/alakai-api-remotes",
+        "@alakai-harness/alakai-api-session-controller",
+        "@alakai-harness/alakai-client-locale",
+        "@alakai-harness/alakai-client-ui-chat",
+        "@alakai-harness/alakai-client-ui-conversation",
+        "@alakai-harness/alakai-client-ui-renderer",
+        "@alakai-harness/alakai-client-ui-session"
       ],
       "platform": "web"
     }
@@ -49,24 +49,24 @@
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-api-remotes": "workspace:*",
-    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-chat": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-session": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-goal": "workspace:*",
+    "@alakai-harness/alakai-api-remotes": "workspace:*",
+    "@alakai-harness/alakai-api-session-controller": "workspace:*",
+    "@alakai-harness/alakai-client-locale": "workspace:*",
+    "@alakai-harness/alakai-client-test-runtime": "workspace:*",
+    "@alakai-harness/alakai-client-ui-chat": "workspace:*",
+    "@alakai-harness/alakai-client-ui-conversation": "workspace:*",
+    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
+    "@alakai-harness/alakai-client-ui-slots": "workspace:*",
+    "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
+    "@alakai-harness/alakai-client-ui-session": "workspace:*",
+    "@alakai-harness/alakai-commands": "workspace:*",
+    "@alakai-harness/alakai-goal": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@deepseek-ai/cordis": "workspace:~",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*"
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*"
   },
   "files": [
     "locale/*.json",

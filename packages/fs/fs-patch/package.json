@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-fs-patch",
+  "name": "@alakai-harness/alakai-fs-patch",
   "description": "Pure Codex-style patch parser and LF text updater with structured match failures",
   "version": "0.2.2-rc.1",
   "publishConfig": {

@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ScheduleRecord, ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule/client'
-import { ScheduleId } from '@deepseek-ai/dsh-schedule'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import type { SessionSnapshot } from '@alakai-harness/alakai-api-session-controller/client'
+import type { ScheduleRecord, ScheduleCatalogEntry } from '@alakai-harness/alakai-schedule/client'
+import { ScheduleId } from '@alakai-harness/alakai-schedule'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import {
   formatScheduleAbsolute,
   formatScheduleFrequency,
@@ -472,9 +472,9 @@ describe('ScheduleCatalogAction rows', () => {
     for (const kind of ['at', 'after'] as const) {
       const once = record(`once-${kind}`, kind, START + 1_000)
       expect(formatScheduleFrequency(once, frequency)).toBe('Once')
-      expect(formatScheduleFrequency(once, tRu)).toBe("Однажды")
+      expect(formatScheduleFrequency(once, tRu)).toBe('Однажды')
     }
-    expect(tRu('list.nextRun')).toBe("Следующий запуск")
+    expect(tRu('list.nextRun')).toBe('Следующий запуск')
   })
 
   it.each([

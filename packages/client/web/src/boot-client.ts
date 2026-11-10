@@ -2,11 +2,11 @@
  * Production client composition without the page: mount the Loader over a
  * module system, create every manifest row, wait for quiescence, and audit
  * activation. `AppWebEntry` and the whole-client test carrier both call it.
- * @module @deepseek-ai/dsh-client-web/src/boot-client
+ * @module @alakai-harness/alakai-client-web/src/boot-client
  */
 import type { Context, Fiber } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import type { BootManifest, ClientModuleLoader } from '@deepseek-ai/dsh-client-modules/client'
+import type { BootManifest, ClientModuleLoader } from '@alakai-harness/alakai-client-modules/client'
 import { STATE_LABELS } from './loader-status.ts'
 
 /** Entry state label as the boot page renders it. */
@@ -23,13 +23,13 @@ export type EntryStateLabel = (typeof STATE_LABELS)[keyof typeof STATE_LABELS] |
  * inactive, so that entry's failure also rejects startup.
  */
 const requiredClientEntryNames = new Set<string>([
-  '@deepseek-ai/dsh-client-modules',
-  '@deepseek-ai/dsh-api-session-controller',
-  '@deepseek-ai/dsh-client-ui-renderer',
-  '@deepseek-ai/dsh-client-ui-layout',
-  '@deepseek-ai/dsh-client-ui-session',
-  '@deepseek-ai/dsh-client-ui-chat',
-  '@deepseek-ai/dsh-client-ui-sidebar',
+  '@alakai-harness/alakai-client-modules',
+  '@alakai-harness/alakai-api-session-controller',
+  '@alakai-harness/alakai-client-ui-renderer',
+  '@alakai-harness/alakai-client-ui-layout',
+  '@alakai-harness/alakai-client-ui-session',
+  '@alakai-harness/alakai-client-ui-chat',
+  '@alakai-harness/alakai-client-ui-sidebar',
 ])
 
 /** Inputs of {@link bootClient}. */

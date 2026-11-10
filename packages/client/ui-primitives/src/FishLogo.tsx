@@ -1,3 +1,4 @@
+import { ALAKAI_LOGO_URL } from './brand-artwork.ts'
 import type { IconProps } from './icons/props.ts'
 
 /** Native viewBox of {@link FISH_LOGO_PATH} (width and height in user units). */
@@ -22,7 +23,7 @@ export function FishLogo({ size = 24, className }: IconProps) {
       fill="none"
       aria-hidden="true"
     >
-      <path d={FISH_LOGO_PATH} fill="currentColor" />
+      <image href={ALAKAI_LOGO_URL} width={FISH_LOGO_VIEWBOX.width} height={FISH_LOGO_VIEWBOX.height} preserveAspectRatio="xMidYMid meet" />
     </svg>
   )
 }

@@ -2,7 +2,7 @@
 /** The copy a viewer page states for the reason code its share's abilities carry. */
 
 import { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { describe, expect, it } from 'vitest'
 import { en, NS, viewerReasonText, viewerRefusalText, ru, type LiveshareKey } from '../src/client/locales.ts'
 
@@ -10,7 +10,7 @@ import { en, NS, viewerReasonText, viewerRefusalText, ru, type LiveshareKey } fr
 // reader's chosen language decides it. Bind it the way the served page's client tree does.
 const locale = new LocaleRuntime(new Context())
 locale.register(NS, { ru, en })
-locale.setLocale("ru")
+locale.setLocale('ru')
 const t = locale.bind(NS)
 
 describe('viewer reason copy', () => {
@@ -20,29 +20,29 @@ describe('viewer reason copy', () => {
     // The reader's own language wins over the browser's: a language chosen in Settings decides.
     locale.setLocale('en')
     expect(viewerReasonText(t, 'share-stopped')).toBe(en['viewer.reason.share-stopped'])
-    locale.setLocale("ru")
+    locale.setLocale('ru')
   })
 
   it('states a branch the Host created without limits as unusable, and a reused request as no branch', () => {
     // The Host made the child but could not install its read-only limits: the reader is told the branch
     // exists and cannot be used, never that nothing was created and never that it can be driven.
     expect(viewerReasonText(t, 'fork-enforcement-failed'))
-      .toBe("Сеанс ответвления создан, но его ограничения изолированной среды не удалось установить, поэтому им нельзя пользоваться")
+      .toBe('Сеанс ответвления создан, но его ограничения изолированной среды не удалось установить, поэтому им нельзя пользоваться')
     // One request naming a prefix its earlier request did not is refused instead of making a second
     // child, so the reader is told no new Session came out of it.
     expect(viewerReasonText(t, 'fork-operation-conflict'))
-      .toBe("Этот запрос ответвления указывал другой префикс, чем предыдущий, поэтому новый сеанс не создан")
+      .toBe('Этот запрос ответвления указывал другой префикс, чем предыдущий, поэтому новый сеанс не создан')
     // The branch the reader already owns stayed where it was; what failed is the Host's preparation of
     // it, and the same code answers a prompt into that branch and a stop of it, so the copy names the
     // action the reader asked for rather than a message in particular.
     expect(viewerReasonText(t, 'fork-prepare-failed'))
-      .toBe("Хост не смог подготовить это ответвление, поэтому действие не выполнено")
+      .toBe('Хост не смог подготовить это ответвление, поэтому действие не выполнено')
     // The two refusals a source write comes back with: the owner's share no longer allows writing it,
     // and the Host cannot confine it. Neither states what became of the request, because the Host
     // re-checks both after the dispatch — a refusal here is not a rollback.
-    expect(viewerReasonText(t, 'share-not-writable')).toBe("Владелец не разрешает запись в этот сеанс")
+    expect(viewerReasonText(t, 'share-not-writable')).toBe('Владелец не разрешает запись в этот сеанс')
     expect(viewerReasonText(t, 'source-write-unavailable'))
-      .toBe("Этот хост не смог ограничить общий сеанс, поэтому не может им управлять")
+      .toBe('Этот хост не смог ограничить общий сеанс, поэтому не может им управлять')
   })
 
   it('states the reason it knows with the stable code, and never the Host\u2019s own words', () => {
@@ -67,9 +67,9 @@ describe('viewer reason copy', () => {
   it('names both languages for every reason code the page maps', () => {
     const keys = Object.keys(ru).filter(key => key.startsWith('viewer.reason.'))
     expect(keys.length).toBeGreaterThan(0)
-    for (const language of ["ru", 'en'] as const) {
+    for (const language of ['ru', 'en'] as const) {
       locale.setLocale(language)
-      const dictionary: Readonly<Record<string, string>> = language === "ru" ? ru : en
+      const dictionary: Readonly<Record<string, string>> = language === 'ru' ? ru : en
       for (const key of keys) {
         const code = key.slice('viewer.reason.'.length)
         expect(viewerReasonText(t, code), `${language} ${code}`)
@@ -78,7 +78,7 @@ describe('viewer reason copy', () => {
         expect(en[key as LiveshareKey]).toBeTruthy()
       }
     }
-    locale.setLocale("ru")
+    locale.setLocale('ru')
   })
 
   it('states a code it does not know instead of inventing copy', () => {

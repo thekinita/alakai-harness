@@ -1,5 +1,5 @@
-import { SessionFormatError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
-import type { SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import { SessionFormatError, isSessionFormatJsonObject } from '@alakai-harness/alakai-session-format'
+import type { SessionFormatJsonValue } from '@alakai-harness/alakai-session-format'
 
 /**
  * Require one plain JSON object.

@@ -1,10 +1,10 @@
 /** Session Controller adapter for Agent-scoped file-reference discovery. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-file-reference'
-import type { FileReferenceCandidate } from '@deepseek-ai/dsh-file-reference/types'
-import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type {} from '@alakai-harness/alakai-file-reference'
+import type { FileReferenceCandidate } from '@alakai-harness/alakai-file-reference/types'
+import { Remote, TypertRemoteService } from '@alakai-harness/alakai-typert-protocol'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

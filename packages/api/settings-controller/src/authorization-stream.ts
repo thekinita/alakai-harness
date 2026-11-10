@@ -1,9 +1,9 @@
 /** Adapt the authorization seam to one cancellation-owned duplex Remote call. */
 
-import { AuthorizationDeclinedError, AuthorizationError } from '@deepseek-ai/dsh-authorization'
-import type { AuthorizationService } from '@deepseek-ai/dsh-authorization'
-import type { CredentialKey } from '@deepseek-ai/dsh-credentials/types'
-import type { RemoteStream } from '@deepseek-ai/dsh-typert-protocol'
+import { AuthorizationDeclinedError, AuthorizationError } from '@alakai-harness/alakai-authorization'
+import type { AuthorizationService } from '@alakai-harness/alakai-authorization'
+import type { CredentialKey } from '@alakai-harness/alakai-credentials/types'
+import type { RemoteStream } from '@alakai-harness/alakai-typert-protocol'
 import type { AuthorizationAnswer, AuthorizationUpdate } from './authorization-types.ts'
 
 /**

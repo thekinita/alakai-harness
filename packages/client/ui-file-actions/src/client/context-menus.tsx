@@ -1,11 +1,11 @@
 /** Original-file menu contributions owned by the file-action capability. */
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
-import type {} from '@deepseek-ai/dsh-api-session-controller/remote'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type {} from '@alakai-harness/alakai-client-ui-context-menu/client'
+import type {} from '@alakai-harness/alakai-api-workspace-files/remote'
+import type {} from '@alakai-harness/alakai-api-session-controller/remote'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import type { FileActions, FileActionSource } from '../types.ts'
-import { fileMediaUrl } from '@deepseek-ai/dsh-util-workspace-path'
+import { fileMediaUrl } from '@alakai-harness/alakai-util-workspace-path'
 import mime from 'mime'
 import type { FileActionKey } from './locales.ts'
 

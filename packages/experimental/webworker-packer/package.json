@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-webworker-packer",
+  "name": "@alakai-harness/alakai-experimental-webworker-packer",
   "description": "Build-time packer for the browser runtime's base VFS image and ordered data-overlay archives",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -14,7 +14,7 @@
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "bin": {
-    "dsh-pack-vfs-image": "./bin.js"
+    "alakai-pack-vfs-image": "./bin.js"
   },
   "exports": {
     ".": {
@@ -34,12 +34,12 @@
   "license": "MIT",
   "dependencies": {
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-experimental-webworker-runtime": "workspace:*",
-    "@deepseek-ai/dsh-official-bundles": "workspace:*",
-    "@deepseek-ai/dsh-session-format": "workspace:*",
-    "@deepseek-ai/dsh-session-format-catalog": "workspace:*",
-    "@deepseek-ai/dsh-session-format-v3-to-v4": "workspace:*",
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-experimental-webworker-runtime": "workspace:*",
+    "@alakai-harness/alakai-official-bundles": "workspace:*",
+    "@alakai-harness/alakai-session-format": "workspace:*",
+    "@alakai-harness/alakai-session-format-catalog": "workspace:*",
+    "@alakai-harness/alakai-session-format-v3-to-v4": "workspace:*",
     "js-yaml": "^4.3.2",
     "picomatch": "^4.0.7"
   },

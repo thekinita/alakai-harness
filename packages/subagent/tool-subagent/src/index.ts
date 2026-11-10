@@ -3,23 +3,23 @@
  * Provider lifecycle controls tool registration and context-sensitive schema
  * wording. Every delegation starts a managed activation and returns its child
  * id; the subagent runtime owns result delivery and resource cleanup.
- * @module @deepseek-ai/dsh-tool-subagent
+ * @module @alakai-harness/alakai-tool-subagent
  */
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-agent-preset-registry'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { AgentOptions } from '@deepseek-ai/dsh-agent'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import type {} from '@alakai-harness/alakai-agent-preset-registry'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type { ToolDefinition } from '@alakai-harness/alakai-tools'
+import type { AgentOptions } from '@alakai-harness/alakai-agent'
+import { ReasoningEffortId } from '@alakai-harness/alakai-llm'
+import type { ContentBlock } from '@alakai-harness/alakai-llm'
 import {
   assertSubagentMaxDepth,
   delegationDepthOf,
   parentAgentOptionsForDelegation,
-} from '@deepseek-ai/dsh-subagent'
-import type { SubagentProvider } from '@deepseek-ai/dsh-subagent'
+} from '@alakai-harness/alakai-subagent'
+import type { SubagentProvider } from '@alakai-harness/alakai-subagent'
 import {
   hasConfiguredLlmSelection,
   hasDelegationModelRequest,

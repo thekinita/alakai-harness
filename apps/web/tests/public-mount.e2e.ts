@@ -10,7 +10,7 @@ import {
 import { RU_BROWSER_LOCALE } from './support.ts'
 
 const MODE = webSnapshotMode()
-const MOUNT = '/tools/dsh/'
+const MOUNT = '/tools/alakai/'
 
 describe.skipIf(MODE === 'record')('web e2e: public mount through a prefix-stripping proxy', () => {
   let scaffold: WebScaffold

@@ -3,18 +3,18 @@
       name: './deepseek-fetch-fixture.mjs'
 
 - id: web
-  name: '@deepseek-ai/dsh-web'
+  name: '@alakai-harness/alakai-web'
   config:
     searchProvider: deepseek-search-api
     fetchProvider: deepseek-fetch-api
 
 - id: web-deepseek-api
-  name: '@deepseek-ai/dsh-web-deepseek-api'
+  name: '@alakai-harness/alakai-web-deepseek-api'
   config:
-    fetchApiKeyEnv: DSH_SNAPSHOT_FETCH_KEY
+    fetchApiKeyEnv: ALAKAI_SNAPSHOT_FETCH_KEY
     fetchBaseURL: http://127.0.0.1:43118/api/v1/tools
 
 - id: tool-web
-  name: '@deepseek-ai/dsh-tool-web'
+  name: '@alakai-harness/alakai-tool-web'
   config:
     search: false

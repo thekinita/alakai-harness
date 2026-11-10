@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
+import type { GlobalStandardProps } from '@alakai-harness/alakai-client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@alakai-harness/alakai-client-test-runtime'
 import type { GeneralSectionComponentProps } from '../src/client/GeneralSection.tsx'
 import { GeneralSection } from '../src/client/GeneralSection.tsx'
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
@@ -13,8 +13,8 @@ import { DesktopChannelRow, DesktopChannelToast } from '../src/client/DesktopCha
 import { DesktopChannelSource } from '../src/client/desktop-channel-source.ts'
 import type { DesktopChannelChangeResult, DesktopChannelState } from '../src/types.ts'
 import { DeveloperToolsRow } from '../src/client/DeveloperToolsRow.tsx'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { SettingsDescribeMirror } from '@alakai-harness/alakai-client-ui-settings/src/client/settings-mirror.ts'
 import { SettingsDocumentStore } from '../src/client/settings-document-store.ts'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
@@ -242,7 +242,7 @@ describe('current version', () => {
     ['Current version: 1.2.3-rc.4', en],
     ['Текущая версия: 1.2.3-rc.4.', ru],
   ])('renders the localized release label %s', (expected, dictionary) => {
-    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
+    vi.stubEnv('ALAKAI_CLIENT_VERSION', '1.2.3-rc.4')
     const translate: TriggerContentProps['t'] = (key, params) => {
       let text = (dictionary as Record<string, string>)[key] ?? key
       for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value))
@@ -254,7 +254,7 @@ describe('current version', () => {
   })
 
   it('omits the row when a partial build has no version metadata', () => {
-    vi.stubEnv('DSH_CLIENT_VERSION', undefined)
+    vi.stubEnv('ALAKAI_CLIENT_VERSION', undefined)
     const view = render(<CurrentVersionRow {...kit} t={t} />)
     expect(view.container.textContent).toBe('')
   })
@@ -311,7 +311,7 @@ describe('Host release change confirmation', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Serviceaaaaaaabbbbbbb' + 'Page0.2.00.2.1')
     cleanup()
     prompt({ page: { version: '0.2.1' }, previous: { version: '0.2.1' }, host: { version: '0.2.1', commit: 'bbbbbbb' } }, ru)
-    expect(screen.getByRole('dialog', { name: "Версия сервиса изменена" }).textContent)
+    expect(screen.getByRole('dialog', { name: 'Версия сервиса изменена' }).textContent)
       .toContain(`${ru['hostRelease.service']}${ru['hostRelease.unknown']}bbbbbbb${ru['hostRelease.page']}${ru['hostRelease.unknown']}bbbbbbb`)
     cleanup()
     prompt({ page: undefined, previous: undefined, host: { version: '0.2.1' } })
@@ -422,14 +422,14 @@ it('keeps the settings-file notification for ten seconds with a details action',
 })
 
 it('uses the concise Russian configuration error for the settings notification', () => {
-  expect(ru['desktop.channel.result.configuration']).toBe("Ошибка файла настроек; обновления приостановлены")
+  expect(ru['desktop.channel.result.configuration']).toBe('Ошибка файла настроек; обновления приостановлены')
 })
 
 it('labels uncertain settings saves without claiming they were not written', () => {
-  expect(ru['desktop.channel.result.uncertain']).toBe("Ошибка при сохранении настроек")
+  expect(ru['desktop.channel.result.uncertain']).toBe('Ошибка при сохранении настроек')
 })
 
 it('does not describe a saved selection that failed to apply as unsaved', () => {
-  expect(ru['desktop.channel.result.apply']).toBe("Ошибка при сохранении настроек")
+  expect(ru['desktop.channel.result.apply']).toBe('Ошибка при сохранении настроек')
   expect(en['desktop.channel.result.apply']).toBe('Settings save error')
 })

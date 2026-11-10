@@ -1,17 +1,17 @@
 /**
  * Default model selection for an Agent without a session-specific selection.
  *
- * @module @deepseek-ai/dsh-agent-default-model
+ * @module @alakai-harness/alakai-agent-default-model
  */
-import type {} from '@deepseek-ai/dsh-settings'
+import type {} from '@alakai-harness/alakai-settings'
 
 import type { Volatile } from '@deepseek-ai/cordis'
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { ModelSelection } from '@deepseek-ai/dsh-agent'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-config-editor'
+import type { ModelSelection } from '@alakai-harness/alakai-agent'
+import { ReasoningEffortId } from '@alakai-harness/alakai-llm'
+import type {} from '@alakai-harness/alakai-config-editor'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

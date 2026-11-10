@@ -3,12 +3,12 @@ import {
   RemoteStream,
   RemoteStreamCarrierError,
   type RemoteStreamOptions,
-} from '@deepseek-ai/dsh-api-gateway/client'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { streamHandle } from '@deepseek-ai/dsh-remote-mock'
-import { LlmAttemptId } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session/types'
-import type { RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol'
+} from '@alakai-harness/alakai-api-gateway/client'
+import { RemoteError } from '@alakai-harness/alakai-typert-protocol'
+import { streamHandle } from '@alakai-harness/alakai-remote-mock'
+import { LlmAttemptId } from '@alakai-harness/alakai-llm'
+import { SESSION_FORMAT_VERSION } from '@alakai-harness/alakai-session/types'
+import type { RemoteResult, RemoteStreamHandle } from '@alakai-harness/alakai-typert-protocol'
 import {
   createSessionControlStream,
   SessionEventStream,

@@ -1,4 +1,4 @@
-import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
+import type { Translate } from '@alakai-harness/alakai-client-ui-slots'
 
 /** Locale namespace owned by the Liveshare owner-side browser plugin. */
 export const NS = 'liveshare'
@@ -98,7 +98,7 @@ export const en = {
   'dialog.copy': 'Copy link',
   'dialog.copied': 'Copied',
   'dialog.manage': 'Manage shares',
-  'dialog.hostUnavailable': 'Cannot reach the DSH Liveshare share service.',
+  'dialog.hostUnavailable': 'Cannot reach the ALAKAI Liveshare share service.',
   'dialog.testing': 'Connecting to the share service…',
   'dialog.testOk': 'Relay connection OK',
   'dialog.testWarn': 'Relay HTTP is reachable but registration did not finish and the Host reported no reason. You can still create the share; the gateway retries.',
@@ -194,7 +194,7 @@ export const en = {
   'viewer.action.directory': 'Back to shares',
   'viewer.expiresAt': 'Access until {time}',
   'viewer.picker.ownerUnknown': 'Unknown owner',
-  'viewer.picker.version': 'DSH',
+  'viewer.picker.version': 'ALAKAI',
   'viewer.picker.groupCount': '{count} shares',
   'viewer.picker.online': 'Online',
   'viewer.picker.offline': 'Offline',
@@ -333,7 +333,7 @@ export const ru: Record<keyof typeof en, string> = {
   'dialog.copy': 'Копировать ссылку',
   'dialog.copied': 'Скопировано',
   'dialog.manage': 'Управление доступом',
-  'dialog.hostUnavailable': 'Не удаётся связаться с сервисом общего доступа DSH Liveshare.',
+  'dialog.hostUnavailable': 'Не удаётся связаться с сервисом общего доступа ALAKAI Liveshare.',
   'dialog.testing': 'Подключение к сервису общего доступа…',
   'dialog.testOk': 'Подключение к Relay в порядке',
   'dialog.testWarn': 'Relay доступен по HTTP, но регистрация не завершилась, и хост не указал причину. Общий доступ всё равно можно создать; шлюз повторит попытку.',
@@ -429,7 +429,7 @@ export const ru: Record<keyof typeof en, string> = {
   'viewer.action.directory': 'Назад к общим доступам',
   'viewer.expiresAt': 'Доступ до {time}',
   'viewer.picker.ownerUnknown': 'Неизвестный владелец',
-  'viewer.picker.version': 'DSH',
+  'viewer.picker.version': 'ALAKAI',
   'viewer.picker.groupCount': '{count} общих доступов',
   'viewer.picker.online': 'В сети',
   'viewer.picker.offline': 'Не в сети',

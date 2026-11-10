@@ -1,11 +1,11 @@
 import { Context } from '@deepseek-ai/cordis'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import SessionStore, { SESSION_FORMAT_VERSION, SessionSeq, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
+import { provideWorkingDirectoryFixture } from '@alakai-harness/alakai-agent-loop-testkit'
+import AgentRegistry from '@alakai-harness/alakai-agent'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import SessionStore, { SESSION_FORMAT_VERSION, SessionSeq, SessionId } from '@alakai-harness/alakai-session'
+import type { SessionEvent, SessionHeader } from '@alakai-harness/alakai-session'
+import SubagentRuntime from '@alakai-harness/alakai-subagent'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createSessionTestController,

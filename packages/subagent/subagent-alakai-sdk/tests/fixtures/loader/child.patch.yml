@@ -1,0 +1,29 @@
+# SDK-profile patch for the child runtime in the cwd-inheritance proof.
+
+- id: llm-deepseek
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
+  disabled: true
+
+- id: system-prompt
+  name: '@alakai-harness/alakai-system-prompt'
+  config:
+    personaPrefix: 'Echo where you run.'
+
+- id: agent-instructions
+  name: '@alakai-harness/alakai-agent-instructions'
+  disabled: true
+
+- id: skill-filesystem
+  name: '@alakai-harness/alakai-skill-filesystem'
+  config:
+    includeDefaultRoots: false
+
+- id: session-persistence-jsonl
+  name: '@alakai-harness/alakai-session-persistence-jsonl'
+  config:
+    root: !!js alakaiHomePath('sessions')
+    compression: none
+
+- insert:
+    - id: child-mock-llm
+      name: './child-mock-llm.ts'

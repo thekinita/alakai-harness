@@ -4,14 +4,14 @@
  * compaction calls, then binds fresh live sessions to parent/child scripts by
  * first-call order. Throw and hang cases require an explicit override because
  * a session log cannot reconstruct them alone.
- * @module @deepseek-ai/dsh-llm-replay
+ * @module @alakai-harness/alakai-llm-replay
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter as pathDelimiter } from 'node:path';
-import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-session';
-import { createSessionFormatCatalogWithChildren, SessionFormatUnsupportedMigrationError, sessionFormatCatalog, } from '@deepseek-ai/dsh-session-format-catalog';
-import { LlmAdapter, LlmError, ReasoningEffortId, expandAssistantStream, offloadedImageText, requestImageHandleText, resolveRetryPolicy } from '@deepseek-ai/dsh-llm';
-import { assertNever } from '@deepseek-ai/dsh-util-values';
+import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@alakai-harness/alakai-session';
+import { createSessionFormatCatalogWithChildren, SessionFormatUnsupportedMigrationError, sessionFormatCatalog, } from '@alakai-harness/alakai-session-format-catalog';
+import { LlmAdapter, LlmError, ReasoningEffortId, expandAssistantStream, offloadedImageText, requestImageHandleText, resolveRetryPolicy } from '@alakai-harness/alakai-llm';
+import { assertNever } from '@alakai-harness/alakai-util-values';
 const PACKED_CHUNK_ROW_TYPES = new Set(['text-chunks', 'reasoning-chunks', 'tool-call-chunks']);
 const BADGE_TONES = ['neutral', 'info', 'success', 'warning'];
 if (sessionFormatCatalog.currentVersion !== SESSION_FORMAT_VERSION) {
@@ -202,7 +202,7 @@ function normalizeProjectedHeader(header) {
         normalized['delegationDepth'] = 0;
     }
     if (typeof header['cwd'] === 'string' && /^\{\{cwd\}\}(?:\/|$)/.test(header['cwd'])) {
-        normalized['cwd'] = header['cwd'].replace('{{cwd}}', '/dsh-snapshot-cwd');
+        normalized['cwd'] = header['cwd'].replace('{{cwd}}', '/alakai-snapshot-cwd');
     }
     return normalized;
 }
@@ -929,13 +929,13 @@ function validateConfiguredModels(providers) {
     }
 }
 export function apply(ctx, config = {}) {
-    const file = config.file ?? process.env.DSH_SNAPSHOT_FILE;
+    const file = config.file ?? process.env.ALAKAI_SNAPSHOT_FILE;
     if (file === undefined || file.length === 0) {
-        throw new Error('llm-replay: a fixture path is required (Config.file or $DSH_SNAPSHOT_FILE)');
+        throw new Error('llm-replay: a fixture path is required (Config.file or $ALAKAI_SNAPSHOT_FILE)');
     }
     validateConfiguredModels(config.providers);
-    const overrideFile = config.overrideFile ?? process.env.DSH_SNAPSHOT_OVERRIDE;
-    const childEnv = process.env.DSH_SNAPSHOT_CHILD_FILES;
+    const overrideFile = config.overrideFile ?? process.env.ALAKAI_SNAPSHOT_OVERRIDE;
+    const childEnv = process.env.ALAKAI_SNAPSHOT_CHILD_FILES;
     const childFiles = config.childFiles
         ?? (childEnv !== undefined && childEnv.length > 0 ? childEnv.split(pathDelimiter) : []);
     installLlmReplay(ctx, {

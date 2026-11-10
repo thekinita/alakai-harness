@@ -6,12 +6,12 @@
  * The koffi bindings load lazily so
  * non-Windows processes never touch Win32 libraries; all decision logic takes
  * an injectable internals boundary so suites can pin it on any host.
- * @module dsh-subprocess-local/windows-inspector
+ * @module alakai-subprocess-local/windows-inspector
  */
 
 import { spawnSync } from 'node:child_process'
-import type { SubprocessTerminalSignal } from '@deepseek-ai/dsh-subprocess'
-import { createLazyRequire } from '@deepseek-ai/dsh-lazy-require'
+import type { SubprocessTerminalSignal } from '@alakai-harness/alakai-subprocess'
+import { createLazyRequire } from '@alakai-harness/alakai-lazy-require'
 import type { ProcessIdentity, ProcessInspector, ProcessSnapshot } from './process-inspector.ts'
 
 type Koffi = typeof import('koffi')['default']

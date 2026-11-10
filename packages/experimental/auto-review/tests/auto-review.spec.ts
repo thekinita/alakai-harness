@@ -1,12 +1,12 @@
-import { executeToolFixture, executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import { executeToolFixture, executeModelToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { externalTestParent } from '../../../subagent/subagent/tests/external-activation-helpers.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { provideWorkingDirectoryFixture } from '@alakai-harness/alakai-agent-loop-testkit'
 import { Context, FiberState } from '@deepseek-ai/cordis'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-agent-instructions'
-import { compactCheckpointSource, CompactionId } from '@deepseek-ai/dsh-compaction'
+import AgentRegistry, { type Agent } from '@alakai-harness/alakai-agent'
+import type {} from '@alakai-harness/alakai-agent-instructions'
+import { compactCheckpointSource, CompactionId } from '@alakai-harness/alakai-compaction'
 import LlmRuntime, {
   createMessage,
   createSystemMessage,
@@ -18,30 +18,30 @@ import LlmRuntime, {
   type GenerateOptions,
   type StreamChunk,
   type ToolSchema,
-} from '@deepseek-ai/dsh-llm'
+} from '@alakai-harness/alakai-llm'
 import PermissionPresetService, {
   AUTO_PRESET,
   type Config as PermissionConfig,
-} from '@deepseek-ai/dsh-permission-presets'
+} from '@alakai-harness/alakai-permission-presets'
 import SessionStore, {
   SessionId,
   SessionLogOffset,
   type Session,
   type SessionEvent,
-} from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+} from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import SubagentRuntime, {
   NO_START_CAPABILITIES,
   SUBAGENT_DESCRIPTOR_VERSION,
   type SubagentStartRequest,
-} from '@deepseek-ai/dsh-subagent'
-import type {} from '@deepseek-ai/dsh-shell'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
-import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, type PreToolDecision, type ToolExecutionToken } from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import ApprovalService, { setApprovalPolicy, type ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
-import * as AutoReview from '@deepseek-ai/dsh-experimental-auto-review'
+} from '@alakai-harness/alakai-subagent'
+import type {} from '@alakai-harness/alakai-shell'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import * as ToolSubagent from '@alakai-harness/alakai-tool-subagent'
+import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, type PreToolDecision, type ToolExecutionToken } from '@alakai-harness/alakai-tools'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import ApprovalService, { setApprovalPolicy, type ApprovalOutcome } from '@alakai-harness/alakai-user-approval'
+import * as AutoReview from '@alakai-harness/alakai-experimental-auto-review'
 
 const EXPECTED_REVIEW_POLICY = `REVIEW_POLICY
 You are the final authorization reviewer for exactly one pending tool call. Your decision replaces human approval for this call. If you allow it, the call executes immediately with full host access and no later confirmation.

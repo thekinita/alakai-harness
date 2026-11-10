@@ -1,4 +1,4 @@
-{"type":"session","version":4,"id":"preview-turn-spacing","createdAt":1787472300000,"cwd":"/dsh/workspace","isSeeded":false,"delegationDepth":0,"agentPreset":"standard"}
+{"type":"session","version":4,"id":"preview-turn-spacing","createdAt":1787472300000,"cwd":"/alakai/workspace","isSeeded":false,"delegationDepth":0,"agentPreset":"standard"}
 {"type":"turn/start","data":{"turn":1},"seq":0,"time":1787472300000}
 {"type":"user/message","data":{"id":"preview-spacing-user-1","role":"user","content":[{"type":"text","text":"Show how multiple Turns and their process steps sit on the tightened spacing."}],"source":{"kind":"user"}},"surfaceOp":"append","seq":1,"time":1787472300001}
 {"type":"session/title","data":{"title":"Turn spacing sample","messageSeqs":[],"source":{"kind":"user"}},"seq":2,"time":1787472300002}

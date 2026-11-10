@@ -1,19 +1,19 @@
 /**
  * Plugin-owned human-command registry shared by interactive UI adapters.
- * @module @deepseek-ai/dsh-commands
+ * @module @alakai-harness/alakai-commands
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { AttachmentError, admitEncodedImages } from '@deepseek-ai/dsh-attachment'
-import type { EncodedImageAttachment, FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
-import type { FileBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
-import { NamedEntries, ScopedLayers } from '@deepseek-ai/dsh-scope'
-import type { ScopeKey, ScopeLayer } from '@deepseek-ai/dsh-scope'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent, SessionEventMap } from '@deepseek-ai/dsh-session'
-import { TypertRemoteService, Remote } from '@deepseek-ai/dsh-typert-protocol'
+import { randomUUID } from '@alakai-harness/alakai-util-crypto'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { AttachmentError, admitEncodedImages } from '@alakai-harness/alakai-attachment'
+import type { EncodedImageAttachment, FileAttachmentRef, ImageAttachmentRef } from '@alakai-harness/alakai-attachment/types'
+import type { FileBlock, ImageBlock } from '@alakai-harness/alakai-llm'
+import { NamedEntries, ScopedLayers } from '@alakai-harness/alakai-scope'
+import type { ScopeKey, ScopeLayer } from '@alakai-harness/alakai-scope'
+import { SessionSeq } from '@alakai-harness/alakai-session'
+import type { Session, SessionEvent, SessionEventMap } from '@alakai-harness/alakai-session'
+import { TypertRemoteService, Remote } from '@alakai-harness/alakai-typert-protocol'
 import { CommandId } from './brand.ts'
 import type { CommandDefinitionId } from './brand.ts'
 import type {

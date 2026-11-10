@@ -2,11 +2,11 @@
 
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { RemoteError, TestRemote } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { apply as settingsApply, inject as settingsInject } from '@alakai-harness/alakai-client-ui-settings/client'
 import { apply, inject, NS } from '../src/client/index.ts'
 import type { SubagentCardFace } from '../src/client/index.ts'
 import { SubagentModelSelectionCardController } from '../src/client/subagent-model-selection-card-controller.ts'
@@ -22,7 +22,7 @@ async function bench(served?: string[]) {
   const ctx = new Context()
   await ctx.plugin(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   ctx.provide('locale', locale)
   const models = vi.fn(() => Promise.resolve({ ok: true as const, value: { groups: [], failures: [] } }))
   const describeSettings = vi.fn(() => Promise.resolve(served === undefined

@@ -1,17 +1,17 @@
 /** Controller and UI-domain fixture shapes for the client test runtime. */
 import type {
   ISession, SessionEventLikeEntry, SessionSnapshot, SessionSummary,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@alakai-harness/alakai-api-workspace-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import {
   EMPTY_CONVERSATION_SNAPSHOT,
   type ConversationSnapshot,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
 import {
   EMPTY_CHAT_SNAPSHOT,
   type ChatSnapshot,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@alakai-harness/alakai-client-ui-chat/client'
 
 /**
  * Fixture overrides for the session behavior face: any subset of the

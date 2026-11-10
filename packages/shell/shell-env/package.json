@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-shell-env",
-  "description": "Tool-independent managed DSH_* shell environment registry",
+  "name": "@alakai-harness/alakai-shell-env",
+  "description": "Tool-independent managed ALAKAI_* shell environment registry",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -30,21 +30,21 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
+    "@alakai-harness/alakai-shell": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@alakai-harness/alakai-agent": "workspace:*",
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-shell": "workspace:*",
+    "@alakai-harness/alakai-tools": "workspace:*"
   }
 }

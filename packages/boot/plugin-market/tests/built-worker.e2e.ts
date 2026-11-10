@@ -63,7 +63,7 @@ describe.skipIf(!built)('built index parsing (plain node)', () => {
       import { join } from 'node:path'
       import { Worker } from 'node:worker_threads'
 
-      const root = await mkdtemp(join(tmpdir(), 'dsh-built-market-worker-'))
+      const root = await mkdtemp(join(tmpdir(), 'alakai-built-market-worker-'))
       const path = join(root, 'worker.cjs')
       const run = (workerData, transferList = []) => new Promise((resolve) => {
         const worker = new Worker(path, { workerData, transferList })

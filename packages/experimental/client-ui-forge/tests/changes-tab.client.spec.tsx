@@ -3,12 +3,12 @@
 import { useSyncExternalStore } from 'react'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PaneId, SidebarRightTabActions, SidebarRightTabInfo, TabId } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
+import type { PaneId, SidebarRightTabActions, SidebarRightTabInfo, TabId } from '@alakai-harness/alakai-client-ui-sidebar-right/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { SessionId } from '@alakai-harness/alakai-session/types'
+import { RemoteError, type RemoteResult } from '@alakai-harness/alakai-typert-protocol'
+import { fileAddressFor } from '@alakai-harness/alakai-util-workspace-path'
 import { CHANGES_KIND, changesAddress, type ChangesParams, type ChangesSource } from '../src/client/changes-address.ts'
 import * as DiffFileModule from '../src/client/DiffFile.tsx'
 import type { ReviewActions } from '../src/client/ReviewComposer.tsx'
@@ -488,7 +488,7 @@ describe('ChangesTab local reads', () => {
     expect(m.view.getByRole('button', { name: 'All 0 files' }).hasAttribute('disabled')).toBe(true)
   })
 
-  it.each([['en', en], ["ru", ru]] as const)('explains a filter configuration failure in %s and retries the comparison', async (_locale, dictionary) => {
+  it.each([['en', en], ['ru', ru]] as const)('explains a filter configuration failure in %s and retries the comparison', async (_locale, dictionary) => {
     const m = mount({
       translate: makeTranslate(dictionary),
       setup: (faces) => { faces.localDiff.mockResolvedValueOnce(REFUSED.filterConfig) },
@@ -657,7 +657,7 @@ describe('ChangesTab local reads', () => {
     m.view.unmount()
 
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => mount({ contentId: 'dsh-resource://forge-changes/s1/remote' })).toThrow('not a changes address')
+    expect(() => mount({ contentId: 'alakai-resource://forge-changes/s1/remote' })).toThrow('not a changes address')
   })
 })
 

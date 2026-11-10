@@ -1,15 +1,15 @@
 /** Shared credential resolution and metadata-only readiness across DeepSeek consumers. */
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY } from '@deepseek-ai/dsh-launch-environment'
+import { credentialRef } from '@alakai-harness/alakai-credentials'
+import { createLaunchEnvironmentSnapshot, ALAKAI_LAUNCH_ENVIRONMENT_KEY } from '@alakai-harness/alakai-launch-environment'
 import { deepSeekApiKeyConfigured, rejectDeepSeekAccountToken, resolveDeepSeekAccountToken, resolveDeepSeekApiKey } from '../src/credential.ts'
 
 const ref = credentialRef('TEST_DEEPSEEK_KEY')
 
 function context(value?: string): Context {
   const ctx = new Context()
-  ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([
+  ctx.provide(ALAKAI_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([
     { source: 'process', values: value === undefined ? {} : { [ref]: value } },
   ]))
   return ctx

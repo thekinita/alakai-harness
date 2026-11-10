@@ -3,7 +3,7 @@ description: "Machine-translate expanded reasoning while retaining the original 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-experimental-client-ui-cot-translation
+# @alakai-harness/alakai-experimental-client-ui-cot-translation
 
 ## Summary
 

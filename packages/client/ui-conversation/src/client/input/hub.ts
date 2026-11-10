@@ -4,18 +4,18 @@
  * catalog subscription. Saved drafts enter the model before the first lookup
  * returns; Session-scope disposal releases the shell and its resources.
  */
-import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
-import type { PlanProjection } from '@deepseek-ai/dsh-plan-mode/types'
-import type { GoalProjection } from '@deepseek-ai/dsh-goal/types'
+import type {} from '@alakai-harness/alakai-client-product-analytics/client'
+import type { PlanProjection } from '@alakai-harness/alakai-plan-mode/types'
+import type { GoalProjection } from '@alakai-harness/alakai-goal/types'
 import type { Context } from '@deepseek-ai/cordis'
 import type {
   ISessions, SessionBinding, SessionFace,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
-import type { InboxState } from '@deepseek-ai/dsh-agent/types'
-import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionId, SessionSeq } from '@alakai-harness/alakai-session/types'
+import type { TranslateNS } from '@alakai-harness/alakai-client-locale/client'
+import type { InboxState } from '@alakai-harness/alakai-agent/types'
+import type { ModelSelectionProjection } from '@alakai-harness/alakai-agent/types'
+import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type {
   DraftAttachmentId, DraftAttachmentSerializationResult, DraftInitializationOptions, DraftInitializationResult, InputTriggerController,
   SessionInputResolver, SessionInput, SubmitOutcome,

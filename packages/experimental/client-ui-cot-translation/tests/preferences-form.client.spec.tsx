@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /** Preferences remain staged until one explicit Settings save. */
-import type { TranslationProvider } from '@deepseek-ai/dsh-experimental-translator/types'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { TranslationProvider } from '@alakai-harness/alakai-experimental-translator/types'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { bindSnapshotSelector, makeTranslate, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, makeTranslate, stubConfigForm } from '@alakai-harness/alakai-client-test-runtime'
 import { TranslationPreferencesForm } from '../src/client/preferences-form.ts'
 import { TranslationSettings, type TranslationSettingsProps } from '../src/client/TranslationSettings.tsx'
 import type { CotTranslationPreferences } from '../src/preferences.ts'
@@ -47,7 +47,7 @@ it('uses the shared unavailable and read-only states and supplies both dictionar
   const form = new TranslationPreferencesForm(scope.scope), { hooks, ...actions } = form.inject()
   try {
     expect(Object.keys(en)).toEqual(Object.keys(ru))
-    expect(formLabels(makeTranslate(ru)).save).toBe("Сохранить")
+    expect(formLabels(makeTranslate(ru)).save).toBe('Сохранить')
     const props = { view: 'page' as const, ...actions,
       refreshProviders: vi.fn(), useAvailableProviders: bindSnapshotSelector(
         createSnapshotStore<readonly TranslationProvider[]>(['bing', 'google'])), useTranslationForm: bindSnapshotSelector(hooks.translationForm),

@@ -1,11 +1,11 @@
 /** Scoped tool that declares filesystem deliveries in their owning Session. */
-import type {} from '@deepseek-ai/dsh-working-directory'
+import type {} from '@alakai-harness/alakai-working-directory'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { FsError } from '@deepseek-ai/dsh-fs'
-import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-agent'
-import type { Session } from '@deepseek-ai/dsh-session'
+import { FsError } from '@alakai-harness/alakai-fs'
+import { defineTool, type ToolExecution } from '@alakai-harness/alakai-tools'
+import type {} from '@alakai-harness/alakai-agent'
+import type { Session } from '@alakai-harness/alakai-session'
 import type { PresentedFile } from './types.ts'
 
 /** Stable Loader identity. */

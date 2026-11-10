@@ -3,22 +3,22 @@
  * One child lock orders input acceptance and closure; one activation map owns
  * capacity, runtime ownership, and resource release across all providers.
  *
- * @module @deepseek-ai/dsh-subagent/manager
+ * @module @alakai-harness/alakai-subagent/manager
  */
 
 import { randomUUID } from 'node:crypto'
 import { isAbsolute, resolve } from 'node:path'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import type {} from '@alakai-harness/alakai-working-directory'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, AgentOptions, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { ReasoningEffortId, contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { Session, SessionId, SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
-import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionObservation, SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
-import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
+import type { Agent, AgentOptions, CreateAgentOptions } from '@alakai-harness/alakai-agent'
+import { brandString } from '@alakai-harness/alakai-brand'
+import { ReasoningEffortId, contentHasImage, createUserMessage, errorChain } from '@alakai-harness/alakai-llm'
+import type { ContentBlock, MessageId, MessageSource } from '@alakai-harness/alakai-llm'
+import { SessionLogOffset } from '@alakai-harness/alakai-session'
+import type { Session, SessionId, SessionEvent, UserMessage } from '@alakai-harness/alakai-session'
+import type { SessionPersistence } from '@alakai-harness/alakai-session-persistence'
+import type { SessionObservation, SessionQueryEngine } from '@alakai-harness/alakai-session-query'
+import type { ObjectJsonSchema } from '@alakai-harness/alakai-tools'
 import {
   appendDelegatedPolicyOverrides, applyChildComposition, captureDelegatedPolicyOverrides,
   childSessionMeta, resolveChildAgentOptions, resolveChildDepth,
@@ -1325,7 +1325,7 @@ export class SubagentManager {
     const persistence = this.ctx.get('sessionPersistence')
     if (persistence === undefined) {
       throw new SubagentError(
-        'continuable subagents require session persistence (load a dsh-session-persistence backend)',
+        'continuable subagents require session persistence (load a alakai-session-persistence backend)',
         'PERSISTENCE_UNAVAILABLE',
       )
     }
@@ -1337,7 +1337,7 @@ export class SubagentManager {
     const query = this.ctx.get('sessionQuery')
     if (query === undefined) {
       throw new SubagentError(
-        'continuable subagents require session query (load @deepseek-ai/dsh-session-query)',
+        'continuable subagents require session query (load @alakai-harness/alakai-session-query)',
         'CONTINUATION_UNAVAILABLE',
       )
     }

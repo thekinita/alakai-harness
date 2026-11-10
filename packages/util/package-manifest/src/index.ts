@@ -1,15 +1,15 @@
 /**
  * Public package manifest and plugin display types, with no runtime exports.
- * @module @deepseek-ai/dsh-package-manifest
+ * @module @alakai-harness/alakai-package-manifest
  */
 
 export type {
-  DshBundleManifest,
-  DshClientManifest,
-  DshEnginesManifest,
-  DshManifest,
-  DshPackageManifest,
-  DshProfileManifest,
+  AlakaiBundleManifest,
+  AlakaiClientManifest,
+  AlakaiEnginesManifest,
+  AlakaiManifest,
+  AlakaiPackageManifest,
+  AlakaiProfileManifest,
   LocalizedText,
   PluginLocalizedMeta,
 } from './types.ts'

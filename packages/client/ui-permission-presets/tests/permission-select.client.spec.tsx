@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import type {
   PermissionCatalog, PermissionSelection,
-} from '@deepseek-ai/dsh-permission-presets/client'
+} from '@alakai-harness/alakai-permission-presets/client'
 import {
   PermissionSelect, type PermissionSelectProps,
 } from '../src/client/PermissionSelect.tsx'
@@ -75,17 +75,17 @@ describe('PermissionSelect', () => {
       selection: { currentValue: 'read-only' },
       select: () => submitted.promise,
     })
-    expect(trigger().textContent).toBe("Только чтение")
+    expect(trigger().textContent).toBe('Только чтение')
     expect([...trigger().querySelectorAll('svg')]
       .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
 
     fireEvent.click(trigger())
     expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(["Только чтение", "Запись в рабочей области", "Полный доступ", '自动审查EXP'])
-    fireEvent.click(screen.getByRole('menuitem', { name: "Запись в рабочей области" }))
+      .toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', '自动审查EXP'])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
 
     expect(select).toHaveBeenCalledExactlyOnceWith('workspace-write')
-    expect(trigger().textContent).toBe("Запись в рабочей области")
+    expect(trigger().textContent).toBe('Запись в рабочей области')
     expect(trigger().disabled).toBe(true)
     submitted.resolve(true)
     await act(async () => { await submitted.promise })
@@ -123,19 +123,19 @@ describe('PermissionSelect', () => {
     const { select } = setup()
     const open = () => {
       fireEvent.click(trigger())
-      fireEvent.click(screen.getByRole('menuitem', { name: "Полный доступ" }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
     }
     open()
-    const enable = screen.getByRole<HTMLButtonElement>('button', { name: "Включить полный доступ" })
+    const enable = screen.getByRole<HTMLButtonElement>('button', { name: 'Включить полный доступ' })
     expect(enable.disabled).toBe(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: "Я понимаю риски и хочу продолжить" }))
-    fireEvent.click(screen.getByRole('button', { name: "Отмена" }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Я понимаю риски и хочу продолжить' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
     expect(select).not.toHaveBeenCalled()
 
     open()
     expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(screen.getByRole('button', { name: "Включить полный доступ" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Включить полный доступ' }))
     expect(select).toHaveBeenCalledExactlyOnceWith('danger-full-access')
     await act(async () => {})
   })
@@ -147,28 +147,28 @@ describe('PermissionSelect', () => {
     const autoGlyph = autoOption.querySelector('svg[aria-hidden="true"]')
     expect(autoGlyph).not.toBeNull()
     expect(autoGlyph!.innerHTML)
-      .not.toBe(screen.getByRole('menuitem', { name: "Полный доступ" }).querySelector('svg')!.innerHTML)
+      .not.toBe(screen.getByRole('menuitem', { name: 'Полный доступ' }).querySelector('svg')!.innerHTML)
     fireEvent.click(autoOption)
 
-    const dialog = screen.getByRole('dialog', { name: "Включить Auto review (экспериментально)?" })
+    const dialog = screen.getByRole('dialog', { name: 'Включить Auto review (экспериментально)?' })
     expect(dialog.textContent).toContain('不使用沙箱')
     expect(dialog.textContent).toContain('误放行或误拒绝')
-    fireEvent.click(screen.getByRole('checkbox', { name: "Я понимаю эти риски и хочу продолжить" }))
-    fireEvent.click(screen.getByRole('button', { name: "Включить Auto review" }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Я понимаю эти риски и хочу продолжить' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Включить Auto review' }))
     expect(select).toHaveBeenCalledExactlyOnceWith('auto')
     act(() => { selection.set({ value: { currentValue: 'auto' } }) })
     await act(async () => {})
 
     expect(trigger().getAttribute('aria-label')).toBe('访问模式，当前：自动审查')
-    expect(trigger().textContent).toBe("Auto review")
+    expect(trigger().textContent).toBe('Auto review')
     expect(trigger().querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2)
-    expect(trigger().getAttribute('title')).toBe("Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.")
+    expect(trigger().getAttribute('title')).toBe('Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.')
   })
 
   it('revokes open UI when locked or either source disappears', () => {
     const locked = setup()
     fireEvent.click(trigger())
-    fireEvent.click(screen.getByRole('menuitem', { name: "Полный доступ" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
     locked.view.rerender(<PermissionSelect {...locked.props} locked />)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(trigger().disabled).toBe(true)
@@ -207,15 +207,15 @@ describe('PermissionSelect', () => {
       chooseAuto()
       expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
       fireEvent.click(screen.getByRole('checkbox'))
-      fireEvent.click(screen.getByRole('button', { name: "Включить Auto review" }))
+      fireEvent.click(screen.getByRole('button', { name: 'Включить Auto review' }))
       expect(select).toHaveBeenCalledExactlyOnceWith('auto')
-      expect(trigger().textContent).toBe("Auto review")
+      expect(trigger().textContent).toBe('Auto review')
 
       act(() => {
         selection.set({ value: { currentValue: 'danger-full-access' } })
         catalog.set({ value: withoutAuto })
       })
-      expect(trigger().textContent).toBe("Полный доступ")
+      expect(trigger().textContent).toBe('Полный доступ')
       expect(trigger().disabled).toBe(true)
     } finally {
       submitted.resolve(false)
@@ -231,11 +231,11 @@ describe('PermissionSelect', () => {
     expect(trigger().querySelectorAll('svg')).toHaveLength(1)
 
     fireEvent.click(trigger())
-    fireEvent.click(screen.getByRole('menuitem', { name: "Запись в рабочей области" }))
-    expect(trigger().textContent).toBe("Запись в рабочей области")
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
+    expect(trigger().textContent).toBe('Запись в рабочей области')
     await act(async () => {})
     expect(trigger().textContent).toBe('Custom')
     act(() => { selection.set({ value: { currentValue: 'workspace-write' } }) })
-    expect(trigger().textContent).toBe("Запись в рабочей области")
+    expect(trigger().textContent).toBe('Запись в рабочей области')
   })
 })

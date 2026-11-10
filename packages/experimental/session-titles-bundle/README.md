@@ -3,7 +3,7 @@ description: "Refresh session titles as new human prompts arrive."
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-experimental-session-titles-bundle
+# @alakai-harness/alakai-experimental-session-titles-bundle
 
 ## Summary
 

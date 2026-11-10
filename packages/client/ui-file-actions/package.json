@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-file-actions",
+  "name": "@alakai-harness/alakai-client-ui-file-actions",
   "description": "Original-file saving and image clipboard actions for Web and Desktop",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -29,13 +29,13 @@
       "types": "./lib/types/types.d.ts"
     }
   },
-  "dsh": {
+  "alakai": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-context-menu",
-        "@deepseek-ai/dsh-api-workspace-files",
-        "@deepseek-ai/dsh-api-session-controller"
+        "@alakai-harness/alakai-client-locale",
+        "@alakai-harness/alakai-client-ui-context-menu",
+        "@alakai-harness/alakai-api-workspace-files",
+        "@alakai-harness/alakai-api-session-controller"
       ],
       "platform": "web"
     }
@@ -50,19 +50,19 @@
   },
   "devDependencies": {
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-util-file-drag": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-context-menu": "workspace:*",
-    "@deepseek-ai/dsh-api-workspace-files": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-util-workspace-path": "workspace:*",
+    "@alakai-harness/alakai-client-ui-slots": "workspace:*",
+    "@alakai-harness/alakai-api-session-controller": "workspace:*",
+    "@alakai-harness/alakai-client-test-runtime": "workspace:*",
+    "@alakai-harness/alakai-util-file-drag": "workspace:*",
+    "@alakai-harness/alakai-client-locale": "workspace:*",
+    "@alakai-harness/alakai-client-ui-context-menu": "workspace:*",
+    "@alakai-harness/alakai-api-workspace-files": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-util-workspace-path": "workspace:*",
     "mime": "^4.1.0",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:*"
+    "@alakai-harness/alakai-client-ui-renderer": "workspace:*"
   },
   "files": [
     "locale/*.json",

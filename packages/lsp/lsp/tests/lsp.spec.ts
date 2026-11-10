@@ -7,7 +7,7 @@ import Lsp, {
   type LspProvider,
   type LspProviderQuery,
   type LspQueryResult,
-} from '@deepseek-ai/dsh-lsp'
+} from '@alakai-harness/alakai-lsp'
 
 /** A scripted provider that records the queries it receives. */
 function makeProvider(

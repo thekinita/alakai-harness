@@ -1,8 +1,8 @@
-DeepSeek Harness недоступен.
+Alakaʻi Harness недоступен.
 Приложение не могло запуститься или неожиданно остановилось.
 Desktop Host failed
 Plugin initialization failed
-Диагностический отчет: C:\Users\someone\AppData\Roaming\DeepSeek Harness\logs\crash-2026-09-22T10-30-00-000Z-host.log
+Диагностический отчет: C:\Users\someone\AppData\Roaming\Alakaʻi Harness\logs\crash-2026-09-22T10-30-00-000Z-host.log
 
 Если файлы приложения отсутствуют или повреждены, закройте приложение и переустановите его. Ваши задачи хранятся отдельно.
 Выход

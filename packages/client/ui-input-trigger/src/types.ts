@@ -10,15 +10,15 @@
 import type { ComponentType } from 'react'
 import type {
   CommandClaim, PickOutcome, ReferenceInsert, TokenSpan,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { IconProps } from '@alakai-harness/alakai-client-ui-primitives'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 
 export type {
   ArbitrateKey, ArbitrateOutcome, BeginCommandRequest, CommandClaim, ConsumeTokenRequest,
   InsertReferenceRequest, InsertTextRequest, PickOutcome, ReferenceInsert, SubmitAttachment,
   SubmitOutcome, TokenSpan,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
 
 /**
  * The provider-facing projection of one client session. It carries stable

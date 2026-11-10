@@ -1,0 +1,65 @@
+# TypeScript SDK snapshot patch for automatic ALAKAI SDK failure notices.
+
+- id: skill-filesystem
+  name: '@alakai-harness/alakai-skill-filesystem'
+  config:
+    includeDefaultRoots: false
+
+- id: llm-deepseek
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
+  config:
+    thinking: enabled
+    reasoningEffort: max
+
+- id: session-persistence-jsonl
+  name: '@alakai-harness/alakai-session-persistence-jsonl'
+  config:
+    root: !!js alakaiHomePath('sessions')
+    compression: !!js "process.env.ALAKAI_SNAPSHOT === undefined ? 'zstd' : 'none'"
+
+- id: session-log-deepseek
+  name: '@alakai-harness/alakai-session-log-deepseek'
+  config:
+    enabled: true
+
+- insert:
+    - id: subagent-alakai-sdk-diagnostic
+      name: '@alakai-harness/alakai-subagent-alakai-sdk'
+      config:
+        providerName: alakai-sdk-diagnostic
+        profile: sdk
+        patches:
+          - !!js process.env.ALAKAI_TEST_CHILD_PATCH
+        alakaiHome: !!js alakaiHomePath('children/first')
+        provider: mock
+        model: mock-echo
+        env:
+          ALAKAI_TELEMETRY_DISABLED: '1'
+          ALAKAI_TEST_CHILD_FAILURE: '1'
+    - id: tool-subagent-alakai-sdk-diagnostic
+      name: '@alakai-harness/alakai-tool-subagent'
+      config:
+        provider: alakai-sdk-diagnostic
+        toolName: subagent_alakai_sdk
+        maxDepth: provider-managed
+    - id: subagent-alakai-sdk-diagnostic-second
+      name: '@alakai-harness/alakai-subagent-alakai-sdk'
+      config:
+        providerName: alakai-sdk-diagnostic-second
+        profile: sdk
+        patches:
+          - !!js process.env.ALAKAI_TEST_CHILD_PATCH
+        alakaiHome: !!js alakaiHomePath('children/second')
+        provider: mock
+        model: mock-echo
+        env:
+          ALAKAI_TELEMETRY_DISABLED: '1'
+          ALAKAI_TEST_CHILD_FAILURE: '1'
+    - id: tool-subagent-alakai-sdk-diagnostic-second
+      name: '@alakai-harness/alakai-tool-subagent'
+      config:
+        provider: alakai-sdk-diagnostic-second
+        toolName: subagent_alakai_sdk_second
+        maxDepth: provider-managed
+    - id: await-external-subagents
+      name: '../../../packages/test-support/session-snapshot/tests/fixtures/subagent-settlement-barrier.ts'

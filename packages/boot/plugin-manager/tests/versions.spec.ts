@@ -4,10 +4,10 @@ import { newerVersions, versionFacts } from '../src/versions.ts'
 
 it('reads one version\'s manifest, keeping the asked identity when the answer omits it', () => {
   const bundle = { bundle: { patch: './p.yml' } }
-  expect(versionFacts({ name: 'x', version: '1.0.0', engines: { dsh: '>=1' }, peerDependencies: { a: '1' }, deprecated: 'old', dsh: bundle }, 'y', '2.0.0')).toEqual({
-    manifest: { name: 'x', version: '1.0.0', engines: { dsh: '>=1' }, peerDependencies: { a: '1' } }, bundle: true, deprecated: 'old',
+  expect(versionFacts({ name: 'x', version: '1.0.0', engines: { alakai: '>=1' }, peerDependencies: { a: '1' }, deprecated: 'old', alakai: bundle }, 'y', '2.0.0')).toEqual({
+    manifest: { name: 'x', version: '1.0.0', engines: { alakai: '>=1' }, peerDependencies: { a: '1' } }, bundle: true, deprecated: 'old',
   })
-  expect(versionFacts({ dsh: { bundle: 'no' }, deprecated: '' }, 'y', '2.0.0')).toEqual({ manifest: { name: 'y', version: '2.0.0' }, bundle: false })
+  expect(versionFacts({ alakai: { bundle: 'no' }, deprecated: '' }, 'y', '2.0.0')).toEqual({ manifest: { name: 'y', version: '2.0.0' }, bundle: false })
   expect(versionFacts('scalar', 'y', '2.0.0')).toEqual({ manifest: { name: 'y', version: '2.0.0' }, bundle: false })
 })
 

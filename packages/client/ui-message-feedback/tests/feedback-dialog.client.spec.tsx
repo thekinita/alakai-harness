@@ -10,9 +10,9 @@
 import { useSyncExternalStore } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import { FEEDBACK_CATEGORIES } from '@deepseek-ai/dsh-command-feedback'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import { FEEDBACK_CATEGORIES } from '@alakai-harness/alakai-command-feedback'
 import { FeedbackDialog } from '../src/client/FeedbackDialog.tsx'
 import type { FeedbackDialogState } from '../src/client/dialog.ts'
 import { en, ru } from '../src/client/locales.ts'
@@ -42,9 +42,9 @@ function mount(overrides: Partial<FeedbackDialogState> = {}) {
 
 describe('FeedbackDialog', () => {
   it('owns the conversation-log disclosure and stability category in both supported locales', () => {
-    expect(ru['dialog.hint']).toBe("Добавьте детали, чтобы помочь нам стать лучше. Ваше сообщение будет включать текущий журнал разговоров.")
+    expect(ru['dialog.hint']).toBe('Добавьте детали, чтобы помочь нам стать лучше. Ваше сообщение будет включать текущий журнал разговоров.')
     expect(en['dialog.hint']).toBe('Add details to help us improve. Your submission will include the current conversation log.')
-    expect(ru['category.service-stability']).toBe("Стабильность и скорость")
+    expect(ru['category.service-stability']).toBe('Стабильность и скорость')
     expect(en['category.service-stability']).toBe('Stability and speed')
   })
 

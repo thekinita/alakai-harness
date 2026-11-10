@@ -9,18 +9,18 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/remote-default-responses.ts'
-import { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
-import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { CommandDecoration, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
-import { PopupSelectController } from '@deepseek-ai/dsh-client-ui-commands/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { TestRemote } from '@alakai-harness/alakai-client-test-runtime'
+import { remoteDefaultResponses } from '@alakai-harness/alakai-client-test-runtime/src/assembly/remote-default-responses.ts'
+import { RemoteMock } from '@alakai-harness/alakai-remote-mock'
+import { apply as settingsApply, inject as settingsInject } from '@alakai-harness/alakai-client-ui-settings/client'
+import type { CommandDecoration, PopupSelectSpec } from '@alakai-harness/alakai-client-ui-commands/client'
+import { PopupSelectController } from '@alakai-harness/alakai-client-ui-commands/client'
 import type {
   PermissionCatalog, PermissionSelection,
-} from '@deepseek-ai/dsh-permission-presets/client'
+} from '@alakai-harness/alakai-permission-presets/client'
 import {
   PermissionRow, type PermissionRowInjected,
 } from '../src/client/PermissionRow.tsx'
@@ -223,15 +223,15 @@ describe('ui-permission browser plugin', () => {
         confirmLabel: 'Enable Auto review',
       },
     })
-    b.locale.setLocale("ru")
+    b.locale.setLocale('ru')
     const localized = await b.popup().options(proj, new AbortController().signal)
-    expect(localized.map(option => option.label)).toEqual(["Только чтение", "Запись в рабочей области", "Полный доступ", "Auto review"])
+    expect(localized.map(option => option.label)).toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', 'Auto review'])
     expect(localized.find(option => option.id === 'danger-full-access')?.confirmation).toEqual({
-      title: "Включить полный доступ?",
+      title: 'Включить полный доступ?',
       description: accessRu['confirm.description'],
-      acknowledgeLabel: "Я понимаю риски и хочу продолжить",
-      cancelLabel: "Отмена",
-      confirmLabel: "Включить полный доступ",
+      acknowledgeLabel: 'Я понимаю риски и хочу продолжить',
+      cancelLabel: 'Отмена',
+      confirmLabel: 'Включить полный доступ',
     })
     b.setCatalog({ ...CATALOG, options: [
       { value: 'workspace-write', name: 'Project Files' },
@@ -304,12 +304,12 @@ describe('ui-permission browser plugin', () => {
 
   it('localizes the Auto description instead of displaying host English copy', async () => {
     const b = await bench()
-    b.ctx.locale.setLocale("ru")
+    b.ctx.locale.setLocale('ru')
     const proj = { sessionId: sid('s1') }
     b.values.set(sid('s1'), { currentValue: 'workspace-write' })
     const options = await b.popup().options(proj, new AbortController().signal)
     expect(options.find(option => option.id === 'auto')?.detail)
-      .toBe("Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.")
+      .toBe('Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.')
   })
 
   it('a pick submits the /permission line; rejection and unmatched throw', async () => {

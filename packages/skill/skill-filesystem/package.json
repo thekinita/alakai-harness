@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-skill-filesystem",
-  "description": "Local filesystem skill provider for the DeepSeek Harness",
+  "name": "@alakai-harness/alakai-skill-filesystem",
+  "description": "Local filesystem skill provider for the Alakaʻi Harness",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -29,9 +29,9 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@alakai-harness/alakai-fs": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
+    "@alakai-harness/alakai-skill": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
@@ -40,9 +40,9 @@
     "yaml": "^2.4.2"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@alakai-harness/alakai-fs": "workspace:*",
+    "@alakai-harness/alakai-home-paths": "workspace:*",
+    "@alakai-harness/alakai-skill": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   }
 }

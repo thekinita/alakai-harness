@@ -2,10 +2,10 @@
 /** Bottom Inspector lifetime and shortcuts through the production slot renderer. */
 import { afterEach, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import ShortcutsService from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import ShortcutsService from '@alakai-harness/alakai-client-shortcuts/client'
+import type { ShortcutCommandId } from '@alakai-harness/alakai-client-shortcuts/client'
 import { registerInspectorPage } from '../src/client/bottom/page.tsx'
 import { inspectorId } from '../src/shared/identity.ts'
 
@@ -53,7 +53,7 @@ it('opens on Mod+Shift+Period without a Session or Sidebar and retains the ifram
   const frame = body.view.getByTitle('NodeJS inspector')
   expect(frame.getAttribute('src')).toBe('inspector/devtools/devtools_app.html?disableLocaleInfoBar=true&clientSourceId=client-page')
   expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
-  expect(frame.getAttribute('name')).toBe('dsh-nodejs-inspector')
+  expect(frame.getAttribute('name')).toBe('alakai-nodejs-inspector')
   const close = body.view.getByRole('button', { name: 'Collapse' })
   expect(close.textContent).toBe('')
   expect(close.querySelector('svg')).not.toBeNull()
@@ -169,8 +169,8 @@ it('keeps modal arbitration and updates locale without replacing the iframe', as
   } finally { modal.remove() }
   press()
   const frame = body.view.getByTitle('NodeJS inspector')
-  act(() => { locale.setLocale("ru") })
-  expect(body.view.getByTitle("NodeJS инспектор")).toBe(frame)
+  act(() => { locale.setLocale('ru') })
+  expect(body.view.getByTitle('NodeJS инспектор')).toBe(frame)
   act(() => { body.view.getByRole('button', { name: '收起' }).click() })
   expect(body.container.querySelector('section')?.hidden).toBe(true)
 })
@@ -197,7 +197,7 @@ it('uses Japanese panel and shortcut labels through the production registration'
   })
   press()
   expect(body.view.getByRole('button', { name: '折りたたむ' })).toBeTruthy()
-  expect(body.view.getByTitle("NodeJS inspector")).toBeTruthy()
-  expect(body.container.querySelector('section')?.getAttribute('aria-label')).toBe("NodeJS inspector")
-  expect(runtime.ctx.shortcuts.catalog.getSnapshot().find(row => row.id === ID)?.label).toBe("Toggle NodeJS inspector")
+  expect(body.view.getByTitle('NodeJS inspector')).toBeTruthy()
+  expect(body.container.querySelector('section')?.getAttribute('aria-label')).toBe('NodeJS inspector')
+  expect(runtime.ctx.shortcuts.catalog.getSnapshot().find(row => row.id === ID)?.label).toBe('Toggle NodeJS inspector')
 })

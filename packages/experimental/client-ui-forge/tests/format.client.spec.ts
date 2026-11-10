@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import { formatAgo, formatDuration } from '../src/client/format.ts'
 import { en, ru } from '../src/client/locales.ts'
 

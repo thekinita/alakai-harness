@@ -1,6 +1,6 @@
 /** Immutable Session-generation filenames used by recorded-session fixtures. */
 import { basename, dirname } from 'node:path';
-import { parseSessionFormatLogFilename, sessionFormatLogFilename } from '@deepseek-ai/dsh-session-format';
+import { parseSessionFormatLogFilename, sessionFormatLogFilename } from '@alakai-harness/alakai-session-format';
 const FIXTURE_FILE = /^session(?:\.([1-9]\d*))?(?:\.v([1-9]\d*))?\.jsonl$/u;
 function nonNegativeSafeInteger(value, label) {
     if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {

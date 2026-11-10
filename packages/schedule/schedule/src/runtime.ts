@@ -1,20 +1,20 @@
 /** Host timer over standalone tasks; target Session activation is a delivery operation. */
 import { randomUUID } from 'node:crypto'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-declare module '@deepseek-ai/dsh-llm' {
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import type { ContextFormed } from '@alakai-harness/alakai-llm'
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'schedule': { kind: 'schedule' } & ContextFormed
   }
 }
-import { SessionId, type SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
+import { SessionId, type SessionId as SessionIdType } from '@alakai-harness/alakai-session'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-api-session-controller'
-import type {} from '@deepseek-ai/dsh-session-title'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import { SessionPersistenceNotFoundError } from '@alakai-harness/alakai-session-persistence'
+import { RemoteError } from '@alakai-harness/alakai-typert-protocol'
+import type {} from '@alakai-harness/alakai-api-session-controller'
+import type {} from '@alakai-harness/alakai-session-title'
+import type {} from '@alakai-harness/alakai-workspace'
 import {
   isRecurringScheduleRecord, MIN_EVERY_INTERVAL_SECONDS, renderRecurringReminderBatchFraming, renderReminderFraming,
   resolveRecurringOccurrence, type RecurringOccurrence,

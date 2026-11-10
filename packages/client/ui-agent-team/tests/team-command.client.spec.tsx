@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { CommandId } from '@deepseek-ai/dsh-commands/brand'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { CommandId } from '@alakai-harness/alakai-commands/brand'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { IconUsersOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import { TeamCommandRow, type TeamCommandRowProps } from '../src/client/TeamCommandRow.tsx'
 import { ru, en } from '../src/client/locales.ts'
 
@@ -15,8 +15,8 @@ function command(args: string | null, outcome: Node['outcome']): Node {
 }
 
 describe.each([
-{ id: "ru", dictionary: ru },
-{ id: 'en', dictionary: en },
+  { id: 'ru', dictionary: ru },
+  { id: 'en', dictionary: en },
 ])('Team command fallback in $id', ({ dictionary }) => {
   const t = makeTranslate(dictionary)
 

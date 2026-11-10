@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-computer-use",
+  "name": "@alakai-harness/alakai-computer-use",
   "description": "Exclusive named computer-use provider registration",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -35,10 +35,10 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*"
+    "@alakai-harness/alakai-brand": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*"
+    "@alakai-harness/alakai-brand": "workspace:*"
   }
 }

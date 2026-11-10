@@ -6,9 +6,9 @@ import { PassThrough } from 'node:stream'
 import { setImmediate } from 'node:timers/promises'
 import { createServer, type Server, type TLSSocket } from 'node:tls'
 import { Context } from '@deepseek-ai/cordis'
-import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
-import { LocalSubprocessRuntime } from '@deepseek-ai/dsh-subprocess-local'
-import type { SubprocessHandle, SubprocessOutcome } from '@deepseek-ai/dsh-subprocess'
+import { LocalFileSystem } from '@alakai-harness/alakai-fs-local'
+import { LocalSubprocessRuntime } from '@alakai-harness/alakai-subprocess-local'
+import type { SubprocessHandle, SubprocessOutcome } from '@alakai-harness/alakai-subprocess'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RemoteProcesses } from '../src/helper-processes.ts'
 import { authenticateStream } from '../src/stream-security.ts'
@@ -37,7 +37,7 @@ function nativeProcess() {
 }
 
 async function harness(child: ReturnType<typeof nativeProcess>, control: boolean) {
-  const root = await mkdtemp('/tmp/dsh-ssh-finalize-')
+  const root = await mkdtemp('/tmp/alakai-ssh-finalize-')
   const ctx = new Context()
   const owner = new RemoteProcesses(ctx, root, 1, 5000)
   const sockets: Socket[] = []

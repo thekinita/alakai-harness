@@ -7,11 +7,11 @@
  * select the accumulated assistant text. Selection is independent of the
  * run's stop reason.
  *
- * @module @deepseek-ai/dsh-subagent/assistant-output
+ * @module @alakai-harness/alakai-subagent/assistant-output
  */
 
-import { joinAssistantStreamText, type ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { joinAssistantStreamText, type ContentBlock } from '@alakai-harness/alakai-llm'
+import type { SessionEvent } from '@alakai-harness/alakai-session'
 
 /**
  * Incremental fold of the selection rule, for backends that observe a child's

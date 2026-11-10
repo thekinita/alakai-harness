@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-package-manifest",
-  "description": "Shared type declarations for package.json.dsh configuration fields",
+  "name": "@alakai-harness/alakai-package-manifest",
+  "description": "Shared type declarations for package.json.alakai configuration fields",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"

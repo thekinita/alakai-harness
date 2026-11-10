@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-scope",
-  "description": "Scoped-context registration primitive (scope tags, scope-filtered event dispatch) for the DeepSeek Harness",
+  "name": "@alakai-harness/alakai-scope",
+  "description": "Scoped-context registration primitive (scope tags, scope-filtered event dispatch) for the Alakaʻi Harness",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"

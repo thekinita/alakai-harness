@@ -1,8 +1,8 @@
 /**
  * Test-only direct-agent turn driver shared by assembled Loader fixtures.
- * @module @deepseek-ai/dsh-loader-smoke/agent-turn
+ * @module @alakai-harness/alakai-loader-smoke/agent-turn
  */
-import { createUserMessage, expandAssistantStream } from '@deepseek-ai/dsh-llm';
+import { createUserMessage, expandAssistantStream } from '@alakai-harness/alakai-llm';
 function addUsage(total, step) {
     const next = {
         inputTokens: (total?.inputTokens ?? 0) + step.inputTokens,

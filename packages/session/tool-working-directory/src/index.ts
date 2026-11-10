@@ -1,11 +1,11 @@
 /**
  * Read or change the calling Session's working directory.
- * @module @deepseek-ai/dsh-tool-working-directory
+ * @module @alakai-harness/alakai-tool-working-directory
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import type {} from '@alakai-harness/alakai-working-directory'
 
 /** Cordis plugin name. */
 export const name = 'tool-working-directory'

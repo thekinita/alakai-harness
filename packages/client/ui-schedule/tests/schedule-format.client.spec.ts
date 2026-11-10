@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { ScheduleId, ScheduleRecord } from '@deepseek-ai/dsh-schedule/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import type { ScheduleId, ScheduleRecord } from '@alakai-harness/alakai-schedule/client'
 import {
   FALLBACK_ZONES, formatAvailableAt, formatScheduleAbsolute, formatScheduleFrequency, formatScheduleNextRun, formatWeekdays, recordTimeZone,
   zoneChoices, zoneLabel, zoneName,
@@ -212,8 +212,8 @@ describe('zone names', () => {
 
   it('gets Russian zone names from ICU rather than a product-owned lookup table', () => {
     const t = makeTranslate({ ...ru, 'time.locale': 'ru-RU' })
-    expect(zoneLabel('Asia/Shanghai', t, OFFSET_DATE)).toBe(statedZoneLabel('Asia/Shanghai', "ru-RU"))
-    expect(zoneLabel('America/New_York', t, OFFSET_DATE)).toBe(statedZoneLabel('America/New_York', "ru-RU"))
+    expect(zoneLabel('Asia/Shanghai', t, OFFSET_DATE)).toBe(statedZoneLabel('Asia/Shanghai', 'ru-RU'))
+    expect(zoneLabel('America/New_York', t, OFFSET_DATE)).toBe(statedZoneLabel('America/New_York', 'ru-RU'))
     // A product-owned table could not follow the locale's own ICU names.
     expect(zoneLabel('Asia/Shanghai', t, OFFSET_DATE)).not.toBe(statedZoneLabel('Asia/Shanghai', 'en'))
   })
@@ -246,10 +246,10 @@ describe('formatScheduleAbsolute', () => {
 
   it('includes the year in both supported languages, in the device zone', () => {
     expect(formatScheduleAbsolute(INSTANT, 'en')).toBe(expected('en', true))
-    expect(formatScheduleAbsolute(INSTANT, "ru-RU")).toBe(expected("ru-RU", true))
+    expect(formatScheduleAbsolute(INSTANT, 'ru-RU')).toBe(expected('ru-RU', true))
     // Both supported languages keep distant targets unambiguous.
     expect(formatScheduleAbsolute(INSTANT, 'en')).toContain('2026')
-    expect(formatScheduleAbsolute(INSTANT, "ru-RU")).toContain('2026')
+    expect(formatScheduleAbsolute(INSTANT, 'ru-RU')).toContain('2026')
   })
 
   it('keeps the year for a language its policy does not list', () => {
@@ -274,9 +274,9 @@ describe('formatAvailableAt', () => {
     const today = new Date(2026, 9, 19, 15, 51, 37).getTime()
     const tomorrow = new Date(2026, 9, 20, 15, 51, 37).getTime()
     expect(formatAvailableAt(today, 'en', now)).toBe('15:51:37')
-    expect(formatAvailableAt(today, "ru-RU", now)).toBe('15:51:37')
+    expect(formatAvailableAt(today, 'ru-RU', now)).toBe('15:51:37')
     expect(formatAvailableAt(tomorrow, 'en', now)).toBe('Oct 20, 15:51:37')
-    expect(formatAvailableAt(tomorrow, "ru-RU", now)).toBe('20 окт., 15:51:37')
+    expect(formatAvailableAt(tomorrow, 'ru-RU', now)).toBe('20 окт., 15:51:37')
   })
 
   it('reads the first hour of the day as 00, not 24', () => {
@@ -295,13 +295,13 @@ describe('formatScheduleNextRun', () => {
   it('names the month and the clock field pair in each locale, in the given zone', () => {
     expect(formatScheduleNextRun(`${yearIn('UTC')}-10-01T15:00:00.000Z`, 'en', 'UTC')).toBe('Oct 1, 3:00 PM')
     expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-10-01T15:00:00.000Z`, 'en', 'Asia/Shanghai')).toBe('Oct 1, 11:00 PM')
-    expect(formatScheduleNextRun(`${yearIn('UTC')}-12-31T15:00:00.000Z`, "ru-RU", 'UTC')).toBe('31 дек., 15:00')
-    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-12-31T15:00:00.000Z`, "ru-RU", 'Asia/Shanghai')).toBe('31 дек., 23:00')
+    expect(formatScheduleNextRun(`${yearIn('UTC')}-12-31T15:00:00.000Z`, 'ru-RU', 'UTC')).toBe('31 дек., 15:00')
+    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-12-31T15:00:00.000Z`, 'ru-RU', 'Asia/Shanghai')).toBe('31 дек., 23:00')
   })
 
   it('adds the year when the instant falls outside the display zone\'s current year', () => {
     expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'en', 'UTC')).toBe('Oct 1, 2001, 3:00 PM')
-    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', "ru-RU", 'Asia/Shanghai')).toBe('1 окт. 2001 г., 23:00')
+    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'ru-RU', 'Asia/Shanghai')).toBe('1 окт. 2001 г., 23:00')
   })
 
   it('matches the universal card field pair and never emits a padded month-day pair', () => {
@@ -309,14 +309,14 @@ describe('formatScheduleNextRun', () => {
     const expected = (locale: string, timeZone: string): string => new Intl.DateTimeFormat(locale, {
       month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
     }).format(Date.parse(at))
-    for (const [locale, timeZone] of [['en', 'UTC'], ["ru-RU", 'UTC']] as const) {
+    for (const [locale, timeZone] of [['en', 'UTC'], ['ru-RU', 'UTC']] as const) {
       const shown = formatScheduleNextRun(at, locale, timeZone)
       expect(shown).toBe(expected(locale, timeZone))
       // No two-digit month-day pair, whatever separators the locale uses.
       expect(shown).not.toMatch(/\d{2}-\d{2}/)
       // The name and the clock are both present: a Latin or Cyrillic month word, an hour
       // marker, and a day number.
-      expect(shown).toMatch(locale === "ru-RU" ? /[А-Яа-яЁё]{3}/ : /[A-Za-z]{3}/)
+      expect(shown).toMatch(locale === 'ru-RU' ? /[А-Яа-яЁё]{3}/ : /[A-Za-z]{3}/)
       expect(shown).toMatch(/\d{1,2}:\d{2}/)
     }
   })
@@ -328,7 +328,7 @@ describe('formatScheduleNextRun', () => {
   it('leaves seconds out of the line for both locales', () => {
     // 15:20:37 shows as the 3:20 clock field pair, so the stored second and
     // millisecond cannot appear anywhere in the line.
-    for (const locale of ['en', "ru-RU"]) {
+    for (const locale of ['en', 'ru-RU']) {
       const shown = formatScheduleNextRun(`${yearIn('UTC')}-10-01T15:20:37.456Z`, locale, 'UTC')
       expect(shown).not.toContain('37')
       expect(shown).not.toContain('456')

@@ -1,22 +1,22 @@
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { resolveSlotLabel, type HostObservable, type StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
-import { StaticRemoteAccess, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
-import { apply as applyLocale, inject as localeInject } from '@deepseek-ai/dsh-client-locale/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { UiConversation } from '@alakai-harness/alakai-client-ui-conversation/client'
+import { resolveSlotLabel, type HostObservable, type StoredEntry } from '@alakai-harness/alakai-client-ui-slots'
+import { StaticRemoteAccess, stubConfigForm } from '@alakai-harness/alakai-client-test-runtime'
+import { apply as applyLocale, inject as localeInject } from '@alakai-harness/alakai-client-locale/client'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNode } from '../src/index.ts'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@alakai-harness/alakai-api-workspace-controller/client'
 import type {
   ScheduleEditRequest, ScheduleEditResult, ScheduleId, ScheduleInputErrorCode, ScheduleRunRequest, ScheduleRunResult,
   ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleDeleteInactiveResult,
-} from '@deepseek-ai/dsh-schedule/client'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+} from '@alakai-harness/alakai-schedule/client'
+import type { RemoteResult } from '@alakai-harness/alakai-api-remotes/client'
+import { RemoteError } from '@alakai-harness/alakai-client-test-runtime'
 import type { CatalogInjected } from '../src/client/catalog-source.ts'
 import { ScheduleDeleteToast, type DeleteToastSource } from '../src/client/DeleteToast.tsx'
 import { SCHEDULE_TASK_ID, SCHEDULE_TASK_KIND } from '../src/client/definition.ts'
@@ -427,9 +427,9 @@ describe('ui-schedule browser half', () => {
       expect(chip.hooks.catalog).toBe(body.hooks.catalog)
       const panel = injectedFace(ctx.slots.entries('main')[0]!, undefined as never) as TaskManagerInjected
       expect(Object.keys(managerLocales).sort()).toEqual([
-'en',
-'ru',
-])
+        'en',
+        'ru',
+      ])
       for (const [language, dictionary] of Object.entries(managerLocales)) {
         expect(dictionary['host.createPrompt']).not.toContain('\n')
         ctx.locale.setLocale(language)
@@ -525,8 +525,8 @@ describe('ui-schedule browser half', () => {
     expect(panel.options.id).toBe('schedules')
     ctx.locale.setLocale('en')
     expect(resolveSlotLabel(panel.options.label)).toBe('Automation tasks')
-    ctx.locale.setLocale("ru")
-    expect(resolveSlotLabel(panel.options.label)).toBe("Задачи автоматизации")
+    ctx.locale.setLocale('ru')
+    expect(resolveSlotLabel(panel.options.label)).toBe('Задачи автоматизации')
     const face = injectedFace(entry, undefined as never) as TaskManagerInjected
     const dispose = face.hooks.catalog.subscribe(vi.fn())
     try {
@@ -697,7 +697,7 @@ describe('ui-schedule browser half', () => {
   it('registers both dictionaries and releases them with its fiber', async () => {
     const ctx = await baseContext()
     declareHeader(ctx)
-    ctx.locale.setLocale("ru")
+    ctx.locale.setLocale('ru')
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     const translate = ctx.locale.bind(NS)

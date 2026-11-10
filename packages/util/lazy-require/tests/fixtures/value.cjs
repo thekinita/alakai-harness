@@ -1,2 +1,2 @@
-globalThis.__dshLazyRequireLoads = (globalThis.__dshLazyRequireLoads ?? 0) + 1
+globalThis.__alakaiLazyRequireLoads = (globalThis.__alakaiLazyRequireLoads ?? 0) + 1
 module.exports = { value: 42 }

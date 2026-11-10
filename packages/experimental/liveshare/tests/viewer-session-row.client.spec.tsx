@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /** Viewer-owned lineage markers alongside the shared Session menu. */
 import { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -29,7 +29,7 @@ async function bench() {
     'sidebar.session.row.leading': { kind: 'list', scope: 'root' },
   } } as never, () => null)
   const locale = new LocaleRuntime(ctx)
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   ctx.provide('locale', locale)
   locale.register(NS, { ru, en })
   await ctx.plugin({ inject: [...inject], apply }).await()
@@ -62,7 +62,7 @@ describe('viewer Session lineage', () => {
     const page = await bench()
     const view = page.marker({ forkLineage: { origin: 'fork', workspaceReadOnly: true, sourceSessionId } })
     fireEvent.pointerEnter(view.container.querySelector('span') as HTMLElement)
-    expect(view.container.textContent).toContain("Ответвить сеанс")
+    expect(view.container.textContent).toContain('Ответвить сеанс')
   })
 
   it('marks a branch with the title its source Session carries', async () => {

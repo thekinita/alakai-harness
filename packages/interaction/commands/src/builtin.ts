@@ -2,12 +2,12 @@
 import type { CommandDescriptor } from './types.ts'
 
 const BUILTINS = {
-  goal: '@deepseek-ai/dsh-command-goal',
-  plan: '@deepseek-ai/dsh-plan-mode',
-  feedback: '@deepseek-ai/dsh-command-feedback',
-  compact: '@deepseek-ai/dsh-command-compact',
-  permission: '@deepseek-ai/dsh-permission-presets',
-  export: '@deepseek-ai/dsh-session-log-export',
+  goal: '@alakai-harness/alakai-command-goal',
+  plan: '@alakai-harness/alakai-plan-mode',
+  feedback: '@alakai-harness/alakai-command-feedback',
+  compact: '@alakai-harness/alakai-command-compact',
+  permission: '@alakai-harness/alakai-permission-presets',
+  export: '@alakai-harness/alakai-session-log-export',
 } as const
 
 /** Stable first-party capabilities, independent of their registered command names. */

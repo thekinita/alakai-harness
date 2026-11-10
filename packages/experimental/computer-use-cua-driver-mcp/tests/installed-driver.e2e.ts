@@ -1,23 +1,23 @@
 /** Explicit opt-in compatibility check against an installed Cua Driver executable. */
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import { executeToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { isAbsolute } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import ComputerUse from '@deepseek-ai/dsh-computer-use'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
+import ComputerUse from '@alakai-harness/alakai-computer-use'
+import { ToolCallId } from '@alakai-harness/alakai-llm'
+import SystemPrompt from '@alakai-harness/alakai-system-prompt'
+import ToolRuntime from '@alakai-harness/alakai-tools'
 import { expect, it } from 'vitest'
 import * as Provider from '../src/index.ts'
 
-const executable = process.env.DSH_COMPUTER_USE_MCP_EXECUTABLE
+const executable = process.env.ALAKAI_COMPUTER_USE_MCP_EXECUTABLE
 
 function driverArguments(): string[] {
-  const raw = process.env.DSH_COMPUTER_USE_MCP_ARGS
+  const raw = process.env.ALAKAI_COMPUTER_USE_MCP_ARGS
   if (raw === undefined) return ['mcp']
   const args: unknown = JSON.parse(raw)
   if (!Array.isArray(args) || !args.every((arg: unknown): arg is string => typeof arg === 'string')) {
-    throw new Error('DSH_COMPUTER_USE_MCP_ARGS must be a JSON array of strings')
+    throw new Error('ALAKAI_COMPUTER_USE_MCP_ARGS must be a JSON array of strings')
   }
   return args
 }
@@ -27,7 +27,7 @@ it.skipIf(executable === undefined || executable === '')(
   { retry: 0 },
   async ({ signal }) => {
     if (executable === undefined || !isAbsolute(executable)) {
-      throw new Error('DSH_COMPUTER_USE_MCP_EXECUTABLE must be an absolute executable path')
+      throw new Error('ALAKAI_COMPUTER_USE_MCP_EXECUTABLE must be an absolute executable path')
     }
     const ctx = new Context()
     try {

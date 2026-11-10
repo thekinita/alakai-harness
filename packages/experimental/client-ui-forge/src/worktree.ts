@@ -2,14 +2,14 @@
 
 import { isAbsolute, relative, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { generatedWorktreeName } from '@deepseek-ai/dsh-experimental-worktree'
-import type { CreatedWorktree, CreateWorktreePhase } from '@deepseek-ai/dsh-experimental-worktree'
-import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import type { ProjectionDefinition, ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import type { Agent, PreStepDecision } from '@alakai-harness/alakai-agent'
+import { generatedWorktreeName } from '@alakai-harness/alakai-experimental-worktree'
+import type { CreatedWorktree, CreateWorktreePhase } from '@alakai-harness/alakai-experimental-worktree'
+import { appendPluginRecord, pluginRecordOf } from '@alakai-harness/alakai-session'
+import type { Session, SessionEvent } from '@alakai-harness/alakai-session'
+import type { ProjectionDefinition, ProjectionHandle } from '@alakai-harness/alakai-session-projection'
+import { assertNever } from '@alakai-harness/alakai-util-values'
+import type {} from '@alakai-harness/alakai-working-directory'
 import { z } from 'zod'
 import type {
   ForgeMissingWorktree, ForgeSessionWorktree, ForgeWorktreeCreation, ForgeWorktreeFailure, ForgeWorktreeRestoration, ForgeWorktreeState,

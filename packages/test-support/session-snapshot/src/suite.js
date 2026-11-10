@@ -15,13 +15,13 @@
  * header and system prompt is checked against the composed pin, so
  * session-dependent composition must declare a separate class instead of
  * escaping coverage.
- * @module @deepseek-ai/dsh-session-snapshot/suite
+ * @module @alakai-harness/alakai-session-snapshot/suite
  */
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { isSurfaceEligibleType } from '@deepseek-ai/dsh-session/surface';
-import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
+import { isSurfaceEligibleType } from '@alakai-harness/alakai-session/surface';
+import { SESSION_FORMAT_VERSION } from '@alakai-harness/alakai-session';
 import { describe, expect, it } from 'vitest';
 import { runScenario } from "./harness.js";
 import { parseSnapshotManifest, writesCurrentSessionFixtures, } from "./manifest.js";

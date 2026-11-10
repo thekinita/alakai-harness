@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-host-directory-picker-native",
-  "description": "Native-OS-chooser backend of the directory-picker seam for the DeepSeek Harness web GUI host",
+  "name": "@alakai-harness/alakai-host-directory-picker-native",
+  "description": "Native-OS-chooser backend of the directory-picker seam for the Alakaʻi Harness web GUI host",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -34,8 +34,8 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-host-directory-picker": "workspace:*",
-    "@deepseek-ai/dsh-native-command": "workspace:*",
+    "@alakai-harness/alakai-host-directory-picker": "workspace:*",
+    "@alakai-harness/alakai-native-command": "workspace:*",
     "koffi": "3.1.1"
   },
   "peerDependencies": {

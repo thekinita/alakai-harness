@@ -3,11 +3,11 @@
  * fetch. Duplicate ids are rejected. At execution time, a configured provider must exist and
  * be usable; without one, exactly one usable provider is required, so selection never depends
  * on registration order.
- * @module @deepseek-ai/dsh-web
+ * @module @alakai-harness/alakai-web
  */
 
 import { Context, type Volatile } from '@deepseek-ai/cordis'
-import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { Remote, TypertRemoteService } from '@alakai-harness/alakai-typert-protocol'
 import z from '@deepseek-ai/schemastery'
 import type {
   WebFetchProvider,
@@ -82,7 +82,7 @@ export interface WebRuntimeConfig {
 export class WebRuntime extends TypertRemoteService {
   /**
    * Provider selection config. Operational env overrides feed the SAME fields:
-   * `$DSH_WEB_SEARCH_PROVIDER` / `$DSH_WEB_FETCH_PROVIDER` are equivalent to
+   * `$ALAKAI_WEB_SEARCH_PROVIDER` / `$ALAKAI_WEB_FETCH_PROVIDER` are equivalent to
    * `searchProvider` / `fetchProvider` and are NOT a hidden priority chain.
    */
   static Config = z.object({
@@ -97,8 +97,8 @@ export class WebRuntime extends TypertRemoteService {
 
   constructor(ctx: Context, private readonly config: WebRuntimeConfig) {
     super(ctx, 'web')
-    this.searchProviderEnv = process.env.DSH_WEB_SEARCH_PROVIDER
-    this.fetchProviderEnv = process.env.DSH_WEB_FETCH_PROVIDER
+    this.searchProviderEnv = process.env.ALAKAI_WEB_SEARCH_PROVIDER
+    this.fetchProviderEnv = process.env.ALAKAI_WEB_FETCH_PROVIDER
   }
 
   /**

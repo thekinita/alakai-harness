@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { TokenUsage } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session, SessionSeq } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import type { ContextPressureProjection, TokenUsageProjection } from '@deepseek-ai/dsh-token-meter/client'
-import { RetryId } from '@deepseek-ai/dsh-llm-retry'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import { CompactionId } from '@deepseek-ai/dsh-compaction'
+import { createMessage, createUserMessage } from '@alakai-harness/alakai-llm'
+import type { TokenUsage } from '@alakai-harness/alakai-llm'
+import SessionStore from '@alakai-harness/alakai-session'
+import type { Session, SessionSeq } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import TokenMeter from '@alakai-harness/alakai-token-meter'
+import type { ContextPressureProjection, TokenUsageProjection } from '@alakai-harness/alakai-token-meter/client'
+import { RetryId } from '@alakai-harness/alakai-llm-retry'
+import type { ContextFormed } from '@alakai-harness/alakai-llm'
+import { CompactionId } from '@alakai-harness/alakai-compaction'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

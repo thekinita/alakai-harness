@@ -9,17 +9,17 @@
  * results.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
+import { useDisclosure } from '@alakai-harness/alakai-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ToolCallBlock, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
+import type { ToolCallBlock, ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 // Export discipline: packages/client/AGENTS.md.
 import { AskQuestionRow, askQuestionToolview } from '../src/client/tool/toolviews/ask-question-row.tsx'
 import type { UserQuestionPanels } from '../src/client/contract/slots.ts'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { ru } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
+import { PartialArguments } from '@alakai-harness/alakai-util-values'
 
 afterEach(cleanup)
 
@@ -387,7 +387,7 @@ describe('AskQuestionRow', () => {
 
   it('expands a successful result as paired questions and readable answer lines', () => {
     render(<AskQuestionRow {...rowProps(resultNode(READABLE_ARGS, answers([
-      { id: 'scope', selected: ['deepseek-harness'] },
+      { id: 'scope', selected: ['alakai-harness'] },
       { id: 'goal', selected: ['Develop a feature'], custom: 'Keep the API small' },
       { id: 'notes', selected: [] },
     ])))} />)
@@ -398,7 +398,7 @@ describe('AskQuestionRow', () => {
     expect(screen.getByText('Develop a feature')).toBeTruthy()
     expect(screen.getByText('Keep the API small')).toBeTruthy()
     expect(screen.getByText('Which project should this apply to?')).toBeTruthy()
-    expect(screen.getByText('deepseek-harness')).toBeTruthy()
+    expect(screen.getByText('alakai-harness')).toBeTruthy()
     expect(screen.getByText('Anything else?')).toBeTruthy()
     expect(screen.getByText('Не ответил')).toBeTruthy()
     expect(screen.queryByText(/"questions"/)).toBeNull()
@@ -493,7 +493,7 @@ describe('AskQuestionRow', () => {
   it('keeps generic diagnostics when a valid answer result includes a non-text block', () => {
     const resultText = answers([
       { id: 'goal', selected: ['Develop a feature'] },
-      { id: 'scope', selected: ['deepseek-harness'] },
+      { id: 'scope', selected: ['alakai-harness'] },
       { id: 'notes', selected: [] },
     ])
     const view = render(<AskQuestionRow {...rowProps(resultNode(READABLE_ARGS, resultText, {

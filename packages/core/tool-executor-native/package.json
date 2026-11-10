@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-executor-native",
+  "name": "@alakai-harness/alakai-tool-executor-native",
   "description": "Native tool execution plugin",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,10 +30,10 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@alakai-harness/alakai-tools": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@alakai-harness/alakai-tools": "workspace:*"
   }
 }

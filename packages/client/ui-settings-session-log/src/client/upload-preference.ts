@@ -1,6 +1,6 @@
 /** Ordered preference writes and notices that survive the settings panel. */
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { ConfigForm } from '@alakai-harness/alakai-client-ui-settings/client'
 
 /** Fields exposed by the Session-log plugin. */
 export interface UploadSettings {

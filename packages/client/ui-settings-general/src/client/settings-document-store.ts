@@ -2,9 +2,9 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the ctx.remote merge into this program.
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { SettingsDescribeFace } from '@alakai-harness/alakai-client-ui-settings/client'
 
 /** Browser state of the Host-owned settings document. */
 export interface SettingsDocumentState {

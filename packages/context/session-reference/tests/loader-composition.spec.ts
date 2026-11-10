@@ -1,7 +1,7 @@
 /** Real Loader composition preserves retrievable source text outside the bounded preview. */
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import { executeToolFixture } from '@alakai-harness/alakai-tool-testkit'
 
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@alakai-harness/alakai-tool-executor-native'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -10,20 +10,20 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
-import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import * as systemPromptPlugin from '@deepseek-ai/dsh-system-prompt'
-import * as toolsPlugin from '@deepseek-ai/dsh-tools'
-import * as fsPlugin from '@deepseek-ai/dsh-fs-local'
-import * as toolFsPlugin from '@deepseek-ai/dsh-tool-fs'
-import * as sessionPlugin from '@deepseek-ai/dsh-session'
-import * as sessionProjectionPlugin from '@deepseek-ai/dsh-session-projection'
-import * as workingDirectoryPlugin from '@deepseek-ai/dsh-working-directory'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import * as queryPlugin from '@deepseek-ai/dsh-session-query-sqlite'
-import * as referencePlugin from '@deepseek-ai/dsh-session-reference'
-import * as spillPlugin from '@deepseek-ai/dsh-spill-local'
-import { sessionDir } from '@deepseek-ai/dsh-spill-local'
+import { agentEvents, type Agent } from '@alakai-harness/alakai-agent'
+import { createUserMessage, ToolCallId } from '@alakai-harness/alakai-llm'
+import * as systemPromptPlugin from '@alakai-harness/alakai-system-prompt'
+import * as toolsPlugin from '@alakai-harness/alakai-tools'
+import * as fsPlugin from '@alakai-harness/alakai-fs-local'
+import * as toolFsPlugin from '@alakai-harness/alakai-tool-fs'
+import * as sessionPlugin from '@alakai-harness/alakai-session'
+import * as sessionProjectionPlugin from '@alakai-harness/alakai-session-projection'
+import * as workingDirectoryPlugin from '@alakai-harness/alakai-working-directory'
+import { Session, SessionId } from '@alakai-harness/alakai-session'
+import * as queryPlugin from '@alakai-harness/alakai-session-query-sqlite'
+import * as referencePlugin from '@alakai-harness/alakai-session-reference'
+import * as spillPlugin from '@alakai-harness/alakai-spill-local'
+import { sessionDir } from '@alakai-harness/alakai-spill-local'
 import * as sourcePlugin from './fixtures/source-session.ts'
 
 let context: Context | undefined
@@ -48,17 +48,17 @@ describe('session-reference real Loader composition', () => {
     await ctx.plugin(Loader)
     ctx.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/dsh-session', sessionPlugin],
-      ['@deepseek-ai/dsh-session-projection', sessionProjectionPlugin],
-      ['@deepseek-ai/dsh-working-directory', workingDirectoryPlugin],
-      ['@deepseek-ai/dsh-system-prompt', systemPromptPlugin],
-      ['@deepseek-ai/dsh-tools', toolsPlugin],
-      ['@deepseek-ai/dsh-tool-executor-native', NativeToolExecutor],
-      ['@deepseek-ai/dsh-fs-local', fsPlugin],
-      ['@deepseek-ai/dsh-tool-fs', toolFsPlugin],
-      ['@deepseek-ai/dsh-session-query-sqlite', queryPlugin],
-      ['@deepseek-ai/dsh-session-reference', referencePlugin],
-      ['@deepseek-ai/dsh-spill-local', spillPlugin],
+      ['@alakai-harness/alakai-session', sessionPlugin],
+      ['@alakai-harness/alakai-session-projection', sessionProjectionPlugin],
+      ['@alakai-harness/alakai-working-directory', workingDirectoryPlugin],
+      ['@alakai-harness/alakai-system-prompt', systemPromptPlugin],
+      ['@alakai-harness/alakai-tools', toolsPlugin],
+      ['@alakai-harness/alakai-tool-executor-native', NativeToolExecutor],
+      ['@alakai-harness/alakai-fs-local', fsPlugin],
+      ['@alakai-harness/alakai-tool-fs', toolFsPlugin],
+      ['@alakai-harness/alakai-session-query-sqlite', queryPlugin],
+      ['@alakai-harness/alakai-session-reference', referencePlugin],
+      ['@alakai-harness/alakai-spill-local', spillPlugin],
       ['./source-session.ts', sourcePlugin],
     ])
     ctx.loader.internal = {

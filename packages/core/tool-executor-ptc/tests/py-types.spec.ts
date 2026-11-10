@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { jsonSchemaToPy, renderToolsSdkPy } from '@deepseek-ai/dsh-tool-executor-ptc/src/py-types.ts'
-import { parameterSchemaSpecToJsonSchema } from '@deepseek-ai/dsh-tools'
-import type { ToolSdkSchema } from '@deepseek-ai/dsh-tool-executor-ptc/src/ts-types.ts'
+import { jsonSchemaToPy, renderToolsSdkPy } from '@alakai-harness/alakai-tool-executor-ptc/src/py-types.ts'
+import { parameterSchemaSpecToJsonSchema } from '@alakai-harness/alakai-tools'
+import type { ToolSdkSchema } from '@alakai-harness/alakai-tool-executor-ptc/src/ts-types.ts'
 
 describe('jsonSchemaToPy', () => {
   it('maps the defineTool DSL subset', () => {

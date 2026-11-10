@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Service, type Context } from '@deepseek-ai/cordis'
 import { expect, it, vi } from 'vitest'
-import { boot, initProfile, readProfilePatches, type ProfileContext } from '@deepseek-ai/dsh-app-boot'
-import ConfigEditor from '@deepseek-ai/dsh-config-editor'
-import Settings from '@deepseek-ai/dsh-settings'
+import { boot, initProfile, readProfilePatches, type ProfileContext } from '@alakai-harness/alakai-app-boot'
+import ConfigEditor from '@alakai-harness/alakai-config-editor'
+import Settings from '@alakai-harness/alakai-settings'
 import PluginMarket from '../src/index.ts'
 
 /** The `pluginManager` reads the market makes, with an empty profile. */
@@ -17,7 +17,7 @@ class StubPluginManager extends Service {
 }
 
 it('saves index sources without remounting, announces them, and restores them at restart', async () => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-plugin-market-configuration-')))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'alakai-plugin-market-configuration-')))
   let ctx: Awaited<ReturnType<typeof boot>> | undefined
   try {
     const dir = join(home, 'profiles', 'test')
@@ -25,7 +25,7 @@ it('saves index sources without remounting, announces them, and restores them at
     const bundle = join(dir, 'node_modules', 'test-bundle')
     mkdirSync(bundle, { recursive: true })
     writeFileSync(join(home, 'package.json'), '{"name":"test-installation"}\n')
-    writeFileSync(join(bundle, 'package.json'), JSON.stringify({ name: 'test-bundle', version: '1.0.0', dsh: { bundle: { patch: 'cordis.patch.yml' } } }))
+    writeFileSync(join(bundle, 'package.json'), JSON.stringify({ name: 'test-bundle', version: '1.0.0', alakai: { bundle: { patch: 'cordis.patch.yml' } } }))
     writeFileSync(join(bundle, 'cordis.patch.yml'), readFileSync(new URL('./fixtures/market.patch.yml', import.meta.url)))
     writeFileSync(join(dir, 'cordis.yml'), '[]\n')
     const profile: ProfileContext = {
@@ -70,12 +70,12 @@ class RecordingConnection extends Service {
 }
 
 it('reads a market entry detail document and serves its images through the composed profile', async () => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-plugin-market-detail-')))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'alakai-plugin-market-detail-')))
   const commit = 'c'.repeat(40)
   const raw = `https://raw.githubusercontent.com/o/r/${commit}/pkg`
   const files: Record<string, string> = {
     'https://first.example/index.json': JSON.stringify({ format: 1, title: 'Market', plugins: [{
-      name: 'from-git', versions: [{ version: '1.0.0', publishTimestamp: 1, source: { type: 'git', url: 'https://github.com/o/r', commit, path: 'pkg' }, engines: { dsh: '*' } }],
+      name: 'from-git', versions: [{ version: '1.0.0', publishTimestamp: 1, source: { type: 'git', url: 'https://github.com/o/r', commit, path: 'pkg' }, engines: { alakai: '*' } }],
     }] }),
     [`${raw}/locale/en.json`]: JSON.stringify({ meta: { detail: 'guide/DETAIL.md' } }),
     [`${raw}/locale/zh.json`]: JSON.stringify({ meta: { detail: 'guide/DETAIL.zh.md' } }),
@@ -93,7 +93,7 @@ it('reads a market entry detail document and serves its images through the compo
     const bundle = join(dir, 'node_modules', 'test-bundle')
     mkdirSync(bundle, { recursive: true })
     writeFileSync(join(home, 'package.json'), '{"name":"test-installation"}\n')
-    writeFileSync(join(bundle, 'package.json'), JSON.stringify({ name: 'test-bundle', version: '1.0.0', dsh: { bundle: { patch: 'cordis.patch.yml' } } }))
+    writeFileSync(join(bundle, 'package.json'), JSON.stringify({ name: 'test-bundle', version: '1.0.0', alakai: { bundle: { patch: 'cordis.patch.yml' } } }))
     writeFileSync(join(bundle, 'cordis.patch.yml'), readFileSync(new URL('./fixtures/market.patch.yml', import.meta.url)))
     writeFileSync(join(dir, 'cordis.yml'), '- name: cordis:connection\n')
     const profile: ProfileContext = {

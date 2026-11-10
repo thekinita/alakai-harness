@@ -13,15 +13,15 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach } from 'vitest'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { GoalActivation, GoalId, GoalProjection, GoalView } from '@deepseek-ai/dsh-goal/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { makeTranslate, RemoteError, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionFixture } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { UiConversation } from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import type { GoalActivation, GoalId, GoalProjection, GoalView } from '@alakai-harness/alakai-goal/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { makeTranslate, RemoteError, TestSessions } from '@alakai-harness/alakai-client-test-runtime'
+import type { SessionFixture } from '@alakai-harness/alakai-client-test-runtime'
+import type { RemoteFailure } from '@alakai-harness/alakai-api-remotes/client'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import type { GoalActivationSnapshot, GoalBarActions, GoalBarInjected } from '../src/client/slots.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { GoalDock } from '../src/client/GoalBar.tsx'
@@ -379,9 +379,9 @@ describe('GoalDock adapter', () => {
     const t = makeTranslate(ru, commonRu)
     const props = { useProjection, useGoalActivation, ...actions, t } as unknown as Parameters<typeof GoalDock>[0]
     const rendered = render(<GoalDock {...props} />)
-    expect(rendered.getByText("Неактивная цель")).toBeTruthy()
-    expect(screen.getByRole('button', { name: "Возобновить цель" })).toBeTruthy()
-    expect(rendered.queryByRole('button', { name: "Приостановить цель" })).toBeNull()
+    expect(rendered.getByText('Неактивная цель')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Возобновить цель' })).toBeTruthy()
+    expect(rendered.queryByRole('button', { name: 'Приостановить цель' })).toBeNull()
   })
 })
 

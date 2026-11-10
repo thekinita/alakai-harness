@@ -4,9 +4,9 @@ import type {
   SessionAssistantStreamBaseline,
   SessionAssistantStreamFrame,
 } from '../../types.ts'
-import { expandAssistantStream } from '@deepseek-ai/dsh-llm/assistant-stream'
-import type { AssistantStreamRecord } from '@deepseek-ai/dsh-llm/assistant-stream'
-import type { LlmAttemptId } from '@deepseek-ai/dsh-llm/brand'
+import { expandAssistantStream } from '@alakai-harness/alakai-llm/assistant-stream'
+import type { AssistantStreamRecord } from '@alakai-harness/alakai-llm/assistant-stream'
+import type { LlmAttemptId } from '@alakai-harness/alakai-llm/brand'
 import type {
   SessionAssistantSettlementEntry,
   SessionEventLikeEntry,

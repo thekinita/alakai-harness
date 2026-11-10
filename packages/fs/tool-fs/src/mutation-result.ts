@@ -1,8 +1,8 @@
 /** Shared observation and result fields for successful file mutations. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { FsTarget, FsVersion } from '@deepseek-ai/dsh-fs'
-import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+import type { FsTarget, FsVersion } from '@alakai-harness/alakai-fs'
+import type { ToolExecution } from '@alakai-harness/alakai-tools'
 
 /**
  * Record the new file version and expose the mutation result with its canonical path.

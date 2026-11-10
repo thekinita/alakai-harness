@@ -6,13 +6,13 @@
  * across Loader rebuilds of the declaring chain.
  */
 import { describe, expect, onTestFinished, vi } from 'vitest'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { ok, type RemoteMock } from '@deepseek-ai/dsh-remote-mock'
-import type { SettingsNamespaceView } from '@deepseek-ai/dsh-settings/types'
-import { createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
-import { graphFromRoster } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/roster.ts'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '@deepseek-ai/dsh-client-locale/src/locale-settings.ts'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
+import { ok, type RemoteMock } from '@alakai-harness/alakai-remote-mock'
+import type { SettingsNamespaceView } from '@alakai-harness/alakai-settings/types'
+import { createClientTest, type TestClient, webApp } from '@alakai-harness/alakai-client-test-runtime/src/assembly/index.ts'
+import { graphFromRoster } from '@alakai-harness/alakai-client-test-runtime/src/assembly/roster.ts'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '@alakai-harness/alakai-client-locale/src/locale-settings.ts'
 import { inject } from '../src/client/index.ts'
 import type { DeveloperToolsRowInjected } from '../src/client/DeveloperToolsRow.tsx'
 import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client/HostReleasePrompt.tsx'
@@ -23,8 +23,8 @@ import { GeneralSection } from '../src/client/GeneralSection.tsx'
 import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx'
 import type { SettingsDocumentActionInjected } from '../src/client/SettingsDocumentAction.tsx'
 
-const SELF = '@deepseek-ai/dsh-client-ui-settings-general'
-const SIDEBAR = '@deepseek-ai/dsh-client-ui-sidebar'
+const SELF = '@alakai-harness/alakai-client-ui-settings-general'
+const SIDEBAR = '@alakai-harness/alakai-client-ui-sidebar'
 const it = createClientTest({ roster: webApp })
 /** The whole roster's first boot pays the cold module transform of every plugin package. */
 const COLD_BOOT_TIMEOUT_MS = 60_000
@@ -55,7 +55,7 @@ function localeView(preference: string, revision = 0): SettingsNamespaceView {
 
 async function client(mock: RemoteMock, start: () => Promise<TestClient>, hasDocument = false) {
   const settings = mock.remote.settings
-  settings.describe.mockResolvedValue(ok({ writable: true, hasDocument, namespaces: [localeView("ru")] }))
+  settings.describe.mockResolvedValue(ok({ writable: true, hasDocument, namespaces: [localeView('ru')] }))
   const c = await start()
   // The locale adopts the Host preference once the describe mirror holds the document.
   await c.ctx.configForms.describe().ensure()
@@ -103,12 +103,12 @@ describe('ui-settings-general apply', () => {
 
   it('fills the five seats of the shell it declares, with the locale-following General label', async ({ mock, start }) => {
     const { c } = await client(mock, start)
-    expect(c.ctx.locale.getSnapshot().active).toBe("ru")
+    expect(c.ctx.locale.getSnapshot().active).toBe('ru')
     expectSeated(c)
     const entry = generalEntry(c)
     expect(entry.options).toMatchObject({ id: 'general', order: 0 })
     // The nav label is a locale-following thunk; owners resolve at read time.
-    expect(generalLabel(c)).toBe("Общие")
+    expect(generalLabel(c)).toBe('Общие')
     expect(c.ctx.slots.spec('settings.general.item')).toEqual({ kind: 'list', scope: 'root' })
     // The shared developer-tool control belongs to General; onboarding remains feature-owned.
     expect(c.ctx.slots.entries('settings.general.item').filter(row => row.locale === NS).map(row => row.options.id)).toEqual(['developer-tools', 'current-version'])
@@ -189,10 +189,10 @@ describe('ui-settings-general apply', () => {
     const english = localeView('en', 1)
     settings.mutate.mockResolvedValueOnce(ok(english))
     const t = c.ctx.locale.bind(NS)
-    expect(t('title')).toBe("Настройки")
-    expect(t('connection.error')).toBe("Отключено")
-    expect(t('connection.connecting')).toBe("Повторное подключение")
-    expect(t('connection.connected')).toBe("Подключено")
+    expect(t('title')).toBe('Настройки')
+    expect(t('connection.error')).toBe('Отключено')
+    expect(t('connection.connecting')).toBe('Повторное подключение')
+    expect(t('connection.connected')).toBe('Подключено')
     c.ctx.locale.setLocale('en')
     expect(t('close')).toBe('Close')
     expect(t('connection.reconnect')).toBe('Disconnected, reconnect now')
@@ -206,7 +206,7 @@ describe('ui-settings-general apply', () => {
     await c.unload(SELF)
     await c.flush()
     // The (ns, locale) seats are free again — the dictionary disposer ran.
-    expect(() => { c.ctx.locale.register(NS, "ru", {})() }).not.toThrow()
+    expect(() => { c.ctx.locale.register(NS, 'ru', {})() }).not.toThrow()
     expect(() => { c.ctx.locale.register(NS, 'en', {})() }).not.toThrow()
   })
 
@@ -217,7 +217,7 @@ describe('ui-settings-general apply', () => {
     const channels: DesktopChannelBridge = { get: async () => state, set: save,
       subscribe: () => unsubscribe }
     const open = vi.fn(async () => {})
-    vi.stubGlobal('dshDesktop', { protocolVersion: 1, updates: { channels,
+    vi.stubGlobal('alakaiDesktop', { protocolVersion: 1, updates: { channels,
       status: async () => ({ phase: 'idle' }), open, subscribe: () => () => {} } })
     onTestFinished(() => { vi.unstubAllGlobals() })
     const { c } = await client(mock, start)
@@ -245,7 +245,7 @@ describe('ui-settings-general apply', () => {
   it('the nav label thunk follows the active locale without re-registration', async ({ mock, start }) => {
     const { c, settings } = await client(mock, start)
     const english = localeView('en', 1)
-    const chinese = localeView("ru", 2)
+    const chinese = localeView('ru', 2)
     settings.mutate.mockResolvedValueOnce(ok(english)).mockResolvedValueOnce(ok(chinese))
     const zhVersions = SEATS.map(([name]) => c.ctx.slots.getVersion(name))
     c.ctx.locale.setLocale('en')
@@ -259,12 +259,12 @@ describe('ui-settings-general apply', () => {
     await vi.waitFor(() => {
       expect(c.ctx.configForms.describe().getSnapshot().view?.namespaces).toEqual([english])
     })
-    c.ctx.locale.setLocale("ru")
-    expect(generalLabel(c)).toBe("Общие")
+    c.ctx.locale.setLocale('ru')
+    expect(generalLabel(c)).toBe('Общие')
     await vi.waitFor(() => {
       expect(settings.mutate.mock.calls).toEqual([
         [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: 'en' }], 0],
-        [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: "ru" }], 1],
+        [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: 'ru' }], 1],
       ])
       expect(c.ctx.configForms.describe().getSnapshot().view?.namespaces).toEqual([chinese])
     })
@@ -292,7 +292,7 @@ describe('ui-settings-general apply', () => {
     expect(c.connection.isLoopback).toBe(false)
     // The stored Host locale applies off-loopback; only the native document
     // action stays loopback-only.
-    expect(c.ctx.locale.getSnapshot().active).toBe("ru")
+    expect(c.ctx.locale.getSnapshot().active).toBe('ru')
     expect(ownEntries(c, 'settings.action')).toEqual([])
     const english = localeView('en', 1)
     settings.mutate.mockResolvedValueOnce(ok(english))
@@ -313,7 +313,7 @@ describe('ui-settings-general apply', () => {
     onTestFinished(() => { setPageUrl(originalUrl) })
     const { c, settings } = await client(mock, start)
     expect(c.connection.isLoopback).toBe(false)
-    expect(c.ctx.locale.getSnapshot().active).toBe("ru")
+    expect(c.ctx.locale.getSnapshot().active).toBe('ru')
     settings.describe.mockResolvedValue(ok({
       writable: true, hasDocument: false, namespaces: [localeView('en', 1)],
     }))
@@ -326,13 +326,13 @@ describe('ui-settings-general apply', () => {
       expect(generalLabel(c)).toBe('General')
     })
     settings.describe.mockResolvedValue(ok({
-      writable: true, hasDocument: false, namespaces: [localeView("ru", 2)],
+      writable: true, hasDocument: false, namespaces: [localeView('ru', 2)],
     }))
     c.connection.reconnect()
     await c.mock.streams.opened('$events', 2)
     await vi.waitFor(() => {
-      expect(c.ctx.locale.getSnapshot().active).toBe("ru")
-      expect(generalLabel(c)).toBe("Общие")
+      expect(c.ctx.locale.getSnapshot().active).toBe('ru')
+      expect(generalLabel(c)).toBe('Общие')
     })
     expect(settings.mutate).not.toHaveBeenCalled()
   })
@@ -350,16 +350,16 @@ describe('ui-settings-general apply', () => {
     expect(c.ctx.slots.entries('settings.general.item').filter(row => row.locale === NS).map(row => row.options.id)).toEqual(['developer-tools', 'current-version'])
     // The recovered registrations still ride the locale path.
     const english = localeView('en', 1)
-    const chinese = localeView("ru", 2)
+    const chinese = localeView('ru', 2)
     settings.mutate.mockResolvedValueOnce(ok(english)).mockResolvedValueOnce(ok(chinese))
     c.ctx.locale.setLocale('en')
     expect(generalLabel(c)).toBe('General')
-    c.ctx.locale.setLocale("ru")
-    expect(generalLabel(c)).toBe("Общие")
+    c.ctx.locale.setLocale('ru')
+    expect(generalLabel(c)).toBe('Общие')
     await vi.waitFor(() => {
       expect(settings.mutate.mock.calls).toEqual([
         [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: 'en' }], 0],
-        [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: "ru" }], 1],
+        [LOCALE_SETTINGS_NAMESPACE, [{ op: 'set', path: ['preference'], value: 'ru' }], 1],
       ])
       expect(c.ctx.configForms.describe().getSnapshot().view?.namespaces).toEqual([chinese])
     })

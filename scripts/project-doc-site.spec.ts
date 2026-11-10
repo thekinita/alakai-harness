@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 function fixture(): { root: string; pages: DocsPage[] } {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-doc-site-'))
+  const root = mkdtempSync(join(tmpdir(), 'alakai-doc-site-'))
   roots.push(root)
   mkdirSync(join(root, 'docs'), { recursive: true })
   mkdirSync(join(root, 'packages'), { recursive: true })
@@ -74,7 +74,7 @@ describe('documentation site build', () => {
     { mode: 'SPA', mpa: false, expectedMpa: undefined },
     { mode: 'MPA', mpa: true, expectedMpa: 'true' },
   ])('$mode build removes stale output before writing', async ({ mpa, expectedMpa }) => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-doc-build-'))
+    const root = mkdtempSync(join(tmpdir(), 'alakai-doc-build-'))
     roots.push(root)
     const outDir = join(root, '.dist')
     const stale = join(outDir, 'stale.md')
@@ -89,8 +89,8 @@ describe('documentation site build', () => {
   })
 
   it('refuses to remove the site root or an outside directory', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-doc-build-root-'))
-    const outside = mkdtempSync(join(tmpdir(), 'dsh-doc-build-outside-'))
+    const root = mkdtempSync(join(tmpdir(), 'alakai-doc-build-root-'))
+    const outside = mkdtempSync(join(tmpdir(), 'alakai-doc-build-outside-'))
     roots.push(root, outside)
     writeFileSync(join(root, 'keep'), 'root\n')
     writeFileSync(join(outside, 'keep'), 'outside\n')
@@ -106,8 +106,8 @@ describe('documentation site build', () => {
   })
 
   it('unlinks a link-shaped output without removing its target', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-doc-build-link-root-'))
-    const outside = mkdtempSync(join(tmpdir(), 'dsh-doc-build-link-target-'))
+    const root = mkdtempSync(join(tmpdir(), 'alakai-doc-build-link-root-'))
+    const outside = mkdtempSync(join(tmpdir(), 'alakai-doc-build-link-target-'))
     roots.push(root, outside)
     const outDir = join(root, '.dist')
     const keep = join(outside, 'keep')
@@ -121,8 +121,8 @@ describe('documentation site build', () => {
   })
 
   it('refuses output whose nearest existing parent resolves outside the site root', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-doc-build-parent-link-root-'))
-    const outside = mkdtempSync(join(tmpdir(), 'dsh-doc-build-parent-link-target-'))
+    const root = mkdtempSync(join(tmpdir(), 'alakai-doc-build-parent-link-root-'))
+    const outside = mkdtempSync(join(tmpdir(), 'alakai-doc-build-parent-link-target-'))
     roots.push(root, outside)
     const linkedParent = join(root, 'linked')
     const outDir = join(linkedParent, 'missing', '.dist')
@@ -152,7 +152,7 @@ describe('publishableImage', () => {
     // Publication copies the bytes onto the site, so a reference reaching a
     // build-machine file must not be treated as an image the repository owns.
     const { root } = fixture()
-    const outside = mkdtempSync(join(tmpdir(), 'dsh-doc-site-outside-'))
+    const outside = mkdtempSync(join(tmpdir(), 'alakai-doc-site-outside-'))
     roots.push(outside)
     writeFileSync(join(outside, 'secret.png'), 'not really a png\n')
     // A directory junction exercises real-path escape without Windows file-symlink privileges.
@@ -310,7 +310,7 @@ describe('docsPages English routes', () => {
     expect(projected).toContain('layout: false')
     expect(projected).toContain('http-equiv: refresh')
     expect(projected).toContain('content: 0; url=./guide/quickstart')
-    expect(projected).not.toContain('# DeepSeek Harness')
+    expect(projected).not.toContain('# Alakaʻi Harness')
   })
 
   it('publishes each English source once without translated routes or aliases', () => {
@@ -469,7 +469,7 @@ describe('projectedPageContent', () => {
   })
 
   it('drops the repository badge every page links from its footer', () => {
-    const badge = '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)'
+    const badge = '[![](https://img.shields.io/badge/powered_by-alakai-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)'
     expect(projectedPageContent(`# Guide\n\nBody.\n\n${badge}\n`, page('en-guide')))
       .toBe('# Guide\n\nBody.\n')
   })
@@ -489,7 +489,7 @@ describe('rawMarkdownPageContent', () => {
   })
 
   it('drops the repository badge like the rendered site', () => {
-    const badge = '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)'
+    const badge = '[![](https://img.shields.io/badge/powered_by-alakai-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)'
     expect(rawMarkdownPageContent(`# Guide\n\nBody.\n\n${badge}\n`, 'docs/guide.md'))
       .toBe('# Guide\n\nBody.\n')
   })
@@ -504,7 +504,7 @@ describe('rawMarkdownPageContent', () => {
 
 describe('emitRawMarkdownPages', () => {
   function mirrorDir(): string {
-    const out = mkdtempSync(join(tmpdir(), 'dsh-doc-mirror-'))
+    const out = mkdtempSync(join(tmpdir(), 'alakai-doc-mirror-'))
     roots.push(out)
     return out
   }
@@ -599,7 +599,7 @@ describe('raw Markdown projection of the published manifest', () => {
   // Coverage instrumentation on a loaded CI runner stretches the full-manifest
   // emission and link walk past vitest's 5s default.
   beforeAll(() => {
-    mirror = mkdtempSync(join(tmpdir(), 'dsh-doc-mirror-real-'))
+    mirror = mkdtempSync(join(tmpdir(), 'alakai-doc-mirror-real-'))
     emitRawMarkdownPages(mirror, { pages: docsPages, repoRoot: repositoryRoot, repositoryRef: 'master' })
   }, 60_000)
 
@@ -617,7 +617,7 @@ describe('raw Markdown projection of the published manifest', () => {
     for (const route of ['index.md']) {
       const home = new TextDecoder().decode(readFileSync(join(mirror, route)))
       expect(home.startsWith('---'), route).toBe(false)
-      expect(home, route).toContain('# DeepSeek Harness')
+      expect(home, route).toContain('# Alakaʻi Harness')
     }
   })
 
@@ -654,7 +654,7 @@ function relativeTargets(markdown: string): string[] {
 }
 
 describe('llmsTxt', () => {
-  const site = { base: '/x/', title: 'DeepSeek Harness', description: 'A plugin-based SDK' }
+  const site = { base: '/x/', title: 'Alakaʻi Harness', description: 'A plugin-based SDK' }
 
   it('lists every sidebar page as a base-prefixed raw-Markdown link', () => {
     const text = llmsTxt(site)
@@ -672,7 +672,7 @@ describe('llmsTxt', () => {
   })
   it('carries the site identity and the raw-Markdown convention', () => {
     const text = llmsTxt(site)
-    expect(text.startsWith('# DeepSeek Harness\n')).toBe(true)
+    expect(text.startsWith('# Alakaʻi Harness\n')).toBe(true)
     expect(text).toContain('> A plugin-based SDK')
     expect(text).toMatch(/`\.md`/)
   })

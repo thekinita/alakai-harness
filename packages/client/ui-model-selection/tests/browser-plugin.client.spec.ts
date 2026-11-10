@@ -10,15 +10,15 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { createScope } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import type { ModelSelection } from '@deepseek-ai/dsh-agent/types'
-import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm/brand'
-import type { CommandContribution, PopupSelectSpec, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
+import { createScope } from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import { RemoteError, TestRemote } from '@alakai-harness/alakai-client-test-runtime'
+import type { ModelSelection } from '@alakai-harness/alakai-agent/types'
+import type { ModelSelectionProjection } from '@alakai-harness/alakai-agent/types'
+import { ReasoningEffortId } from '@alakai-harness/alakai-llm/brand'
+import type { CommandContribution, PopupSelectSpec, SelectOption } from '@alakai-harness/alakai-client-ui-commands/client'
 import type { ModelSelectInjected } from '../src/client/slots.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { ru } from '../src/client/locales.ts'
@@ -67,7 +67,7 @@ const GROUPS = [{
 }]
 
 /** Boot the plugin over fake faces + a stateful fake host (current moves on selectModel). */
-async function bench(locale: "ru" | 'en' = "ru") {
+async function bench(locale: 'ru' | 'en' = 'ru') {
   const ctx = new Context()
   let defaultSelection: ModelSelection = { provider: 'deepseek-official', model: 'deepseek-v4-flash' }
   let selected = defaultSelection
@@ -227,7 +227,7 @@ describe('ui-model-selection dual entry', () => {
     expect(b.seat().locale).toBe('model')
   })
 
-  it.each([["ru", 'Новое'], ['en', 'New']] as const)('resolves seat badge text for the active %s locale', async (locale, expected) => {
+  it.each([['ru', 'Новое'], ['en', 'New']] as const)('resolves seat badge text for the active %s locale', async (locale, expected) => {
     const b = await bench(locale)
     b.mint('s1')
     const face = b.seat().inject!(sid('s1'))
@@ -235,7 +235,7 @@ describe('ui-model-selection dual entry', () => {
     expect(face.resolveText('1017')).toBe('1017')
   })
 
-  it.each(["ru", 'en'] as const)('shows names and providers without catalog descriptions (%s)', async (locale) => {
+  it.each(['ru', 'en'] as const)('shows names and providers without catalog descriptions (%s)', async (locale) => {
     const b = await bench(locale)
     b.mint('s1')
     const options = await b.popup().options(projection('s1'), new AbortController().signal)
@@ -247,8 +247,8 @@ describe('ui-model-selection dual entry', () => {
     expect(b.popup().searchMode).toBe('fuzzy-label')
     expect(options[0]?.active).toBe(true)
     expect(options[1]?.active).toBeUndefined()
-    expect(b.popup().searchLabels?.()).toEqual(locale === "ru"
-      ? { placeholder: "Поиск моделей…", empty: "Нет доступных моделей.", noResults: "Нет подходящих моделей." }
+    expect(b.popup().searchLabels?.()).toEqual(locale === 'ru'
+      ? { placeholder: 'Поиск моделей…', empty: 'Нет доступных моделей.', noResults: 'Нет подходящих моделей.' }
       : { placeholder: 'Search models…', empty: 'No models available.', noResults: 'No matching models.' })
   })
 
@@ -308,14 +308,14 @@ describe('ui-model-selection dual entry', () => {
     })
   })
 
-  it.each(['en', "ru"] as const)('localizes account provider headings in the %s model popup', async (locale) => {
+  it.each(['en', 'ru'] as const)('localizes account provider headings in the %s model popup', async (locale) => {
     const b = await bench(locale)
     try {
       b.setGroups([{ ...GROUPS[0]!, id: 'deepseek-account', name: 'DeepSeek Account' }])
       b.remote.emit('llm/adapters-updated', [])
       b.mint('s1')
       const options = await b.popup().options(projection('s1'), new AbortController().signal)
-      expect(options[0]?.group?.label).toBe(locale === "ru" ? "DeepSeek Аккаунт" : 'DeepSeek Account')
+      expect(options[0]?.group?.label).toBe(locale === 'ru' ? 'DeepSeek Аккаунт' : 'DeepSeek Account')
     } finally {
       await b.ctx.fiber.dispose()
     }

@@ -4,29 +4,29 @@ const NODE_PLATFORMS: readonly string[] = Object.freeze([
   'aix', 'android', 'darwin', 'freebsd', 'haiku', 'linux', 'openbsd', 'sunos', 'win32', 'cygwin', 'netbsd',
 ] satisfies NodeJS.Platform[])
 
-/** A valid bundle declaration excludes the operating system running DSH. */
+/** A valid bundle declaration excludes the operating system running ALAKAI. */
 export class UnsupportedBundlePlatformError extends Error {
   /**
    * @param platforms Node platform names supported by the bundle.
-   * @param platform Operating system of the DSH Host.
+   * @param platform Operating system of the ALAKAI Host.
    */
   constructor(platforms: readonly string[], platform: string) {
-    super(`Bundle supports Host platforms ${platforms.join(', ')}; the DSH Host is running ${platform}`)
+    super(`Bundle supports Host platforms ${platforms.join(', ')}; the ALAKAI Host is running ${platform}`)
     this.name = 'UnsupportedBundlePlatformError'
   }
 }
 
 /**
  * Validate package metadata and reject an unsupported Host before selecting or composing a bundle.
- * @param platforms The optional `dsh.bundle.platforms` field read from package.json.
- * @param platform Operating system of the DSH Host, from Node's `process.platform`.
+ * @param platforms The optional `alakai.bundle.platforms` field read from package.json.
+ * @param platform Operating system of the ALAKAI Host, from Node's `process.platform`.
  * @throws When the declaration is malformed or excludes the Host; omission allows every platform.
  */
 export function assertBundlePlatform(platforms: unknown, platform: string): void {
   if (platforms === undefined) return
   if (!Array.isArray(platforms) || platforms.length === 0
     || !platforms.every((value): value is string => typeof value === 'string' && NODE_PLATFORMS.includes(value))) {
-    throw new Error('dsh.bundle.platforms must be a nonempty list of Node platform names')
+    throw new Error('alakai.bundle.platforms must be a nonempty list of Node platform names')
   }
   if (!platforms.includes(platform)) throw new UnsupportedBundlePlatformError(platforms, platform)
 }

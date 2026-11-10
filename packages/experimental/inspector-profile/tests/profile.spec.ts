@@ -9,25 +9,25 @@ describe('Inspector profile bundle', () => {
   it('publishes one layer containing both inspectors and the Statistics view', () => {
     const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
       publishConfig: { access: string }
-      dsh: { bundle: { patch: string } }
+      alakai: { bundle: { patch: string } }
       dependencies: Record<string, string>
     }
     expect(manifest.publishConfig.access).toBe('public')
-    expect(manifest.dsh.bundle.patch).toBe('./cordis.patch.yml')
+    expect(manifest.alakai.bundle.patch).toBe('./cordis.patch.yml')
     expect(manifest.dependencies).toEqual({
-      '@deepseek-ai/dsh-experimental-client-ui-stats': 'workspace:*',
-      '@deepseek-ai/dsh-experimental-inspector': 'workspace:*',
-      '@deepseek-ai/dsh-experimental-session-inspector': 'workspace:*',
+      '@alakai-harness/alakai-experimental-client-ui-stats': 'workspace:*',
+      '@alakai-harness/alakai-experimental-inspector': 'workspace:*',
+      '@alakai-harness/alakai-experimental-session-inspector': 'workspace:*',
     })
-    expect(yaml.load(readFileSync(new URL(`../${manifest.dsh.bundle.patch}`, import.meta.url), 'utf8'), {
+    expect(yaml.load(readFileSync(new URL(`../${manifest.alakai.bundle.patch}`, import.meta.url), 'utf8'), {
       schema: entryListSchema,
     })).toEqual([{ insert: [
       {
-        id: 'experimental-inspector', name: '@deepseek-ai/dsh-experimental-inspector',
+        id: 'experimental-inspector', name: '@alakai-harness/alakai-experimental-inspector',
         disabled: false, config: { captureFetch: true },
       },
-      { id: 'session-inspector', name: '@deepseek-ai/dsh-experimental-session-inspector' },
-      { id: 'client-ui-stats', name: '@deepseek-ai/dsh-experimental-client-ui-stats' },
+      { id: 'session-inspector', name: '@alakai-harness/alakai-experimental-session-inspector' },
+      { id: 'client-ui-stats', name: '@alakai-harness/alakai-experimental-client-ui-stats' },
     ] }])
   })
 })

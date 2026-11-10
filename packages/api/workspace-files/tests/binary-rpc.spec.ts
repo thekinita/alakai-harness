@@ -2,13 +2,13 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
-import SessionStore from '@deepseek-ai/dsh-session'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import TypertGateway from '@deepseek-ai/dsh-api-gateway'
-import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
-import { HostConnectionService } from '@deepseek-ai/dsh-client-connection/src/rpc-host.ts'
-import type { BrowserAuth } from '@deepseek-ai/dsh-client-connection/src/browser-auth.ts'
-import { createWebConnectionRpc } from '@deepseek-ai/dsh-client-connection/src/client/rpc.ts'
+import SessionStore from '@alakai-harness/alakai-session'
+import TypertRegistry from '@alakai-harness/alakai-typert-registry'
+import TypertGateway from '@alakai-harness/alakai-api-gateway'
+import RemoteAccessService from '@alakai-harness/alakai-api-remote-access'
+import { HostConnectionService } from '@alakai-harness/alakai-client-connection/src/rpc-host.ts'
+import type { BrowserAuth } from '@alakai-harness/alakai-client-connection/src/browser-auth.ts'
+import { createWebConnectionRpc } from '@alakai-harness/alakai-client-connection/src/client/rpc.ts'
 import WorkspaceFiles, { type WorkspaceByteReadOptions } from '../src/index.ts'
 import { openWorkspace, type Harness } from './harness.ts'
 
@@ -16,7 +16,7 @@ let harness: Harness
 let rpc: ReturnType<typeof createWebConnectionRpc>
 
 beforeEach(async () => {
-  harness = await openWorkspace('dsh-workspace-binary-rpc-')
+  harness = await openWorkspace('alakai-workspace-binary-rpc-')
   const ctx = harness.ctx
   await ctx.plugin(SessionStore)
   await ctx.plugin(TypertRegistry)

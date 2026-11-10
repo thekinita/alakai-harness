@@ -2,12 +2,12 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-fs'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type {} from '@deepseek-ai/dsh-working-directory'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import type { Agent } from '@alakai-harness/alakai-agent'
+import type {} from '@alakai-harness/alakai-fs'
+import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
+import type {} from '@alakai-harness/alakai-sandbox-policy'
+import type {} from '@alakai-harness/alakai-working-directory'
+import { MAX_TIMER_DELAY_MS } from '@alakai-harness/alakai-timeout'
 import { PREPARE_DIRECTORY } from './directory.ts'
 import { generatedWorktreeName } from './name.ts'
 import { runCommand } from './process.ts'
@@ -63,7 +63,7 @@ export class WorktreeService extends Service {
 
   static Config: z<Config> = z.object({
     directory: z.string().default('.agents/worktrees'),
-    namePrefix: z.string().default('dsh-'),
+    namePrefix: z.string().default('alakai-'),
     gitCommand: z.string().default('git'),
     nodeCommand: z.string().default('node'),
     timeoutMs: z.number().default(60_000),

@@ -2,8 +2,8 @@
 
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { SessionId } from '@alakai-harness/alakai-session'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import {
   TeamDisableConfirmation, type TeamDisableConfirmationProps, type TeamDisableRequest,
 } from '../src/client/TeamDisableConfirmation.tsx'
@@ -48,8 +48,8 @@ it('renders nothing when no disable request exists', () => {
 it('shows the localized title, two paragraphs, and actions without a checkbox', () => {
   const input = props()
   render(<TeamDisableConfirmation {...input.props} />)
-  const dialog = within(screen.getByRole('dialog', { name: "Отключить совместную работу агентов?" }))
-  expect(dialog.getByRole('heading', { name: "Отключить совместную работу агентов?" })).toBeTruthy()
+  const dialog = within(screen.getByRole('dialog', { name: 'Отключить совместную работу агентов?' }))
+  expect(dialog.getByRole('heading', { name: 'Отключить совместную работу агентов?' })).toBeTruthy()
   expect(dialog.getByText(ru['disable.description'], { selector: 'p' })).toBeTruthy()
   expect(dialog.getByText(ru['disable.warning'], { selector: 'p' })).toBeTruthy()
   expect(dialog.getAllByRole('paragraph')).toHaveLength(2)

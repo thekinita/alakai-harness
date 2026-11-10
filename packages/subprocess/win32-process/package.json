@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-win32-process",
+  "name": "@alakai-harness/alakai-win32-process",
   "description": "Shared low-level Win32 process, stdio, and Job Object primitives",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -30,7 +30,7 @@
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-lazy-require": "workspace:*",
+    "@alakai-harness/alakai-lazy-require": "workspace:*",
     "koffi": "3.1.1"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ import type { OfficialBundleCatalogEntry } from './index.ts'
 /** Official on-demand entries, independent of installed packages and registry availability. */
 export const OFFICIAL_ON_DEMAND_CATALOG: readonly OfficialBundleCatalogEntry[] = [
   {
-    packageName: '@deepseek-ai/dsh-subagent-claude-code',
+    packageName: '@alakai-harness/alakai-subagent-claude-code',
     meta: {
       title: { 'en': 'Claude Code subagent', 'ru': '\u0421\u0443\u0431\u0430\u0433\u0435\u043D\u0442 Claude Code' },
       description: { 'en': 'Delegate one task to Claude Code using its native authentication and settings.', 'ru': '\u0414\u0435\u043B\u0435\u0433\u0438\u0440\u0443\u0439\u0442\u0435 \u043E\u0434\u043D\u0443 \u0437\u0430\u0434\u0430\u0447\u0443 Claude Code, \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u044F \u0435\u0433\u043E \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u0443\u044E \u0430\u0443\u0442\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u044E \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438.' },
@@ -13,7 +13,7 @@ export const OFFICIAL_ON_DEMAND_CATALOG: readonly OfficialBundleCatalogEntry[] =
     },
   },
   {
-    packageName: '@deepseek-ai/dsh-subagent-codex',
+    packageName: '@alakai-harness/alakai-subagent-codex',
     meta: {
       title: { 'en': 'Codex subagent', 'ru': '\u0421\u0443\u0431\u0430\u0433\u0435\u043D\u0442 Codex' },
       description: { 'en': 'Delegate one task to Codex using its native authentication and settings.', 'ru': '\u0414\u0435\u043B\u0435\u0433\u0438\u0440\u0443\u0439\u0442\u0435 \u043E\u0434\u043D\u0443 \u0437\u0430\u0434\u0430\u0447\u0443 Codex, \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u044F \u0435\u0433\u043E \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u0443\u044E \u0430\u0443\u0442\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u044E \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438.' },

@@ -1,9 +1,9 @@
 /** Shared ellipsis control for explicit context-menu targets. */
-import { Button, IconEllipsisOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconEllipsisOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import type { FactoryComponentPropsOf } from '@alakai-harness/alakai-client-ui-slots'
 import { useId } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type { ContextMenus, ContextMenuTarget, MenuPoint } from './types.ts'
 
 /** Menu facts and the per-button toggle, bound by the factory registration. */

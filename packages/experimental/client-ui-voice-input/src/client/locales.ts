@@ -1,5 +1,5 @@
 /** Locale-owned copy for experimental voice input. */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@alakai-harness/alakai-client-ui-slots'
 /** Dictionary namespace for every voice control. */
 export const NS = 'voice-input'
 
@@ -17,7 +17,7 @@ export const en = {
   'setupPrompt.details': 'Open voice plugin settings',
   'setupPrompt.unavailableTitle': 'Speech recognition is not ready',
   'setupPrompt.unavailableBody': 'Open the voice plugin details to check recognition status, preparation progress, or errors.',
-  'setup.local': 'Local models will be downloaded to the machine running DSH. No Python or compiler is required.',
+  'setup.local': 'Local models will be downloaded to the machine running ALAKAI. No Python or compiler is required.',
   'setup.disk': 'Disk space',
   'setup.diskValue': 'Allow about {gb} GB for models, runtime, and download caches',
   'setup.memory': 'Memory',
@@ -55,14 +55,14 @@ export const en = {
   'download.integrity': 'The download of {resource} is incomplete or failed verification.',
   'download.storage': 'Cannot save {resource}: insufficient disk space or write permission.',
   'download.unknown': 'Could not prepare {resource}.',
-  'downloadAdvice.network': 'Check that the machine running DSH can reach the download source and its model download services. Configure a proxy on that machine if needed, then retry.',
-  'downloadAdvice.dns': 'Check DNS and proxy settings on the machine running DSH. Confirm that it can resolve the download source domain, then retry.',
-  'downloadAdvice.timeout': 'Check the network or proxy connection on the machine running DSH, then retry later. Verified downloaded files are retained.',
-  'downloadAdvice.certificate': 'Check the system clock, trusted certificates and proxy settings on the machine running DSH, then retry.',
+  'downloadAdvice.network': 'Check that the machine running ALAKAI can reach the download source and its model download services. Configure a proxy on that machine if needed, then retry.',
+  'downloadAdvice.dns': 'Check DNS and proxy settings on the machine running ALAKAI. Confirm that it can resolve the download source domain, then retry.',
+  'downloadAdvice.timeout': 'Check the network or proxy connection on the machine running ALAKAI, then retry later. Verified downloaded files are retained.',
+  'downloadAdvice.certificate': 'Check the system clock, trusted certificates and proxy settings on the machine running ALAKAI, then retry.',
   'downloadAdvice.http': 'Confirm that the download address is available and the proxy can reach the download service, or retry later.',
   'downloadAdvice.integrity': 'Retry the download. Other completed and verified files are retained.',
-  'downloadAdvice.storage': 'Check available disk space and write permission for the model directory on the machine running DSH, then retry.',
-  'downloadAdvice.unknown': 'Check the network, disk space and model directory permissions on the machine running DSH, then retry.',
+  'downloadAdvice.storage': 'Check available disk space and write permission for the model directory on the machine running ALAKAI, then retry.',
+  'downloadAdvice.unknown': 'Check the network, disk space and model directory permissions on the machine running ALAKAI, then retry.',
   downloadSource: 'Download source: {source}',
   sourceChoice: 'Model download source',
   sourceAuto: 'Automatic (recommended)',
@@ -97,7 +97,7 @@ export const en = {
   start: 'Start recording', stop: 'Stop and transcribe', cancel: 'Cancel', insert: 'Insert text',
   loading: 'Loading recognition services…', requesting: 'Allow microphone access to continue…', recording: 'Recording…',
   interrupted: 'Recording was interrupted. Please try again.',
-  local: 'Audio is recognized on the machine running DSH. If models need downloading, that machine must be able to reach the selected source and its file services. Configure a proxy on that machine if needed.',
+  local: 'Audio is recognized on the machine running ALAKAI. If models need downloading, that machine must be able to reach the selected source and its file services. Configure a proxy on that machine if needed.',
   cloud: 'Audio will be sent to the selected cloud service.',
   empty: 'No speech recognized', cancelled: 'Voice input cancelled.',
   conflict: 'Your draft changed. The transcript is preserved and can be inserted at the current cursor.',
@@ -107,7 +107,7 @@ export const en = {
   tooLarge: 'The recording exceeds the service limit. Try a shorter recording.',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Experimental microphone and transcription controls. */
     'voice-input': VoiceKey
@@ -125,7 +125,7 @@ export const ru = {
   'setupPrompt.details': 'Открыть настройки голосового плагина',
   'setupPrompt.unavailableTitle': 'Распознавание речи не готово',
   'setupPrompt.unavailableBody': 'Откройте сведения о голосовом плагине, чтобы проверить статус распознавания, ход подготовки или наличие ошибок.',
-  'setup.local': 'Локальные модели будут загружены на машину под управлением DSH. Никакой Python или компилятор не требуется.',
+  'setup.local': 'Локальные модели будут загружены на машину под управлением ALAKAI. Никакой Python или компилятор не требуется.',
   'setup.disk': 'Дисковое пространство',
   'setup.diskValue': 'Разрешить около {gb} ГБ для моделей, среды выполнения и кешей загрузки.',
   'setup.memory': 'Память',
@@ -163,14 +163,14 @@ export const ru = {
   'download.integrity': 'Загрузка {resource} является неполной или не прошла проверку.',
   'download.storage': 'Невозможно сохранить {resource}: недостаточно места на диске или разрешения на запись.',
   'download.unknown': 'Не удалось подготовить {resource}.',
-  'downloadAdvice.network': 'Убедитесь, что машина, на которой работает DSH, может получить доступ к источнику загрузки и службам загрузки своей модели. При необходимости настройте прокси-сервер на этом компьютере, а затем повторите попытку.',
-  'downloadAdvice.dns': 'Проверьте настройки DNS и прокси на машине под управлением DSH. Убедитесь, что он может разрешить домен источника загрузки, затем повторите попытку.',
-  'downloadAdvice.timeout': 'Проверьте сетевое или прокси-соединение на компьютере, на котором работает DSH, затем повторите попытку позже. Проверенные загруженные файлы сохраняются.',
-  'downloadAdvice.certificate': 'Проверьте системные часы, доверенные сертификаты и настройки прокси-сервера на компьютере, на котором работает DSH, затем повторите попытку.',
+  'downloadAdvice.network': 'Убедитесь, что машина, на которой работает ALAKAI, может получить доступ к источнику загрузки и службам загрузки своей модели. При необходимости настройте прокси-сервер на этом компьютере, а затем повторите попытку.',
+  'downloadAdvice.dns': 'Проверьте настройки DNS и прокси на машине под управлением ALAKAI. Убедитесь, что он может разрешить домен источника загрузки, затем повторите попытку.',
+  'downloadAdvice.timeout': 'Проверьте сетевое или прокси-соединение на компьютере, на котором работает ALAKAI, затем повторите попытку позже. Проверенные загруженные файлы сохраняются.',
+  'downloadAdvice.certificate': 'Проверьте системные часы, доверенные сертификаты и настройки прокси-сервера на компьютере, на котором работает ALAKAI, затем повторите попытку.',
   'downloadAdvice.http': 'Убедитесь, что адрес загрузки доступен и прокси-сервер может связаться со службой загрузки, или повторите попытку позже.',
   'downloadAdvice.integrity': 'Повторите загрузку. Остальные заполненные и проверенные файлы сохраняются.',
-  'downloadAdvice.storage': 'Проверьте доступное дисковое пространство и разрешение на запись для каталога модели на компьютере, на котором работает DSH, затем повторите попытку.',
-  'downloadAdvice.unknown': 'Проверьте сеть, дисковое пространство и права доступа к каталогу модели на компьютере, на котором работает DSH, затем повторите попытку.',
+  'downloadAdvice.storage': 'Проверьте доступное дисковое пространство и разрешение на запись для каталога модели на компьютере, на котором работает ALAKAI, затем повторите попытку.',
+  'downloadAdvice.unknown': 'Проверьте сеть, дисковое пространство и права доступа к каталогу модели на компьютере, на котором работает ALAKAI, затем повторите попытку.',
   downloadSource: 'Источник загрузки: {source}',
   sourceChoice: 'Источник загрузки модели',
   sourceAuto: 'Автоматический (рекомендуется)',
@@ -205,7 +205,7 @@ export const ru = {
   start: 'Начать запись', stop: 'Остановись и перепиши', cancel: 'Отмена', insert: 'Вставить текст',
   loading: 'Загрузка служб распознавания…', requesting: 'Разрешите доступ к микрофону, чтобы продолжить…', recording: 'Запись…',
   interrupted: 'Запись была прервана. Пожалуйста, попробуйте еще раз.',
-  local: 'Звук распознается на машине под управлением DSH. Если модели необходимо загрузить, этот компьютер должен иметь доступ к выбранному источнику и его файловым службам. При необходимости настройте прокси-сервер на этом компьютере.',
+  local: 'Звук распознается на машине под управлением ALAKAI. Если модели необходимо загрузить, этот компьютер должен иметь доступ к выбранному источнику и его файловым службам. При необходимости настройте прокси-сервер на этом компьютере.',
   cloud: 'Аудио будет отправлено в выбранный облачный сервис.',
   empty: 'Речь не распознается', cancelled: 'Голосовой ввод отменен.',
   conflict: 'Ваш черновик изменился. Транскрипт сохраняется и может быть вставлен под текущий курсор.',

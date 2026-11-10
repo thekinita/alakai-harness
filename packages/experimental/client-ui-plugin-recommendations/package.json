@@ -7,7 +7,7 @@
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "license": "MIT",
-  "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
+  "name": "@alakai-harness/alakai-client-ui-plugin-recommendations",
   "description": "Official plugin card body with catalog text and enabling",
   "repository": {
     "type": "git",
@@ -27,14 +27,14 @@
     },
     "./locale/*.json": "./locale/*.json"
   },
-  "dsh": {
+  "alakai": {
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-action-cards"
+        "@alakai-harness/alakai-api-remotes",
+        "@alakai-harness/alakai-client-locale",
+        "@alakai-harness/alakai-client-ui-plugin-manager",
+        "@alakai-harness/alakai-client-ui-action-cards"
       ]
     }
   },
@@ -43,22 +43,22 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-api-remotes": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-api-remotes": "workspace:*",
+    "@alakai-harness/alakai-client-locale": "workspace:*",
+    "@alakai-harness/alakai-client-ui-slots": "workspace:*",
+    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/dsh-package-manifest": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-action-cards": "workspace:*",
+    "@alakai-harness/alakai-plugin-recommendations": "workspace:*",
+    "@alakai-harness/alakai-client-store": "workspace:*",
+    "@alakai-harness/alakai-client-ui-plugin-manager": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-package-manifest": "workspace:*",
+    "@alakai-harness/alakai-client-ui-action-cards": "workspace:*",
+    "@alakai-harness/alakai-action-cards": "workspace:*",
     "zod": "4.4.3",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*"
+    "@alakai-harness/alakai-client-test-runtime": "workspace:*"
   },
   "files": [
     "locale/*.json",

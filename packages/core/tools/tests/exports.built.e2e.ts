@@ -11,14 +11,14 @@ const execFileAsync = promisify(execFile)
 const probe = String.raw`
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import * as tools from '@deepseek-ai/dsh-tools'
-import { ToolExecutionPipeline, executeToolBatch } from '@deepseek-ai/dsh-tools/pipeline'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import * as tools from '@alakai-harness/alakai-tools'
+import { ToolExecutionPipeline, executeToolBatch } from '@alakai-harness/alakai-tools/pipeline'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
 
 assert.equal(Object.hasOwn(tools, 'defineContentToolFixture'), false)
 assert.equal(Object.hasOwn(tools, 'executeToolFixture'), false)
 assert.equal(Object.hasOwn(tools, 'executeModelToolFixture'), false)
-await assert.rejects(import('@deepseek-ai/dsh-tools/testing'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+await assert.rejects(import('@alakai-harness/alakai-tools/testing'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
 const ctx = new Context()
 try {
   const cause = new Error('registry lookup failed')

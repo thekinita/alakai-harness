@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-acp-app",
-  "description": "The dsh ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over dsh-base",
+  "name": "@alakai-harness/alakai-acp-app",
+  "description": "The alakai ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over alakai-base",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -30,14 +30,14 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "alakai": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-acp": "workspace:*",
-    "@deepseek-ai/dsh-cmdline": "workspace:*",
+    "@alakai-harness/alakai-acp": "workspace:*",
+    "@alakai-harness/alakai-cmdline": "workspace:*",
     "commander": "^15.0.0"
   },
   "peerDependencies": {

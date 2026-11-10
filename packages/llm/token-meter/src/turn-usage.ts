@@ -1,7 +1,7 @@
-import { lastAssistantStreamChunk } from '@deepseek-ai/dsh-llm/assistant-stream'
-import type { AssistantMessage, TokenUsage } from '@deepseek-ai/dsh-llm/types'
-import type {} from '@deepseek-ai/dsh-llm-retry/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import { lastAssistantStreamChunk } from '@alakai-harness/alakai-llm/assistant-stream'
+import type { AssistantMessage, TokenUsage } from '@alakai-harness/alakai-llm/types'
+import type {} from '@alakai-harness/alakai-llm-retry/types'
+import type { SessionEvent } from '@alakai-harness/alakai-session/types'
 
 /** One provider/model route that contributed a billed request attempt. */
 export interface TurnTokenUsageRoute {

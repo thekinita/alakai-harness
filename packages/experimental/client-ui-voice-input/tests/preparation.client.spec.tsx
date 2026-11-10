@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /** Collapsed progress summaries and Host-owned steps survive view remounts. */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import type { SpeechPreparationState, SpeechPreparationStep, SpeechProviderId } from '@deepseek-ai/dsh-experimental-speech-to-text/types'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import type { SpeechPreparationState, SpeechPreparationStep, SpeechProviderId } from '@alakai-harness/alakai-experimental-speech-to-text/types'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PreparationCard, VoicePreparation } from '../src/client/PreparationCard.tsx'
 import type { VoiceInputProps } from '../src/client/VoiceInput.tsx'
@@ -21,11 +21,11 @@ const steps: SpeechPreparationStep[] = [
 function fixture(preparation: SpeechPreparationState, connected = true) {
   const prepare = vi.fn(async (_id: SpeechProviderId) => {}), cancelPreparation = vi.fn(async (_id: SpeechProviderId) => {})
   const props = { provider: { id, name: 'SenseVoiceSmall', location: 'host-local' as const, languages: [
-'auto',
-"ru",
-'en',
-], preparation },
-    connected, prepare, cancelPreparation, t }
+    'auto',
+    'ru',
+    'en',
+  ], preparation },
+  connected, prepare, cancelPreparation, t }
   return { ...render(<PreparationCard {...props} />), prepare, cancelPreparation, props }
 }
 it('collapses by default, expands all steps, and shows details only for the active step', async () => {
@@ -96,7 +96,7 @@ it('explains download failures on the Host machine and retains an actionable ret
   } })
   const alert = screen.getByRole('alert')
   expect(alert.textContent).toContain('无法下载 model.int8.onnx：无法解析下载地址。')
-  expect(alert.textContent).toContain('运行 DSH 的机器的 DNS 和代理设置')
+  expect(alert.textContent).toContain('运行 ALAKAI 的机器的 DNS 和代理设置')
   expect(alert.textContent).toContain('下载来源：https://mirror.example')
   expect(alert.textContent).toContain('错误码：ENOTFOUND')
   expect(alert.textContent).not.toContain('fetch failed')
@@ -118,16 +118,16 @@ it('persists settings and reports disconnection in the detail card', async () =>
   const store = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
     selection: { providerId: id, language: 'auto' }, maxAudioBytes: 100, maxDurationSeconds: 120,
     providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: [
-'auto',
-"ru",
-'en',
-], preparation: { phase: 'ready' } },
-      { id: 'cloud' as SpeechProviderId, name: 'Cloud', location: 'cloud', languages: [
-'auto',
-'en',
-"ru",
-'it',
-], preparation: { phase: 'ready' } }],
+      'auto',
+      'ru',
+      'en',
+    ], preparation: { phase: 'ready' } },
+    { id: 'cloud' as SpeechProviderId, name: 'Cloud', location: 'cloud', languages: [
+      'auto',
+      'en',
+      'ru',
+      'it',
+    ], preparation: { phase: 'ready' } }],
   } })
   const configure = vi.fn<VoiceInputProps['configure']>(async () => {})
   const props = { useSpeechReadiness: bindSnapshotSelector(store), configure, t,
@@ -142,15 +142,15 @@ it('persists settings and reports disconnection in the detail card', async () =>
   expect(screen.getByText(ru.cloud)).toBeTruthy()
   expect(within(screen.getByLabelText(ru.language)).getAllByRole<HTMLOptionElement>('option').map(item => item.value))
     .toEqual([
-'auto',
-'en',
-"ru",
-'it',
-])
+      'auto',
+      'en',
+      'ru',
+      'it',
+    ])
   expect(within(screen.getByLabelText(ru.language)).getByRole('option', { name: ru.en })).toBeTruthy()
   expect(within(screen.getByLabelText(ru.language)).getByRole('option', { name: 'it' })).toBeTruthy()
   configure.mockRejectedValueOnce(new Error('settings are read-only'))
-  fireEvent.change(screen.getByLabelText(ru.language), { target: { value: "ru" } })
+  fireEvent.change(screen.getByLabelText(ru.language), { target: { value: 'ru' } })
   await screen.findByText('语音识别失败：settings are read-only')
   configure.mockRejectedValueOnce('settings are locked')
   fireEvent.change(screen.getByLabelText(ru.language), { target: { value: 'ja' } })
@@ -240,5 +240,5 @@ it('gives each speech recognition language a distinct localized name', () => {
     ]
     expect(new Set(names).size).toBe(names.length)
   }
-  expect(ru.en).toBe("французский")
+  expect(ru.en).toBe('французский')
 })

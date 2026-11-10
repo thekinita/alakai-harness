@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ClientModuleLoader } from '@deepseek-ai/dsh-client-modules/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { ClientModuleLoader } from '@alakai-harness/alakai-client-modules/client'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import { usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import { usePinnedBrowserLanguages } from '@alakai-harness/alakai-client-test-runtime'
 import { apply, inject, NS } from '../src/client/index.ts'
 import { PluginInventorySettingsTab } from '../src/client/PluginInventorySettingsTab.tsx'
 import type { PluginInventorySettingsTabInjected } from '../src/client/PluginInventorySettingsTab.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
-usePinnedBrowserLanguages("ru-RU")
+usePinnedBrowserLanguages('ru-RU')
 afterEach(cleanup)
 
 const EMPTY = { entries: [] }
@@ -66,7 +66,7 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
     expect(entry.component).toBe(PluginInventorySettingsTab)
     expect(entry.options).toMatchObject({ id: 'all', order: 10 })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe("Список плагинов")
+    expect(resolveSlotLabel(entry.options.label)).toBe('Список плагинов')
     expect(b.list).not.toHaveBeenCalled()
 
     const injected = (entry.inject as unknown as () => PluginInventorySettingsTabInjected)()
@@ -74,7 +74,7 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
     expect(injected.resolveText(text)).toBe('本地工具')
     b.locale.setLocale('en')
     expect(injected.resolveText(text)).toBe('Local tools')
-    b.locale.setLocale("ru")
+    b.locale.setLocale('ru')
     injected.retryClient()
     const retryError = vi.spyOn(b.ctx.logger, 'error').mockImplementation(() => {})
     b.retryClient.mockRejectedValueOnce(new Error('retry unavailable'))
@@ -88,8 +88,8 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
 
     // Shipped preset names resolve over the agent-preset dictionaries the
     // real plugin registers; user-authored metadata stays untranslated.
-    b.locale.register('settings.agentPreset', "ru", { presetStandardName: '标准模式' } as never)
-    expect(injected.presetName({ id: 'standard', isDefault: true, rows: [] })).toBe("Стандартный режим")
+    b.locale.register('settings.agentPreset', 'ru', { presetStandardName: '标准模式' } as never)
+    expect(injected.presetName({ id: 'standard', isDefault: true, rows: [] })).toBe('Стандартный режим')
     expect(injected.presetName({ id: 'mine', name: '我自己的', isDefault: false, rows: [] })).toBe('我自己的')
     await b.ctx.fiber.dispose()
   })
@@ -114,7 +114,7 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
 
     await fiber.dispose()
     expect(b.slots.entries('settings.plugins.tab')).toHaveLength(0)
-    expect(() => b.locale.register(NS, "ru", {})).not.toThrow()
+    expect(() => b.locale.register(NS, 'ru', {})).not.toThrow()
     await b.ctx.fiber.dispose()
   })
 })

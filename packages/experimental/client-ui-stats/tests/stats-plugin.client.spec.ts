@@ -1,24 +1,24 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { AttachmentId, type ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import { LlmAttemptId } from '@deepseek-ai/dsh-llm/brand'
-import type { StreamChunk } from '@deepseek-ai/dsh-llm'
+import { AttachmentId, type ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
+import { LlmAttemptId } from '@alakai-harness/alakai-llm/brand'
+import type { StreamChunk } from '@alakai-harness/alakai-llm'
 import type {
   AssistantLiveChunkEvent, SessionEventLike, SessionEventLikeEntry,
   SessionLiveEventEntry, SessionTransientEventEntry,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import { SessionSeq } from '@deepseek-ai/dsh-session/types'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
-import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@alakai-harness/alakai-api-session-controller/client'
+import { SessionSeq } from '@alakai-harness/alakai-session/types'
+import type { SessionEvent, SessionId } from '@alakai-harness/alakai-session/types'
+import { ConversationNodeAssembler } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type {
   ConversationContextReader, ConversationLocation, ConversationMatch,
   ConversationNodeContext, ConversationNodeDefinition, ConversationStartMatch,
   ConversationViewDefinition,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
+import type { StoredEntry } from '@alakai-harness/alakai-client-ui-slots'
 import { en, NS, ru } from '../src/client/locales.ts'
 import type {
   StatsCall, StatsContribution, StatsSnapshot, StatsStepMetrics, StatsStepState, StatsViewNode,
@@ -400,7 +400,7 @@ describe('browser plugin registration', () => {
     expect(registered.component).toBe(StatsView)
     expect(registered.options).toMatchObject({ id: 'stats', order: 40 })
     expect(registered.locale).toBe(NS)
-    expect(resolveSlotLabel(registered.options.label)).toBe("Статистика")
+    expect(resolveSlotLabel(registered.options.label)).toBe('Статистика')
     await bench.fiber.dispose()
     expect(bench.entries()).toEqual([])
     // The dictionary registration rides the plugin fiber effect; Definitions and
@@ -967,13 +967,13 @@ describe('conversation Definitions', () => {
     const state = prompt.start(contextOf(prompt, undefined), match, reader)
     expect(state.turn).toBe(9)
     expect(state.mark).toBe('prompt')
-    expect(state.prompt).toBe("Продолжить")
+    expect(state.prompt).toBe('Продолжить')
     expect(state.images).toEqual([IMAGE])
     expect(state.trigger).toBe('user')
     const node = prompt.buildViewNode!({
       ...contextOf(prompt, state, [match], match),
     }) as StatsViewNode
-    expect(node.data).toEqual({ kind: 'prompt', turn: 9, prompt: "Продолжить", images: [IMAGE], source: 'user', sender: null })
+    expect(node.data).toEqual({ kind: 'prompt', turn: 9, prompt: 'Продолжить', images: [IMAGE], source: 'user', sender: null })
     const context: ConversationNodeContext<StatsStepState> & { readonly state: StatsStepState } = {
       ...contextOf(prompt, state, [match], match),
       state,

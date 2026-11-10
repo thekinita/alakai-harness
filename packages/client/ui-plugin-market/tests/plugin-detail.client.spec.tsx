@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { PluginDetailDocumentId } from '@deepseek-ai/dsh-api-remotes/client'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
+import type { PluginDetailDocumentId } from '@alakai-harness/alakai-api-remotes/client'
+import { brandString } from '@alakai-harness/alakai-brand'
+import { bindSnapshotSelector } from '@alakai-harness/alakai-client-test-runtime'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { LocaleSnapshot } from '@alakai-harness/alakai-client-locale/client'
 import { PluginDetailSection, type PluginDetailSectionProps } from '../src/client/PluginDetailSection.tsx'
 import { detailKey, type DetailRequest, type DetailsState } from '../src/client/market-store.ts'
 import { en, ru, type PluginMarketLocaleKey } from '../src/client/locales.ts'
@@ -47,12 +47,12 @@ it('reads the document of the request in the active language and renders its Mar
   // Relative links stay text.
   expect(screen.queryByRole('link', { name: 'guide' })).toBeNull()
   expect(screen.getByText('guide')).toBeTruthy()
-  act(() => { locale.set({ active: "ru", locales: [], revision: 1 }) })
-  expect(face.loadDetail).toHaveBeenLastCalledWith(REQUEST, "ru")
+  act(() => { locale.set({ active: 'ru', locales: [], revision: 1 }) })
+  expect(face.loadDetail).toHaveBeenLastCalledWith(REQUEST, 'ru')
   view.rerender(<PluginDetailSection request={REQUEST} t={translator(ru)} {...face} />)
   expect(face.loadDetail).toHaveBeenCalledTimes(2)
   // A read the controller forgot starts again; a settled one does not.
-  set(detailKey(REQUEST, "ru"), { status: 'ready', detail: { status: 'none' } })
+  set(detailKey(REQUEST, 'ru'), { status: 'ready', detail: { status: 'none' } })
   act(() => { forget() })
   expect(face.loadDetail).toHaveBeenCalledTimes(3)
 })

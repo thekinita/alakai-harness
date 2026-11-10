@@ -8,8 +8,8 @@ import scrollbar from '../styles/scrollbar.css?inline'
 import gradientShadowText from '../styles/gradient-shadow-text.css?inline'
 import shiki from '../styles/shiki.css?inline'
 
-const PLUGIN_ID = '@deepseek-ai/dsh-client-ui-theme'
-const HAIRLINE_WIDTH = '--dsh-hairline-width'
+const PLUGIN_ID = '@alakai-harness/alakai-client-ui-theme'
+const HAIRLINE_WIDTH = '--alakai-hairline-width'
 
 const STYLES = [
   ['base.css', base],

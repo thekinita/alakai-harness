@@ -1,32 +1,32 @@
-import type { ScopeKey } from '@deepseek-ai/dsh-scope'
-import type { ToolExecutionInput } from '@deepseek-ai/dsh-tools'
-import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-executor-ptc'
+import type { ScopeKey } from '@alakai-harness/alakai-scope'
+import type { ToolExecutionInput } from '@alakai-harness/alakai-tools'
+import * as PtcToolExecutor from '@alakai-harness/alakai-tool-executor-ptc'
 import { PtcExecutor, CodeRunFailedError, CodeResetFailedError } from '../src/index.ts'
-import { NativeToolExecutor } from '@deepseek-ai/dsh-tool-executor-native'
-import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import { NativeToolExecutor } from '@alakai-harness/alakai-tool-executor-native'
+import { setSandboxMode } from '@alakai-harness/alakai-sandbox-policy'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { provideWorkingDirectoryFixture } from '@alakai-harness/alakai-agent-loop-testkit'
 import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, ToolCallId  } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import type { ToolSchema } from '@deepseek-ai/dsh-llm'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
-import { PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime'
-import type { PtcRunFailure, PtcRunRequest, PtcRunResult } from '@deepseek-ai/dsh-ptc-runtime'
-import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, defineTool } from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import type { JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { Agent, AgentCancelCause } from '@deepseek-ai/dsh-agent'
-import SessionStore, { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@deepseek-ai/dsh-user-approval'
-import type { SessionEventMap } from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { createUserMessage, ToolCallId  } from '@alakai-harness/alakai-llm'
+import type { ContextFormed } from '@alakai-harness/alakai-llm'
+import type { ToolSchema } from '@alakai-harness/alakai-llm'
+import { createScope } from '@alakai-harness/alakai-scope'
+import type { Scope } from '@alakai-harness/alakai-scope'
+import SystemPrompt, { renderPrompt } from '@alakai-harness/alakai-system-prompt'
+import { PtcRuntime } from '@alakai-harness/alakai-ptc-runtime'
+import type { PtcRunFailure, PtcRunRequest, PtcRunResult } from '@alakai-harness/alakai-ptc-runtime'
+import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, defineTool } from '@alakai-harness/alakai-tools'
+import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
+import type { JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@alakai-harness/alakai-tools'
+import type { Agent, AgentCancelCause } from '@alakai-harness/alakai-agent'
+import SessionStore, { Session, SessionId, SessionSeq } from '@alakai-harness/alakai-session'
+import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@alakai-harness/alakai-user-approval'
+import type { SessionEventMap } from '@alakai-harness/alakai-session'
+import type { JsonValue } from '@alakai-harness/alakai-util-values'
+import SandboxPolicy from '@alakai-harness/alakai-sandbox-policy'
+import SessionProjections from '@alakai-harness/alakai-session-projection'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@alakai-harness/alakai-llm' {
   interface MessageSourceMap {
     'order-probe': { kind: 'order-probe' } & ContextFormed
     'test': { kind: 'test' } & ContextFormed
@@ -45,7 +45,7 @@ const testToolSignal = new AbortController().signal
 
 /** A scriptable in-repo PtcRuntime: each test sets `behavior` to drive the bindings however it needs. */
 class FakeRuntime extends PtcRuntime {
-  resolve(request: import('@deepseek-ai/dsh-ptc-runtime').PtcRunRequest): import('@deepseek-ai/dsh-ptc-runtime').PtcRunSpec { return { ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: request.timeoutMs ?? 120_000 } }
+  resolve(request: import('@alakai-harness/alakai-ptc-runtime').PtcRunRequest): import('@alakai-harness/alakai-ptc-runtime').PtcRunSpec { return { ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: request.timeoutMs ?? 120_000 } }
 
   readonly language: string
   readonly isolation = 'fake'
@@ -1887,7 +1887,7 @@ describe('the run_code dispatch bridge', () => {
 
       expect(result.isError).toBe(true)
       expect(result.content).toEqual([{
-        type: 'text', text: 'Error: dsh-tools: run_code with an Agent requires workingDirectory',
+        type: 'text', text: 'Error: alakai-tools: run_code with an Agent requires workingDirectory',
       }])
       expect(runtime.lastRequest).toBeUndefined()
       expect(calls).toEqual([])
@@ -2420,7 +2420,7 @@ describe('per-agent presentation', () => {
   })
 
   it('inherits a STANDING preset scope\'s mode down the chain, agents beside it unaffected', async () => {
-    const { bindScopeParent } = await import('@deepseek-ai/dsh-scope')
+    const { bindScopeParent } = await import('@alakai-harness/alakai-scope')
     const { ctx, systemPrompt } = await setup({ mode: 'native' })
     const calls = registerEcho(ctx)
     // The preset's standing scope declares once; the agent only PARENTS to it
@@ -2438,7 +2438,7 @@ describe('per-agent presentation', () => {
     // `native` here, so a collapse predicate reading it instead of this
     // scope's effective mode would announce [run_code] and still execute the
     // native call — the bypass, reopened for exactly the preset composition
-    // `dsh-agent-tool-presentation` produces.
+    // `alakai-agent-tool-presentation` produces.
     expect(new PtcExecutor(ctx)['pipeline'].executionMode({
       signal: testToolSignal,
       callId: ToolCallId('preset-coded-schedule'),
@@ -2643,7 +2643,7 @@ describe('PTC standing file policy and sandbox outcomes', () => {
       await ctx.plugin(ConfinedFakeRuntime)
       const result = await runCode(ctx, 'return 1')
       expect(result.isError).toBe(true)
-      expect(result.content).toEqual([{ type: 'text', text: 'Error: dsh-tools: confined PTC runtime requires sandboxPolicy' }])
+      expect(result.content).toEqual([{ type: 'text', text: 'Error: alakai-tools: confined PTC runtime requires sandboxPolicy' }])
       expect((ctx.ptcRuntime as ConfinedFakeRuntime).lastRequest).toBeUndefined()
     } finally { await ctx.fiber.dispose() }
   })

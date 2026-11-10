@@ -1,11 +1,11 @@
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
-import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { MenuRegistry } from '@alakai-harness/alakai-client-ui-context-menu/src/client/registry.ts'
+import type { ContextMenuTarget } from '@alakai-harness/alakai-client-ui-context-menu/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { SessionMarkdownCopyToast } from '../src/client/CopyToast.tsx'
 import type { SessionMarkdownCopyToastInjected } from '../src/client/CopyToast.tsx'
 import { SessionLogDownloadDialog, type SessionLogDownloadDialogInjected } from '../src/client/Dialog.tsx'
@@ -138,7 +138,7 @@ describe('session-log-download browser plugin', () => {
     const face = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
     expect(face.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
     expect(b.failed).not.toHaveBeenCalled()
-    b.ctx.locale.setLocale("ru")
+    b.ctx.locale.setLocale('ru')
     expect(menu.source.getSnapshot()[0]?.label).not.toBe('Copy Session as Markdown')
   })
 

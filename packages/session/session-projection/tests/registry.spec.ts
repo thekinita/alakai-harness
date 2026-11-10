@@ -16,19 +16,19 @@ import SessionStore, {
   SessionId,
   SessionLogOffset,
   SessionSeq,
-} from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+} from '@alakai-harness/alakai-session'
+import type { SessionEvent, SessionHeader } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import type { ProjectionDefinition } from '@alakai-harness/alakai-session-projection'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@alakai-harness/alakai-session-projection/types' {
   interface SessionProjectionMap {
     'test/marks': { marks: string[] }
     'test/stable-view': { marks: string[] }
   }
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@alakai-harness/alakai-session/types' {
   interface SessionEventMap {
     'test/mark': { marks: string[] }
   }

@@ -1,12 +1,12 @@
 /** Resolve desktop-only file references through the active Host filesystem and Session. */
 import { createHash } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-session-persistence'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import type {} from '@alakai-harness/alakai-fs'
+import type {} from '@alakai-harness/alakai-session'
+import type {} from '@alakai-harness/alakai-session-persistence'
+import type {} from '@alakai-harness/alakai-sandbox-policy'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { parseFileAddress } from '@alakai-harness/alakai-util-workspace-path'
 
 /** Private Host-to-main answer; never exposed to renderer JavaScript. */
 export interface LocalDragResource {

@@ -2,7 +2,7 @@
 # key reference that names no credential.
 
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@alakai-harness/alakai-llm-deepseek-api-key'
   disabled: true
 
 - id: plugin-package-inventory-deepseek
@@ -12,13 +12,13 @@
   disabled: true
 
 - id: session-persistence-jsonl
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  name: '@alakai-harness/alakai-session-persistence-jsonl'
   config:
-    root: !!js dshHomePath('sessions')
+    root: !!js alakaiHomePath('sessions')
     compression: none
 
 - id: sandbox
-  name: '@deepseek-ai/dsh-sandbox-local'
+  name: '@alakai-harness/alakai-sandbox-local'
   config:
     runnerCommand:
       - bash
@@ -30,7 +30,7 @@
 
 - insert:
     - id: llm-replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@alakai-harness/alakai-llm-replay'
       config:
         providers:
           - id: deepseek-official
@@ -45,10 +45,10 @@
               - id: deepseek-v4-pro
 
 - id: web-deepseek-api
-  name: '@deepseek-ai/dsh-web-deepseek-api'
+  name: '@alakai-harness/alakai-web-deepseek-api'
   config:
-    searchApiKeyEnv: DSH_SNAPSHOT_UNSET_SEARCH_KEY
+    searchApiKeyEnv: ALAKAI_SNAPSHOT_UNSET_SEARCH_KEY
 
 - id: web-search-deepseek
   config:
-    apiKeyEnv: DSH_SNAPSHOT_UNSET_SEARCH_KEY
+    apiKeyEnv: ALAKAI_SNAPSHOT_UNSET_SEARCH_KEY

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRemoteJsonValue } from '@deepseek-ai/dsh-typert-protocol'
+import { isRemoteJsonValue } from '@alakai-harness/alakai-typert-protocol'
 import {
   parseRemoteEventResult,
   parseRemoteStreamClientMessage,

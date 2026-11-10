@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { Context } from '@deepseek-ai/cordis'
-import AuthorizationService from '@deepseek-ai/dsh-authorization'
-import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import type { AccountBonusBatch, AccountBonusOrderId, AccountClientMetadata, AccountUserId, AccountView } from '@deepseek-ai/dsh-deepseek-account'
+import AuthorizationService from '@alakai-harness/alakai-authorization'
+import { LocalCredentialProvider } from '@alakai-harness/alakai-credentials-local'
+import { credentialKey } from '@alakai-harness/alakai-credentials'
+import type { AccountBonusBatch, AccountBonusOrderId, AccountClientMetadata, AccountUserId, AccountView } from '@alakai-harness/alakai-deepseek-account'
 import { PlatformAccount } from '../src/index.ts'
 
 const cleanups: Array<() => Promise<unknown>> = []
@@ -46,7 +46,7 @@ function requestBody(req: IncomingMessage): Promise<string> {
 }
 
 async function fixture() {
-  const home = await mkdtemp(join(tmpdir(), 'dsh-bonus-'))
+  const home = await mkdtemp(join(tmpdir(), 'alakai-bonus-'))
   cleanups.push(() => rm(home, { recursive: true, force: true }))
   const requests: Recorded[] = []
   let profileId: string | null = USER
@@ -55,10 +55,10 @@ async function fixture() {
   let bonusBizCode = 0
   let bonusStatus = 200
   let bonuses: unknown = [
-    { order_id: ORDER, campaign: 'dsh_login_bonus', amount: '5.00', currency: 'CNY',
-      granted_at: '2026-09-21T12:00:00Z', expires_at: '2026-10-21T12:00:00Z', msg: '已赠送您 5.00 元 DSH 体验赠金。' },
-    { order_id: SECOND_ORDER, campaign: 'dsh_login_bonus', amount: '1.50', currency: 'CNY',
-      granted_at: '2026-09-20T12:00:00Z', expires_at: '2026-10-20T12:00:00Z', msg: '已赠送您 1.50 元 DSH 体验赠金。' },
+    { order_id: ORDER, campaign: 'alakai_login_bonus', amount: '5.00', currency: 'CNY',
+      granted_at: '2026-09-21T12:00:00Z', expires_at: '2026-10-21T12:00:00Z', msg: '已赠送您 5.00 元 ALAKAI 体验赠金。' },
+    { order_id: SECOND_ORDER, campaign: 'alakai_login_bonus', amount: '1.50', currency: 'CNY',
+      granted_at: '2026-09-20T12:00:00Z', expires_at: '2026-10-20T12:00:00Z', msg: '已赠送您 1.50 元 ALAKAI 体验赠金。' },
   ]
   let ackBizCode = 0
   let ackStatus = 200
@@ -192,10 +192,10 @@ it('reads unnotified bonuses with the platform origin, grant header, and locale 
   expect(batch).toEqual<AccountBonusBatch>({
     accountId: USER as AccountUserId,
     bonuses: [
-      { orderId: ORDER as AccountBonusOrderId, campaign: 'dsh_login_bonus', amount: '5.00', currency: 'CNY',
-        grantedAt: '2026-09-21T12:00:00Z', expiresAt: '2026-10-21T12:00:00Z', message: '已赠送您 5.00 元 DSH 体验赠金。' },
-      { orderId: SECOND_ORDER as AccountBonusOrderId, campaign: 'dsh_login_bonus', amount: '1.50', currency: 'CNY',
-        grantedAt: '2026-09-20T12:00:00Z', expiresAt: '2026-10-20T12:00:00Z', message: '已赠送您 1.50 元 DSH 体验赠金。' },
+      { orderId: ORDER as AccountBonusOrderId, campaign: 'alakai_login_bonus', amount: '5.00', currency: 'CNY',
+        grantedAt: '2026-09-21T12:00:00Z', expiresAt: '2026-10-21T12:00:00Z', message: '已赠送您 5.00 元 ALAKAI 体验赠金。' },
+      { orderId: SECOND_ORDER as AccountBonusOrderId, campaign: 'alakai_login_bonus', amount: '1.50', currency: 'CNY',
+        grantedAt: '2026-09-20T12:00:00Z', expiresAt: '2026-10-20T12:00:00Z', message: '已赠送您 1.50 元 ALAKAI 体验赠金。' },
     ],
   })
   expect(f.requests).toEqual([

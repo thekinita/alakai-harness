@@ -11,8 +11,8 @@ import type {
   RequestView,
   ToolCallBlock,
   ToolResultNode,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+} from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { FileAttachmentRef, ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
 import type {
   TrajectoryCellProps,
   TrajectorySourceBlock,

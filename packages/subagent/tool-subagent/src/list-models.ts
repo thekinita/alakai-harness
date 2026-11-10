@@ -1,12 +1,12 @@
 /** Model-facing discovery of LLM routes available to child Agents. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type LlmRuntime from '@deepseek-ai/dsh-llm'
-import type { LlmProviderInfo } from '@deepseek-ai/dsh-llm'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import { parentAgentOptionsForDelegation } from '@deepseek-ai/dsh-subagent'
-import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
-import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import type LlmRuntime from '@alakai-harness/alakai-llm'
+import type { LlmProviderInfo } from '@alakai-harness/alakai-llm'
+import { defineTool } from '@alakai-harness/alakai-tools'
+import { parentAgentOptionsForDelegation } from '@alakai-harness/alakai-subagent'
+import type { ToolRunContext } from '@alakai-harness/alakai-tools'
+import type { ProjectionHandle } from '@alakai-harness/alakai-session-projection'
 import type { AllowedModelRoute, ModelSelectionPolicy } from './model-selection.ts'
 import { subagentModelSelectionPolicy } from './model-selection-state.ts'
 

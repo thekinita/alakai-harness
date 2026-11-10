@@ -16,12 +16,12 @@
  * aborted on that commit. The slot framework binds the navigation sources for
  * each record's `useTabInfo` reader.
  */
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import type { LayoutState, PaneId, TabId, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { findTabPane } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { Branded } from '@alakai-harness/alakai-brand'
+import { randomUUID } from '@alakai-harness/alakai-util-crypto'
+import type { LayoutState, PaneId, TabId, TabRecord } from '@alakai-harness/alakai-client-ui-dockkit'
+import { findTabPane } from '@alakai-harness/alakai-client-ui-dockkit'
+import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 import type { SidebarRightNavigationParams } from './contract/params.ts'
 import type { SidebarRightTabActions, SidebarRightTabCommands, SidebarRightTabNavigation, SidebarRightTabPlacement } from './contract/slots.ts'
 import type { SidebarRightOpenResourceOptions, SidebarRightOpenTabOptions, SidebarRightPlacement } from './service.ts'

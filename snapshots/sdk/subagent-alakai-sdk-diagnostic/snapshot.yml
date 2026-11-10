@@ -1,0 +1,8 @@
+version: 1
+scenario: subagent-alakai-sdk-diagnostic
+profile: sdk
+composition: sdk-alakai-sdk-diagnostic
+recording: live
+header:
+  class: sdk-alakai-sdk-diagnostic
+  pin: true

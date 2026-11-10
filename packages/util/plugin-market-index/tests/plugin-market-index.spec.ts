@@ -9,7 +9,7 @@ function npmVersion(overrides: Record<string, unknown> = {}): Record<string, unk
 }
 
 function entry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { name: '@scope/dsh-foo', versions: [npmVersion()], ...overrides }
+  return { name: '@scope/alakai-foo', versions: [npmVersion()], ...overrides }
 }
 
 function document(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -61,12 +61,12 @@ describe('parseMarketIndex', () => {
           unknown: 'ignored',
           versions: [
             npmVersion({ version: '1.2.3-rc.1', publishTimestamp: 1 }),
-            npmVersion({ source: { type: 'npm', registry: 'https://registry.example/', note: 'x' }, engines: { dsh: '>=0.2.0', node: '>=22' } }),
+            npmVersion({ source: { type: 'npm', registry: 'https://registry.example/', note: 'x' }, engines: { alakai: '>=0.2.0', node: '>=22' } }),
             npmVersion({ version: '1.10.0', publishTimestamp: 2, engines: {} }),
           ],
         }),
         {
-          name: 'dsh-bar',
+          name: 'alakai-bar',
           icon: 'data:image/png;base64,iVBORw==',
           versions: [{
             version: '1.0.0-rc.1+build.5', publishTimestamp: 0,
@@ -86,7 +86,7 @@ describe('parseMarketIndex', () => {
       },
       plugins: [
         {
-          name: '@scope/dsh-foo',
+          name: '@scope/alakai-foo',
           title: { en: 'Foo', 'zh-cn': '甲' },
           description: 'Does foo',
           icon: 'https://market.example/dsh/icons/foo.svg',
@@ -96,12 +96,12 @@ describe('parseMarketIndex', () => {
           metadata: { category: 'productivity', keywords: ['review'], labels: ['official', 'ui'], sortKeys: { downloads: 12 } },
           versions: [
             { version: '1.10.0', publishTimestamp: 2, source: { type: 'npm' }, engines: {} },
-            { version: '1.2.3', publishTimestamp: 1790476800, source: { type: 'npm', registry: 'https://registry.example/' }, engines: { dsh: '>=0.2.0' } },
+            { version: '1.2.3', publishTimestamp: 1790476800, source: { type: 'npm', registry: 'https://registry.example/' }, engines: { alakai: '>=0.2.0' } },
             { version: '1.2.3-rc.1', publishTimestamp: 1, source: { type: 'npm' }, engines: {} },
           ],
         },
         {
-          name: 'dsh-bar',
+          name: 'alakai-bar',
           icon: 'data:image/png;base64,iVBORw==',
           metadata: { keywords: [], labels: [], sortKeys: {} },
           versions: [{
@@ -186,7 +186,7 @@ describe('parseMarketIndex', () => {
     expect(entryRejection({ versions: [] })).toBe('$.plugins[0].versions must be a non-empty array')
     expect(entryRejection({ versions: npmVersion() })).toBe('$.plugins[0].versions must be a non-empty array')
     expect(entryRejection({ versions: [npmVersion(), npmVersion({ publishTimestamp: 5 })] })).toBe('$.plugins[0].versions[1].version duplicates 1.2.3')
-    expect(rejection(document({ plugins: [entry(), entry()] })).message).toBe('$.plugins[1].name duplicates @scope/dsh-foo')
+    expect(rejection(document({ plugins: [entry(), entry()] })).message).toBe('$.plugins[1].name duplicates @scope/alakai-foo')
   })
 
   it('rejects version identity, time, and engine violations', () => {
@@ -197,10 +197,10 @@ describe('parseMarketIndex', () => {
       expect(versionRejection({ publishTimestamp })).toBe('$.plugins[0].versions[0].publishTimestamp must be an integer number of Unix seconds in [0, 10^11)')
     }
     expect(versionRejection({ engines: '>=1' })).toBe('$.plugins[0].versions[0].engines must be an object')
-    expect(versionRejection({ engines: { dsh: '' } })).toBe('$.plugins[0].versions[0].engines.dsh must be a string with a non-whitespace character')
-    expect(versionRejection({ engines: { dsh: 1 } })).toBe('$.plugins[0].versions[0].engines.dsh must be a string with a non-whitespace character')
-    expect(versionRejection({ engines: { dsh: 'workspace:*' } })).toBe('$.plugins[0].versions[0].engines.dsh must not be a workspace: range')
-    expect(versionRejection({ engines: { dsh: 'broken' } })).toBe('$.plugins[0].versions[0].engines.dsh must be a SemVer range')
+    expect(versionRejection({ engines: { alakai: '' } })).toBe('$.plugins[0].versions[0].engines.alakai must be a string with a non-whitespace character')
+    expect(versionRejection({ engines: { alakai: 1 } })).toBe('$.plugins[0].versions[0].engines.alakai must be a string with a non-whitespace character')
+    expect(versionRejection({ engines: { alakai: 'workspace:*' } })).toBe('$.plugins[0].versions[0].engines.alakai must not be a workspace: range')
+    expect(versionRejection({ engines: { alakai: 'broken' } })).toBe('$.plugins[0].versions[0].engines.alakai must be a SemVer range')
   })
 
   it('rejects malformed sources', () => {
@@ -268,9 +268,9 @@ describe('parseMarketIndex', () => {
 
 describe('marketInstallTarget', () => {
   it('pins npm versions to their exact version and registry', () => {
-    expect(marketInstallTarget('dsh-foo', { version: '1.2.3', source: { type: 'npm' } })).toEqual({ spec: 'dsh-foo@1.2.3' })
-    expect(marketInstallTarget('@s/dsh-foo', { version: '1.2.3', source: { type: 'npm', registry: 'https://r.example/' } }))
-      .toEqual({ spec: '@s/dsh-foo@1.2.3', registry: 'https://r.example/' })
+    expect(marketInstallTarget('alakai-foo', { version: '1.2.3', source: { type: 'npm' } })).toEqual({ spec: 'alakai-foo@1.2.3' })
+    expect(marketInstallTarget('@s/alakai-foo', { version: '1.2.3', source: { type: 'npm', registry: 'https://r.example/' } }))
+      .toEqual({ spec: '@s/alakai-foo@1.2.3', registry: 'https://r.example/' })
   })
 
   it('pins Git versions to their commit and package directory', () => {

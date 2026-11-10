@@ -2,7 +2,7 @@
 /** Browser sign-in keeps codes write-only and cancels its own physical stream. */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { AuthorizationUpdate, AuthorizationView } from '@deepseek-ai/dsh-api-remotes/client'
+import type { AuthorizationUpdate, AuthorizationView } from '@alakai-harness/alakai-api-remotes/client'
 import { ProviderAuthorization } from '../src/client/ProviderAuthorization.tsx'
 import type { ModelsOperations, ProviderAuthorizationStream } from '../src/client/operations.ts'
 import { en, ru } from '../src/client/locales.ts'

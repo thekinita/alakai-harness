@@ -1,10 +1,10 @@
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { MenuRegistry } from '@alakai-harness/alakai-client-ui-context-menu/src/client/registry.ts'
+import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
+import { SessionId } from '@alakai-harness/alakai-session/types'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { OpenInAppController } from '../src/client/controller.ts'
 import { registerSessionOpenWith } from '../src/client/session-open-with.ts'
 import { en, ru, NS } from '../src/client/locales.ts'
@@ -56,15 +56,15 @@ it('omits unknown directories and follows metadata, locale and applications with
   expect(menu.source.getSnapshot()[0]?.children?.map(row => row.label)).toEqual(['Finder', 'Cursor'])
   b.controller.choose('cursor')
   expect(menu.source.getSnapshot()[0]?.children?.map(row => row.label)).toEqual(['Finder', 'Cursor'])
-  b.locale.setLocale("ru")
-  expect(menu.source.getSnapshot()[0]?.label).toBe("Открыть с помощью")
+  b.locale.setLocale('ru')
+  expect(menu.source.getSnapshot()[0]?.label).toBe('Открыть с помощью')
   expect(header.source.getSnapshot()[0]?.children?.[1]?.label).toBe('Cursor')
   b.controller.apps.set(['cursor', 'unknown', 'finder'])
-  expect(menu.source.getSnapshot()[0]?.children?.map(row => row.label)).toEqual(['Cursor', "Finder"])
+  expect(menu.source.getSnapshot()[0]?.children?.map(row => row.label)).toEqual(['Cursor', 'Finder'])
   b.controller.apps.set(['finder'])
   expect(menu.source.getSnapshot()[0]?.children).toHaveLength(1)
   expect(menu.source.getSnapshot()[0]?.children?.[0]).toMatchObject({
-    label: "Finder", icon: { key: 'open-in-app.application', src: 'open-in-app/icon/finder' },
+    label: 'Finder', icon: { key: 'open-in-app.application', src: 'open-in-app/icon/finder' },
   })
   b.controller.apps.set([])
   expect(menu.source.getSnapshot()).toEqual([])

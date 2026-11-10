@@ -4,18 +4,18 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { SessionBinding, SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
+import type { SessionBinding, SessionFace } from '@alakai-harness/alakai-api-session-controller/client'
+import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
-import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@alakai-harness/alakai-client-locale/client'
 // Type-only: the 'conversation.view' SlotMap row and target registry types.
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@alakai-harness/alakai-client-ui-conversation/client'
 // Type-only: ctx.slots on the client root context.
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
 // Type-only: the standard Session props the slot component receives.
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@alakai-harness/alakai-client-ui-session/client'
 import { en, NS, ru } from './locales.ts'
 import type { LoadOlderResult, StatsSnapshot } from './stats-contract.ts'
 import { registerStatsDefinitions } from './stats-definition.ts'

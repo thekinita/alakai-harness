@@ -2,9 +2,9 @@
 /** New Session worktree option: when it shows, why it is disabled, the optimistic checkbox, the base menu, and a running creation. */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import menuCss from '@deepseek-ai/dsh-client-ui-primitives/src/Menu.module.css'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import menuCss from '@alakai-harness/alakai-client-ui-primitives/src/Menu.module.css'
 import { en, ru } from '../src/client/locales.ts'
 import type { PanelSnapshot } from '../src/client/source.ts'
 import { WorktreeToggle } from '../src/client/WorktreeToggle.tsx'
@@ -140,7 +140,7 @@ describe('WorktreeToggle checkbox', () => {
 
   it.each([
     ['en', en, 'Current branch: main', 'Not on a branch · 0a1b2c3'],
-    ["ru", ru, '当前分支：main', '未在分支上 · 0a1b2c3'],
+    ['ru', ru, '当前分支：main', '未在分支上 · 0a1b2c3'],
   ] as const)('names the branch and detached checkout in an informational tooltip (%s)', (_locale, copy, branchLabel, detachedLabel) => {
     const b = option(editable(), makeTranslate(copy))
     const chip = b.view.getByRole('button', { name: branchLabel })

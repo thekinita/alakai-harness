@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-subprocess",
-  "description": "Subprocess seam (ctx.subprocess) for the DeepSeek Harness \u2014 managed process groups, bounded spill-backed output, and escalated kills behind one abstract service",
+  "name": "@alakai-harness/alakai-subprocess",
+  "description": "Subprocess seam (ctx.subprocess) for the Alakaʻi Harness \u2014 managed process groups, bounded spill-backed output, and escalated kills behind one abstract service",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -33,11 +33,11 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*"
+    "@alakai-harness/alakai-http-proxy": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*",
-    "@deepseek-ai/dsh-launch-environment": "workspace:*"
+    "@alakai-harness/alakai-http-proxy": "workspace:*",
+    "@alakai-harness/alakai-launch-environment": "workspace:*"
   }
 }

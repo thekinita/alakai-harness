@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-deliverable-file-references",
-  "description": "Shared model guidance for file links and deliverables across DeepSeek Harness hosts",
+  "name": "@alakai-harness/alakai-deliverable-file-references",
+  "description": "Shared model guidance for file links and deliverables across Alakaʻi Harness hosts",
   "version": "0.2.2-rc.1",
   "publishConfig": {
     "access": "public"
@@ -30,10 +30,10 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+    "@alakai-harness/alakai-system-prompt": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+    "@alakai-harness/alakai-system-prompt": "workspace:*"
   }
 }

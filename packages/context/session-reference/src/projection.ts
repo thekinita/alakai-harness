@@ -1,11 +1,11 @@
 /** Current-surface projection and byte-bounded rendering. */
 
-import { isCompactCheckpointSource } from '@deepseek-ai/dsh-compaction'
-import type { SessionSurfaceSnapshot } from '@deepseek-ai/dsh-session-query'
-import { TextRetainer } from '@deepseek-ai/dsh-output-retention'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
-import type { OptionalSessionSeq, SessionId } from '@deepseek-ai/dsh-session'
+import { isCompactCheckpointSource } from '@alakai-harness/alakai-compaction'
+import type { SessionSurfaceSnapshot } from '@alakai-harness/alakai-session-query'
+import { TextRetainer } from '@alakai-harness/alakai-output-retention'
+import { assertNever } from '@alakai-harness/alakai-util-values'
+import { SessionSeq } from '@alakai-harness/alakai-session'
+import type { OptionalSessionSeq, SessionId } from '@alakai-harness/alakai-session'
 import { stringifyTagSafeJson } from './serialization.ts'
 import type { ReferencedConversationItem } from './types.ts'
 

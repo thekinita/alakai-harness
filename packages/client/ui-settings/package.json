@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-settings",
+  "name": "@alakai-harness/alakai-client-ui-settings",
   "description": "Settings domain base plugin: shared configuration forms and the canonical settings slot-type contract",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -26,10 +26,10 @@
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
-  "dsh": {
+  "alakai": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-remotes"
+        "@alakai-harness/alakai-api-remotes"
       ],
       "platform": "web"
     }
@@ -44,13 +44,13 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-api-remotes": "workspace:*",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-settings": "workspace:*",
+    "@alakai-harness/alakai-api-remotes": "workspace:*",
+    "@alakai-harness/alakai-client-store": "workspace:*",
+    "@alakai-harness/alakai-client-test-runtime": "workspace:*",
+    "@alakai-harness/alakai-client-ui-slots": "workspace:*",
+    "@alakai-harness/alakai-settings": "workspace:*",
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@alakai-harness/alakai-util-values": "workspace:*"
   },
   "files": [
     "locale/*.json",

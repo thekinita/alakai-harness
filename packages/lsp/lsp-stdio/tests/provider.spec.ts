@@ -3,12 +3,12 @@ import { chmod, mkdtemp, mkdir, rm, writeFile, realpath } from 'node:fs/promises
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { Context, FiberState } from '@deepseek-ai/cordis'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import Lsp, { type LspQueryRequest } from '@deepseek-ai/dsh-lsp'
-import * as LspLocal from '@deepseek-ai/dsh-lsp-stdio'
-import type { Config, LspLocalServerConfig } from '@deepseek-ai/dsh-lsp-stdio'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import LocalSubprocessRuntime from '@alakai-harness/alakai-subprocess-local'
+import LocalFileSystem from '@alakai-harness/alakai-fs-local'
+import Lsp, { type LspQueryRequest } from '@alakai-harness/alakai-lsp'
+import * as LspLocal from '@alakai-harness/alakai-lsp-stdio'
+import type { Config, LspLocalServerConfig } from '@alakai-harness/alakai-lsp-stdio'
+import { MAX_TIMER_DELAY_MS } from '@alakai-harness/alakai-timeout'
 
 let root: string
 let ws: string

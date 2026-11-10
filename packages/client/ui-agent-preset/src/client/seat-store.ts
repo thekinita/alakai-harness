@@ -14,10 +14,10 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the ctx.remote merge into this program.
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
+import type {} from '@alakai-harness/alakai-api-remotes/client'
+import type { SessionSummary } from '@alakai-harness/alakai-api-session-controller/client'
+import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import type {} from '@alakai-harness/alakai-agent-preset-registry/types'
 import { presetOptions, readRoster } from './settings-store.ts'
 import type { AgentPresetOption } from './settings-store.ts'
 

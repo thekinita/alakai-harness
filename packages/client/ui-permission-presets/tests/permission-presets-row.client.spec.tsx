@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
+import type { GlobalStandardProps } from '@alakai-harness/alakai-client-ui-slots'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
+import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@alakai-harness/alakai-client-test-runtime'
+import type { SettingsNamespaceView } from '@alakai-harness/alakai-api-remotes/client'
 import { PermissionRow, type PermissionRowProps } from '../src/client/PermissionRow.tsx'
 import { ru } from '../src/client/locales.ts'
-import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
+import { SettingsDescribeMirror } from '@alakai-harness/alakai-client-ui-settings/src/client/settings-mirror.ts'
 import { PermissionPresetSettingsController } from '../src/client/settings-store.ts'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
@@ -90,7 +90,7 @@ describe('PermissionRow', () => {
       },
     })
     mount(controller)
-    const button = await screen.findByRole('button', { name: "Только чтение" })
+    const button = await screen.findByRole('button', { name: 'Только чтение' })
     expect(button.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('true')
@@ -100,11 +100,11 @@ describe('PermissionRow', () => {
     fireEvent.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: "Только чтение" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Только чтение' }))
     expect(mutate).not.toHaveBeenCalled()
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: "Запись в рабочей области" }))
-    await screen.findByRole('button', { name: "Запись в рабочей области" })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
+    await screen.findByRole('button', { name: 'Запись в рабочей области' })
     expect(mutate).toHaveBeenCalledOnce()
   })
 
@@ -117,15 +117,15 @@ describe('PermissionRow', () => {
       },
     })
     mount(controller)
-    fireEvent.click(await screen.findByRole('button', { name: "Только чтение" }))
-    fireEvent.click(screen.getByRole('menuitem', { name: "Полный доступ" }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Только чтение' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
     expect(mutate).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: "Отмена" }))
-    expect(screen.queryByRole('dialog', { name: "Включить полный доступ?" })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: "Только чтение" }))
-    fireEvent.click(screen.getByRole('menuitem', { name: "Полный доступ" }))
-    const dialog = screen.getByRole('dialog', { name: "Включить полный доступ?" })
-    const enable = screen.getByRole('button', { name: "Включить полный доступ" })
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
+    expect(screen.queryByRole('dialog', { name: 'Включить полный доступ?' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Только чтение' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
+    const dialog = screen.getByRole('dialog', { name: 'Включить полный доступ?' })
+    const enable = screen.getByRole('button', { name: 'Включить полный доступ' })
     expect((enable as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(enable)
@@ -151,7 +151,7 @@ describe('PermissionRow', () => {
       },
     })
     mount(readonly)
-    expect((await screen.findByRole('button', { name: "Только чтение" })).hasAttribute('disabled')).toBe(true)
+    expect((await screen.findByRole('button', { name: 'Только чтение' })).hasAttribute('disabled')).toBe(true)
   })
 
   it('shows loading and a contained write error', async () => {
@@ -171,11 +171,11 @@ describe('PermissionRow', () => {
       },
     })
     mount(controller)
-    expect((await screen.findByRole('button', { name: "Загрузка" })).hasAttribute('disabled')).toBe(true)
+    expect((await screen.findByRole('button', { name: 'Загрузка' })).hasAttribute('disabled')).toBe(true)
     describe.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only')] }))
-    const button = await screen.findByRole('button', { name: "Только чтение" })
+    const button = await screen.findByRole('button', { name: 'Только чтение' })
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: "Запись в рабочей области" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
     expect((await screen.findByRole('alert')).textContent).toBe('changed elsewhere')
   })
 })

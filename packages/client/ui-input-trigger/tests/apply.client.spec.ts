@@ -6,12 +6,12 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createScope, scopeOf } from '@deepseek-ai/dsh-api-session-controller/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { apply, inject, InputTriggerService } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
-import type { MenuViewInjected } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { createScope, scopeOf } from '@alakai-harness/alakai-api-session-controller/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { apply, inject, InputTriggerService } from '@alakai-harness/alakai-client-ui-input-trigger/client'
+import type { MenuViewInjected } from '@alakai-harness/alakai-client-ui-input-trigger/client'
 
 const sid = (k: string): SessionId => k as SessionId
 
@@ -40,7 +40,7 @@ async function bench() {
   // These specs assert the shipped Russian copy. There is no jsdom `window`
   // in this lane, so browser-language detection never runs and the locale
   // comes from FALLBACK_LOCALE (en): state the asserted locale explicitly.
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   ctx.provide('locale', locale)
   return { ctx, slots, locale }
 }

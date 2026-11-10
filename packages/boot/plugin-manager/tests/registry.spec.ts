@@ -75,8 +75,8 @@ describe('registryPlan', () => {
 })
 
 describe('attributeFailure', () => {
-  const name = parseInstallSpec('dsh-x')
-  const git = parseInstallSpec('github:acme/dsh-x')
+  const name = parseInstallSpec('alakai-x')
+  const git = parseInstallSpec('github:acme/alakai-x')
   const tarball = parseInstallSpec('https://cdn.example.com/dsh-x-1.0.0.tgz')
   const registryLog = 'ERR_PNPM_META_FETCH_FAIL  GET https://registry.npmjs.org/dsh-x: getaddrinfo ENOTFOUND registry.npmjs.org'
 

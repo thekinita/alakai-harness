@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-product-analytics",
+  "name": "@alakai-harness/alakai-client-product-analytics",
   "description": "Desktop product event collection and authenticated Host reporting",
   "version": "0.2.2-rc.1",
   "publishConfig": {
@@ -37,10 +37,10 @@
     },
     "./locale/*.json": "./locale/*.json"
   },
-  "dsh": {
+  "alakai": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-gateway"
+        "@alakai-harness/alakai-api-gateway"
       ],
       "platform": "web"
     }
@@ -55,18 +55,18 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-api-gateway": "workspace:*",
-    "@deepseek-ai/dsh-compaction": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-host-product-telemetry-otel": "workspace:*",
-    "@deepseek-ai/dsh-deepseek-account": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-settings": "workspace:*",
+    "@alakai-harness/alakai-api-gateway": "workspace:*",
+    "@alakai-harness/alakai-compaction": "workspace:*",
+    "@alakai-harness/alakai-llm": "workspace:*",
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@alakai-harness/alakai-host-product-telemetry-otel": "workspace:*",
+    "@alakai-harness/alakai-deepseek-account": "workspace:*",
+    "@alakai-harness/alakai-host-webserver": "workspace:*",
+    "@alakai-harness/alakai-settings": "workspace:*",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-otel": "workspace:*",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-loader-smoke": "workspace:*"
+    "@alakai-harness/alakai-otel": "workspace:*",
+    "@alakai-harness/alakai-app-boot": "workspace:*",
+    "@alakai-harness/alakai-loader-smoke": "workspace:*"
   },
   "files": [
     "locale/*.json",
@@ -79,7 +79,7 @@
     "lib/typert.remote-client.d.ts"
   ],
   "dependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
+    "@alakai-harness/alakai-typert-protocol": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "zod": "4.4.3"
   }

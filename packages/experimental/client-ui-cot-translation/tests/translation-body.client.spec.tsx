@@ -3,9 +3,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderReasoningFactory as renderFactorySlot } from '../../../client/ui-chat/tests/reasoning-component-fixture.tsx'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
+import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import type { LocaleSnapshot } from '@alakai-harness/alakai-client-locale/client'
 import { TranslationBody, type TranslationBodyProps } from '../src/client/TranslationBody.tsx'
 import type { CotTranslationPreferences } from '../src/preferences.ts'
 import { en } from '../src/client/locales.ts'
@@ -15,7 +15,7 @@ afterEach(cleanup)
 
 function fixture(text = 'Original paragraph') {
   const preferences = createSnapshotStore<CotTranslationPreferences>({ provider: 'google', targetLanguage: 'auto' })
-  const locale = createSnapshotStore<LocaleSnapshot>({ active: "ru", locales: [], revision: 0 })
+  const locale = createSnapshotStore<LocaleSnapshot>({ active: 'ru', locales: [], revision: 0 })
   const translationLimit = createSnapshotStore(4000)
   const translate = vi.fn<TranslateText>(async request => `${request.provider}:${request.targetLanguage}:${request.text}`)
   const props = { rawText: 'Raw model reasoning', text, running: false, translate, renderFactorySlot, t: makeTranslate(en),
@@ -27,7 +27,7 @@ function fixture(text = 'Original paragraph') {
 it('translates display text and switches to its original without another request', async () => {
   const b = fixture(), view = render(<TranslationBody {...b.props} />)
   await view.findByText('google:zh:Original paragraph')
-  expect(b.translate).toHaveBeenCalledWith({ text: 'Original paragraph', provider: 'google', targetLanguage: "ru" }, expect.any(AbortSignal))
+  expect(b.translate).toHaveBeenCalledWith({ text: 'Original paragraph', provider: 'google', targetLanguage: 'ru' }, expect.any(AbortSignal))
   const markdown = view.container.querySelector('[data-markdown-variant]')
   fireEvent.click(view.getByRole('button', { name: 'View original' }))
   expect(view.container.querySelector('[data-markdown-variant]')).toBe(markdown)

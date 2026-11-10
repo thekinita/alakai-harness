@@ -12,10 +12,10 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { Context } from '@deepseek-ai/cordis'
-import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
+import type { SessionReference } from '@alakai-harness/alakai-api-session-controller/client'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
+import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { act, cleanup, waitFor } from '@testing-library/react'
 import { en, NS, ru } from '../src/client/locales.ts'
@@ -59,7 +59,7 @@ async function bench(options: { readonly catalogReadable?: boolean } = {}) {
   let catalogReads = 0
   const locale = new LocaleRuntime(runtime.ctx)
   locale.register(NS, { en, ru })
-  locale.setLocale("ru")
+  locale.setLocale('ru')
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
   runtime.remote.provideNamespaces({

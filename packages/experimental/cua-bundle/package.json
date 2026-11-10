@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-cua-bundle",
+  "name": "@alakai-harness/alakai-cua-bundle",
   "description": "Optional macOS Computer Use and permission setup",
   "version": "0.2.2-rc.1",
   "icon": "./icon.svg",
@@ -33,7 +33,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "alakai": {
     "bundle": {
       "patch": "./cordis.patch.yml",
       "platforms": [
@@ -42,8 +42,8 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-computer-use": "workspace:*",
-    "@deepseek-ai/dsh-cua": "workspace:*"
+    "@alakai-harness/alakai-computer-use": "workspace:*",
+    "@alakai-harness/alakai-cua": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"
@@ -55,6 +55,6 @@
     "@deepseek-ai/cordis-plugin-loader": "workspace:~"
   },
   "optionalDependencies": {
-    "@deepseek-ai/dsh-experimental-cua-macos": "workspace:*"
+    "@alakai-harness/alakai-experimental-cua-macos": "workspace:*"
   }
 }

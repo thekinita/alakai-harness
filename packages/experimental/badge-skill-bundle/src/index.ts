@@ -1,2 +1,2 @@
-/** DSH badge skill profile layer; runtime entries are declared in cordis.patch.yml. */
+/** ALAKAI badge skill profile layer; runtime entries are declared in cordis.patch.yml. */
 export {}

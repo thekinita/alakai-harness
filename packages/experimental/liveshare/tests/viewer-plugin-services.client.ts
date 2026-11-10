@@ -5,15 +5,15 @@
  * with the same `remoteAccess/follow` frames the owner's Gateway sends a share reader; `connection`
  * carries only the recovery state the viewer page reads.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/viewer-plugin-services
+ * @module @alakai-harness/alakai-experimental-liveshare/tests/viewer-plugin-services
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
-import type { RemoteAccessFrame, TypertResourceKind } from '@deepseek-ai/dsh-api-remote-access/client'
-import { ClientAccessState } from '@deepseek-ai/dsh-api-remote-access/src/client/state.ts'
+import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
+import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { ConnectionState } from '@alakai-harness/alakai-client-connection/client'
+import type { RemoteAccessFrame, TypertResourceKind } from '@alakai-harness/alakai-api-remote-access/client'
+import { ClientAccessState } from '@alakai-harness/alakai-api-remote-access/src/client/state.ts'
 import { en, NS, ru } from '../src/client/locales.ts'
 
 /** Scripted access snapshot of one viewer page. */
@@ -68,7 +68,7 @@ export function provideViewerConnection(ctx: Context): SnapshotStore<ConnectionS
  * @param language - Language the mounted surfaces state their copy in.
  * @returns The provided registry, for a case that switches language mid-test.
  */
-export function provideViewerLocale(ctx: Context, language: "ru" | 'en' = "ru"): LocaleRuntime {
+export function provideViewerLocale(ctx: Context, language: 'ru' | 'en' = 'ru'): LocaleRuntime {
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
   locale.register(NS, { ru, en })

@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, Modal, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import type { AuthorizationUpdate, AuthorizationView } from '@deepseek-ai/dsh-api-remotes/client'
+import { Button, Modal, StateDot } from '@alakai-harness/alakai-client-ui-primitives'
+import { assertNever } from '@alakai-harness/alakai-util-values'
+import type { AuthorizationUpdate, AuthorizationView } from '@alakai-harness/alakai-api-remotes/client'
 import type { ModelsOperations, ProviderAuthorizationStream } from './operations.ts'
 import type { ModelsKey } from './locales.ts'
 import styles from './ModelsSection.module.css'

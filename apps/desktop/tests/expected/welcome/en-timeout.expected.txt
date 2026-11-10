@@ -1,5 +1,5 @@
-DeepSeek Harness
-DeepSeek Harness
+Alakaʻi Harness
+Alakaʻi Harness
 Sign in timed out
 Sign in again
 Add API Key

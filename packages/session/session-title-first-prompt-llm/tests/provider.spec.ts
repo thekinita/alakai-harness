@@ -1,12 +1,12 @@
-import AgentRegistry from '@deepseek-ai/dsh-agent'
+import AgentRegistry from '@alakai-harness/alakai-agent'
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import LlmRuntime, { createUserMessage, LlmAdapter, ReasoningEffortId, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionTitleService, { type SessionTitleProvider } from '@deepseek-ai/dsh-session-title'
-import * as providerPlugin from '@deepseek-ai/dsh-session-title-first-prompt-llm'
+import LlmRuntime, { createUserMessage, LlmAdapter, ReasoningEffortId, ToolCallId } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@alakai-harness/alakai-llm'
+import SessionStore, { Session, SessionId } from '@alakai-harness/alakai-session'
+import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import SessionTitleService, { type SessionTitleProvider } from '@alakai-harness/alakai-session-title'
+import * as providerPlugin from '@alakai-harness/alakai-session-title-first-prompt-llm'
 
 class RecordingAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

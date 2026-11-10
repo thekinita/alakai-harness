@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen, act, within } from '@testing-library/react'
 import { useMemo, useSyncExternalStore } from 'react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
-import type { AccountDetails, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
+import type { GlobalStandardProps } from '@alakai-harness/alakai-client-ui-slots'
+import type { AccountDetails, AccountView, SignInAttemptId } from '@alakai-harness/alakai-deepseek-account/types'
+import type { ThemeSnapshot } from '@alakai-harness/alakai-client-ui-theme/client'
 import type { PlatformBridge } from '../src/client/PlatformOverlay.tsx'
 import { createPlatformPages, type PlatformPages } from '../src/client/platform-pages.ts'
 import { AccountPlatformHost } from '../src/client/AccountPlatformHost.tsx'
@@ -109,7 +109,7 @@ it.each([en, ru])('renders account cards without inventing profile or balance da
   expect(screen.getByRole('link', { name: copy.topUp }).getAttribute('href')).toBe('http://localhost:8081/top_up')
   expect(screen.queryByRole('button', { name: copy.signOut })).toBeNull()
   expect(document.body.textContent).not.toContain('209.00')
-  await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/account-${copy === en ? 'en' : "ru"}.txt`)
+  await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/account-${copy === en ? 'en' : 'ru'}.txt`)
 })
 
 it('starts sign-in and disables cancellation during persistence', async () => {
@@ -135,7 +135,7 @@ it.each([en, ru].flatMap(copy => ([false, true, 'unknown'] as const).map(running
     t={key => key in copy ? copy[key as AccountKey] : key} />)
   fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([copy.settings, copy.contactUs, copy.signOut])
-  await expect(`${screen.getByRole('menu').textContent}\n`).toMatchFileSnapshot(`./expected/menu-${copy === en ? 'en' : "ru"}.txt`)
+  await expect(`${screen.getByRole('menu').textContent}\n`).toMatchFileSnapshot(`./expected/menu-${copy === en ? 'en' : 'ru'}.txt`)
   fireEvent.click(screen.getByRole('menuitem', { name: copy.settings }))
   expect(openSettings).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button', { name: copy.menu }))
@@ -193,7 +193,7 @@ it.each([en, ru])('offers settings, contact and sign-in from the signed-out acco
   expect(trigger.querySelector('svg')).not.toBeNull()
   fireEvent.click(trigger)
   expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([copy.settings, copy.contactUs, copy.signIn])
-  await expect(`${screen.getByRole('menu').textContent}\n`).toMatchFileSnapshot(`./expected/menu-signed-out-${copy === en ? 'en' : "ru"}.txt`)
+  await expect(`${screen.getByRole('menu').textContent}\n`).toMatchFileSnapshot(`./expected/menu-signed-out-${copy === en ? 'en' : 'ru'}.txt`)
   fireEvent.click(screen.getByRole('menuitem', { name: copy.settings }))
   expect(openSettings).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button', { name: copy.menu }))
@@ -282,7 +282,7 @@ it.each([en, ru])('renders Platform profile and recharge wallet balances', async
   expect(screen.getByText('138****0000')).toBeTruthy()
   expect(screen.getByText('¥1,234.56')).toBeTruthy()
   expect(screen.getByText('<$0.01')).toBeTruthy()
-  await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/details-${copy === en ? 'en' : "ru"}.txt`)
+  await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/details-${copy === en ? 'en' : 'ru'}.txt`)
 })
 
 it.each([en, ru])('shows the signed-out settings prompt without balance or Platform links', async (copy) => {
@@ -292,7 +292,7 @@ it.each([en, ru])('shows the signed-out settings prompt without balance or Platf
   expect(screen.queryByText(copy.balance)).toBeNull()
   expect(screen.queryByRole('link')).toBeNull()
   await expect(`${screen.getByRole('region').textContent}\n`)
-    .toMatchFileSnapshot(`./expected/account-signed-out-${copy === en ? 'en' : "ru"}.txt`)
+    .toMatchFileSnapshot(`./expected/account-signed-out-${copy === en ? 'en' : 'ru'}.txt`)
 })
 
 
@@ -341,7 +341,7 @@ it.each([en, ru])('retries the failed Platform destination and removes the error
   mount({ status: 'credential-stored', attempt: null }, copy, undefined, platform)
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: copy.topUp })) })
   await expect(`${screen.getByRole('dialog').textContent}\n`)
-    .toMatchFileSnapshot(`./expected/platform-error-${copy === en ? 'en' : "ru"}.txt`)
+    .toMatchFileSnapshot(`./expected/platform-error-${copy === en ? 'en' : 'ru'}.txt`)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.platformRetry })) })
   expect(screen.getByText(copy.platformFailed)).toBeTruthy()
   const retry = screen.getByRole('button', { name: copy.platformRetry })
@@ -471,7 +471,7 @@ it.each([en, ru])('renders positive bonus wallets separately from recharge balan
   expect(screen.getByText(copy.bonusBalance).parentElement!.textContent).toBe(`${copy.bonusBalance}¥5.00<$0.01`)
   expect(screen.getByRole('region').querySelectorAll(`.${css.divider}`)).toHaveLength(2)
   await expect(`${screen.getByRole('region').textContent}\n`)
-    .toMatchFileSnapshot(`./expected/bonus-${copy === en ? 'en' : "ru"}.txt`)
+    .toMatchFileSnapshot(`./expected/bonus-${copy === en ? 'en' : 'ru'}.txt`)
 })
 
 it.each([[], [{ currency: 'CNY' as const, balance: '0.00' }, { currency: 'USD' as const, balance: '-1.00' }]].map(bonusWallets => ({ bonusWallets })))(
@@ -515,7 +515,7 @@ it.each([en, ru])('shows a localized toast when the account credential expires',
   expect(screen.queryByRole('alert')).toBeNull()
   act(() => { expire!() })
   expect(screen.getByRole('alert').textContent).toContain(copy.sessionExpired)
-  await expect(`${screen.getByRole('alert').textContent}\n`).toMatchFileSnapshot(`./expected/expired-${copy === en ? 'en' : "ru"}.txt`)
+  await expect(`${screen.getByRole('alert').textContent}\n`).toMatchFileSnapshot(`./expected/expired-${copy === en ? 'en' : 'ru'}.txt`)
   await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
   expect(screen.queryByRole('alert')).toBeNull()
   view.unmount()

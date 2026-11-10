@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
-import type { Scope, ScopeKey } from '@deepseek-ai/dsh-scope'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
+import { createScope, scopeOf } from '@alakai-harness/alakai-scope'
+import type { Scope, ScopeKey } from '@alakai-harness/alakai-scope'
+import SessionStore from '@alakai-harness/alakai-session'
+import type { Session } from '@alakai-harness/alakai-session'
 
 async function mount(): Promise<Context> {
   const ctx = new Context()

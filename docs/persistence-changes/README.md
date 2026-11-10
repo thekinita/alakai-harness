@@ -39,7 +39,7 @@ Each dated record has two sibling files:
 
 A maintainer captures an agreed format with [`createPersistenceFinalizationCheckpoint`](../../scripts/persistence-finalization.ts), writes a new version-named checkpoint without replacing an earlier one, and advances the paired `latestFinalizedVersion`. The helper requires current schemas to match complete acknowledged history. Run the ordinary verifier before committing.
 
-The [record template](../../.agents/skills/dsh-doc/templates/persistence-change.md) defines the authored format. Record creation generates the English acknowledgement, machine declaration, schema snapshots, and English catalog. The verifier reads the machine declaration from the English file. A declaration names each affected root, its predecessor record, its after digest, and its compatibility decision. A new root has no predecessor; a deletion has no after schema and retains an explicit tombstone.
+The [record template](../../.agents/skills/alakai-doc/templates/persistence-change.md) defines the authored format. Record creation generates the English acknowledgement, machine declaration, schema snapshots, and English catalog. The verifier reads the machine declaration from the English file. A declaration names each affected root, its predecessor record, its after digest, and its compatibility decision. A new root has no predecessor; a deletion has no after schema and retains an explicit tombstone.
 
 <a id="compatibility-rules"></a>
 ## Compatibility rules

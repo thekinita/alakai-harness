@@ -1,9 +1,9 @@
 /** Credential values shared by DeepSeek model and web providers; callers own protocol headers and missing-key errors. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-deepseek-account'
-import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import { assertUsableApiKey } from '@deepseek-ai/dsh-llm'
+import type { CredentialRef } from '@alakai-harness/alakai-credentials'
+import type {} from '@alakai-harness/alakai-deepseek-account'
+import { launchEnvironmentOf } from '@alakai-harness/alakai-launch-environment'
+import { assertUsableApiKey } from '@alakai-harness/alakai-llm'
 
 /**
  * Read and validate one API key. An installed credentials service is authoritative, including absence;

@@ -3,17 +3,17 @@
 import {
   isAppendSurfaceEvent,
   SessionLogOffset,
-} from '@deepseek-ai/dsh-session'
+} from '@alakai-harness/alakai-session'
 import type {
   SessionEvent,
   SessionHeader,
   SessionId,
   SessionLogOffset as SessionLogOffsetType,
   SessionSeqCursor,
-} from '@deepseek-ai/dsh-session'
-import type { SessionObservation } from '@deepseek-ai/dsh-session-query'
-import type {} from '@deepseek-ai/dsh-subagent'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+} from '@alakai-harness/alakai-session'
+import type { SessionObservation } from '@alakai-harness/alakai-session-query'
+import type {} from '@alakai-harness/alakai-subagent'
+import { RemoteError } from '@alakai-harness/alakai-typert-protocol'
 import type {
   SessionAddress,
   SessionEventEntry,

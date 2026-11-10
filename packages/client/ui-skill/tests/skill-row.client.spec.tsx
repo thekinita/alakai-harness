@@ -2,11 +2,11 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { StartedToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ToolCallOwnerProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { ru as commonRu } from "@deepseek-ai/dsh-client-locale/src/locales/ru.ts"
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import type { StartedToolCall, ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import type { ToolCallOwnerProps } from '@alakai-harness/alakai-client-ui-tool/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
+import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
+import { PartialArguments } from '@alakai-harness/alakai-util-values'
 import { SkillRow } from '../src/client/SkillRow.tsx'
 import { ru } from '../src/client/locales.ts'
 
@@ -17,7 +17,7 @@ const t: SkillRowProps['t'] = makeTranslate(ru, commonRu)
 afterEach(cleanup)
 
 function settled(over: Partial<ToolResultNode> = {}): ToolResultNode {
-  const call = over.call === undefined ? { name: 'skill', argsRaw: '{"name":"dsh-manage-issues"}' } : over.call
+  const call = over.call === undefined ? { name: 'skill', argsRaw: '{"name":"alakai-manage-issues"}' } : over.call
   return {
     kind: 'tool-result',
     seq: 3,
@@ -33,7 +33,7 @@ function settled(over: Partial<ToolResultNode> = {}): ToolResultNode {
   }
 }
 
-function running(argsRaw = '{"name":"dsh-manage-issues"}'): StartedToolCall {
+function running(argsRaw = '{"name":"alakai-manage-issues"}'): StartedToolCall {
   return {
     phase: 'start' as const, args: PartialArguments.fromText(argsRaw), callId: 'call-skill', name: 'skill', argsRaw, turn: 1, step: 1, time: 2_000, subCalls: [],
   }
@@ -58,7 +58,7 @@ describe('SkillRow', () => {
     const view = render(<SkillRow {...props({
       phase: 'preparing', args: PartialArguments.EMPTY, callId: 'call-skill', name: 'skill', turn: 1, step: 1, time: 1, subCalls: [],
     })} />)
-    expect(view.getByText("Подготовка к загрузке навыка")).toBeTruthy()
+    expect(view.getByText('Подготовка к загрузке навыка')).toBeTruthy()
     expect(view.container.querySelector('svg')).not.toBeNull()
     expect(view.queryByRole('button')).toBeNull()
     expect(view.container.querySelector('pre')).toBeNull()
@@ -67,18 +67,18 @@ describe('SkillRow', () => {
   it('renders a compact Bash-shaped summary and discloses the exact instructions', () => {
     const inspect = vi.fn()
     const view = render(<SkillRow {...props(settled(), inspect)} />)
-    const row = screen.getByRole('button', { name: `${ru['row.title']}dsh-manage-issues` })
+    const row = screen.getByRole('button', { name: `${ru['row.title']}alakai-manage-issues` })
     expect(row.getAttribute('aria-expanded')).toBe('false')
     expect(view.container.querySelector('[data-tool="skill"]')?.getAttribute('data-state')).toBe('ok')
     expect(view.container.querySelector('[data-tool="skill"] svg')?.getAttribute('width')).toBe('14')
-    expect(screen.queryByLabelText("Инструкции")).toBeNull()
+    expect(screen.queryByLabelText('Инструкции')).toBeNull()
 
     fireEvent.click(row)
     expect(row.getAttribute('aria-expanded')).toBe('true')
-    const card = screen.getByLabelText("Инструкции")
+    const card = screen.getByLabelText('Инструкции')
     expect(card.textContent).toBe(`${ru['row.instructions']}Follow the issue workflow.\nKeep project fields in sync.`)
-    expect(view.container.textContent).not.toContain('{"name":"dsh-manage-issues"}')
-    fireEvent.click(screen.getByRole('button', { name: "Осмотреть" }))
+    expect(view.container.textContent).not.toContain('{"name":"alakai-manage-issues"}')
+    fireEvent.click(screen.getByRole('button', { name: 'Осмотреть' }))
     expect(inspect).toHaveBeenCalledTimes(1)
 
     fireEvent.click(row)
@@ -100,8 +100,8 @@ describe('SkillRow', () => {
     const view = render(<SkillRow {...props(running())} />)
     const row = view.container.querySelector('[data-tool="skill"] > div')!
     expect(row.getAttribute('role')).toBeNull()
-    expect(view.container.textContent).toContain("Навык загрузки")
-    expect(view.container.textContent).toContain('dsh-manage-issues')
+    expect(view.container.textContent).toContain('Навык загрузки')
+    expect(view.container.textContent).toContain('alakai-manage-issues')
     expect(view.container.querySelector('svg[data-icon="dsw-icon-skill-outline-regular"]')).not.toBeNull()
   })
 
@@ -126,7 +126,7 @@ describe('SkillRow', () => {
     const stoppedView = render(<SkillRow {...props(settled({
       error: { name: 'InterruptedError', code: 'interrupted' },
     }))} />)
-    const stoppedSummary = stoppedView.getByText("Загрузка навыков остановлена")
+    const stoppedSummary = stoppedView.getByText('Загрузка навыков остановлена')
     expect(stoppedSummary.parentElement?.className).toContain('stoppedSummary')
     expect(stoppedView.container.querySelector('[data-tool="skill"] [role="button"] svg')).not.toBeNull()
     expect(stoppedView.container.querySelector('[data-tool="skill"] [data-state]')).toBeNull()
@@ -165,6 +165,6 @@ describe('SkillRow', () => {
     const blank = render(<SkillRow {...props(settled({ call: null, content: [] }))} />)
     expect(blank.container.textContent).toContain('call-skill')
     expect(blank.container.querySelector('[role="button"]')).toBeNull()
-    expect(blank.container.textContent).not.toContain("Навык загрузки")
+    expect(blank.container.textContent).not.toContain('Навык загрузки')
   })
 })

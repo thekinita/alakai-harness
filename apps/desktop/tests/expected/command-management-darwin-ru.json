@@ -2,9 +2,9 @@
   "dialogs": [
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Добавьте команду «Desktop» в свой терминал.",
-      "detail": "Команда Desktop: /usr/local/bin/dsh",
+      "detail": "Команда Desktop: /usr/local/bin/alakai",
       "buttons": [
         "Установить",
         "Отмена"
@@ -14,9 +14,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда «Desktop» установлена.",
-      "detail": "Команда Desktop: /usr/local/bin/dsh\n\nТекущая команда dsh: /usr/local/bin/dsh.",
+      "detail": "Команда Desktop: /usr/local/bin/alakai\n\nТекущая команда alakai: /usr/local/bin/alakai.",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -27,9 +27,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда Desktop требует ремонта.",
-      "detail": "Команда Desktop: /usr/local/bin/dsh",
+      "detail": "Команда Desktop: /usr/local/bin/alakai",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -40,9 +40,9 @@
     },
     {
       "type": "warning",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Команда «Desktop» установлена.",
-      "detail": "Команда Desktop: /usr/local/bin/dsh\n\nТекущая команда dsh: /opt/homebrew/bin/dsh.\n\nДругой dsh имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.",
+      "detail": "Команда Desktop: /usr/local/bin/alakai\n\nТекущая команда alakai: /opt/homebrew/bin/alakai.\n\nДругой alakai имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.",
       "buttons": [
         "Закрыть",
         "Исправить",
@@ -53,9 +53,9 @@
     },
     {
       "type": "info",
-      "title": "Управление командой dsh",
+      "title": "Управление командой alakai",
       "message": "Добавьте команду «Desktop» в свой терминал.",
-      "detail": "Команда Desktop: /usr/local/bin/dsh\n\nНе удалось проверить вашу команду оболочки. Псевдоним или другая установка dsh может иметь приоритет.",
+      "detail": "Команда Desktop: /usr/local/bin/alakai\n\nНе удалось проверить вашу команду оболочки. Псевдоним или другая установка alakai может иметь приоритет.",
       "buttons": [
         "Установить",
         "Отмена"

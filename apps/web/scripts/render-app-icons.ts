@@ -1,29 +1,16 @@
 /**
- * Render the install icons of the Web application from the official
- * application tile.
- *
- * A browser installs a Web App only with a raster 192px and a 512px icon, masks
- * the icon it puts on the home screen, and has no manifest support for iOS,
- * which reads `apple-touch-icon` instead. The whale favicon is the bare mark
- * drawn edge to edge: handed to a launcher directly it loses its fins to the
- * mask, and it carries neither the tile nor a background of its own. This
- * script rasterizes the official application tile (`apps/desktop/resources/icon.svg`,
- * the artwork the desktop application ships) into the committed PNGs under
- * `public/`. Every variant crops the tile's drop shadow, which belongs to a
- * desktop window rather than a launcher; the maskable variant additionally
- * scales the whale inside the safe zone a platform mask may crop, leaving the
- * tile's own gradient to fill the icon so no mask meets a seam.
- *
- * The committed PNGs are the output; rerun
- * `pnpm --filter @deepseek-ai/dsh-web-frontend run render:app-icons` after the
- * tile artwork changes.
+ * Render Web install icons from the Alakaʻi application tile.
+ * The tile background remains opaque; maskable icons scale only the mark
+ * into the platform safe zone. The Apple icon uses the same artwork at 180px.
+ * Run `pnpm --filter @alakai-harness/alakai-web-frontend run render:app-icons`
+ * after editing the desktop tile source.
  * @module render-app-icons
  */
 
-import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import { assertNever } from '@alakai-harness/alakai-util-values'
 
 /** Vector source owned by the desktop application; 1104 units square with the tile inset. */
 export const TILE_SOURCE = fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))
@@ -46,13 +33,8 @@ const SOURCE_DENSITY = 72
 /** Samples per output pixel along each axis before reduction. */
 const RENDER_SCALE = 4
 
-/**
- * Fraction of a maskable icon the artwork keeps: the platform may crop the
- * border outside it. The tile's own ink reaches 0.461 of its edge from the
- * centre, so 0.868 is the largest scale a circular mask still shows whole;
- * `pwa-manifest.e2e.ts` checks the committed artwork against that circle.
- */
-export const MASKABLE_ARTWORK_SCALE = 0.82
+/** Scale that keeps the complete Alakaʻi mark within the platform's circular safe zone. */
+export const MASKABLE_ARTWORK_SCALE = 0.70
 
 /** Radius a platform mask is guaranteed to show, as a fraction of the icon edge. */
 export const MASKABLE_SAFE_RADIUS_RATIO = 0.4
@@ -60,11 +42,11 @@ export const MASKABLE_SAFE_RADIUS_RATIO = 0.4
 /** Root element of the source document, rewritten to crop the canvas to the tile. */
 const SOURCE_ROOT = /^<svg[^>]*>/u
 
-/** The tile group's drop shadow; stripped because a launcher icon has no window around it. */
-const TILE_SHADOW_GROUP = '<g filter="url(#filter0_d_1637_371)">'
+/** Source tile wrapper, removed when the document is cropped to its extent. */
+const TILE_GROUP = '<g data-alakai-tile="">'
 
 /** The whale group inside the tile; the only element a maskable icon scales. */
-const TILE_ARTWORK_GROUP = '<g filter="url(#filter1_ddi_1637_371)">'
+const TILE_ARTWORK_GROUP = '<g data-alakai-artwork="">'
 
 /** One committed install icon: the manifest or link member it serves and its edge in pixels. */
 export interface AppIconVariant {
@@ -82,10 +64,10 @@ export interface AppIconVariant {
  * screen, and iOS reads the touch icon alone.
  */
 export const APP_ICON_VARIANTS: readonly AppIconVariant[] = [
-  { file: 'icon-192.png', size: 192, kind: 'tile' },
-  { file: 'icon-512.png', size: 512, kind: 'tile' },
-  { file: 'icon-maskable-512.png', size: 512, kind: 'maskable' },
-  { file: 'apple-touch-icon.png', size: 180, kind: 'tile' },
+  { file: 'assets/alakai-icon-192.png', size: 192, kind: 'tile' },
+  { file: 'assets/alakai-icon-512.png', size: 512, kind: 'tile' },
+  { file: 'assets/alakai-icon-maskable-512.png', size: 512, kind: 'maskable' },
+  { file: 'assets/alakai-apple-touch-icon.png', size: 180, kind: 'tile' },
 ]
 
 /** The cropped 1:1 root every variant shares, at the tile's own square extent. */
@@ -106,9 +88,9 @@ function reparent(source: string): string {
   const trimmed = source.trim()
   const root = SOURCE_ROOT.exec(trimmed)
   if (root === null) throw new Error('app icons: the tile source has no root element')
-  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')
+  if (!trimmed.includes(TILE_GROUP)) throw new Error('app icons: the tile source has no tile group')
   if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')
-  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, '<g>')}`
+  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_GROUP, '<g>')}`
 }
 
 /**
@@ -121,7 +103,7 @@ export function tileDocument(source: string): string {
 }
 
 /**
- * Rewrite the tile source into a maskable icon. The tile keeps its own gradient
+ * Rewrite the tile source into a maskable icon. The tile keeps its background
  * and extent, so the icon's border is the real tile rather than an extension;
  * only the whale scales into the safe zone a platform mask may crop.
  * @param source - complete `icon.svg` document.
@@ -181,8 +163,17 @@ export async function renderAppIcons(source: string): Promise<readonly { variant
 async function main(): Promise<void> {
   const icons = await renderAppIcons(await readFile(TILE_SOURCE, 'utf8'))
   await Promise.all(icons.map(async ({ variant, png }) => {
-    await writeFile(resolve(ICON_OUTPUT_DIRECTORY, variant.file), png)
+    const output = resolve(ICON_OUTPUT_DIRECTORY, variant.file)
+    await mkdir(dirname(output), { recursive: true })
+    await writeFile(output, png)
   }))
+  const { default: sharp } = await import('sharp')
+  const mark = fileURLToPath(new URL('../../../alakai-harness-logo.png', import.meta.url))
+  for (const size of [32, 64]) {
+    await sharp(mark).trim().resize(size, size, {
+      fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 },
+    }).png({ palette: true }).toFile(resolve(ICON_OUTPUT_DIRECTORY, `assets/alakai-favicon-${String(size)}.png`))
+  }
   console.info(`app icons: wrote ${icons.map(icon => icon.variant.file).join(', ')} to ${ICON_OUTPUT_DIRECTORY}`)
 }
 

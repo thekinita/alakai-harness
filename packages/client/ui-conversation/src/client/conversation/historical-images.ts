@@ -1,10 +1,10 @@
 /** Session-scoped durable image URL cache shared by Conversation targets. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { ISessions, SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { bytesToBase64 } from '@deepseek-ai/dsh-util-crypto'
-import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
+import type { ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
+import type { ISessions, SessionBinding } from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionId } from '@alakai-harness/alakai-session/types'
+import { bytesToBase64 } from '@alakai-harness/alakai-util-crypto'
+import { WeakMapWithValues } from '@alakai-harness/alakai-util-values'
 
 interface ImageUrlEntry {
   readonly binding: SessionBinding

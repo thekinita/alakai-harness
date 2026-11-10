@@ -5,16 +5,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import * as CommandCompact from '@deepseek-ai/dsh-command-compact'
-import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
-import { LlmAdapter } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import { mountAgentLoopTestDependencies } from '@alakai-harness/alakai-agent-loop-testkit'
+import CommandRuntime from '@alakai-harness/alakai-commands'
+import * as CommandCompact from '@alakai-harness/alakai-command-compact'
+import BasicCompactionEngine from '@alakai-harness/alakai-compaction-basic'
+import { LlmAdapter } from '@alakai-harness/alakai-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@alakai-harness/alakai-llm'
+import { SessionId } from '@alakai-harness/alakai-session'
+import TokenMeter from '@alakai-harness/alakai-token-meter'
+import { defineTool } from '@alakai-harness/alakai-tools'
 import { HarnessSdkJsonRpcServer } from '../src/server.ts'
 
 const HISTORY = 'Preserve the migration requirement: keep the existing public file format and validate the result. '.repeat(80)
@@ -112,7 +112,7 @@ async function compactAndContinue(path: 'sdk' | 'native', cwd: string) {
 }
 
 it('preserves native compact model inputs and turn boundaries through the SDK command entry', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'dsh-sdk-compact-parity-'))
+  const cwd = await mkdtemp(join(tmpdir(), 'alakai-sdk-compact-parity-'))
   try {
     const native = await compactAndContinue('native', cwd)
     const sdk = await compactAndContinue('sdk', cwd)
