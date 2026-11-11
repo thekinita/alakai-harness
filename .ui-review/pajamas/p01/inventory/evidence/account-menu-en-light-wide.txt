@@ -1,0 +1,30 @@
+Alakaʻi Local Build
+0.2.2-rc.1-d1d3a34-dirty
+New Session
+Ctrl
++
+Alt
++
+N
+Plugins
+Automation tasks
+More
+Workspaces
+Default workspace
+New Session
+More
+Into the Unknown
+Preview
+Default workspace
+Standard mode
+Describe what you want to build, / commands, @ files or sessions
+Workspace Write
+Select model
+Settings
+Ctrl
++
+Alt
++
+,
+Feedback
+Sign in

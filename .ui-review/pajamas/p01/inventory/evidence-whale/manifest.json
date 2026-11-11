@@ -1,0 +1,26 @@
+{
+  "scene": "B01 existing PixelWhale in the default Web profile",
+  "buildBadge": "0.2.2-rc.1-43b48bc",
+  "sourceDirectory": ".artifacts/home-whale/run-JdcWCI/",
+  "command": "ALAKAI_SNAPSHOT=replay pnpm run test:web:built -- apps/web/tests/home-whale.e2e.ts",
+  "result": { "passed": 5, "failed": 0, "reportedBy": "coordinator" },
+  "conditions": {
+    "browser": "Chromium",
+    "locale": "ru-RU",
+    "profile": "Default Web profile in an isolated first-use scaffold with keyless replay",
+    "captureViewportCssPixels": { "width": 1440, "height": 960 },
+    "narrowAssertionViewportCssPixels": { "width": 390, "height": 844 },
+    "clock": "The idle, dot and code sequence uses Playwright clock control after the idle capture. The dark capture follows a theme switch in the separate theme test."
+  },
+  "captures": [
+    { "path": "idle.png", "theme": "light", "frame": "Empty canvas before a home click", "bytes": 43738, "sha256": "6266ab1960b8e8e042aa503ac18e6bf4780cba8c8c7705447c40e89eca83d9f2" },
+    { "path": "ripple.png", "theme": "light", "frame": "Dot breach after clicking the composer seat margin", "bytes": 94800, "sha256": "f964162f0c8235031be46f097191dc4fb1857d06864ab8327c9693010b4dfbef" },
+    { "path": "code.png", "theme": "light", "frame": "Code breach after the previous cycle finishes and the home surface is clicked again", "bytes": 87497, "sha256": "bc38dfa5191ed11bb7fc88bc835642d84a6cd838fb84ee4ebb103c3f121a8dab" },
+    { "path": "dark.png", "theme": "dark", "frame": "Visible dot breach before resizing to the narrow viewport", "bytes": 55762, "sha256": "e953811217993f3c268e98760b608586a56233fb60adbecad8af74b6793f3a61" }
+  ],
+  "review": "All four PNGs were visually inspected. The frames show the original RU hero and composer, with the canvas effect visible in the three active frames. No authentication URL, token, credential or personal workspace is visible.",
+  "limits": [
+    "The test assertions cover the click-triggered sequence, composited canvas, reduced motion, native draft editing, default composition, theme colors and narrow overflow. The retained PNGs are four wide frames. No narrow, reduced-motion or draft PNG, ARIA snapshot or animation recording was produced.",
+    "The run covers the existing Web behavior. The target Hawaiian copy and layout, target animation integration and Desktop still require acceptance."
+  ]
+}

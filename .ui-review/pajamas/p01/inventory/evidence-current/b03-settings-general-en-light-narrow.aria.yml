@@ -1,0 +1,69 @@
+- dialog "Navigation":
+  - button "New session"
+  - button "Collapse sidebar"
+  - button "New session": New Session
+  - navigation "Global panels":
+    - button "Plugins"
+    - button "Automation tasks"
+    - button "Unpin Automation tasks from sidebar"
+    - button "More"
+  - text: Workspaces
+  - button "Search sessions"
+  - textbox "Search session names"
+  - button "View options"
+  - button "Add workspace"
+  - tree "Sessions":
+    - treeitem "Default workspace" [expanded]
+    - treeitem "New Session" [selected]
+  - button "Account menu": More
+- banner:
+  - button "Open right sidebar"
+- text: Into the Unknown Preview
+- button "Choose workspace": Default workspace
+- button "Standard mode"
+- textbox "Describe what you want to build, / commands, @ files or sessions"
+- button "Add files or run commands"
+- 'button "Access mode, current: Workspace Write"'
+- button "Select model"
+- button "Send message" [disabled]
+- button "Open sidebar"
+- dialog "Settings":
+  - text: Settings
+  - navigation:
+    - button "General"
+    - button "Models"
+    - button "Built-in plugins"
+    - button "Agent presets"
+  - button "Open configuration file"
+  - button "Close"
+  - text: Permission Choose the default permission mode for new sessions
+  - button "Workspace Write"
+  - text: Language
+  - button "English"
+  - text: Appearance
+  - button "Light" [pressed]
+  - button "Dark"
+  - button "System"
+  - text: Font size Only affects conversation content 14
+  - button "Increase font size"
+  - button "Decrease font size"
+  - text: px
+  - button "More font settings"
+  - text: Work details Choose how much detail to show for tool calls
+  - button "Detailed"
+  - text: When to Collapse Work Details Choose when to automatically collapse work details
+  - button "On completion"
+  - text: Replies After Collapse Choose which assistant replies stay visible when work details collapse
+  - button "All replies"
+  - text: Show coding view Shows trajectory, code diffs, and all Agent presets
+  - switch "Show coding view" [checked]
+  - text: Keyboard shortcuts
+  - paragraph: View and edit available shortcuts and input actions
+  - button "Edit shortcuts"
+  - text: Send behavior while busy What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior
+  - button "Queue"
+  - text: Performance & usage Choose how much performance and usage information to show
+  - button "Detailed"
+  - text: Upload Session Log when using the official model API Help improve DeepSeek models and products.
+  - switch "Upload Session Log when using the official model API" [checked]
+  - text: "Current version: 0.2.2-rc.1"

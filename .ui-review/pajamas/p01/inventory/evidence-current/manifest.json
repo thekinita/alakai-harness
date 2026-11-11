@@ -1,0 +1,458 @@
+{
+  "kind": "Current-build actual Web baseline; 28 PNGs visually inspected, ARIA retained",
+  "captures": [
+    {
+      "id": "account-menu-en-dark-wide",
+      "capturedAt": "2026-11-10T20:56:50.538Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN dark sidebar account menu; not global header.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "777004dc8e24391e58128c769d93e4b07ec0d4c7bd6c86d304ba770d3138c9d1",
+      "ariaSha256": "bb23b41c80538cd64d53aab33aa726d4a05f87f922e34e8f6f47aedae45cd652",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-en-dark-narrow",
+      "capturedAt": "2026-11-10T20:56:00.896Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN dark narrow home with drawer settled closed.",
+      "width": 390,
+      "height": 844,
+      "sha256": "37198578c401eef07ccfebc34e8d8f3958d72b9f7aa2d98d8c66ee4f54366e85",
+      "ariaSha256": "087b582bff8ca8f27f6a9dc8d07b688e3760b61ce4a381998a2f00246246afa6",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-en-dark-wide",
+      "capturedAt": "2026-11-10T20:55:10.608Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "badge": "0.2.2-rc.1-43b48bc",
+      "note": "Current build EN dark wide home, badge 43b48bc.",
+      "build": "0.2.2-rc.1-43b48bc",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "2eae9a3881a912ab8187fe87b6d8cd87da85479b7436e32deafc5ff4c682b425",
+      "ariaSha256": "b2ec281a5f82a46c57041d7c7cb246ed0838cd9c001cfe9b939252642e55a381",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-en-light-narrow",
+      "capturedAt": "2026-11-10T20:58:46.938Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN light narrow home; navigation and tooltip fully closed.",
+      "width": 390,
+      "height": 844,
+      "sha256": "8beff01585f7be10883838531a2cb40755db7277f27138c7808a8a8c8bb7d9f4",
+      "ariaSha256": "087b582bff8ca8f27f6a9dc8d07b688e3760b61ce4a381998a2f00246246afa6",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-en-light-wide",
+      "capturedAt": "2026-11-10T20:57:05.389Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN light settled home; badge 43b48bc.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "f843ebe2346b1bbfbd0976b5d2b38ab63cae03641160b6d493205e317945240c",
+      "ariaSha256": "8692695992e991aea806f6bcb141bc7f35abfdef02c7c4519879f64938f62525",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-ru-dark-narrow",
+      "capturedAt": "2026-11-10T20:58:35.091Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark narrow home; navigation and tooltip fully closed.",
+      "width": 390,
+      "height": 844,
+      "sha256": "06ba0352cb1d9b1656c9e63f738651e9e5693dd80ce1164ddbca30f1464e5ffd",
+      "ariaSha256": "76d03680fc184b183afece0d8d8d67218cef19f5f2a08d7f4f5008815cc90e3c",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-ru-dark-wide",
+      "capturedAt": "2026-11-10T20:56:34.593Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark wide home; badge 43b48bc.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "9f2edb785ac66e7620dd39f451a8bd8b876bdcc496b92e6745a0b78065c5fcd9",
+      "ariaSha256": "ccb9ddbbff6acc78dddd70ed909b977a17f362d635d94f6b6f72c3e010ef6cc8",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-ru-light-narrow",
+      "capturedAt": "2026-11-10T20:58:33.792Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU light narrow home; navigation and tooltip fully closed.",
+      "width": 390,
+      "height": 844,
+      "sha256": "e71af8e2ee1cbc3be4bf49a85a9242906e4690dbd52cf42c2d8e557ff8e9dfaa",
+      "ariaSha256": "76d03680fc184b183afece0d8d8d67218cef19f5f2a08d7f4f5008815cc90e3c",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b01-home-ru-light-wide",
+      "capturedAt": "2026-11-10T20:56:20.639Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU light wide empty home; badge 43b48bc.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "6293274080d22287c339a00a213f35b5b610545051cdb50173c05cac77748e0c",
+      "ariaSha256": "ccb9ddbbff6acc78dddd70ed909b977a17f362d635d94f6b6f72c3e010ef6cc8",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-provider-auth-method-en-light-wide",
+      "capturedAt": "2026-11-10T20:59:15.649Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN light nested method chooser; finite entrance animations completed, no method submitted.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "cac6ade9e0210e679030e00a422341a1464c9d20f72287049c52b2098cecf84c",
+      "ariaSha256": "57f676e4b0c062b82d0d93cc65e152d9a7bf2d240d07e3062013af40700a6698",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-provider-auth-method-ru-dark-narrow",
+      "capturedAt": "2026-11-10T20:57:28.776Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark nested authorization chooser; no method submitted.",
+      "width": 390,
+      "height": 844,
+      "sha256": "1416adc5f1f99a9ff1d07289a6925607f18ca3ec7bb2370f1e15744964a5ba79",
+      "ariaSha256": "3b723f35bd3bd55eec3c08edf47e0ece0758b15c7d1fe16e0660d0dc8a645d10",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-en-dark-narrow",
+      "capturedAt": "2026-11-10T20:55:10.269Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en-US",
+      "badge": "0.2.2-rc.1-43b48bc",
+      "note": "Current build EN dark narrow Settings.",
+      "build": "0.2.2-rc.1-43b48bc",
+      "width": 390,
+      "height": 844,
+      "sha256": "6160d80a17e91f5cd000bfe46c00cf9602a47b8a21d801d2af6ad2b3e1122d2e",
+      "ariaSha256": "9a117a8f075de0d91b172bd2d0cddbeeab1a341ceb57b20f616255096e87818f",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-en-dark-wide",
+      "capturedAt": "2026-11-10T20:55:10.913Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "badge": "0.2.2-rc.1-43b48bc",
+      "note": "Current build EN dark wide Settings.",
+      "build": "0.2.2-rc.1-43b48bc",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "363d98a5fefe31db331a19d4bcb15d82a8ccd82e7451bf8ac671422976fbe21d",
+      "ariaSha256": "ad2d3674cca02fe5e74f92af53b29358e3a03ccba21a4f761ce3197e0e88d505",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-en-light-narrow",
+      "capturedAt": "2026-11-10T20:56:01.920Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN light constrained Settings.",
+      "width": 390,
+      "height": 844,
+      "sha256": "967bfc36fa9448ddb755cba32fd2f364d07cda73f9b7e992fc680f94e295808d",
+      "ariaSha256": "0803e2623f8adfc6d2f62aa8114de7748549b4bfb966c921e4c7150e22fc72e4",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-en-light-wide",
+      "capturedAt": "2026-11-10T20:56:50.866Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current EN light wide Settings General; badge 43b48bc.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "09f6965e7662f7f3cfb1e72690baa6d790de8acd587722e942a0cfaceff399ea",
+      "ariaSha256": "c466a1d054a6b5bad26ba9b7744966db6a89e9ac47c70135a82932ad26720933",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-ru-dark-narrow",
+      "capturedAt": "2026-11-10T20:56:32.581Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark constrained Settings.",
+      "width": 390,
+      "height": 844,
+      "sha256": "2de30bec9bb4d8b0ef800431c470b1d69cc79552c2d5f39c35faa101b576e8ae",
+      "ariaSha256": "c755d739500ef2be713c197d5f41983b60d4d042b3039511a48e6f0c40c34936",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-ru-dark-wide",
+      "capturedAt": "2026-11-10T20:56:34.813Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark wide Settings General.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "b3faf73ce6ecdf0d5700b95a8508b2805ced22bfb4a4d6c7b38ff92d98cb7106",
+      "ariaSha256": "35d53ae970fa130d1e586988907e61d3cabd892b7f40ef3d52ac026591c5a1a6",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-ru-light-narrow",
+      "capturedAt": "2026-11-10T20:56:21.734Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU light constrained Settings.",
+      "width": 390,
+      "height": 844,
+      "sha256": "379fde82710625503e0888a41255a9d0148bebc08892f0b9a4df17432ed72b5f",
+      "ariaSha256": "4d251f1793d6579d0671fca82e5765989e4f0337d698f7540a89df9c87355d0c",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-general-ru-light-wide",
+      "capturedAt": "2026-11-10T20:56:20.851Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU light wide Settings General.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "e7df007bafbe5b9a51c17ce8983585b1756c45cc02eb90321078f15fc1baa934",
+      "ariaSha256": "3d04c453a15f914ac414c378c6b28486aed57910bcc92aa2220ad73b37e70525",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-inventory-en-light-wide",
+      "capturedAt": "2026-11-10T20:57:05.261Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current settled Built-in plugins inventory; separate from management page.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "8adfc61a9d472ddfadc280178902ce485950b77224ac74147ef34bb25629da43",
+      "ariaSha256": "98bd2a2ae526b0190e75265b409847c2b30ad796e6a8655fc78bf979623106d9",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-inventory-ru-dark-narrow",
+      "capturedAt": "2026-11-10T20:57:29.815Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark constrained settled Built-in inventory.",
+      "width": 390,
+      "height": 844,
+      "sha256": "9829d079d5600536e6f001dfb90f684edc042cb3598e9a849562665322e01a11",
+      "ariaSha256": "a27e1452825fca6ec6358ce8d92125d606f463de96dae14e143d7bd06983fa63",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-models-en-light-wide",
+      "capturedAt": "2026-11-10T20:56:51.053Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current Models; isolated profile without credentials.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "c6a79b4df131e7fa151bc34292beb861e39a176a649ceaf97fd0cdade0eda771",
+      "ariaSha256": "be83441bd0d157400502f6af27d0c219d60ac94be0b091a79997f914297ff307",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "b03-settings-models-ru-dark-narrow",
+      "capturedAt": "2026-11-10T20:57:14.624Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark constrained Models; keyless synthetic provider row only.",
+      "width": 390,
+      "height": 844,
+      "sha256": "33a960cd0ed7faaf969d72065d9a0c9d30e4f2f9db4a1b6a16d65b5593825ab7",
+      "ariaSha256": "a02912462fea4dca3d61a527b55e24964c5537f5913b08c5f6ba19c0238e431d",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "plugins-en-light-wide",
+      "capturedAt": "2026-11-10T20:57:07.613Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current settled Plugins management page; no bundle toggles changed.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "b695c0ab96235bda0a7a1e9787ad0750417ffe7999c9c49867a772b53c4cb8da",
+      "ariaSha256": "99890a1f581e952931d0b55d4314b95cef5b9de4ee9725d35563f53cd1aa8f1b",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "plugins-ru-dark-wide",
+      "capturedAt": "2026-11-10T20:57:32.141Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU dark settled Plugins page.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "2ea1979c6e379fea9188130419163c674930248446dd27ff8510eadaa9fb5dba",
+      "ariaSha256": "9e9dfd16f5b723d999a6b77e8f9f4e3c55ad25648784dca652a3d1ade029d0db",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "provider-add-en-light-wide",
+      "capturedAt": "2026-11-10T20:56:51.266Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current inline add-provider form, not another modal.",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "2674c214153c9c322cacc96f05cd4a5b4439cf26205006c33cd7111480b9077a",
+      "ariaSha256": "cf0fe266b1856105c14a2c05fccb9bd315d92d2a04f8a3ea77c4897377395b23",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "sidebar-open-en-dark-narrow",
+      "capturedAt": "2026-11-10T20:56:01.630Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en-US",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current constrained Navigation drawer.",
+      "width": 390,
+      "height": 844,
+      "sha256": "4a9cb3af9878f44f291a9260a2e5fbd836171b128940b9aa88410564c43621f8",
+      "ariaSha256": "eb6aa1733bb510d82165e841e1ec68c7b6ee259704a0a60cda31b4d4db8cac3e",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    },
+    {
+      "id": "sidebar-open-ru-light-narrow",
+      "capturedAt": "2026-11-10T20:59:25.167Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ru-RU",
+      "build": "0.2.2-rc.1-43b48bc",
+      "note": "Current RU light navigation drawer, settled after finite entrance animations.",
+      "width": 390,
+      "height": 844,
+      "sha256": "5f7fcf8196e10d0cce7359b8ea580bb2dac13435b7564e8751aa1705e2eb4be1",
+      "ariaSha256": "741f684a00997411438e141df87ef95219669a468717cdf723d96ae41e1c5dde",
+      "visualReview": "Actual PNG opened and inspected; baseline only"
+    }
+  ],
+  "build": "0.2.2-rc.1-43b48bc",
+  "reviewedAt": "2026-11-10T20:59:58.399Z"
+}

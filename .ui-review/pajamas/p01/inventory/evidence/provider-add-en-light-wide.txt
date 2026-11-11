@@ -1,0 +1,98 @@
+Alakaʻi Local Build
+0.2.2-rc.1-d1d3a34-dirty
+New Session
+Ctrl
++
+Alt
++
+N
+Plugins
+Automation tasks
+More
+Workspaces
+Default workspace
+New Session
+More
+Into the Unknown
+Preview
+Default workspace
+Standard mode
+Describe what you want to build, / commands, @ files or sessions
+Workspace Write
+Select model
+Settings
+General
+Models
+Built-in plugins
+Agent presets
+Open configuration file
+Close
+Models
+
+Enter your API keys to use models from the following providers.
+
+DeepSeek
+deepseek-official
+API key
+?
+
+Env var not detected. Enter an API key, or configure DEEPSEEK_API_KEY in your env.
+
+Customized settings
+Cancel
+Apply
+Third-party model provider
+Custom model API
+
+Pick OpenAI, Anthropic, Kimi, or another provider from the built-in catalog and enter its API key.
+
+Provider
+amazon-bedrock
+ant-ling
+anthropic
+azure
+baseten
+cerebras
+cloudflare-ai-gateway
+cloudflare-workers-ai
+deepseek
+fireworks
+github-copilot
+google
+google-vertex
+groq
+huggingface
+kimi-coding
+meta
+minimax
+minimax-cn
+mistral
+moonshotai
+moonshotai-cn
+nvidia
+openai
+openai-codex
+opencode
+opencode-go
+openrouter
+qwen-token-plan
+qwen-token-plan-cn
+qwen-token-plan-individual
+radius
+together
+vercel-ai-gateway
+xai
+xiaomi
+xiaomi-token-plan-ams
+xiaomi-token-plan-cn
+xiaomi-token-plan-sgp
+zai
+zai-coding-cn
+API key
+?
+
+Env var not detected. Enter an API key, or configure AWS_BEARER_TOKEN_BEDROCK in your env.
+
+Customized settings
+Cancel
+Apply

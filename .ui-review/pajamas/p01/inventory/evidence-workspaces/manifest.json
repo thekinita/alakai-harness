@@ -1,0 +1,90 @@
+{
+  "kind": "Existing multi-workspace baseline with synthetic data; all seven PNG/ARIA inspected",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "en-US",
+  "theme": "light",
+  "captures": [
+    {
+      "id": "b10-grouped-two-workspaces",
+      "capturedAt": "2026-11-10T21:19:40.833Z",
+      "sha256": "cce372a4688066eacb0cf2f35c49e36daebbd1c2367f7c9f45484f1744b1a45f",
+      "note": "Existing grouped UI: two registered workspaces, four synthetic Sessions, colliding chat titles; Alpha-only Session selected. No target workspace filtering is asserted.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "d4cc45f3820bc555f72804369137ca1565ddf42cb03a4d8e880758a1c783d04e",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-current-view-options",
+      "capturedAt": "2026-11-10T21:19:40.977Z",
+      "sha256": "24884501ab783727aff48ef52cc550b626a49bc377997073a583d2a0f4718829",
+      "note": "Actual grouping/order/archive menu; existing preferences, not an accepted target migration policy.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "623b94371ec9a4e4516feb5d5e185d7a57bcefcb4190ac4ba3d5b2d65c2bd3e1",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-workspace-tree",
+      "capturedAt": "2026-11-10T21:19:41.141Z",
+      "sha256": "37d06f48c3769eba7125c31721751bd2436acfececd56244f557af3314b8e6e2",
+      "note": "Existing Workspace Tree with Beta nested under Alpha by canonical directory path; both workspaces retain their own Session memberships.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "e37ee78d349f1944b3cd607ac1884ab82cd79b51591f7936d60f867444a17334",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-flat-two-workspaces",
+      "capturedAt": "2026-11-10T21:19:41.507Z",
+      "sha256": "8a83f962df34c25d311cc8367660e6a3ea233809bd080704814402281c2ff4d2",
+      "note": "Existing flat view combines Sessions of Alpha and Beta; active Alpha-only Session remains selected. This is current behavior, not target current-workspace-only acceptance.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "0e0fef67244daa5150424c4e6d047e597a7a5bb1de7b17b808ef76abd6855f95",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-search-shared-across-workspaces",
+      "capturedAt": "2026-11-10T21:19:41.968Z",
+      "sha256": "6c446d41f3288ffef1be30318b567ef144e9056eab65154f872d7bf136626489",
+      "note": "Current search returns both same-title Sessions while the Alpha-only conversation remains active; the synthetic inventory disambiguates memberships. This does not implement target local search.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "f2c22d7e4ed931210c9a881c3b18d96d6594b840073317d8e53ee9df9514a95d",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-search-beta-from-alpha-conversation",
+      "capturedAt": "2026-11-10T21:19:42.398Z",
+      "sha256": "042135430845ae3a01f6534415e07594a089de10e79400c54b624b537c2cbdb0",
+      "note": "Existing aggregate search finds Beta-only Session while Alpha conversation remains open; no navigation or running task was initiated.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "1e47d55a752611b20d706684f192924919df390949d42a0632326d3f5aa8ae06",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    },
+    {
+      "id": "b10-search-no-match",
+      "capturedAt": "2026-11-10T21:19:42.814Z",
+      "sha256": "94f58ce23bf39321ef0543e3823321d936c189a4574fabf2ac5a576393843936",
+      "note": "Current trustworthy zero search result after a completed query; no registry/error/denied behavior is implied.",
+      "width": 1440,
+      "height": 1000,
+      "ariaSha256": "8346af27c2a522db85d390f6ad64b574aea3851c20aaf6627f5daee69cec45cb",
+      "build": "0.2.2-rc.1-43b48bc",
+      "visualReview": "Actual PNG and ARIA inspected; named existing baseline condition supplied"
+    }
+  ],
+  "reviewedAt": "2026-11-10T21:20:52.223Z",
+  "build": "0.2.2-rc.1-43b48bc"
+}

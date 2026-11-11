@@ -1,0 +1,121 @@
+{
+  "build": "0.2.2-rc.1-43b48bc",
+  "body": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+  "faces": [
+    {
+      "family": "KaTeX_AMS",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Caligraphic",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_Caligraphic",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Fraktur",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_Fraktur",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Main",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_Main",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_Main",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Main",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Math",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_Math",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_SansSerif",
+      "status": "unloaded",
+      "weight": "700"
+    },
+    {
+      "family": "KaTeX_SansSerif",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_SansSerif",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Script",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Size1",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Size2",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Size3",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Size4",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "KaTeX_Typewriter",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "Montserrat",
+      "status": "unloaded",
+      "weight": "400"
+    },
+    {
+      "family": "Montserrat",
+      "status": "unloaded",
+      "weight": "300"
+    },
+    {
+      "family": "Montserrat",
+      "status": "unloaded",
+      "weight": "500"
+    }
+  ]
+}

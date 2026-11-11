@@ -1,0 +1,41 @@
+{
+  "kind": "Synthetic temporary workspace/Session inventory only",
+  "workspaces": [
+    {
+      "id": "49a5b059-4b60-44be-9ccb-17ef73b38e09",
+      "title": "P01 Alpha workspace",
+      "path": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline"
+    },
+    {
+      "id": "2ef93b6c-c2d4-49f2-9258-d4bd2321bae6",
+      "title": "P01 Beta nested workspace",
+      "path": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline\\nested-projects-with-long-directory-names\\beta-workspace-for-p01-baseline"
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "pajamas-p01-alpha-shared",
+      "workspaceId": "49a5b059-4b60-44be-9ccb-17ef73b38e09",
+      "title": "Shared baseline chat",
+      "cwd": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline"
+    },
+    {
+      "sessionId": "pajamas-p01-alpha-unique",
+      "workspaceId": "49a5b059-4b60-44be-9ccb-17ef73b38e09",
+      "title": "Alpha-only baseline",
+      "cwd": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline"
+    },
+    {
+      "sessionId": "pajamas-p01-beta-shared",
+      "workspaceId": "2ef93b6c-c2d4-49f2-9258-d4bd2321bae6",
+      "title": "Shared baseline chat",
+      "cwd": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline\\nested-projects-with-long-directory-names\\beta-workspace-for-p01-baseline"
+    },
+    {
+      "sessionId": "pajamas-p01-beta-unique",
+      "workspaceId": "2ef93b6c-c2d4-49f2-9258-d4bd2321bae6",
+      "title": "Beta-only baseline",
+      "cwd": "C:\\Users\\theki\\code\\deepseek-harness\\.ui-review\\pajamas\\build-temp\\alakai-web-e2e-ws-dNp9Xw\\projects-with-long-directory-names\\alpha-workspace-for-p01-baseline\\nested-projects-with-long-directory-names\\beta-workspace-for-p01-baseline"
+    }
+  ]
+}

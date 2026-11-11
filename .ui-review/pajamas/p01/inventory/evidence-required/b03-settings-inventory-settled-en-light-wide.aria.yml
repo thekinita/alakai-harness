@@ -1,0 +1,192 @@
+- button "New session"
+- button "Collapse sidebar"
+- button "New session": New Session
+- navigation "Global panels":
+  - button "Plugins"
+  - button "Automation tasks"
+  - button "Unpin Automation tasks from sidebar"
+  - button "More"
+- text: Workspaces
+- button "Search sessions"
+- textbox "Search session names"
+- button "View options"
+- button "Add workspace"
+- tree "Sessions":
+  - treeitem "Ungrouped" [expanded]
+  - treeitem "Untitled 1min" [selected]
+  - treeitem "Untitled 1min"
+  - treeitem "Untitled 1min"
+  - treeitem "Untitled 1min"
+  - treeitem "Untitled 1min"
+  - button "Show 19 more sessions"
+- button "Account menu": More
+- banner:
+  - navigation "Session hierarchy": alakai-web-e2e-ws-EQePgI
+  - button "More actions"
+  - tablist:
+    - tab "Chat" [selected]
+    - tab "Trajectory"
+  - button "More conversation views"
+- text: Show the P01 synthetic baseline. 01:48
+- button "Copy"
+- status: Completed
+- button "Completed in 1s" [disabled]
+- paragraph: DONE
+- button "Copy"
+- button "Good response"
+- button "Bad response"
+- button "Branch into a new conversation"
+- text: 01:48
+- textbox "Message or run a task, / commands, @ files or sessions"
+- button "Add files or run commands"
+- 'button "Access mode, current: Workspace Write"'
+- button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
+- button "Send message" [disabled]
+- button "1 turns 1 steps"
+- tablist:
+  - tab "Start" [selected]
+  - button "Split"
+  - button "Fullscreen"
+  - button "Collapse right sidebar"
+- button "Workspace files Browse files in this session's workspace Ctrl + Alt + P"
+- button "New terminal Run commands in the Session workspace"
+- button "Choose shell"
+- text: "Ctrl + `"
+- button "More tools"
+- dialog "Settings":
+  - text: Settings
+  - navigation:
+    - button "General"
+    - button "Models"
+    - button "Built-in plugins"
+    - button "Agent presets"
+  - button "Open configuration file"
+  - button "Close"
+  - heading "Built-in plugins" [level=2]
+  - paragraph: Inspect the plugins this deployment ships.
+  - text: Search plugins
+  - searchbox "Search plugins"
+  - button "Session plugins" [expanded]
+  - button "Choose the agent preset to inspect": Standard mode (default)
+  - paragraph: Composed per session by agent presets
+  - list:
+    - listitem:
+      - button "persona, Enabled":
+        - strong: persona
+        - text: Composition-authored deployment persona section for the Alakaʻi Harness
+    - listitem:
+      - button "agent-instructions, Enabled":
+        - strong: agent-instructions
+        - text: Workspace context loader for AGENTS.md/CLAUDE.md instruction files
+    - listitem:
+      - button "Time awareness, time-context, Enabled":
+        - strong: Time awareness
+        - text: Tells the model the current time, the browser's time zone, and the time since the previous message at each step.
+        - code: time-context
+    - listitem:
+      - button "tool-bash, Disabled":
+        - strong: tool-bash
+        - text: Disabled Model-facing bash tool with optional generic background-job and sandbox-escalation support
+    - listitem:
+      - button "tool-pwsh, Enabled":
+        - strong: tool-pwsh
+        - text: Model-facing pwsh tool over the bash executor seam
+    - listitem:
+      - button "tool-fs, Enabled":
+        - strong: tool-fs
+        - text: Model-facing filesystem tools (read, write, edit) over the Alakaʻi Harness filesystem seam (ctx.fs)
+    - listitem:
+      - button "tool-fs-search, Enabled":
+        - strong: tool-fs-search
+        - text: Model-facing filesystem discovery tools (glob, grep) backed by the packaged ripgrep binary (@vscode/ripgrep)
+    - listitem:
+      - button "tool-jobs, Enabled":
+        - strong: tool-jobs
+        - text: Model-facing background job control tools (job_output, job_list, job_kill) over the ctx.jobs registry
+    - listitem:
+      - button "Scheduling tools, tool-schedule, Enabled":
+        - strong: Scheduling tools
+        - text: Create, view, update, and delete automated tasks.
+        - code: tool-schedule
+    - listitem:
+      - button "skill-filesystem, Enabled":
+        - strong: skill-filesystem
+        - text: Local filesystem skill provider for the Alakaʻi Harness
+    - listitem:
+      - button "tool-skill, Enabled":
+        - strong: tool-skill
+        - text: Model-facing skill loading tool for the Alakaʻi Harness
+    - listitem:
+      - button "command-goal, Enabled":
+        - strong: command-goal
+        - text: Human-facing slash command for persisted same-session goals
+    - listitem:
+      - button "tool-goal, Enabled":
+        - strong: tool-goal
+        - text: Model-facing same-session goal tools with execution-time authority checks
+    - listitem:
+      - button "tool-ask-user, Enabled":
+        - strong: tool-ask-user
+        - text: Model-facing ask_user_question tool over the ctx.userQuestions seam
+    - listitem:
+      - button "tool-todo, Enabled":
+        - strong: tool-todo
+        - text: Model-facing todo_write tool over the Alakaʻi Harness event-sourced session log
+    - listitem:
+      - button "tool-web, Enabled":
+        - strong: tool-web
+        - text: Model-facing web tools (web_search, web_fetch) over the Alakaʻi Harness web capability seam (ctx.web)
+    - listitem:
+      - button "tool-present, present, Enabled":
+        - strong: tool-present
+        - text: Explicit workspace file delivery declarations for the Alakaʻi Harness
+        - code: present
+    - listitem:
+      - button "plugin-manager/tools, tool-plugin-manager, Enabled":
+        - strong: plugin-manager/tools
+        - code: tool-plugin-manager
+    - listitem:
+      - button "plugin-market/tools, tool-plugin-market, Disabled":
+        - strong: plugin-market/tools
+        - text: Disabled
+        - code: tool-plugin-market
+    - listitem:
+      - button "plan-mode, Enabled":
+        - strong: plan-mode
+        - text: Logged per-agent plan mode with deployment guidance, a direct slash command, and a user-reviewed exit
+    - listitem:
+      - button "compaction-basic, Enabled":
+        - strong: compaction-basic
+        - text: Token-meter-driven compaction policy and LLM summarization backend for the Alakaʻi Harness
+    - listitem:
+      - button "command-compact, Enabled":
+        - strong: command-compact
+        - text: Human-facing slash command for explicit session compaction
+    - listitem:
+      - button "compaction-tool-result-pruner, tool-result-pruner, Enabled":
+        - strong: compaction-tool-result-pruner
+        - text: Replay-safe model-free head/middle/tail pruning for tool-result surface nodes
+        - code: tool-result-pruner
+    - listitem:
+      - button "tool-subagent-control, Enabled":
+        - strong: tool-subagent-control
+        - text: Shared messaging, interruption, and child discovery tools for subagents
+    - listitem:
+      - button "tool-subagent, Enabled":
+        - strong: tool-subagent
+        - text: Model-facing subagent delegation tool over the ctx.subagents seam
+    - listitem:
+      - button "tool-subagent, tool-subagent-fork, Enabled":
+        - strong: tool-subagent
+        - text: Model-facing subagent delegation tool over the ctx.subagents seam
+        - code: tool-subagent-fork
+    - listitem:
+      - button "workflow-ptc, Enabled":
+        - strong: workflow-ptc
+        - text: Workflow orchestration in the shared sandboxed Node PTC runtime
+    - listitem:
+      - button "tool-workflow, Enabled":
+        - strong: tool-workflow
+        - text: "Model-facing workflow tool: run a JavaScript orchestration script over ctx.workflowEngine"
+  - button "Global plugins"
+  - paragraph: Shared by the system and every session

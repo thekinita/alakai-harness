@@ -1,0 +1,71 @@
+{
+  "reviewedAt": "2026-11-10T20:51:42.247Z",
+  "reviewStatus": "All six actual PNGs opened and visually inspected; corresponding ARIA inspected",
+  "baseline": {
+    "B02": "supplied: synthetic populated Chat/Trajectory, Session header and production Start dock",
+    "B03": "supplied: settled Built-in plugins inventory; prior nested auth remains separate",
+    "B05": "supplied: scrolled 24-Session list and settled collapsed rail"
+  },
+  "evidenceType": "Real production-component Web rendering over real scaffold HTTP/Remote with current-format synthetic persisted Session events; no live model request",
+  "coordinatorReportedTest": {
+    "command": "ALAKAI_SNAPSHOT=replay pnpm run test:web:built -- apps/web/tests/pajamas-p01-baseline.e2e.ts",
+    "outcome": "PASS: one test, approximately 17 seconds; run by coordinator"
+  },
+  "limitations": [
+    "EN/light 1440x800 only for required capture cohort",
+    "Start dock guide only; no files/terminal/browser tab acceptance",
+    "No streaming, complex tool/reasoning transcript, keyboard/touch/focus, contrast or platform acceptance",
+    "Manual cohort displays d1d3a34-dirty; required cohort displays 43b48bc; no cross-cohort pixel equivalence asserted",
+    "P01/product acceptance belongs to coordinator and owner"
+  ],
+  "validation": [
+    {
+      "id": "b05-long-sidebar-scrolled-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 1385,
+      "ariaSha256": "06f6a68efd99c41da2fc57a89c6fc963631a8eb9f31eb61e9b3804bafd5c4309"
+    },
+    {
+      "id": "b02-populated-chat-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 1983,
+      "ariaSha256": "1fd93eaa375547e847898366e35b0bb20ccbc93e7470bc7cc7d31625b2676b50"
+    },
+    {
+      "id": "b02-populated-chat-right-dock-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 2261,
+      "ariaSha256": "d36cfcdab610b26c7c56492ac5cdc4907a052b0587cbec4ebbd99e189985d11a"
+    },
+    {
+      "id": "b02-populated-trajectory-right-dock-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 2565,
+      "ariaSha256": "a4a28f57a32748975fad85fe1353efe2707b69232260926524f3e2eb718c4144"
+    },
+    {
+      "id": "b05-settled-collapsed-rail-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 1311,
+      "ariaSha256": "3208c16d2c75a71267f04cd4def7593e9657a324800f38928762111c88bd71b1"
+    },
+    {
+      "id": "b03-settings-inventory-settled-en-light-wide",
+      "pngHashMatches": true,
+      "width": 1440,
+      "height": 800,
+      "ariaBytes": 7664,
+      "ariaSha256": "6f6211667097ba254d5d8c230c776db8031f448fdfc833f104eb964b6b84a983"
+    }
+  ]
+}

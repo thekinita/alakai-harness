@@ -1,0 +1,583 @@
+[
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/assistant.ts",
+    "line": 375,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "{\n    ...assistantDefinition,\n    match: {\n      'step/start': match,\n      'assistant/live-chunk': match,\n      'assistant/message': match,\n      'llm/retry': match,\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts",
+    "line": 1243,
+    "receiver": "ctx.uiConversation.views",
+    "argument": "chatViewDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/command.ts",
+    "line": 223,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "commandDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+    "line": 64,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "compactionDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/inbox.ts",
+    "line": 146,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "nextStepInboxDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/inbox.ts",
+    "line": 147,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "nextTurnInboxDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/message.ts",
+    "line": 180,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "messageDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/message.ts",
+    "line": 181,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "developerMessageDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/register.ts",
+    "line": 37,
+    "receiver": "ctx.uiConversation.groups",
+    "argument": "processGroupDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/request-prompt.ts",
+    "line": 163,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "systemMessageDefinition(\n    (previous, event) => ctx.uiConversation.inspectSystemPrompt(previous, event),\n  )",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/request-prompt.ts",
+    "line": 166,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "requestPromptDefinition(\n    (previous, event, system) => ctx.uiConversation.inspectRequestPrompt(previous, event, system),\n  )",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/retry.ts",
+    "line": 96,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "retryDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/tool.ts",
+    "line": 361,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "{\n    ...toolDefinition,\n    match: {\n      'assistant/live-chunk': match,\n      'tool/call': match,\n      'tool/result': match,\n      'tool/ptc-dispatch-start': match,\n      'tool/ptc-dispatch': match,\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/turn-error.ts",
+    "line": 119,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "turnErrorDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/turn-max-tokens.ts",
+    "line": 81,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "turnMaxTokensDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/turn-process.ts",
+    "line": 350,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "{\n    ...turnProcessDefinition,\n    match: {\n      'turn/start': match,\n      'assistant/live-chunk': match,\n      'assistant/message': match,\n      'tool/call': match,\n      'tool/result': match,\n      'llm/retry': match,\n      'step/start': match,\n      'step/end': match,\n      'turn/end': match,\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/turn-process.ts",
+    "line": 365,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "{\n    ...processEvidenceDefinition,\n    match: {\n      'assistant/message': evidence,\n      'tool/call': evidence,\n      'tool/result': evidence,\n      'llm/retry': evidence,\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+    "line": 148,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "{\n    ...turnTailDefinition,\n    match: {\n      'turn/start': match,\n      'turn/end': match,\n      'tool/call': match,\n      'tool/result': match,\n      'assistant/message': match,\n      'assistant/attempt': match,\n      'assistant/live-chunk': match,\n      'step/start': match,\n      'step/end': match,\n      'llm/retry': match,\n      'llm/retry-started': match,\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-conversation/src/client/apply.ts",
+    "line": 164,
+    "receiver": "uiConversation.userText",
+    "argument": "sessionReferenceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-conversation/src/client/apply.ts",
+    "line": 165,
+    "receiver": "uiConversation.userText",
+    "argument": "collapseWhitespaceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-conversation/src/client/apply.ts",
+    "line": 166,
+    "receiver": "uiConversation.userText",
+    "argument": "trimWhitespaceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-deliverables/src/client/index.ts",
+    "line": 62,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "deliverablesDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-deliverables/src/client/index.ts",
+    "line": 89,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "changesReviewDefinition(t)",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-file-actions/src/client/context-menus.tsx",
+    "line": 48,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'file-actions.file', target: 'file', order: 200,\n    resolve: async ({ sessionId, path }, signal) => {\n      let absolutePath: string | undefined\n      try {\n        const result = await ctx.remote.workspaceFiles.stat(sessionId, path, signal)\n        absolutePath = result.ok ? result.value.absolutePath : undefined\n      } catch (_error) {\n        // Failed metadata disables operations that require the source file.\n        signal.throwIfAborted()\n      }\n      signal.throwIfAborted()\n      const available = absolutePath !== undefined\n      const mediaType = mime.getType(path) ?? ''\n      const source: FileActionSource = {\n        url: fileMediaUrl(document.baseURI, absolutePath ?? path) ?? path,\n        name: path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\\\')) + 1),\n        mediaType,\n        read: read(sessionId, path, mediaType, 'Original file unavailable'),\n      }\n      return [\n        ...mediaType.startsWith('image/') ? [\n          { id: 'copyImage', icon: { key: 'file-actions.copy' }, separatorBefore: true, failureLabel: t('menu.copyFailed'),\n            label: t('menu.copyImage'), disabled: !available, run: () => copy(source) },\n        ] : [],\n        ...mediaType.startsWith('image/') || !actions.canSaveAs ? [\n          { id: 'download', icon: { key: 'file-actions.download' }, failureLabel: t('menu.saveFailed'),\n            label: t('menu.download'), disabled: !available, run: () => save(source, 'download') },\n        ] : [],\n        ...actions.canSaveAs ? [\n          { id: 'saveAs', icon: { key: 'file-actions.save' }, failureLabel: t('menu.saveFailed'), label: t('menu.saveAs'),\n            disabled: !available, run: () => save(source, 'saveAs') },\n        ] : [],\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-file-actions/src/client/context-menus.tsx",
+    "line": 84,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'file-actions.image', target: 'image', order: 100,\n    resolve: (target) => {\n      const { sessionId, path } = target\n      const name = target.name ?? path?.split(/[\\\\/]/u).pop()\n      const mediaType = target.mediaType || mime.getType(name ?? target.url) || undefined\n      const source: FileActionSource = {\n        ...target,\n        ...(name === undefined ? {} : { name }),\n        ...(mediaType === undefined ? {} : { mediaType }),\n        ...(path === undefined || sessionId === undefined ? {} : {\n          read: read(sessionId, path, mediaType ?? '', 'Original image unavailable'),\n        }),\n      }\n      return [\n        { id: 'copy', icon: { key: 'file-actions.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyImage'), run: () => copy(source) },\n        { id: 'download', icon: { key: 'file-actions.download' }, failureLabel: t('menu.saveFailed'), label: t('menu.download'), run: () => save(source, 'download') },\n        ...actions.canSaveAs ? [\n          { id: 'saveAs', icon: { key: 'file-actions.save' }, failureLabel: t('menu.saveFailed'), label: t('menu.saveAs'),\n            run: () => save(source, 'saveAs') },\n        ] : [],\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-goal/src/client/index.ts",
+    "line": 71,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "goalCommandInputDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-goal/src/client/index.ts",
+    "line": 72,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "goalCommandReferenceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/context-menus.tsx",
+    "line": 48,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'open-in-app.workspace', target: 'workspace', order: 200,\n    resolve: async ({ path }, signal) => {\n      await directories.load()\n      signal.throwIfAborted()\n      const manager = directories.apps.getSnapshot()?.find(id => ['finder', 'explorer', 'filemanager'].includes(id))\n      return [{ id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: manager === undefined,\n        failureLabel: t('path.revealError'),\n        ...manager === undefined ? {} : { run: async () => {\n          const outcome = await directories.launch(manager, path)\n          report(outcome.kind === 'failed' ? { kind: 'failed', failure: 'revealError' } : outcome)\n        } } }]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/context-menus.tsx",
+    "line": 62,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'open-in-app.directory', target: 'directory', order: 100,\n    resolve: async ({ sessionId, path }, signal) => {\n      await paths.load()\n      const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd\n      const absolutePath = resolveWorkspacePath(cwd, path)\n      signal.throwIfAborted()\n      return [\n        { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,\n          run: () => open(absolutePath, 'reveal') },\n        { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyDirectoryPath'), failureLabel: t('menu.copyFailed'), run: async () => {\n          await navigator.clipboard.writeText(absolutePath)\n          ctx.contextMenus.notify(t('menu.copied'), true)\n        } },\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/context-menus.tsx",
+    "line": 79,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'open-in-app.file', target: 'file', order: 100,\n    resolve: async (target, signal) => {\n      const { sessionId, path, line } = target\n      await paths.load()\n      const absolutePath = await resolvePath(sessionId, path, signal)\n      const available = absolutePath !== undefined\n      const desktop = paths.desktop.getSnapshot() === true && available\n      const apps = desktop ? await paths.applications(absolutePath, signal) : []\n      signal.throwIfAborted()\n      const application = apps?.find(app => app.default)\n      // The menu names a host, not the pane it was raised in: a floating pane is never a docked landing place.\n      const openIn = (destination: 'sidebar' | 'float') => () => {\n        const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd\n        ctx.sidebarRight.openResourceIn(sessionId, fileAddressFor(sessionId, cwd, path), {\n          destination, ...(line === undefined ? {} : { params: { line } }),\n        })\n      }\n      return [\n        { id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: t('menu.openInSidebar'), disabled: !available, run: openIn('sidebar') },\n        { id: 'float', icon: { key: 'open-in-app.float' }, label: t('menu.openInFloat'), disabled: !available, run: openIn('float') },\n        { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: !desktop,\n          ...absolutePath === undefined ? {} : { run: () => open(absolutePath, 'reveal') } },\n        { id: 'open', label: application ? t('open.title', { app: application.name }) : t('menu.defaultApp'),\n          icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },\n          disabled: application === undefined,\n          ...absolutePath === undefined || application === undefined ? {} : { run: () => open(absolutePath, 'open', application.id) } },\n        { id: 'copyPath', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyPath'),\n          run: async () => {\n            const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd\n            await navigator.clipboard.writeText(absolutePath ?? resolveWorkspacePath(cwd, path))\n            ctx.contextMenus.notify(t('menu.copied'), true)\n          } },\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/context-menus.tsx",
+    "line": 115,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'open-in-app.url', target: 'url', order: 100,\n    resolve: ({ sessionId, url }) => [\n      { id: 'sidebar', icon: { key: 'open-in-app.sidebar' }, label: t('menu.openInSidebar'), disabled: ctx.sidebarRightTabs.get('browser') === undefined,\n        run: () => { ctx.sidebarRight.openTabIn(sessionId, 'browser', { params: { url } }) } },\n      { id: 'external', label: t('menu.external'),\n        run: () => { window.open(url, '_blank', 'noopener,noreferrer') } },\n      { id: 'copy', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyLink'), run: async () => {\n        await navigator.clipboard.writeText(url); ctx.contextMenus.notify(t('menu.copied'), true)\n      } },\n    ],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/context-menus.tsx",
+    "line": 127,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'open-in-app.image', target: 'image', order: 200,\n    resolve: async (target, signal) => {\n      const { sessionId, path } = target\n      await paths.load()\n      const local = path !== undefined && sessionId !== undefined && paths.desktop.getSnapshot() === true\n        ? await resolvePath(sessionId, path, signal) : undefined\n      signal.throwIfAborted()\n      return [\n        { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: local === undefined,\n          ...local !== undefined ? { run: () => open(local, 'reveal') } : {} },\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-open-in-app/src/client/session-open-with.ts",
+    "line": 45,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n      id: 'open-in-app.openWith', target, order: 500,\n      observe: () => [controller.apps, controller.operation, ctx.sessions.list, ctx.locale],\n      resolve: value => resolve(value).map(action => target === 'sessionHeader' ? { ...action, separatorBefore: true } : action),\n    }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-plan/src/client/index.ts",
+    "line": 63,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "planDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-plan/src/client/index.ts",
+    "line": 65,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{\n    id: previewId, kind: 'plan', patterns: ['alakai-resource://plan/**', 'alakai-resource://plan-review/**'], priority: 'builtin',\n    canOpen: address => parsePlanAddress(address) !== undefined || isReviewPreviewAddress(address),\n    title: () => t('preview.title'),\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-reference/src/client/index.ts",
+    "line": 59,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "fileReferenceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-reference/src/client/index.ts",
+    "line": 60,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "folderReferenceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-schedule/src/client/index.ts",
+    "line": 111,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "scheduleTaskDefinition(t)",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-schedule/src/client/index.ts",
+    "line": 115,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "scheduleTurnDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-secret-mask/src/client/index.ts",
+    "line": 29,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "createSecretRule()",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-sidebar-browser/src/client/index.ts",
+    "line": 74,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{ ...browserDefinition(t), keepMounted: desktop !== undefined }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-sidebar-documentpreview/src/client/index.ts",
+    "line": 94,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "textDefinition()",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-sidebar-files/src/client/index.ts",
+    "line": 152,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "filesDefinition(t)",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-sidebar-right/src/client/index.ts",
+    "line": 141,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'sidebar.close', target: 'tab', order: 100,\n    resolve: ({ sessionId, paneId, tab }) => {\n      const tabId = tab.id\n      const tabs = controller.menuTabs(sessionId, paneId, tabId)\n      if (!tabs.close && tabs.all.length === 0) return []\n      const closeMany = (ids: readonly TabId[]) => {\n        for (const id of ids) {\n          if (controller.menuTabs(sessionId, paneId, tabId).all.includes(id)) controller.closeIn(sessionId, id)\n        }\n      }\n      return [\n        { id: 'close', commandId: 'page.close' as ShortcutCommandId, icon: { key: 'sidebar.close' }, label: t('menu.close'), disabled: !tabs.close, run: () => { if (controller.menuTabs(sessionId, paneId, tabId).close) controller.closeIn(sessionId, tabId) } },\n        { id: 'others', label: t('menu.closeOthers'), disabled: tabs.all.length === 0, run: () => { closeMany(tabs.all) } },\n        ...tabs.right.length === 0 ? [] : [{ id: 'right', label: t('menu.closeRight'), run: () => { closeMany(tabs.right) } }],\n      ]\n    },\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-sidebar-terminal/src/client/index.ts",
+    "line": 71,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{\n    id, kind: 'terminal', multiple: true, priority: 'builtin', title: () => t('title'),\n    guide: [{ id: 'new', order: 20, title: () => t('new'), description: () => t('description'), icon: PluginArtworkTerminal }],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-skill/src/client/index.ts",
+    "line": 88,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "skillReferenceRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-subagent/src/client/sidebar-chat/index.tsx",
+    "line": 178,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{\n    id: SUBAGENT_CHAT_ID,\n    kind: 'subagentchat',\n    patterns: [`${SUBAGENT_CHAT_ADDRESS}**`],\n    priority: 'builtin',\n    canOpen: address => parseSubagentChatAddress(address) !== undefined,\n    title: (address) => {\n      const child = parseSubagentChatAddress(address)?.childSessionId\n      return child === undefined\n        ? t('sidebar.chat')\n        : ctx.sessions.list.getSnapshot().byId[child]?.projectionValues?.subagent?.label ?? child\n    },\n  } satisfies SidebarRightTabDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-tool/src/client/tool/models/todo-history.ts",
+    "line": 86,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "todoWriteDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-tool/src/client/tool/models/todo-history.ts",
+    "line": 87,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "todoCallDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-tool/src/client/tool/models/todo-history.ts",
+    "line": 88,
+    "receiver": "ctx.uiConversation.views",
+    "argument": "todoHistoryView",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-assistant-definition.ts",
+    "line": 470,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryAssistantDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-assistant-definition.ts",
+    "line": 471,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryTurnEndDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-compaction-definition.ts",
+    "line": 141,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryCompactionDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-compaction-definition.ts",
+    "line": 142,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectorySessionEndDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-message-definitions.ts",
+    "line": 204,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryInboxDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-message-definitions.ts",
+    "line": 205,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryMessageDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-request-header-definition.ts",
+    "line": 145,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectorySystemMessageDefinition(\n    (previous, event) => ctx.uiConversation.inspectSystemPrompt(previous, event),\n  )",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-request-header-definition.ts",
+    "line": 148,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryRequestHeaderDefinition(\n    (previous, event, system) => ctx.uiConversation.inspectRequestPrompt(previous, event, system),\n  )",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-snapshot-builder.ts",
+    "line": 319,
+    "receiver": "ctx.uiConversation.views",
+    "argument": "trajectoryViewDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-trajectory/src/client/trajectory-tool-definition.ts",
+    "line": 284,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "trajectoryToolDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-user-questions/src/client/index.ts",
+    "line": 394,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "questionReplyDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-user-questions/src/client/index.ts",
+    "line": 395,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "answeredQuestionDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-workflow-run/src/client/index.ts",
+    "line": 27,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "workflowRunDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-workspace/src/client/index.ts",
+    "line": 279,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'workspace.rename', target: 'workspace', order: 100,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()\n      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : [],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-workspace/src/client/index.ts",
+    "line": 284,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'workspace.delete', target: 'workspace', order: 300,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()\n      ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,\n        run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx",
+    "line": 26,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n      id: `session.${id}`, target: 'session', order,\n      observe: ({ sessionId }) => [\n        ctx.workspaces.list, ctx.locale,\n        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),\n      ],\n      resolve,\n    }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-creation-recommendations/src/client/mount.ts",
+    "line": 24,
+    "receiver": "ctx.actionCards",
+    "argument": "{\n    action: 'create_personalized_page', locale: 'creationRecommendations',\n    Body: props => createElement(PageCardBody, { ...props, infoDismissed }),\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-forge/src/client/mount.ts",
+    "line": 269,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{\n    id: TAB_ID, kind: TAB_KIND, title: () => t('tab.title'),\n    guide: [{\n      id: 'review', order: 15, title: () => t('guide.title'), description: () => t('guide.description'), icon: IconBranchOutlineRegular,\n    }],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-forge/src/client/mount.ts",
+    "line": 281,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "changesDefinition(t)",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-plugin-recommendations/src/client/mount.ts",
+    "line": 45,
+    "receiver": "ctx.actionCards",
+    "argument": "{\n    action: 'enable_official_plugin', locale: 'pluginRecommendations',\n    Body: props => createElement(PluginCardBody, { ...props, ...services }),\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 308,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "stepDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 309,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "promptDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 310,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "endDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 311,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "codeModeDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 312,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "compactionDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+    "line": 313,
+    "receiver": "ctx.uiConversation.events",
+    "argument": "eventDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+    "line": 56,
+    "receiver": "ctx.uiConversation.views",
+    "argument": "statsViewDefinition",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/liveshare/src/client/viewer-share-path.tsx",
+    "line": 97,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "sharePathDefinition()",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/experimental/session-inspector/src/client/views/index.ts",
+    "line": 28,
+    "receiver": "ctx.sidebarRightTabs",
+    "argument": "{\n    id, kind: 'session-inspector-log', title: () => t('tab.title'),\n    guide: [{ id: 'open', order: 60, title: () => t('tab.title'), description: () => t('tab.description') }],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/session-query/session-log-export/src/client/index.ts",
+    "line": 62,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'session-log-download.export', target: 'sessionHeader', order: 100,\n    observe: () => [controller.store, copyController.store, ctx.locale],\n    resolve: ({ sessionId }) => [\n      { id: 'copy', label: t('menu.copyMarkdown'), icon: { key: 'session-log-download.copy' },\n        disabled: copyController.store.getSnapshot().copying, run: () => copyController.copy(sessionId) },\n      { id: 'download', label: t('menu.download'), icon: { key: 'session-log-download.download' },\n        disabled: controller.store.getSnapshot().bySession[sessionId]?.status === 'downloading',\n        run: () => controller.download(sessionId) },\n    ],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/session-query/session-log-export/src/client/index.ts",
+    "line": 73,
+    "receiver": "ctx.contextMenus",
+    "argument": "{\n    id: 'session-log-download.feedback', target: 'sessionHeader', order: 600,\n    observe: () => [feedbackAvailable, ctx.locale],\n    resolve: ({ sessionId }) => feedbackAvailable.getSnapshot() ? [{\n      id: 'feedback', label: t('menu.feedback'), icon: { key: 'session-log-download.feedback' }, separatorBefore: true,\n      // The feedback plugin can unload between menu preparation and selection.\n      run: () => { ctx.get('feedbackUi')?.openSession(sessionId) },\n    }] : [],\n  }",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/session/message-quotes/src/client/index.ts",
+    "line": 34,
+    "receiver": "ctx.uiConversation.userText",
+    "argument": "quoteRule",
+    "runtime": "not inspected"
+  },
+  {
+    "source": "packages/session/message-quotes/src/client/index.ts",
+    "line": 35,
+    "receiver": "ctx.uiConversation.interactions",
+    "argument": "{\n    id: 'quote',\n    onInteraction(request) {\n      if (request.trigger !== 'selection' || request.readText() === null) return\n      const binding = ctx.sessions.binding(request.sessionId)\n      if (binding === undefined) return\n      const session = binding.session.getSnapshot()\n      if (session.removed || (session.subagent !== null\n        && session.subagent.address.mode !== 'continuable')) return\n      request.open()\n    },\n  }",
+    "runtime": "not inspected"
+  }
+]

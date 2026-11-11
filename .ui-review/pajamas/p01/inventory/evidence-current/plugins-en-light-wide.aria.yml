@@ -1,0 +1,61 @@
+- button "New session"
+- button "Collapse sidebar"
+- button "New session": New Session
+- navigation "Global panels":
+  - button "Plugins"
+  - button "Automation tasks"
+  - button "Unpin Automation tasks from sidebar"
+  - button "More"
+- text: Workspaces
+- button "Search sessions"
+- textbox "Search session names"
+- button "View options"
+- button "Add workspace"
+- tree "Sessions":
+  - treeitem "Default workspace" [expanded]
+  - treeitem "New Session"
+- button "Account menu": More
+- heading "Plugins" [level=1]
+- text: Install, enable, and configure plugins
+- button "About plugins"
+- button "Refresh"
+- group "Add plugin":
+  - button "Add plugin"
+  - button "Choose how to add a plugin"
+- heading "Built-in plugin settings" [level=3]
+- list:
+  - listitem:
+    - button "View Subagent": Subagent
+    - text: Set Subagent recursion depth, count, and models.
+  - listitem:
+    - button "View Web search and fetch": Web search and fetch
+    - text: Choose the providers web search and web fetch use.
+  - listitem:
+    - button "View Agent loop": Agent loop
+    - text: Control how the Agent dispatches tool calls.
+  - listitem:
+    - button "View Shell": Shell
+    - text: Limit how long each command may run and how much it may output.
+- heading "Experimental plugins" [level=3]
+- button "More"
+- list:
+  - listitem:
+    - button "View Voice input": Voice input
+    - text: Experimental Transcribe recordings locally with SenseVoice; first use requires installing dependencies.
+    - status
+    - switch "Enable Voice input"
+  - listitem:
+    - button "View Custom plugin indexes": Custom plugin indexes
+    - text: Experimental Adds a Discover tab to Plugins, where you browse and install plugins from plugin indexes you add.
+    - status
+    - switch "Enable Custom plugin indexes"
+  - listitem:
+    - button "View Auto authorization review": Auto authorization review
+    - text: "Experimental Adds an Auto review access mode: before each tool call, a model checks it against what you asked for, runs allowed calls at once, and holds denied calls for your approval."
+    - status
+    - switch "Enable Auto authorization review"
+  - listitem:
+    - button "View Change requests & worktrees": Change requests & worktrees
+    - text: "Experimental Keep linked GitHub pull requests beside your conversation: follow checks and reviews, inspect diffs, and send feedback to the agent. Review local changes and use a separate worktree to isolate each task. GitHub features require the gh CLI installed and signed in on the host."
+    - status
+    - switch "Enable Change requests & worktrees"

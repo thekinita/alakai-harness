@@ -1,0 +1,25 @@
+{
+  "reviewedAt": "2026-11-10T21:01:12.643Z",
+  "build": "0.2.2-rc.1-43b48bc",
+  "currentRuntimeScenes": 28,
+  "requiredSyntheticScenes": 6,
+  "historicalExcluded": 18,
+  "visualInspection": "All 28 final current-runtime PNGs opened; replacement entrance/tooltip frames reopened after correction. Wide EN/RU visible build badges checked.",
+  "B01": "Current empty-home baseline: EN/RU x light/dark x wide/narrow",
+  "B03": "Current General matrix, Models, inline provider editor, nested auth and settled inventory; Settings is original modal",
+  "security": {
+    "authenticatedUrlsInCurrentAria": 0,
+    "copiedSensitiveFileNames": [],
+    "profileFilesCopied": false,
+    "credentialsEntered": false,
+    "loginMethodSubmitted": false
+  },
+  "validation": {
+    "currentManifestHashMismatches": []
+  },
+  "limitations": [
+    "Baseline evidence only; no Pajamas target acceptance",
+    "Synthetic populated cohort remains EN/light 1440x800 and Start guide only",
+    "No live model, streaming, optional/experimental activation, Desktop/platform, contrast or comprehensive focus/touch acceptance"
+  ]
+}

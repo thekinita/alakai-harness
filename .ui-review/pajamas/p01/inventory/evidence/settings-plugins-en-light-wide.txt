@@ -1,0 +1,105 @@
+Alakaʻi Local Build
+0.2.2-rc.1-d1d3a34-dirty
+New Session
+Ctrl
++
+Alt
++
+N
+Plugins
+Automation tasks
+More
+Workspaces
+Default workspace
+New Session
+More
+Into the Unknown
+Preview
+Default workspace
+Standard mode
+Describe what you want to build, / commands, @ files or sessions
+Workspace Write
+Select model
+Settings
+General
+Models
+Built-in plugins
+Agent presets
+Open configuration file
+Close
+Built-in plugins
+
+Inspect the plugins this deployment ships.
+
+Search plugins
+Session plugins
+Standard mode (default)
+
+Composed per session by agent presets
+
+persona
+Composition-authored deployment persona section for the Alakaʻi Harness
+agent-instructions
+Workspace context loader for AGENTS.md/CLAUDE.md instruction files
+Time awareness
+Tells the model the current time, the browser's time zone, and the time since the previous message at each step.
+time-context
+tool-bash
+Disabled
+Model-facing bash tool with optional generic background-job and sandbox-escalation support
+tool-pwsh
+Model-facing pwsh tool over the bash executor seam
+tool-fs
+Model-facing filesystem tools (read, write, edit) over the Alakaʻi Harness filesystem seam (ctx.fs)
+tool-fs-search
+Model-facing filesystem discovery tools (glob, grep) backed by the packaged ripgrep binary (@vscode/ripgrep)
+tool-jobs
+Model-facing background job control tools (job_output, job_list, job_kill) over the ctx.jobs registry
+Scheduling tools
+Create, view, update, and delete automated tasks.
+tool-schedule
+skill-filesystem
+Local filesystem skill provider for the Alakaʻi Harness
+tool-skill
+Model-facing skill loading tool for the Alakaʻi Harness
+command-goal
+Human-facing slash command for persisted same-session goals
+tool-goal
+Model-facing same-session goal tools with execution-time authority checks
+tool-ask-user
+Model-facing ask_user_question tool over the ctx.userQuestions seam
+tool-todo
+Model-facing todo_write tool over the Alakaʻi Harness event-sourced session log
+tool-web
+Model-facing web tools (web_search, web_fetch) over the Alakaʻi Harness web capability seam (ctx.web)
+tool-present
+Explicit workspace file delivery declarations for the Alakaʻi Harness
+present
+plugin-manager/tools
+tool-plugin-manager
+plugin-market/tools
+Disabled
+tool-plugin-market
+plan-mode
+Logged per-agent plan mode with deployment guidance, a direct slash command, and a user-reviewed exit
+compaction-basic
+Token-meter-driven compaction policy and LLM summarization backend for the Alakaʻi Harness
+command-compact
+Human-facing slash command for explicit session compaction
+compaction-tool-result-pruner
+Replay-safe model-free head/middle/tail pruning for tool-result surface nodes
+tool-result-pruner
+tool-subagent-control
+Shared messaging, interruption, and child discovery tools for subagents
+tool-subagent
+Model-facing subagent delegation tool over the ctx.subagents seam
+tool-subagent
+Model-facing subagent delegation tool over the ctx.subagents seam
+tool-subagent-fork
+workflow-ptc
+Workflow orchestration in the shared sandboxed Node PTC runtime
+tool-workflow
+Model-facing workflow tool: run a JavaScript orchestration script over ctx.workflowEngine
+Global plugins
+
+Shared by the system and every session

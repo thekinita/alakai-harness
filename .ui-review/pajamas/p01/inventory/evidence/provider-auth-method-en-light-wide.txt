@@ -1,0 +1,56 @@
+Alakaʻi Local Build
+0.2.2-rc.1-d1d3a34-dirty
+New Session
+Ctrl
++
+Alt
++
+N
+Plugins
+Automation tasks
+More
+Workspaces
+Default workspace
+New Session
+More
+Into the Unknown
+Preview
+Default workspace
+Standard mode
+Describe what you want to build, / commands, @ files or sessions
+Workspace Write
+Select model
+Settings
+General
+Models
+Built-in plugins
+Agent presets
+Open configuration file
+Close
+Models
+
+Enter your API keys to use models from the following providers.
+
+Saved openai-codex.
+
+DeepSeek
+deepseek-official
+API key
+?
+
+Env var not detected. Enter an API key, or configure DEEPSEEK_API_KEY in your env.
+
+Customized settings
+Cancel
+Apply
+openai-codex
+Sign in with ChatGPT
+Edit
+Delete
+Add model provider
+Sign in with ChatGPT
+Select OpenAI Codex login method:
+Browser login (default)
+Device code login (headless)
+Cancel
+Continue
