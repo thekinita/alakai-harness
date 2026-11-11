@@ -157,6 +157,7 @@
     "@alakai-harness/alakai-subagent-fork-in-process": "workspace:*",
     "@alakai-harness/alakai-subagent-spawn-in-process": "workspace:*",
     "@alakai-harness/alakai-subprocess-local": "workspace:*",
+    "@alakai-harness/alakai-win32-process": "workspace:*",
     "@alakai-harness/alakai-system-prompt": "workspace:*",
     "@alakai-harness/alakai-tool-testkit": "workspace:*",
     "@alakai-harness/alakai-tools": "workspace:*",

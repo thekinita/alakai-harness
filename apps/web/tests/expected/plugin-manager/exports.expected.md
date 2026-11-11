@@ -1,39 +1,38 @@
-- button "返回插件": 插件
-- button "卸载 @fixture/bundle": 卸载
+- button "Вернуться к плагинам": Плагины
+- button "Удалить @fixture/bundle": Удалить
 - status
-- switch "启用 @fixture/bundle"
+- switch "Включить @fixture/bundle"
 - heading "@fixture/bundle" [level=3]
 - text: v0.0.1
 - paragraph:
   - code: "@fixture/bundle"
 - paragraph: Registry description for the fixture bundle.
-- region "详细介绍":
+- region "Подробности":
   - heading "Fixture bundle" [level=1]
-  - paragraph: English | 中文
   - paragraph:
     - text: Registry fixture for the Web plugin-manager tests. It declares no
     - code: meta.detail
     - text: ", so its page shows this README."
-- heading "包含的组件" [level=4]
-- text: 共 3 个 · 3 已停用
+- heading "Компоненты" [level=4]
+- text: 3 всего · 3 выкл.
 - list:
   - listitem:
     - text: "@fixture/bundle Registry description for the fixture bundle."
     - code: fixture-row
-    - text: 已关闭
+    - text: Выкл.
   - listitem:
-    - text: 文件搜索 搜索工作区中的文件。
+    - text: Поиск файлов Поиск файлов в рабочей области.
     - code: fixture-search
     - code: "@fixture/bundle/search"
-    - text: 已关闭
+    - text: Выкл.
   - listitem:
-    - text: 代码审查 审查工作区中的改动。
+    - text: Проверка кода Проверка изменений в рабочей области.
     - code: fixture-review
     - code: "@fixture/bundle/review"
-    - text: 已关闭
-- heading "来源信息" [level=4]
-- term: 代码来源
+    - text: Выкл.
+- heading "Источник" [level=4]
+- term: Источник кода
 - definition:
   - code: file:{{fixtures}}/fixture-bundle
-- term: 当前版本
+- term: Текущая версия
 - definition: 0.0.1

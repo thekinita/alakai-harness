@@ -1,24 +1,24 @@
-- button "返回 实验性插件": 实验性插件
+- button "Вернуться к Экспериментальные плагины": Экспериментальные плагины
 - status
-- switch "启用 ALAKAI 徽章技能"
-- heading "ALAKAI 徽章技能" [level=3]
-- text: v{{version}} 实验性
+- switch "Включить ALAKAI значок навыка"
+- heading "ALAKAI значок навыка" [level=3]
+- text: v{{version}} Экспериментальный
 - paragraph:
   - code: "@alakai-harness/alakai-experimental-badge-skill-bundle"
-- paragraph: 让 Agent 为文档、PR 等产出添加「powered by alakai」徽章。
-- region "详细介绍":
+- paragraph: Позвольте агентам добавлять значок «Powered by alakai» к документам, запросам на включение и другим результатам.
+- region "Подробности":
   - paragraph:
-    - img "ALAKAI 徽章技能功能预览"
-- heading "包含的组件" [level=4]
-- text: 共 1 个 · 1 已停用
+    - img "ALAKAI badge skill feature preview"
+- heading "Компоненты" [level=4]
+- text: 1 всего · 1 выкл.
 - list:
   - listitem:
-    - text: ALAKAI 提供官方 powered-by-ALAKAI 徽章技能。
+    - text: ALAKAI Предоставьте официальный навык значка Powered by ALAKAI.
     - code: skill-badge
     - code: "@alakai-harness/alakai-skill-badge"
-    - text: 已关闭
-- heading "来源信息" [level=4]
-- term: 代码来源
-- definition: 内置
-- term: 当前版本
+    - text: Выкл.
+- heading "Источник" [level=4]
+- term: Источник кода
+- definition: Встроенный
+- term: Текущая версия
 - definition: {{version}}

@@ -1,0 +1,51 @@
+.scene {
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-default);
+  font: var(--gl-font-size-300) / 1.5 'GitLab Sans', sans-serif;
+  padding: var(--gl-spacing-scale-6);
+  min-width: 0;
+}
+.scene h2 { font-size: var(--gl-font-size-600); font-weight: 500; }
+.scene p { color: var(--gl-text-color-subtle); }
+.form { display: grid; gap: var(--gl-spacing-scale-3); max-width: 28rem; }
+.searchField { position: relative; min-width: 0; }
+.form input {
+  color: inherit;
+  background: var(--gl-control-background-color-default);
+  border: 1px solid var(--gl-control-border-color-default);
+  border-radius: var(--gl-control-border-radius);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-3) var(--gl-spacing-scale-3) calc(var(--gl-spacing-scale-3) + 16px + var(--gl-spacing-scale-3));
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+}
+.searchIcon { position: absolute; inset-inline-start: var(--gl-spacing-scale-3); top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; }
+[data-pajamas-mode='dark'] .searchIcon { filter: invert(1); }
+.scene button {
+  color: var(--gl-action-neutral-foreground-color-default);
+  background: var(--gl-action-neutral-background-color-default);
+  border: 1px solid var(--gl-border-color-default);
+  border-radius: var(--gl-action-border-radius);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  font: inherit;
+  cursor: pointer;
+  justify-self: start;
+}
+@media (hover: hover) {
+  .scene button:hover { background: var(--gl-action-neutral-background-color-hover); }
+}
+.scene :is(input, button):focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.code { display: block; margin-top: var(--gl-spacing-scale-5); font-family: 'GitLab Mono', 'GitLab Sans', monospace; }
+.actionDemo {
+  margin-top: var(--gl-spacing-scale-6);
+  padding: var(--gl-spacing-scale-5) 0 0 var(--gl-spacing-scale-5);
+  background: repeating-linear-gradient(135deg, var(--gl-background-color-subtle) 0 12px, var(--gl-border-color-strong) 12px 24px);
+}
+.actionSurface {
+  padding: var(--gl-spacing-scale-4);
+  background: color-mix(in srgb, var(--gl-background-color-overlap) 75%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--gl-border-color-default);
+  border-radius: var(--gl-border-radius-lg) 0 0 0;
+}
+.icon { display: inline-block; width: 16px; height: 16px; margin-inline-end: var(--gl-spacing-scale-3); vertical-align: middle; }

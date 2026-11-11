@@ -10,6 +10,7 @@ import yaml from 'js-yaml'
 import { expect, onTestFinished } from 'vitest'
 import { pnpmCommand } from '../../../../scripts/release/process.ts'
 import { packedWorkspaceClosure, type WorkspacePackage } from '../../../../packages/sandbox/sandbox-local/tests/packed-workspace-closure.ts'
+import { PackedWindowsJobOwner } from './packed-windows-job.ts'
 
 const root = fileURLToPath(new URL('../../../..', import.meta.url))
 
@@ -68,17 +69,65 @@ export interface PackedInstallation {
   members: Map<string, WorkspacePackage>
   externalVersions: Record<string, string>
   packageCommand: (args: string[], cwd: string) => Promise<{ stdout: string; stderr: string }>
+  /** Windows-only owner shared with callers that start additional test processes. */
+  windowsOwner?: PackedWindowsJobOwner
 }
 
 /** Build the packed product closure and additional packages without changing workspace dependency links.
  * Native confinement and Session-writing operations are outside this idle-profile fixture.
  * @param temporaryPrefix - Unique temporary-directory prefix identifying the owning test.
  * @param extraPackages - Additional workspace packages to pack without installing in the product.
+ * @param options - Opt into Windows Job ownership and a setup deadline.
  * @returns Isolated installation paths, tarballs, environment, and checked pnpm invocation.
  */
-export async function createPackedInstallation(temporaryPrefix: string, extraPackages: readonly string[]): Promise<PackedInstallation> {
-  const temporary = await realpath(await mkdtemp(join(tmpdir(), temporaryPrefix)))
-  onTestFinished(() => rm(temporary, { recursive: true, force: true }))
+export function createPackedInstallation(
+  temporaryPrefix: string, extraPackages: readonly string[], options?: { windowsJob: true; setupTimeoutMs: number },
+): Promise<PackedInstallation> {
+  if (options === undefined) return buildPackedInstallation(temporaryPrefix, extraPackages)
+  if (process.platform !== 'win32') throw new Error('packed installation Windows Job mode requires Windows')
+  const controller = new AbortController()
+  const deadline = setTimeout(() => { controller.abort(new Error('packed installation setup timed out')) }, options.setupTimeoutMs)
+  let temporary: string | undefined
+  let owner: PackedWindowsJobOwner | undefined
+  let links: (() => Promise<void>) | undefined
+  onTestFinished(async () => {
+    clearTimeout(deadline)
+    controller.abort(new Error('packed installation test finished'))
+    owner?.cancel()
+    await setup.catch(() => {})
+    await owner?.close()
+    await links?.()
+    if (temporary !== undefined) await rm(temporary, { recursive: true, force: true })
+  }, 120_000)
+  const setup = buildPackedInstallation(temporaryPrefix, extraPackages, {
+    signal: controller.signal,
+    initialize: (directory) => {
+      temporary = directory
+      owner = new PackedWindowsJobOwner(directory)
+      controller.signal.addEventListener('abort', () => { owner?.cancel() }, { once: true })
+      if (controller.signal.aborted) owner.cancel()
+      return owner
+    },
+    checkLinks: (check) => { links = check },
+  })
+  void setup.finally(() => { clearTimeout(deadline) }).catch(() => {})
+  return setup
+}
+
+interface WindowsSetup {
+  signal: AbortSignal
+  initialize: (directory: string) => PackedWindowsJobOwner
+  checkLinks: (check: () => Promise<void>) => void
+}
+
+async function buildPackedInstallation(
+  temporaryPrefix: string, extraPackages: readonly string[], controlled?: WindowsSetup,
+): Promise<PackedInstallation> {
+  const created = await mkdtemp(join(tmpdir(), temporaryPrefix))
+  const temporary = controlled === undefined ? await realpath(created) : created
+  const owner = controlled?.initialize(temporary)
+  if (controlled === undefined) onTestFinished(() => rm(temporary, { recursive: true, force: true }))
+  controlled?.signal.throwIfAborted()
   const installation = join(temporary, 'installation')
   const home = join(temporary, 'home')
   const profile = join(home, 'profiles', 'web')
@@ -96,6 +145,8 @@ export async function createPackedInstallation(temporaryPrefix: string, extraPac
   })
   const [pnpm, ...prefix] = pnpmCommand()
   const packageCommand = async (args: string[], cwd: string) => {
+    controlled?.signal.throwIfAborted()
+    if (owner !== undefined) return owner.run(pnpm, [...prefix, ...args], cwd, environment, 180_000)
     const result = await execa(pnpm, [...prefix, ...args], {
       cwd, env: environment, extendEnv: false, timeout: 180_000, reject: false,
     })
@@ -114,7 +165,9 @@ export async function createPackedInstallation(temporaryPrefix: string, extraPac
   }
   const sourceDirectories = [root, ...[...packages.values()].map(member => member.directory)]
   const initialLinks = await workspaceLinks(sourceDirectories)
-  onTestFinished(async () => { expect(await workspaceLinks(sourceDirectories)).toEqual(initialLinks) })
+  const checkLinks = async () => { expect(await workspaceLinks(sourceDirectories)).toEqual(initialLinks) }
+  if (controlled === undefined) onTestFinished(checkLinks)
+  else controlled.checkLinks(checkLinks)
   const closure = packedWorkspaceClosure('@alakai-harness/alakai', packages)
   // These idle-profile tests create no Session or confined process. The native
   // platform packages load lazily for those operations and have separate smokes.
@@ -186,5 +239,7 @@ export async function createPackedInstallation(temporaryPrefix: string, extraPac
   }))
   await packageCommand(['install', '--prefer-offline', '--no-frozen-lockfile'], installation)
   await assertInstalledTree(installation)
-  return { temporary, installation, home, profile, archives, environment, tarballs, members, externalVersions, packageCommand }
+  controlled?.signal.throwIfAborted()
+  return { temporary, installation, home, profile, archives, environment, tarballs, members, externalVersions, packageCommand,
+    ...owner === undefined ? {} : { windowsOwner: owner } }
 }

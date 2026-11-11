@@ -66,7 +66,10 @@
     "locale/*.json",
     "lib/index.js",
     "lib/client.js",
-    "lib/styles",
+    "lib/pajamas-pilot",
+    "lib/styles/brand-font.css",
+    "lib/styles/montserrat-*.woff2",
+    "lib/styles/Montserrat-OFL.txt",
     "lib/types/**/*.d.ts"
   ],
   "scripts": {

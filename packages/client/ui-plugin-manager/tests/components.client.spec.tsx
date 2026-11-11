@@ -512,7 +512,7 @@ describe('PluginManagerPage', () => {
     expect(order).toContain('source')
     expect(screen.getByRole('heading', { name: 'Sidebar' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'shot' }).getAttribute('src'))
-      .toBe('https://dsh.example/api/plugin-manager/detail-file?bundle=dsh-better-sidebar&document=guide/DETAIL.md&path=img/a.png')
+      .toBe('https://dsh.example/api/plugin-manager/detail-file?bundle=alakai-better-sidebar&document=guide/DETAIL.md&path=img/a.png')
     const failures = [['too-large', en.detailTooLarge], ['network', en.detailNetwork], ['denied', en.detailFailed], ['invalid', en.detailInvalid], ['other', en.detailFailed]] as const
     for (const [failure, text] of failures) {
       b.setDetails({ [key]: { status: 'error', failure } })

@@ -24,7 +24,9 @@ describe('offline brand font', () => {
       files: string[]
       exports: Record<string, unknown>
     }
-    expect(manifest.files).toContain('lib/styles')
+    expect(manifest.files).toEqual(expect.arrayContaining([
+      'lib/styles/brand-font.css', 'lib/styles/montserrat-*.woff2', 'lib/styles/Montserrat-OFL.txt',
+    ]))
     expect(manifest.exports['./brand-font.css']).toBe('./lib/styles/brand-font.css')
   })
 })

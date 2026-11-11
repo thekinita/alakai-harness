@@ -4,6 +4,7 @@ import type {} from '@alakai-harness/alakai-settings'
 import type { Volatile } from '@deepseek-ai/cordis'
 import type { ThemePreference } from './theme-settings.ts'
 import z from '@deepseek-ai/schemastery'
+import { readFile } from 'node:fs/promises'
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@alakai-harness/alakai-host-webserver'
@@ -18,6 +19,8 @@ export {
 
 /** Runtime preferences projected to the browser. */
 export interface Config {
+  /** Enable the local Pajamas integration scene and its asset route. */
+  pajamasPilot: boolean
   /** Browser palette preference. */
   preference: Volatile<ThemePreference>
   /** Browser font size in pixels. */
@@ -36,6 +39,7 @@ export interface Config {
 
 /** Live theme and typography preferences. */
 export const Config = z.object({
+  pajamasPilot: z.boolean().default(false),
   preference: z.union([...THEME_PREFERENCES]).default(DEFAULT_PREFERENCE).volatile(),
   fontSize: fontSizeSchema(FONT_SIZE_SPECS.text).volatile(),
   codeFontSize: fontSizeSchema(FONT_SIZE_SPECS.code).volatile(),
@@ -51,6 +55,25 @@ export const Config = z.object({
  */
 export function apply(ctx: Context, config: Config): void {
   ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  if (config.pajamasPilot) {
+    ctx.inject(['webServer'], (child) => {
+      child.effect(() => child.webServer.register({
+        kind: 'exact', path: '/pajamas-pilot/GitLabSans.woff2',
+        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabSans.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
+      }), 'ui-theme: pilot sans')
+      child.effect(() => child.webServer.register({
+        kind: 'exact', path: '/pajamas-pilot/GitLabMono.woff2',
+        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabMono.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
+      }), 'ui-theme: pilot mono')
+      child.effect(() => child.webServer.register({
+        kind: 'exact', path: '/pajamas-pilot/search.svg',
+        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/search.svg', import.meta.url))), { headers: { 'Content-Type': 'image/svg+xml' } }),
+      }), 'ui-theme: pilot icon')
+    })
+    ctx.on('webserver/index-inject', (table) => {
+      table.push({ kind: 'script', placement: 'body', text: "document.documentElement.dataset.pajamasPilot = 'enabled'" })
+    })
+  }
   ctx.on('webserver/index-inject', (table) => {
     table.push(...bootThemeInjections(config.preference.get(), {
       text: config.fontSize.get(),

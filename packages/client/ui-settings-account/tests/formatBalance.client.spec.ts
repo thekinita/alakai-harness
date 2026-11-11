@@ -7,6 +7,7 @@ it.each([
   ['-12.345', '-¥12.35'], ['-0.0000', '¥0.00'],
   // The Platform wire schema can carry exponent notation, which Big parses natively.
   ['0E-16', '¥0.00'], ['5.0000000000000000', '¥5.00'], ['5e0', '¥5.00'], ['1E-8', '<¥0.01'],
+  ['9007199254740993.12', '¥9,007,199,254,740,993.12'],
 ])('formats %s using Platform currency rules', (amount, expected) => {
   expect(formatBalance(amount, '¥')).toBe(expected)
 })

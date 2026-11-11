@@ -1,7 +1,7 @@
-- region "评论 R2–4":
-  - text: 评论 R2–4
-  - textbox "留下评论…": 请核对边界条件
-  - button "取消"
-  - button "添加到输入框"
-  - button "开始评审"
-  - button "GitHub 评论选项"
+- region "Комментарий к R2–4":
+  - text: Комментарий к R2–4
+  - textbox "Оставьте комментарий…": 请核对边界条件
+  - button "Отмена"
+  - button "Добавить в поле ввода"
+  - button "Начать проверку"
+  - button "Действия с комментарием GitHub"

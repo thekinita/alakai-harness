@@ -1,0 +1,7 @@
+- id: terminal-controller
+  config:
+    shellCandidates: [powershell.exe]
+    shell:
+      path: powershell.exe
+      name: PowerShell
+      args: [-NoLogo, -NoProfile]

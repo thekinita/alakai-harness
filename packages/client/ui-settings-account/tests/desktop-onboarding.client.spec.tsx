@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DesktopOnboarding } from '../src/client/DesktopOnboarding.tsx'
@@ -28,7 +28,7 @@ function mount(step: DesktopOnboardingState['progress']['step'] = 'welcome', bal
       progress: { version: 1, step, purpose: null, process: null, completion: null, usage: 'compact', developerTools: false },
     })
     changeStatus = (value) => { setState(current => ({ ...current, status: value })) }
-    return <DesktopOnboarding track={track} locale={copy === ru ? "ru" : 'en'} state={state} t={key => copy[key]} complete={complete} retry={retry}
+    return <DesktopOnboarding track={track} locale={copy === ru ? 'ru' : 'en'} state={state} t={key => copy[key]} complete={complete} retry={retry}
       update={async (change) => {
         setState(current => ({ ...current, status: 'saving' }))
         const saved = await update(change)
@@ -283,7 +283,8 @@ it('traps Tab in confirmation, closes it, and keeps the selected page', async ()
 it('opens recharge directly from a credit warning', async () => {
   const h = mount('credit', 'zero')
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: ru.onboardingLater })) })
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: ru.onboardingGoTopUp })) })
+  const warning = screen.getByRole('dialog', { name: ru.onboardingNoCreditTitle })
+  await act(async () => { fireEvent.click(within(warning).getByRole('button', { name: ru.onboardingGoTopUp })) })
   expect(h.openPlatformPage).toHaveBeenCalledWith('top-up', expect.any(Function))
   expect(screen.queryByRole('dialog', { name: ru.onboardingNoCreditTitle })).toBeNull()
 })

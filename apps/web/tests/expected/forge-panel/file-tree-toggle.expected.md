@@ -1,77 +1,77 @@
-- img "变更请求状态：需要处理"
+- 'img "Состояние запроса: Требует внимания"'
 - text: "Add the pull request panel #7"
-- button "提交评审"
-- button "在浏览器中打开"
-- button "全部 2 个文件"
+- button "Отправить проверку"
+- button "Открыть в браузере"
+- 'button "Все файлы: 2"'
 - text: +4 −2
-- button "刷新变更"
-- button "全部折叠"
-- button "左右对比" [pressed]
-- button "自动换行" [pressed]
-- button "将文件树移到右侧" [expanded]
-- region "全部 2 个文件":
-  - button "收起 panel.md" [expanded]
-  - text: docs/panel.md 新文件 +2 −0
-  - button "panel.md 的更多操作"
-  - button "选择第 R1 行": "1"
+- button "Обновить изменения"
+- button "Свернуть все файлы"
+- button "Рядом" [pressed]
+- button "Переносить строки" [pressed]
+- button "Переместить дерево файлов вправо" [expanded]
+- 'region "Все файлы: 2"':
+  - button "Свернуть panel.md" [expanded]
+  - text: docs/panel.md Новый файл +2 −0
+  - button "Другие действия для panel.md"
+  - button "Выбрать строку R1": "1"
   - text: "+ # Panel"
-  - button "选择第 R2 行": "2"
+  - button "Выбрать строку R2": "2"
   - text: + Shows the change requests of a Session.
-  - button "收起 panel.ts" [expanded]
+  - button "Свернуть panel.ts" [expanded]
   - text: src/panel.ts +2 −2
-  - button "panel.ts 的更多操作"
-  - button "选择第 L1 行": "1"
+  - button "Другие действия для panel.ts"
+  - button "Выбрать строку L1": "1"
   - text: export const n1 = 1
-  - button "选择第 R1 行": "1"
+  - button "Выбрать строку R1": "1"
   - text: export const n1 = 1
-  - button "选择第 L2 行": "2"
+  - button "Выбрать строку L2": "2"
   - text: export const n2 = 2
-  - button "选择第 R2 行": "2"
+  - button "Выбрать строку R2": "2"
   - text: export const n2 = 'two'
-  - button "选择第 L3 行": "3"
+  - button "Выбрать строку L3": "3"
   - text: export const n3 = 3
-  - button "选择第 R3 行": "3"
+  - button "Выбрать строку R3": "3"
   - text: export const n3 = 3
-  - button "选择第 L4 行": "4"
+  - button "Выбрать строку L4": "4"
   - text: export const n4 = 4
-  - button "选择第 R4 行": "4"
+  - button "Выбрать строку R4": "4"
   - text: export const n4 = 4
-  - button "选择第 L5 行": "5"
+  - button "Выбрать строку L5": "5"
   - text: export const n5 = 5
-  - button "选择第 R5 行": "5"
+  - button "Выбрать строку R5": "5"
   - text: export const n5 = 5
-  - button "6 行未变更"
-  - button "选择第 L12 行": "12"
+  - 'button "Неизменённых строк: 6"'
+  - button "Выбрать строку L12": "12"
   - text: export const n12 = 12
-  - button "选择第 R12 行": "12"
+  - button "Выбрать строку R12": "12"
   - text: export const n12 = 12
-  - button "选择第 L13 行": "13"
+  - button "Выбрать строку L13": "13"
   - text: export const n13 = 13
-  - button "选择第 R13 行": "13"
+  - button "Выбрать строку R13": "13"
   - text: export const n13 = 13
-  - button "选择第 L14 行": "14"
+  - button "Выбрать строку L14": "14"
   - text: export const n14 = 14
-  - button "选择第 R14 行": "14"
+  - button "Выбрать строку R14": "14"
   - text: export const n14 = 14
-  - button "选择第 L15 行": "15"
+  - button "Выбрать строку L15": "15"
   - text: export const n15 = 15
-  - button "选择第 R15 行": "15"
+  - button "Выбрать строку R15": "15"
   - text: export const n15 = 'fifteen'
-  - button "选择第 L16 行": "16"
+  - button "Выбрать строку L16": "16"
   - text: export const n16 = 16
-  - button "选择第 R16 行": "16"
+  - button "Выбрать строку R16": "16"
   - text: export const n16 = 16
-  - button "选择第 L17 行": "17"
+  - button "Выбрать строку L17": "17"
   - text: export const n17 = 17
-  - button "选择第 R17 行": "17"
+  - button "Выбрать строку R17": "17"
   - text: export const n17 = 17
-  - button "选择第 L18 行": "18"
+  - button "Выбрать строку L18": "18"
   - text: export const n18 = 18
-  - button "选择第 R18 行": "18"
+  - button "Выбрать строку R18": "18"
   - text: export const n18 = 18
-  - button "其余未变更的行"
-- separator "调整文件树宽度"
-- navigation "全部 2 个文件":
-  - textbox "筛选文件…": src
+  - button "Остальные неизменённые строки"
+- separator "Изменить ширину дерева файлов"
+- 'navigation "Все файлы: 2"':
+  - textbox "Фильтр файлов…": src
   - button "src" [expanded]
   - button "src/panel.ts": panel.ts +2 −2

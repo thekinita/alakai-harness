@@ -416,7 +416,7 @@ describe('LocaleRuntime', () => {
     const { svc } = make(host)
     expect(svc.getLocale().active).toBe('en')
     expect(svc.getLocale().locales.map(locale => locale.id)).toEqual(['en', 'ru'])
-    expect(() => svc.setLocale(id)).toThrow('not registered')
+    expect(() => { svc.setLocale(id) }).toThrow('not registered')
     expect(host.set).not.toHaveBeenCalled()
   })
 

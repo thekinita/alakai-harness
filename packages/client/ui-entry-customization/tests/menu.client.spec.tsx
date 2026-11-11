@@ -220,7 +220,7 @@ describe('More menu registrations', () => {
 
   it.each([
     ['en', 'sidebar.panellist.actions', 'Create a ALAKAI plugin with a left sidebar entry.'],
-    ['ru', 'sidebar.panellist.actions', '创建一个带左侧栏入口的 ALAKAI 插件。'],
+    ['ru', 'sidebar.panellist.actions', 'Создайте плагин ALAKAI с записью на левой боковой панели.'],
   ] as const)('starts an unsent %s Creator draft from %s', async (language, seat, prompt) => {
     const b = await bench(language)
     fireEvent.click(within(b.view.getByRole('menu', { name: seat }))

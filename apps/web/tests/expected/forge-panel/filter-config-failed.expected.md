@@ -1,13 +1,13 @@
 - text: main
-- button "基准分支：origin/main": origin/main
-- text: 包含未提交的修改
-- button "创建变更请求"
-- button "分支"
-- button "全部 0 个文件" [disabled]
-- button "刷新变更"
-- button "全部展开" [disabled]
-- button "左右对比" [pressed]
-- button "自动换行" [pressed]
+- 'button "Базовая ветка: origin/main"': origin/main
+- text: Включая изменения без коммита
+- button "Создать запрос на изменение"
+- button "Ветка"
+- 'button "Все файлы: 0" [disabled]'
+- button "Обновить изменения"
+- button "Развернуть все файлы" [disabled]
+- button "Рядом" [pressed]
+- button "Переносить строки" [pressed]
 - status:
-  - text: 无法完整读取 Git 过滤器配置，尚未执行比较。请检查 Git 配置和读取上限后重试
-  - button "重试"
+  - text: Не удалось полностью прочитать настройки фильтров Git. Сравнение не выполнено. Проверьте настройки Git и ограничение вывода, затем повторите попытку.
+  - button "Повторить"

@@ -4,6 +4,15 @@ export type ThemeKey = keyof typeof en
 
 /** English dictionary and translation key set. */
 export const en = {
+  'pilot.title': 'Pajamas pilot',
+  'pilot.description': 'GitLab Sans: Alakaʻi and Cyrillic Привет',
+  'pilot.field': 'Name',
+  'pilot.submit': 'Submit',
+  'pilot.submitted': 'Submitted',
+  'pilot.action': 'Reset',
+  'pilot.code': 'GitLab Mono: Alakaʻi Привет',
+  'pilot.dark': 'Show dark',
+  'pilot.light': 'Show light',
   'appearance.title': 'Appearance',
   'appearance.light': 'Light',
   'appearance.dark': 'Dark',
@@ -33,6 +42,15 @@ export const en = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  'pilot.title': 'Пилот Pajamas',
+  'pilot.description': 'GitLab Sans: Alakaʻi и кириллица Привет',
+  'pilot.field': 'Имя',
+  'pilot.submit': 'Отправить',
+  'pilot.submitted': 'Отправлено',
+  'pilot.action': 'Сбросить',
+  'pilot.code': 'GitLab Mono: Alakaʻi Привет',
+  'pilot.dark': 'Тёмная тема',
+  'pilot.light': 'Светлая тема',
   'appearance.title': 'Внешний вид',
   'appearance.light': 'Светлая',
   'appearance.dark': 'Тёмная',

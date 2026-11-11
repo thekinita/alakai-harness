@@ -55,6 +55,10 @@ import { fileURLToPath } from 'node:url'
 const args = process.argv.slice(2)
 const here = dirname(fileURLToPath(import.meta.url))
 appendFileSync(join(here, 'calls.jsonl'), JSON.stringify(args) + '\\n')
+if (args[0] === 'forge-windows-stall') {
+  writeFileSync(join(here, 'stall-ready.json'), JSON.stringify({ pid: process.pid }))
+  await new Promise(() => setInterval(() => {}, 1000))
+}
 const statePath = join(here, 'state.json')
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { ready: false, mergedAt: null }
 const save = () => { writeFileSync(statePath, JSON.stringify(state)) }
@@ -162,6 +166,23 @@ process.stderr.write('unexpected gh invocation\\n')
 process.exit(1)
 `
 
+/** Install a directly executable CLI double without invoking a command shell. */
+async function installGh(root: string): Promise<string> {
+  if (process.platform !== 'win32') {
+    const gh = join(root, 'gh')
+    await writeFile(gh, GH)
+    await chmod(gh, 0o755)
+    return gh
+  }
+  const gh = join(root, 'gh.exe')
+  const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe')
+  const source = fileURLToPath(new URL('./forge-windows-gh.cs', import.meta.url))
+  await writeFile(join(root, 'gh.mjs'), GH)
+  await writeFile(join(root, 'node-path.txt'), process.execPath)
+  await run(compiler, ['/nologo', '/target:exe', `/out:${gh}`, source])
+  return gh
+}
+
 /** Head commit of pull request 7 in the GitHub CLI double. */
 const HEAD7 = 'a'.repeat(40)
 
@@ -239,9 +260,7 @@ async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up'
     await rm(root, { recursive: true, force: true }).catch((error: unknown) => failures.push(error))
     if (failures.length > 0) throw new AggregateError(failures, 'Forge panel teardown failed')
   })
-  const gh = join(root, 'gh')
-  await writeFile(gh, GH)
-  await chmod(gh, 0o755)
+  const gh = await installGh(root)
   await writeFile(join(root, 'pr-7.diff'), PR7_DIFF)
   await writeFile(join(root, 'pr-9.refused'), PR9_REFUSAL)
   const panelText = `${Array.from({ length: 20 }, (_, index) => panelLine(index + 1, 'new')).join('\n')}\n`
@@ -392,7 +411,7 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
   const panel = page.locator('[data-forge-panel]')
   await panel.getByText('Не удалось прочитать сведения Git', { exact: true }).waitFor({ timeout: 20_000 })
 
-  const permission = page.locator('button[aria-label^="访问模式"]').first()
+  const permission = page.locator('button[aria-label^="Режим доступа, текущий:"]').first()
   await permission.click()
   await page.getByRole('menuitem', { name: 'Полный доступ', exact: true }).click()
   const confirmation = page.getByRole('dialog', { name: 'Включить полный доступ?' })
@@ -405,7 +424,7 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
   await page.locator('[data-forge-diff-file="README.md"]').getByText('changed', { exact: true }).waitFor()
 
   await permission.click()
-  await page.getByRole('menuitem', { name: '工作区内修改', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Запись в рабочей области', exact: true }).click()
   if (!await panel.isVisible()) await page.locator('[data-forge-header]').click()
   await panel.getByText('Не удалось прочитать сведения Git', { exact: true }).waitFor({ timeout: 20_000 })
   await expect.poll(async () => (await readPersistedEvents(scaffold, sessionId))
@@ -442,7 +461,8 @@ it.skipIf(MODE === 'record')('reports incomplete filter configuration and retrie
   expect(tripwire.warnings).toEqual([])
 })
 
-it.skipIf(MODE === 'record')('automatically shows a numbered PR when gh JSON omits its URL', async () => {
+// Reference lookup observes bash tool results; the Windows profile exposes pwsh instead.
+it.skipIf(MODE === 'record' || process.platform === 'win32')('automatically shows a numbered PR when gh JSON omits its URL', async () => {
   const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-numbered-reference', 'reference')
   const { settled } = await sendPrompt(page, scaffold)
   const sessionId = await settled
@@ -514,12 +534,12 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   // The Session row marks the worktree and its change request's state, and its hover card names both.
   const row = page.locator(`[data-row-key="session:${sessionId}"]`)
   await row.getByRole('img', { name: 'В собственном рабочем дереве', exact: true }).waitFor({ timeout: 20_000 })
-  await row.getByRole('img', { name: 'Состояние запроса: 需要处理 · Проверки не пройдены', exact: true }).waitFor({ timeout: 20_000 })
+  await row.getByRole('img', { name: 'Состояние запроса: Требует внимания · Проверки не пройдены', exact: true }).waitFor({ timeout: 20_000 })
   // A fresh page cannot retain the previous browser source's status values.
   await page.goto('about:blank')
   await expect.poll(() => scaffold.ctx.storageDomain.get('forge_panel_change_requests')).toBeUndefined()
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await row.getByRole('img', { name: 'Состояние запроса: 需要处理 · Проверки не пройдены', exact: true }).waitFor({ timeout: 20_000 })
+  await row.getByRole('img', { name: 'Состояние запроса: Требует внимания · Проверки не пройдены', exact: true }).waitFor({ timeout: 20_000 })
   await row.hover()
   const rowHover = page.locator('[data-forge-session-hover]')
   await rowHover.getByText('#7 Add the pull request panel', { exact: true }).waitFor({ timeout: 20_000 })
@@ -738,7 +758,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('unchanged')
   await readme.getByRole('button', { name: 'Неизменённых строк: 6', exact: true }).click()
   await readme.getByText('line 1', { exact: true }).first().waitFor({ timeout: 20_000 })
-  await local.getByRole('button', { name: 'Файлов: 全部 4', exact: true }).click()
+  await local.getByRole('button', { name: 'Все файлы: 4', exact: true }).click()
   const tree = page.getByRole('menu')
   await tree.getByRole('textbox', { name: 'Фильтр файлов…' }).fill('extra')
   await tree.getByRole('menuitem', { name: 'src/extra.ts', exact: true }).click()
@@ -837,7 +857,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await fileTree.isVisible()).toBe(false)
   expect(await view.getByRole('button', { name: /^(Переместить дерево файлов вправо|Скрыть дерево файлов|Показать дерево файлов слева)$/ }).isVisible()).toBe(false)
-  await view.getByRole('button', { name: 'Файлов: 全部 2', exact: true }).click()
+  await view.getByRole('button', { name: 'Все файлы: 2', exact: true }).click()
   await page.getByRole('menu').getByRole('textbox', { name: 'Фильтр файлов…' }).waitFor()
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 1680, height: 1000 })
@@ -934,7 +954,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await changesScroll.evaluate((element) => { element.scrollTop = element.scrollHeight })
   const reviewScroll = await changesScroll.evaluate(element => element.scrollTop)
   expect(reviewScroll).toBeGreaterThan(0)
-  await view.getByRole('button', { name: '提交评审 (1)', exact: true }).click()
+  await view.getByRole('button', { name: 'Отправить проверку (1)', exact: true }).click()
   const reviewDialog = page.getByRole('dialog', { name: 'Отправить проверку', exact: true })
   await reviewDialog.waitFor()
   expect(await reviewDialog.getByRole('textbox').count()).toBe(1)
@@ -948,7 +968,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await page.setViewportSize({ width: 1680, height: 500 })
   await page.keyboard.press('Escape')
   expect(await reviewDialog.count()).toBe(0)
-  await view.getByRole('button', { name: '提交评审 (1)', exact: true }).click()
+  await view.getByRole('button', { name: 'Отправить проверку (1)', exact: true }).click()
   await reviewDialog.getByRole('radio', { name: 'Запросить изменения', exact: true }).check()
   await reviewDialog.getByText('Чтобы запросить изменения, добавьте итоговый комментарий.', { exact: true }).waitFor()
   expect(await reviewDialog.getByRole('button', { name: 'Отправить проверку', exact: true }).isDisabled()).toBe(true)
@@ -980,7 +1000,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   const position = await scrollport.evaluate(element => element.scrollTop)
   expect(position).toBeGreaterThan(0)
   const originalFile = await panelFile.elementHandle()
-  await page.getByRole('button', { name: /^(?:New session|新.*Сессии)$/ }).last().click()
+  await page.getByRole('button', { name: 'Новая сессия', exact: true }).last().click()
   await expect.poll(() => view.isVisible()).toBe(false)
   await page.locator(`[data-row-key="session:${sessionId}"]`).click()
   await panelFile.getByText('export const n6 = 6', { exact: true }).first().waitFor({ timeout: 20_000 })
@@ -1041,7 +1061,7 @@ it.skipIf(MODE === 'record')('retains a wrapped code line and tree width across 
   // Keep the file tree and the Session sidebar visible together on every platform.
   await page.setViewportSize({ width: 2400, height: 700 })
   await page.locator('[data-forge-header]').click()
-  await page.locator(`[data-forge-change="${PULL}"]`).getByRole('button', { name: /Посмотреть Изменения в #7/ }).click()
+  await page.locator(`[data-forge-change="${PULL}"]`).getByRole('button', { name: /^Просмотреть изменения #7:/ }).click()
   const view = page.locator('[data-forge-changes="change"]')
   const scroll = view.locator('[data-forge-changes-scroll]')
   const file = view.locator('[data-forge-diff-file="src/server.ts"]')
@@ -1108,9 +1128,9 @@ it.skipIf(MODE === 'record')('uses horizontal arrows to navigate files while pre
   await settled
   await page.locator('[data-forge-header]').click()
   await page.locator('[data-forge-panel]').getByRole('button', { name: 'Обновить состояние', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /Файлов: 查看本会话的变更：3/ }).click()
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^Просмотреть изменения сеанса: файлов — 3,/ }).click()
   const view = page.locator('[data-forge-changes="local"]')
-  const scroll = view.getByRole('region', { name: 'Файлов: 全部 3', exact: true })
+  const scroll = view.getByRole('region', { name: 'Все файлы: 3', exact: true })
   await scroll.waitFor()
   await page.getByRole('button', { name: 'Полноэкранный режим', exact: true }).click()
   await page.setViewportSize({ width: 1280, height: 500 })
@@ -1200,9 +1220,9 @@ it.skipIf(MODE === 'record')('keeps tall branch and changed-file menus aligned w
   await page.locator('[data-forge-header]').click()
   const panel = page.locator('[data-forge-panel]')
   await panel.getByRole('button', { name: 'Обновить состояние', exact: true }).click()
-  await panel.getByRole('button', { name: /Файлов: ^查看本会话的变更：60/ }).click()
+  await panel.getByRole('button', { name: /^Просмотреть изменения сеанса: файлов — 60,/ }).click()
   const changes = page.locator('[data-forge-changes="local"]')
-  const files = changes.getByRole('button', { name: 'Файлов: 全部 60', exact: true })
+  const files = changes.getByRole('button', { name: 'Все файлы: 60', exact: true })
   await files.click()
   await menu.getByRole('textbox', { name: 'Фильтр файлов…', exact: true }).waitFor()
   await expect.poll(async () => {
@@ -1384,10 +1404,10 @@ it.skipIf(MODE === 'record').each(['darwin', 'win32'] as const)('closes diff men
   const sessionId = await settled
   await page.locator('[data-forge-header]').click()
   await page.locator('[data-forge-panel]').getByRole('button', { name: 'Обновить состояние', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /Файлов: 查看本会话的变更：1/ }).click()
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^Просмотреть изменения сеанса: файлов — 1,/ }).click()
   const view = page.locator('[data-forge-changes="local"]')
   await view.locator('[data-forge-diff-file="README.md"]').waitFor()
-  for (const name of ['Ветка', 'Файлов: 全部 1', 'Другие действия для README.md']) {
+  for (const name of ['Ветка', 'Все файлы: 1', 'Другие действия для README.md']) {
     await view.getByRole('button', { name, exact: true }).click()
     await page.getByRole('menu').waitFor()
     await page.evaluate((mac) => { window.forgeKeyboard.deliver({
@@ -1421,7 +1441,7 @@ it.skipIf(MODE === 'record').each([120, 4000])('types a review comment beside %i
   const change = page.locator(`[data-forge-change="${PULL}"]`)
   await change.getByRole('button', { name: 'Просмотреть изменения #7: добавлено строк — 128, удалено — 14', exact: true }).click()
   const file = page.locator('[data-forge-diff-file="src/typing.ts"]')
-  const collapsed = file.getByRole('button', { name: /^文件较大，/ })
+  const collapsed = file.getByRole('button', { name: /^Большой файл: свёрнуто изменённых строк — / })
   await file.waitFor()
   if (count > 120) await collapsed.click()
   await file.getByRole('button', { name: 'Выбрать строку R5', exact: true }).click()
@@ -1445,7 +1465,7 @@ it.skipIf(MODE === 'record').each([120, 4000])('types a review comment beside %i
   await page.keyboard.press('Enter')
   const cdp = await page.context().newCDPSession(page)
   try {
-    await cdp.send('Input.imeSetComposition', { text: 'Проверки', selectionStart: 2, selectionEnd: 2 })
+    await cdp.send('Input.imeSetComposition', { text: '检查', selectionStart: 2, selectionEnd: 2 })
     expect(await input.inputValue()).toBe('Check the boundary\n检查')
     expect(await file.locator('[data-forge-review-thread]').count()).toBe(0)
     await cdp.send('Input.insertText', { text: '检查边界条件' })

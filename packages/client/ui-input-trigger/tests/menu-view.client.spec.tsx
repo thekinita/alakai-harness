@@ -131,7 +131,7 @@ describe('MenuView', () => {
     expect(options[0]?.querySelector('[data-glyph="plan"]')?.getAttribute('width')).toBe('14')
     // A label that is the name in another letter case renders no alias.
     expect(options[1]?.querySelectorAll('span')).toHaveLength(1)
-    expect(screen.getAllByText('Добавить')).toHaveLength(1)
+    expect(screen.getAllByText('添加')).toHaveLength(1)
   })
 
   it('keeps an opted-out source title hidden while its candidates are pending', () => {
@@ -178,7 +178,7 @@ describe('MenuView', () => {
       highlight: { source: 'reference', index: 0 },
     }))
     expect(screen.queryByText('reference')).toBeNull()
-    expect(screen.getAllByText('Файлы и папки')).toHaveLength(1)
+    expect(screen.getAllByText('文件与文件夹')).toHaveLength(1)
     expect(screen.getAllByText('对话')).toHaveLength(1)
     const options = screen.getAllByRole('option')
     expect(options.map(option => option.textContent)).toEqual([

@@ -691,6 +691,9 @@ importers:
       '@alakai-harness/alakai-user-approval':
         specifier: workspace:*
         version: link:../../packages/interaction/user-approval
+      '@alakai-harness/alakai-win32-process':
+        specifier: workspace:*
+        version: link:../../packages/subprocess/win32-process
       '@alakai-harness/alakai-webhook':
         specifier: workspace:*
         version: link:../../packages/experimental/webhook

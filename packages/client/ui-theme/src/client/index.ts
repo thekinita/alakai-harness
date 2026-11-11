@@ -27,6 +27,8 @@ import { createAppearanceRowStore, createFontRowStore } from './settings-store.t
 import { ICON_SYMBOLS, type IconSymbolId } from '@alakai-harness/alakai-client-ui-primitives'
 import { installIconSprite, type IconReplacements } from './icon-sprite.ts'
 import { installThemeStyles } from './styles.ts'
+import { installPajamasPilotStyles } from '../pajamas-pilot/styles.ts'
+import { PajamasPilot } from '../pajamas-pilot/Pilot.tsx'
 import { en, ru, type ThemeKey } from './locales.ts'
 import {
   DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_FAMILY_FIELDS, FONT_ROLES, FONT_SIZE_SPECS,
@@ -595,6 +597,12 @@ export const inject = ['slots', 'locale', 'remote', 'configForms']
  */
 export function apply(ctx: ClientContext): void {
   installThemeStyles(ctx)
+  if (typeof document !== 'undefined' && document.documentElement.dataset.pajamasPilot === 'enabled') {
+    installPajamasPilotStyles(ctx)
+    ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+      name: 'settings.general.item', id: 'pajamas-pilot', order: 1000, locale: SETTINGS_NS,
+    }, PajamasPilot))
+  }
   ctx.effect(() => ctx.locale.register(SETTINGS_NS, { en, ru }), 'ui-theme: settings row dictionaries')
   const host = ctx.configForms.get<ThemeSettings>(THEME_SETTINGS_NAMESPACE)
   const theme = new ThemeRuntime(ctx, host)

@@ -24,7 +24,7 @@ const GUIDE_PATH = new RegExp(`^v${SEMVER}/[a-z0-9]+(?:-[a-z0-9]+)*/(guide\\.md)
 function guideViolations(source: string, language: typeof LANGUAGES[keyof typeof LANGUAGES]): string[] {
   const violations: string[] = []
   const words = source.split(/\s+/u).filter(Boolean).length
-  if (language.maxWords !== undefined && words > language.maxWords) violations.push(`${String(words)} words exceeds the ${String(language.maxWords)}-word ceiling`)
+  if (words > language.maxWords) violations.push(`${String(words)} words exceeds the ${String(language.maxWords)}-word ceiling`)
 
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/u.exec(source)
   if (frontmatter === null) return [...violations, 'must start with YAML frontmatter']

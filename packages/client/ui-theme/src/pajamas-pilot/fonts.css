@@ -1,0 +1,14 @@
+@font-face {
+  font-family: 'GitLab Sans';
+  src: url('./GitLabSans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'GitLab Mono';
+  src: url('./GitLabMono.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}

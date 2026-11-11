@@ -16,6 +16,7 @@ export function formatBalance(amount: string, symbol: '¥' | '$'): string {
 }
 
 function addCommas(value: string): string {
-  const [integer, fraction] = value.split('.')
-  return `${Number(integer).toLocaleString()}.${fraction}`
+  const point = value.indexOf('.')
+  const integer = value.slice(0, point)
+  return `${integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${value.slice(point + 1)}`
 }

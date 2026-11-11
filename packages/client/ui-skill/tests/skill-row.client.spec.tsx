@@ -111,7 +111,7 @@ describe('SkillRow', () => {
       isError: true,
       error: { name: 'SkillError', code: 'missing' },
     }))} />)
-    const row = screen.getByRole('button', { name: `${ru['row.failed']}${ru['row.title']}${ru['row.running']}SkillError: missing resource` })
+    const row = screen.getByRole('button', { name: `${ru['row.failed']}${ru['row.title']}SkillError: missing resource` })
     expect(view.container.querySelector('[data-tool="skill"]')?.getAttribute('data-state')).toBe('error')
     expect(view.container.querySelector('[data-tool="skill"] [role="button"] svg')).not.toBeNull()
     expect(view.container.querySelector('[data-tool="skill"] [data-state]')).toBeNull()
@@ -144,7 +144,7 @@ describe('SkillRow', () => {
       isError: true,
       error: { name: 'SkillError', code: 'missing' },
     }))} />)
-    const errorRow = screen.getByRole('button', { name: `${ru['row.failed']}${ru['row.title']}${ru['row.running']}SkillError: missing` })
+    const errorRow = screen.getByRole('button', { name: `${ru['row.failed']}${ru['row.title']}SkillError: missing` })
     fireEvent.click(errorRow)
     expect(screen.getAllByText('SkillError: missing')).toHaveLength(2)
   })

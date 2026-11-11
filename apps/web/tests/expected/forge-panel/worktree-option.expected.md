@@ -1,3 +1,3 @@
-- button "当前分支：main": main
-- checkbox "新建工作树"
-- text: 新建工作树
+- 'button "Текущая ветка: main"': main
+- checkbox "Новое рабочее дерево"
+- text: Новое рабочее дерево

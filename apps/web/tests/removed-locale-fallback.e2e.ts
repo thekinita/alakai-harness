@@ -1,6 +1,7 @@
 /** Removed shipped locales fall back without rewriting the saved language preference. */
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
+import type {} from '@alakai-harness/alakai-settings'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import { experimentalBundleDescription, openSettings, saveFailureShot } from './support.ts'
 
@@ -23,7 +24,7 @@ it.each(['zh-CN', 'ja-JP', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR'])(
     await page.getByRole('button', { name: 'Plugins', exact: true }).click()
     const card = page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-auto-review"]')
     await card.getByText(experimentalBundleDescription('auto-review', 'en'), { exact: true }).waitFor()
-    expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')!.value).toEqual({})
+    expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')?.value).toEqual({})
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
   },
@@ -48,7 +49,7 @@ it('resolves an unavailable saved language against the browser without overwriti
   await openSettings(page, 'ru')
   const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
   await dialog.getByRole('button', { name: 'Русский', exact: true }).waitFor()
-  expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')!.value).toEqual({ preference: 'ja' })
+  expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')?.value).toEqual({ preference: 'ja' })
   expect(tripwire.warnings).toEqual([])
   expect(tripwire.pageErrors).toEqual([])
 })

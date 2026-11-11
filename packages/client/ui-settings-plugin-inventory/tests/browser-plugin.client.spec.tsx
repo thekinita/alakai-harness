@@ -70,8 +70,8 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
     expect(b.list).not.toHaveBeenCalled()
 
     const injected = (entry.inject as unknown as () => PluginInventorySettingsTabInjected)()
-    const text = { en: 'Local tools', zh: '本地工具' }
-    expect(injected.resolveText(text)).toBe('本地工具')
+    const text = { en: 'Local tools', ru: 'Локальные инструменты' }
+    expect(injected.resolveText(text)).toBe('Локальные инструменты')
     b.locale.setLocale('en')
     expect(injected.resolveText(text)).toBe('Local tools')
     b.locale.setLocale('ru')
@@ -88,7 +88,7 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
 
     // Shipped preset names resolve over the agent-preset dictionaries the
     // real plugin registers; user-authored metadata stays untranslated.
-    b.locale.register('settings.agentPreset', 'ru', { presetStandardName: '标准模式' } as never)
+    b.locale.register('settings.agentPreset', 'ru', { presetStandardName: 'Стандартный режим' } as never)
     expect(injected.presetName({ id: 'standard', isDefault: true, rows: [] })).toBe('Стандартный режим')
     expect(injected.presetName({ id: 'mine', name: '我自己的', isDefault: false, rows: [] })).toBe('我自己的')
     await b.ctx.fiber.dispose()

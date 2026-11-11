@@ -9,12 +9,13 @@ function unguardedHover(source: string): string[] {
     const block = atRuleBlock(css.slice(match.index), match[0].slice(0, -1).trim())!
     return { start: match.index + block.start, end: match.index + block.end }
   })
-  return [...css.matchAll(/[^{}]*:hover[^{}]*\{/g)]
+  return [...css.matchAll(/([^{}]+)([{}])/g)]
+    .filter(match => match[2] === '{' && match[1]!.includes(':hover'))
     .filter((match) => {
-      const offset = match.index + match[0].indexOf(':hover')
+      const offset = match.index + match[1]!.indexOf(':hover')
       return !spans.some(span => span.start < offset && offset < span.end)
     })
-    .map(match => match[0].slice(0, -1).trim())
+    .map(match => match[1]!.trim())
 }
 
 it('rejects unguarded hover and queries that also match devices without hover', () => {
@@ -33,6 +34,8 @@ it('rejects unguarded hover and queries that also match devices without hover', 
       }
     }
   `)).toEqual([])
+  expect(unguardedHover(`:root { ${'--token: value;'.repeat(10000)} } .button:hover { color: red; }`))
+    .toEqual(['.button:hover'])
 })
 
 it('limits every client hover selector to hover-capable primary input', () => {

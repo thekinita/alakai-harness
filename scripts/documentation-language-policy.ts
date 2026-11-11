@@ -21,6 +21,19 @@ export interface DocumentationLanguageSource {
   readonly content: string
 }
 
+function inspectReadme(content: string, counterpart: string): { title: boolean; backlink: boolean; prose: string } {
+  const result = { title: false, backlink: false, prose: '' }
+  visitMarkdown(parseMarkdown(content), (node) => {
+    if (node.type === 'heading' && node.depth === 1) result.title = true
+    if (node.type === 'link') {
+      if (node.url === counterpart || node.url === `./${counterpart}`) result.backlink = true
+      return false
+    }
+    if (node.type === 'text') result.prose += node.value + ' '
+  })
+  return result
+}
+
 /**
  * Check supported filenames, real README content, and reciprocal language links.
  * English technical pages need no translated sibling or hash sidecar.
@@ -43,18 +56,7 @@ export function documentationLanguageProblems(sources: readonly DocumentationLan
       problems.push(`${path}: required ${russian ? 'Russian' : 'English'} project README is missing`)
       continue
     }
-    const tree = parseMarkdown(source.content)
-    let title = false
-    let backlink = false
-    let prose = ''
-    visitMarkdown(tree, (node) => {
-      if (node.type === 'heading' && node.depth === 1) title = true
-      if (node.type === 'link') {
-        if (node.url === counterpart || node.url === `./${counterpart}`) backlink = true
-        return false
-      }
-      if (node.type === 'text') prose += node.value + ' '
-    })
+    const { title, backlink, prose } = inspectReadme(source.content, counterpart)
     if (!title) problems.push(`${path}: expected a project title heading`)
     if (!backlink) problems.push(`${path}: add a language-switch link to ${counterpart}`)
     if (russian && !/[А-Яа-яЁё]{3}/u.test(prose)) problems.push(`${path}: expected Russian prose, not an English copy or placeholder`)

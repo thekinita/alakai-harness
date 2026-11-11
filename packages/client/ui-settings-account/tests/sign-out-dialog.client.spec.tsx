@@ -15,7 +15,7 @@ it.each([en, ru].flatMap(copy => ([false, true, 'unknown'] as const).map(running
   'confirms sign-out with localized task impact: $running', async ({ copy, running }) => {
     const props = mount(running, copy)
     await expect(`${screen.getByRole('dialog').textContent}\n`)
-      .toMatchFileSnapshot(`./expected/sign-out-${running === 'unknown' ? 'unknown' : running ? 'running' : 'idle'}-${copy === en ? 'en' : "ru"}.txt`)
+      .toMatchFileSnapshot(`./expected/sign-out-${running === 'unknown' ? 'unknown' : running ? 'running' : 'idle'}-${copy === en ? 'en' : 'ru'}.txt`)
     expect(props.signOut).not.toHaveBeenCalled()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.signOut })) })
     expect(props.signOut).toHaveBeenCalledOnce()

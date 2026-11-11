@@ -377,7 +377,7 @@ export const ru = {
   installGuideToggle: 'Руководство по установке и примеры',
   installGuideHide: 'Скрыть руководство',
   installGuideIdTitle: 'Введите имя пакета npm плагина.',
-  installGuideIdExample: 'alakai-плагин-кит-питомец',
+  installGuideIdExample: 'alakai-plugin-whale-pet',
   installGuideIdHint: 'Имя пакета плагина — это имя пакета npm (например, alakai-xxx или @author/plugin): часть после добавления плагина alakai или добавления pnpm в команде установки README плагина сообщества.',
   installGuideExampleLabel: 'Пример: ',
   installGitTemplateHint: 'Замените это фактическим адресом репозитория Git.',

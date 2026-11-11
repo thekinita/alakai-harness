@@ -57,7 +57,7 @@ function setup(options: {
 }
 
 function trigger(): HTMLButtonElement {
-  return screen.getByRole('button', { name: /^访问模式/ }) as HTMLButtonElement
+  return screen.getByRole('button', { name: /^Режим доступа, текущий:/ }) as HTMLButtonElement
 }
 
 describe('PermissionSelect', () => {
@@ -81,7 +81,7 @@ describe('PermissionSelect', () => {
 
     fireEvent.click(trigger())
     expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', '自动审查EXP'])
+      .toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', 'Auto reviewEXP'])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
 
     expect(select).toHaveBeenCalledExactlyOnceWith('workspace-write')
@@ -143,7 +143,7 @@ describe('PermissionSelect', () => {
   it('marks Auto experimental and uses the current-session risk copy', async () => {
     const { select, selection } = setup()
     fireEvent.click(trigger())
-    const autoOption = screen.getByRole('menuitem', { name: '自动审查 EXP' })
+    const autoOption = screen.getByRole('menuitem', { name: 'Auto review EXP' })
     const autoGlyph = autoOption.querySelector('svg[aria-hidden="true"]')
     expect(autoGlyph).not.toBeNull()
     expect(autoGlyph!.innerHTML)
@@ -151,15 +151,15 @@ describe('PermissionSelect', () => {
     fireEvent.click(autoOption)
 
     const dialog = screen.getByRole('dialog', { name: 'Включить Auto review (экспериментально)?' })
-    expect(dialog.textContent).toContain('不使用沙箱')
-    expect(dialog.textContent).toContain('误放行或误拒绝')
+    expect(dialog.textContent).toContain('работает без песочницы')
+    expect(dialog.textContent).toContain('может ошибочно разрешать или запрещать действия')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Я понимаю эти риски и хочу продолжить' }))
     fireEvent.click(screen.getByRole('button', { name: 'Включить Auto review' }))
     expect(select).toHaveBeenCalledExactlyOnceWith('auto')
     act(() => { selection.set({ value: { currentValue: 'auto' } }) })
     await act(async () => {})
 
-    expect(trigger().getAttribute('aria-label')).toBe('访问模式，当前：自动审查')
+    expect(trigger().getAttribute('aria-label')).toBe('Режим доступа, текущий: Auto review')
     expect(trigger().textContent).toBe('Auto review')
     expect(trigger().querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2)
     expect(trigger().getAttribute('title')).toBe('Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.')
@@ -192,7 +192,7 @@ describe('PermissionSelect', () => {
     const withoutAuto = { ...CATALOG, options: CATALOG.options.filter(option => option.value !== 'auto') }
     const chooseAuto = () => {
       fireEvent.click(trigger())
-      fireEvent.click(screen.getByRole('menuitem', { name: '自动审查 EXP' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Auto review EXP' }))
     }
     try {
       chooseAuto()

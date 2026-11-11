@@ -1,0 +1,4 @@
+# Explicit test-only opt-in; opens in Settings > General.
+- id: ui-theme
+  config:
+    pajamasPilot: true

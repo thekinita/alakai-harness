@@ -22,6 +22,7 @@ describe('documentation language policy', () => {
     expect(documentationLanguageProblems(pair.slice(0, 1)).join('\n')).toContain('Russian project README is missing')
     expect(documentationLanguageProblems([{ path: 'README.md', content: english }, { path: 'README.ru.md', content: english.replace('[Русский](README.ru.md)', '[English](README.md)') }]).join('\n')).toContain('expected Russian prose')
     expect(documentationLanguageProblems(pair.map(source => ({ ...source, content: source.content.replace(/\[[^\]]+\]\([^)]*\)/u, '') }))).join('\n')).toContain('language-switch link')
+    expect(documentationLanguageProblems([{ path: 'README.md', content: english.replace('# Project', 'Project') }, pair[1]!]).join('\n')).toContain('expected a project title heading')
   })
   it('discovers future source paths but excludes dependencies, build outputs, fixtures and sealed archives', () => {
     const root = mkdtempSync(join(tmpdir(), 'alakai-doc-language-'))

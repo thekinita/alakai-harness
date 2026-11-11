@@ -157,6 +157,8 @@
     "tests/onboarding-usable-provider.e2e.ts",
     "tests/remote-settings.e2e.ts",
     "tests/public-mount.e2e.ts",
+    "tests/pajamas-pilot.e2e.ts",
+    "tests/alk100-terminal-windows.e2e.ts",
     "tests/workspace-new-session-folding.e2e.ts",
     "tests/workspace-management.e2e.ts",
     "tests/workspace-recency.e2e.ts",

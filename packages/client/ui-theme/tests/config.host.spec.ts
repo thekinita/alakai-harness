@@ -1,6 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
-import type { IndexInjection, WebServer } from '@alakai-harness/alakai-host-webserver'
+import type { IndexInjection, WebResourceRoute, WebServer } from '@alakai-harness/alakai-host-webserver'
 import * as HostPlugin from '../src/index.ts'
 import { liveConfig, omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
 import { plainConfig } from '../../../settings/settings/src/schema.ts'
@@ -30,9 +30,9 @@ describe('ui-theme host', () => {
     const ctx = new Context()
     const configuration = await liveConfig(ctx, { Config, apply })
     const { fiber } = configuration
-    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ preference: DEFAULT_PREFERENCE, fontSize: 14, codeFontSize: 11, terminalFontSize: 13, textFontFamily: '', codeFontFamily: '', terminalFontFamily: '' })
+    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ pajamasPilot: false, preference: DEFAULT_PREFERENCE, fontSize: 14, codeFontSize: 11, terminalFontSize: 13, textFontFamily: '', codeFontFamily: '', terminalFontFamily: '' })
     await configuration.update({ preference: 'dark', fontSize: 10, codeFontSize: 16, codeFontFamily: '"Iosevka"' })
-    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ preference: 'dark', fontSize: 10, codeFontSize: 16, terminalFontSize: 13, textFontFamily: '', codeFontFamily: '"Iosevka"', terminalFontFamily: '' })
+    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ pajamasPilot: false, preference: 'dark', fontSize: 10, codeFontSize: 16, terminalFontSize: 13, textFontFamily: '', codeFontFamily: '"Iosevka"', terminalFontFamily: '' })
     await configuration.update({ fontSize: 22 })
     expect(plainConfig(configuration.fiber.effectiveConfig)).toMatchObject({ preference: 'dark', fontSize: 22 })
     await expect(configuration.update({ preference: 'sepia' })).rejects.toThrow()
@@ -73,6 +73,38 @@ describe('ui-theme host', () => {
     const ctx = new Context()
     await ctx.plugin({ Config, apply }).await()
     expect(rowText(collect(ctx)[1])).toContain('const preference = "system"')
+  })
+
+  it('exposes the pilot marker only when explicitly enabled', async () => {
+    const ctx = new Context()
+    const fiber = ctx.plugin({ Config, apply }, { pajamasPilot: true })
+    await fiber.await()
+    expect(collect(ctx).some(row => row.kind === 'script' && row.text.includes("dataset.pajamasPilot = 'enabled'"))).toBe(true)
+    await fiber.dispose()
+    expect(collect(ctx)).toEqual([])
+  })
+
+  it('serves pilot assets and releases their routes with the plugin', async () => {
+    const ctx = new Context()
+    const routes = new Map<string, WebResourceRoute>()
+    ctx.provide('webServer', {
+      register(route: WebResourceRoute) {
+        routes.set(route.path, route)
+        return () => { routes.delete(route.path) }
+      },
+    } as WebServer)
+    const fiber = ctx.plugin({ Config, apply }, { pajamasPilot: true })
+    await fiber.await()
+    for (const [name, media] of [['GitLabSans.woff2', 'font/woff2'], ['GitLabMono.woff2', 'font/woff2'], ['search.svg', 'image/svg+xml']] as const) {
+      const path = `/pajamas-pilot/${name}`
+      const route = routes.get(path)
+      expect(route).toBeDefined()
+      const response = await route!.resource(new Request(`http://localhost${path}`))
+      expect(response.headers.get('content-type')).toBe(media)
+      expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0)
+    }
+    await fiber.dispose()
+    expect(routes.size).toBe(0)
   })
 
 

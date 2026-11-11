@@ -87,8 +87,10 @@ describe('web e2e: plugin manager', () => {
     await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
     await panel.waitFor({ timeout: 10_000 })
-    while (await panel.getByRole('button', { name: /^Назад/ }).count() > 0) {
-      await panel.getByRole('button', { name: /^Назад/ }).first().click()
+    for (let depth = 0; depth < 2; depth += 1) {
+      const back = panel.getByRole('button', { name: /^Вернуться к / })
+      if (await back.count() === 0) break
+      await back.first().click()
     }
     await panel.getByRole('heading', { name: 'Плагины', exact: true }).waitFor({ timeout: 10_000 })
     return panel
@@ -760,7 +762,12 @@ describe('web e2e: plugin manager', () => {
       .toMatchObject({ enabled: true, installed: false, removable: true, error: { code: 'operation-error' }, rows: [] })
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'missing-bundle.expected.md'),
       await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-        replacements: [[scaffold.harnessHome, '{{home}}']],
+        replacements: [
+          [join(scaffold.harnessHome, 'profiles', 'scaffold').replaceAll('\\', '\\\\'), '{{home}}/profiles/scaffold'],
+          [join(scaffold.harnessHome, 'profiles', 'scaffold'), '{{home}}/profiles/scaffold'],
+          [scaffold.harnessHome.replaceAll('\\', '\\\\'), '{{home}}'],
+          [scaffold.harnessHome, '{{home}}'],
+        ],
       }), MODE)
     await toggle.click()
     await expect.poll(async () => (JSON.parse(await homeFile('profiles', 'scaffold', 'package.json')) as {
@@ -798,7 +805,7 @@ describe('web e2e: plugin manager', () => {
     await page.keyboard.press('Enter')
     const help = page.getByRole('tooltip')
     await help.waitFor()
-    expect(await help.textContent()).toContain('设置 → 内置插件')
+    expect(await help.textContent()).toContain('«Настройки» → «Встроенные плагины»')
     await page.keyboard.press('Escape')
     expect(await help.count()).toBe(0)
     expect(await info.evaluate(element => element === document.activeElement)).toBe(true)
@@ -1025,7 +1032,7 @@ describe('web e2e: plugin manager', () => {
     await panel.getByRole('button', { name: 'Ещё', exact: true }).click()
     await panel.getByRole('button', { name: 'Посмотреть ALAKAI значок навыка', exact: true }).click()
     const detail = panel.locator('[data-plugin-detail]')
-    const preview = detail.locator('[data-detail-document]').getByRole('img', { name: 'ALAKAI 徽章技能功能预览', exact: true })
+    const preview = detail.locator('[data-detail-document]').getByRole('img', { name: 'ALAKAI badge skill feature preview', exact: true })
     await preview.waitFor()
     await preview.evaluate(async (image: HTMLImageElement) => { await image.decode() })
     expect(await preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(640)
@@ -1042,7 +1049,7 @@ describe('web e2e: plugin manager', () => {
       await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
         replacements: [[badgeVersion, '{{version}}']],
       }), MODE)
-    const chineseSource = await preview.getAttribute('src')
+    const defaultSource = await preview.getAttribute('src')
     try {
       await setLanguage('en')
       const englishPreview = detail.locator('[data-detail-document]')
@@ -1050,11 +1057,11 @@ describe('web e2e: plugin manager', () => {
       await englishPreview.waitFor()
       await englishPreview.evaluate(async (image: HTMLImageElement) => { await image.decode() })
       expect(await englishPreview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(640)
-      expect(await englishPreview.getAttribute('src')).not.toBe(chineseSource)
+      expect(await englishPreview.getAttribute('src')).toBe(defaultSource)
     } finally {
       await setLanguage('ru')
     }
-    expect(await preview.getAttribute('src')).toBe(chineseSource)
+    expect(await preview.getAttribute('src')).toBe(defaultSource)
     await panel.getByRole('button', { name: 'Вернуться к Экспериментальные плагины', exact: true }).click()
     await panel.getByRole('button', { name: 'Вернуться к плагинам', exact: true }).click()
     await panel.getByRole('button', { name: 'Посмотреть @fixture/bundle', exact: true }).click()
@@ -1075,7 +1082,7 @@ describe('web e2e: plugin manager', () => {
     let english = false
     try {
       for (const [language, alt] of [
-        ['ru', '会话关联 GitHub PR，跟踪检查、评审与代码差异，并用工作树隔离任务改动'],
+        ['ru', 'Беседа, связанная с pull request GitHub: проверки, рецензии, различия в коде и отдельное рабочее дерево'],
         ['en', 'A conversation linked to a GitHub pull request, with checks, reviews, code diffs, and an isolated worktree'],
       ] as const) {
         if (language === 'en') {
@@ -1117,27 +1124,27 @@ describe('web e2e: plugin manager', () => {
     await panel.getByRole('button', { name: 'Посмотреть @fixture/bundle' }).click()
     const search = panel.locator('[data-plugin-row]', { hasText: '@fixture/bundle/search' })
     const review = panel.locator('[data-plugin-row]', { hasText: '@fixture/bundle/review' })
-    await search.getByText('文件搜索', { exact: true }).waitFor()
-    await review.getByText('代码审查', { exact: true }).waitFor()
-    expect(await search.getByText('搜索工作区中的文件。', { exact: true }).count()).toBe(1)
-    expect(await review.getByText('审查工作区中的改动。', { exact: true }).count()).toBe(1)
+    await search.getByText('Поиск файлов', { exact: true }).waitFor()
+    await review.getByText('Проверка кода', { exact: true }).waitFor()
+    expect(await search.getByText('Поиск файлов в рабочей области.', { exact: true }).count()).toBe(1)
+    expect(await review.getByText('Проверка изменений в рабочей области.', { exact: true }).count()).toBe(1)
     await panel.getByText('Registry description for the fixture bundle.', { exact: true }).first().waitFor()
     // The README detail document loads asynchronously after the description.
     const readmeHeading = panel.locator('[data-detail-document]').getByRole('heading', { name: 'Fixture bundle', exact: true })
     await readmeHeading.waitFor()
     expect([...scaffold.ctx.loader.entries()].some(entry => entry.options.name.startsWith('@fixture/bundle'))).toBe(false)
     await compareOrRefreshGolden(EXPORTS_EXPECTED, await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-      replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
+      replacements: [[join(FIXTURE_PLUGINS, 'fixture-bundle'), '{{fixtures}}/fixture-bundle'], [FIXTURE_PLUGINS, '{{fixtures}}']],
     }), MODE)
     try {
       await setLanguage('en')
       await search.getByText('File Search', { exact: true }).waitFor()
       expect(await review.getByText('@fixture/bundle/review', { exact: true }).count()).toBeGreaterThan(0)
       expect(await search.getByText('Search package introduction.', { exact: true }).count()).toBe(0)
-      expect(await review.getByText('审查工作区中的改动。', { exact: true }).count()).toBe(0)
+      expect(await review.getByText('Проверка изменений в рабочей области.', { exact: true }).count()).toBe(0)
       await readmeHeading.waitFor()
       await compareOrRefreshGolden(EXPORTS_EN_EXPECTED, await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-        replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
+        replacements: [[join(FIXTURE_PLUGINS, 'fixture-bundle'), '{{fixtures}}/fixture-bundle'], [FIXTURE_PLUGINS, '{{fixtures}}']],
       }), MODE)
       expect(await panel.locator('[data-plugin-name]').textContent()).toBe('@fixture/bundle')
     } finally {
@@ -1180,7 +1187,7 @@ describe('web e2e: plugin manager', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-team'))
     onTestFinished(closeSettings)
     const panel = await openPluginsPanel()
-    expect(await panel.getByRole('switch', { name: 'Включить 智能体团队', exact: true }).count()).toBe(0)
+    expect(await panel.getByRole('switch', { name: 'Включить Команда агентов', exact: true }).count()).toBe(0)
     expect(await panel.locator('[data-plugin-package="@alakai-harness/alakai-experimental-agent-team-profile"]').count()).toBe(0)
     expect([...scaffold.ctx.loader.entries()].filter(entry =>
       ['agent-team', 'tool-agent-team', 'ui-agent-team'].includes(entry.options.id)
@@ -1190,7 +1197,7 @@ describe('web e2e: plugin manager', () => {
     try {
       await teamPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await connectFreshWorkspaceRu(teamPage, scaffold.workspaceCwd)
-      await teamPage.getByRole('button', { name: /^Выберите модели/u }).click()
+      await teamPage.getByRole('button', { name: /^Выберите модель/u }).click()
       const mode = teamPage.getByRole('switch', { name: 'Включить совместную работу агентов', exact: true })
       await mode.waitFor()
       expect(await mode.getAttribute('aria-checked')).toBe('false')
@@ -1212,9 +1219,9 @@ describe('web e2e: plugin manager', () => {
     // offers a switch for them.
     expect(scheduleRows()).toHaveLength(2)
     expect(scheduleRows().every(entry => entry.fiber?.state === FiberState.ACTIVE)).toBe(true)
-    expect(await panel.getByRole('button', { name: 'Посмотреть 自动化任务', exact: true }).count()).toBe(0)
-    expect(await panel.getByRole('switch', { name: 'Включить 自动化任务', exact: true }).count()).toBe(0)
-    await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: '自动化任务', exact: true }).waitFor()
+    expect(await panel.getByRole('button', { name: 'Посмотреть Задачи автоматизации', exact: true }).count()).toBe(0)
+    expect(await panel.getByRole('switch', { name: 'Включить Задачи автоматизации', exact: true }).count()).toBe(0)
+    await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Задачи автоматизации', exact: true }).waitFor()
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
@@ -1270,7 +1277,7 @@ describe('web e2e: plugin manager', () => {
                 && Math.abs(rect.x - Math.max(12, Math.min(anchor.x + anchor.width - rect.width, width - rect.width - 12))) <= 1
             }).toBe(true)
           }
-          const offered = registry.getByRole('radio', { name: 'npm 官方源 registry.npmjs.org', exact: true })
+          const offered = registry.getByRole('radio', { name: 'Официальный реестр npm registry.npmjs.org', exact: true })
           const custom = registry.getByRole('radio', { name: 'Пользовательский адрес', exact: true })
           field = registry.getByRole('textbox', { name: 'Пользовательский адрес', exact: true })
           expect(await offered.isChecked()).toBe(true)
@@ -1385,9 +1392,9 @@ describe('web e2e: plugin manager', () => {
     await expect.poll(() => field.evaluate(element => document.activeElement === element)).toBe(true)
     const install = dialog.getByRole('button', { name: 'Установить', exact: true })
     expect(await install.isDisabled()).toBe(true)
-    expect(await dialog.getByRole('note').textContent()).toContain('请确认插件来源可信')
-    expect(await dialog.getByRole('note').textContent()).toContain('按需安装的官方插件会在版本与 ALAKAI 不同时提供“更新”')
-    expect(await dialog.getByRole('note').textContent()).toContain('其他插件请先卸载再安装新版')
+    expect(await dialog.getByRole('note').textContent()).toContain('Устанавливайте только те плагины, которым вы доверяете')
+    expect(await dialog.getByRole('note').textContent()).toContain('Официальные плагины по требованию предлагают обновление')
+    expect(await dialog.getByRole('note').textContent()).toContain('Чтобы обновить другие плагины, удалите и переустановите их')
     await dialog.getByRole('button', { name: 'Руководство по установке и примеры' }).click()
     // The guide carries the package-name example only; the former template strings keep their replacement reminder.
     await expect.poll(() => dialog.getByRole('listitem').count()).toBe(1)
@@ -1404,7 +1411,7 @@ describe('web e2e: plugin manager', () => {
     await field.fill('/actual/plugin-directory')
     expect(await dialog.getByRole('status').count()).toBe(0)
     await dialog.getByRole('button', { name: 'Скрыть руководство' }).click()
-    expect(await dialog.getByRole('note').textContent()).toContain('请确认插件来源可信')
+    expect(await dialog.getByRole('note').textContent()).toContain('Устанавливайте только те плагины, которым вы доверяете')
     // A name the list already shows is refused without asking the Host.
     await field.fill('@fixture/bundle')
     await install.click()
@@ -1418,7 +1425,7 @@ describe('web e2e: plugin manager', () => {
     // A name the registry would refuse never reaches it.
     await field.fill('Not A Package')
     await install.click()
-    await expect.poll(() => dialog.getByRole('alert').textContent(), { timeout: 10_000 }).toContain('无法识别这个包名或地址')
+    await expect.poll(() => dialog.getByRole('alert').textContent(), { timeout: 10_000 }).toContain('Это не имя или адрес пакета, который можно установить')
     await dialog.getByRole('button', { name: 'Закрыть' }).click()
     await expect.poll(() => page.getByRole('dialog', { name: 'Добавить плагин' }).count(), { timeout: 5_000 }).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
@@ -1441,7 +1448,7 @@ describe('web e2e: plugin manager', () => {
     // A live profile: the row mounts once the whole tree recomposed, the switch is on, and nothing waits for a restart.
     await expect.poll(() => mounted()?.fiber?.state, { timeout: 20_000 }).toBe(2)
     await expect.poll(() => toggle.getAttribute('aria-checked'), { timeout: PLUGIN_TOGGLE_SETTLE_MS }).toBe('true')
-    expect(await panel.getByText(/下次启动生效/).count()).toBe(0)
+    expect(await panel.getByText(/Перезапустите ALAKAI, чтобы применить изменения/).count()).toBe(0)
     const snapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(LIVE_EXPECTED, snapshot, MODE)
     // The pack's page lists its rows as the Host runs them, each with a switch that writes the profile patch.
