@@ -1,5 +1,6 @@
 /** Recorded read metadata and the file preview share syntax highlighting while CSV defaults to Spreadsheet. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
@@ -25,6 +26,7 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
     : fixtureUserPrompts(await readFile(FIXTURE, 'utf8'))[0]!
   const scaffold = await launchWebScaffold({
     ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
+    ...(process.platform === 'win32' ? { extraOverlayPath: fileURLToPath(new URL('./code-language-windows.overlay.yml', import.meta.url)) } : {}),
     compareReplaySession: true,
   })
   let browser: Browser | undefined
@@ -92,4 +94,18 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
       await scaffold.close()
     }
   }
+})
+
+it('rejects commands in the Windows read-only replay runner', async () => {
+  const source = "process.stderr.write('code-language: execution disabled'); process.exit(97)"
+  const overlay = await readFile(fileURLToPath(new URL('./code-language-windows.overlay.yml', import.meta.url)), 'utf8')
+  expect(overlay).toContain(`- "${source}"`)
+  expect(overlay).toContain(`- "${source}"\n      - --`)
+  const runner = spawnSync(process.execPath, [
+    '-e', source,
+    '--', '--ro-bind', '/source', '/destination', '--', process.execPath, '-e', "process.stdout.write('unexpected execution')",
+  ], { encoding: 'utf8' })
+  expect(runner.status).toBe(97)
+  expect(runner.stderr).toBe('code-language: execution disabled')
+  expect(runner.stdout).toBe('')
 })

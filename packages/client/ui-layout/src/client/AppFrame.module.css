@@ -5,7 +5,7 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: var(--alakai-shell-underlay);
 }
 
 /* Only discrete collapse/expand and fold changes ease the tracks (the TSX holds
@@ -28,11 +28,11 @@
   --alakai-windows-content-radius: 16px;
   box-sizing: border-box;
   padding-top: var(--alakai-windows-titlebar-height);
-  background: var(--dsw-specific-sidebar-fill);
+  background: var(--alakai-shell-underlay);
 }
 
 :global([data-windows-titlebar]) .centerCol {
-  background: var(--dsw-alias-bg-base);
+  background: var(--alakai-action-surface);
   border-radius: var(--alakai-windows-content-radius) 0 0 0;
   corner-shape: round;
 }
@@ -72,6 +72,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--alakai-action-surface);
+  border-radius: var(--dsw-radius-lg) 0 0 0;
 }
 
 .mainPanel {
@@ -82,13 +84,17 @@
   min-height: 0;
 }
 
-/* macOS desktop: the frame goes transparent so window vibrancy reaches the
-   sidebar column, which keeps only a translucent tint; the centre paints the
-   base background itself to stay opaque. The sidebar/centre separator moves
-   to the opaque centre: on the translucent sidebar the alpha border mixes
-   with the wallpaper and reads as a dark seam. */
+/* Keep the native sidebar material visible while backing the action area. */
 :global([data-platform='darwin']) .frame {
   background: transparent;
+}
+
+:global([data-platform='darwin']) .frame::before {
+  content: '';
+  grid-column: 2 / -1;
+  grid-row: 1 / -1;
+  background: var(--alakai-shell-underlay);
+  pointer-events: none;
 }
 
 /* The constant step below the window's top strip (traffic lights, sidebar
@@ -163,17 +169,7 @@
 }
 
 :global([data-platform='darwin']) .centerCol {
-  background: var(--dsw-alias-bg-base);
   border-left: 0.5px solid var(--dsw-alias-border-l3);
-}
-
-/* The right track paints the base ground on the transparent frame: while the
-   track and the occupant's translateX slide ride the same curve, the grid
-   eases in layout and the transform on the compositor, so frames where they
-   diverge would otherwise show vibrancy glass between the centre's right edge
-   and the incoming panel. The occupant's opaque panel covers this at rest. */
-:global([data-platform='darwin']) .rightbarCol {
-  background: var(--dsw-alias-bg-base);
 }
 
 /* The darwin closed sidebar has no rail: the centre reaches the window edge,
@@ -373,7 +369,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--dsw-alias-bg-base);
+  background: var(--alakai-action-surface);
 }
 
 .overlayLayer {

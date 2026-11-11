@@ -29,6 +29,8 @@ class FakeTerminal {
     return { dispose: this.disposeRender }
   })
   readonly resize = vi.fn()
+  readonly refresh = vi.fn()
+  readonly rows = 24
   readonly reset = vi.fn()
   readonly focus = vi.fn()
   readonly dispose = vi.fn()
@@ -59,6 +61,28 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); discon
 const info = { id: 'terminal' as WebTerminalId, title: 'bash', shell: { path: '/bin/bash', name: 'bash', args: ['-i'] }, cwd: '/workspace', cols: 80, rows: 24, state: 'running' as const, exitCode: null }
 const environment = { cwd: '/workspace', maxCols: 200, maxRows: 100, scrollback: 1000, maxInputBytes: 1000, maxBufferedBytes: 100_000 }
 const idle: TerminalViewState = { phase: 'idle', writable: false, environment }
+
+it('refits the existing terminal after font loading and releases the listener', () => {
+  const previous = Object.getOwnPropertyDescriptor(document, 'fonts')
+  const fonts = new EventTarget()
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+  try {
+    const h = mount({ ...idle, info, phase: 'connected', writable: true })
+    const terminal = fake.terminals[0]!
+    h.model.resize.mockClear()
+    fonts.dispatchEvent(new Event('loadingdone'))
+    expect(terminal.refresh).toHaveBeenCalledWith(0, 23)
+    expect(h.model.resize).toHaveBeenCalled()
+    expect(fake.terminals).toHaveLength(1)
+    h.view.unmount()
+    terminal.refresh.mockClear()
+    fonts.dispatchEvent(new Event('loadingdone'))
+    expect(terminal.refresh).not.toHaveBeenCalled()
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(document, 'fonts')
+    else Object.defineProperty(document, 'fonts', previous)
+  }
+})
 const titleSurfaces = [
   {
     name: 'docked tab', selector: '[data-dockkit-tab]',
@@ -218,7 +242,7 @@ it('applies the terminal font list and size and refits without replacing the ter
   const state: TerminalViewState = { ...idle, info, phase: 'connected', writable: true }
   const h = mount(state)
   const terminal = fake.terminals[0]!
-  const stack = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+  const stack = '"GitLab Mono", "GitLab Sans", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
   expect(terminal.options.fontFamily).toBe(stack)
   h.model.resize.mockClear()
   h.changeTheme({ fontFamilies: { text: '"Inter"', code: '', terminal: '' } })

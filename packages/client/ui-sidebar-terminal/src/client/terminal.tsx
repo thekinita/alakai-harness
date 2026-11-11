@@ -110,7 +110,18 @@ function TerminalScreen({ state, model, visible, label, theme }: {
     }
     const observer = new ResizeObserver(measure)
     observer.observe(node)
+    const fonts = document.fonts
+    const remeasure = (): void => {
+      // xterm measures on font option changes; a loaded face does not change that option.
+      const family = xterm.options.fontFamily ?? current.current.fontFamily
+      xterm.options.fontFamily = `${family} `
+      xterm.options.fontFamily = family
+      xterm.refresh(0, xterm.rows - 1)
+      measure()
+    }
+    fonts?.addEventListener('loadingdone', remeasure)
     return () => {
+      fonts?.removeEventListener('loadingdone', remeasure)
       observer.disconnect()
       input.dispose()
       cursor.dispose()
@@ -166,7 +177,7 @@ function TerminalScreen({ state, model, visible, label, theme }: {
 /* oxlint-enable typescript/no-non-null-assertion */
 
 /** Built-in terminal stack placed after the user's normalized list. */
-const TERMINAL_FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+const TERMINAL_FONT_STACK = '"GitLab Mono", "GitLab Sans", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 function terminalFontFamily(list: string): string {
   return list === '' ? TERMINAL_FONT_STACK : `${list}, ${TERMINAL_FONT_STACK}`

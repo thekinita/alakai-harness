@@ -2262,10 +2262,10 @@ button.versionSummary:focus-visible {
   top: max(12px, calc(anchor(bottom) + 6px));
   bottom: 12px;
   left: 12px;
-  right: 12px;
+  right: max(12px, min(anchor(right), calc(100vw - 12px - min(440px, 100vw - 24px))));
   margin: 0;
   align-self: safe start;
-  justify-self: safe start;
+  justify-self: end;
 }
 
 @position-try --alakai-registry-opposite {
@@ -2278,9 +2278,9 @@ button.versionSummary:focus-visible {
   top: max(12px, var(--alakai-frame-overlay-top, 12px));
   bottom: max(12px, calc(anchor(top) + 6px));
   left: 12px;
-  right: 12px;
+  right: max(12px, min(anchor(right), calc(100vw - 12px - min(440px, 100vw - 24px))));
   align-self: end;
-  justify-self: safe start;
+  justify-self: end;
 }
 
 @position-try --alakai-registry-tall {
@@ -2288,7 +2288,7 @@ button.versionSummary:focus-visible {
   top: max(12px, var(--alakai-frame-overlay-top, 12px));
   bottom: 12px;
   left: 12px;
-  right: max(12px, anchor(right));
+  right: max(12px, min(anchor(right), calc(100vw - 12px - min(440px, 100vw - 24px))));
   margin: 0;
   align-self: safe start;
   justify-self: end;
@@ -2297,7 +2297,8 @@ button.versionSummary:focus-visible {
 @position-try --alakai-registry-viewport {
   position-area: none;
   inset: max(12px, var(--alakai-frame-overlay-top, 12px)) 12px 12px;
+  right: max(12px, min(anchor(right), calc(100vw - 12px - min(440px, 100vw - 24px))));
   margin: 0;
   align-self: safe start;
-  justify-self: safe start;
+  justify-self: end;
 }

@@ -107,6 +107,30 @@ describe('ui-theme host', () => {
     expect(routes.size).toBe(0)
   })
 
+  it('serves bundled fonts without enabling the pilot', async () => {
+    const ctx = new Context()
+    const routes = new Map<string, WebResourceRoute>()
+    ctx.provide('webServer', {
+      register(route: WebResourceRoute) {
+        routes.set(route.path, route)
+        return () => { routes.delete(route.path) }
+      },
+    } as WebServer)
+    const fiber = ctx.plugin({ Config, apply })
+    await fiber.await()
+    for (const name of ['GitLabSans.woff2', 'GitLabMono.woff2']) {
+      const path = `/pajamas-pilot/${name}`
+      const route = routes.get(path)
+      expect(route).toBeDefined()
+      const response = await route!.resource(new Request(`http://localhost${path}`))
+      expect(response.headers.get('content-type')).toBe('font/woff2')
+      expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0)
+    }
+    expect(routes.has('/pajamas-pilot/search.svg')).toBe(false)
+    await fiber.dispose()
+    expect(routes.size).toBe(0)
+  })
+
 
 })
 

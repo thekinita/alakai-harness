@@ -169,6 +169,14 @@
 
 .tabHost:not(.float),
 .emptyTabHost {
+  background: var(--alakai-action-surface, var(--dsw-alias-bg-base));
+}
+
+/* Cover content when the dock overlaps the centre or fills the frame. */
+:global([data-rightbar-collapsed]) .tabHost:not(.float),
+:global([data-rightbar-collapsed]) .emptyTabHost,
+:global([data-rightbar-fullscreen]) .tabHost:not(.float),
+:global([data-rightbar-fullscreen]) .emptyTabHost {
   background: var(--dsw-alias-bg-base);
 }
 

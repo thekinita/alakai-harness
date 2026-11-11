@@ -3,6 +3,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installThemeStyles } from '../src/client/styles.ts'
+import { bootThemeInjections } from '../src/boot-theme.ts'
 
 const PLUGIN_ID = '@alakai-harness/alakai-client-ui-theme'
 const HAIRLINE_WIDTH = '--alakai-hairline-width'
@@ -34,14 +35,76 @@ async function mountStyles() {
 }
 
 describe('ui-theme client styles', () => {
+  it('keeps the bootstrap fonts across client unload and reload', async () => {
+    const boot = document.createElement('style')
+    const row = bootThemeInjections('light')[0]
+    if (row?.kind !== 'style') throw new Error('theme bootstrap style is missing')
+    boot.textContent = row.text
+    document.head.appendChild(boot)
+    try {
+      const first = await mountStyles()
+      expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(0)
+      await first.dispose()
+      expect(boot.isConnected).toBe(true)
+      const second = await mountStyles()
+      expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(0)
+      await second.dispose()
+      expect(boot.isConnected).toBe(true)
+    } finally {
+      boot.remove()
+    }
+  })
+
+  it('reinstalls client-owned fonts after unloading without a bootstrap sheet', async () => {
+    const first = await mountStyles()
+    expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(1)
+    await first.dispose()
+    expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(0)
+    const second = await mountStyles()
+    expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(1)
+    await second.dispose()
+  })
+
+  it('keeps shared fonts until the last client is disposed', async () => {
+    const first = await mountStyles()
+    const second = await mountStyles()
+    const fonts = () => document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)
+    expect(fonts()).toHaveLength(1)
+    await first.dispose()
+    expect(fonts()).toHaveLength(1)
+    await second.dispose()
+    expect(fonts()).toHaveLength(0)
+  })
+
+  it('restores client fonts when the bootstrap sheet is removed', async () => {
+    const boot = document.createElement('style')
+    const row = bootThemeInjections('light')[0]
+    if (row?.kind !== 'style') throw new Error('theme bootstrap style is missing')
+    boot.textContent = row.text
+    document.head.appendChild(boot)
+    const fiber = await mountStyles()
+    try {
+      boot.remove()
+      await vi.waitFor(() => {
+        expect(document.head.querySelectorAll(`style[data-plugin-css="${PLUGIN_ID}/pajamas-fonts.css"]`)).toHaveLength(1)
+      })
+    } finally {
+      await fiber.dispose()
+      boot.remove()
+    }
+  })
+
   it('mounts every global sheet in dependency order and removes them on dispose', async () => {
     const fiber = await mountStyles()
 
     const styles = [...document.head.querySelectorAll<HTMLStyleElement>(`style[data-plugin="${PLUGIN_ID}"]`)]
     expect(styles.map(style => style.dataset.pluginCss)).toEqual([
-      `${PLUGIN_ID}/base.css`,
+      `${PLUGIN_ID}/pajamas-fonts.css`,
       `${PLUGIN_ID}/corner-shape.css`,
       `${PLUGIN_ID}/design-platform.css`,
+      `${PLUGIN_ID}/pajamas-tokens.css`,
+      `${PLUGIN_ID}/pajamas-tokens.dark.css`,
+      `${PLUGIN_ID}/base.css`,
       `${PLUGIN_ID}/focus.css`,
       `${PLUGIN_ID}/onboarding.css`,
       `${PLUGIN_ID}/scrollbar.css`,
@@ -66,7 +129,7 @@ describe('ui-theme client styles', () => {
     try {
       const fiber = await mountStyles()
       expect(detached.defaultView).toBeNull()
-      expect(detached.head.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`)).toHaveLength(8)
+      expect(detached.head.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`)).toHaveLength(11)
       expect(detached.documentElement.style.getPropertyValue(HAIRLINE_WIDTH)).toBe('')
       await fiber.dispose()
       expect(detached.head.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`)).toHaveLength(0)
@@ -98,7 +161,6 @@ describe('ui-theme client styles', () => {
         const events = new EventTarget()
         const query: MediaQueryList = {
           media, matches: true, onchange: null,
-          // oxlint-disable-next-line typescript/no-deprecated -- The platform interface requires both legacy members.
           addListener: vi.fn(), removeListener: vi.fn(),
           addEventListener: events.addEventListener.bind(events),
           removeEventListener: events.removeEventListener.bind(events),

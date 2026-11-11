@@ -1,0 +1,11 @@
+# This read-only replay rejects process execution and avoids a platform-specific
+# sandbox skill in its recorded Session.
+- id: sandbox
+  config:
+    runnerCommand:
+      - !!js process.execPath
+      - -e
+      - "process.stderr.write('code-language: execution disabled'); process.exit(97)"
+      - --
+    runnerFailureSignatures:
+      - 'code-language: execution disabled'

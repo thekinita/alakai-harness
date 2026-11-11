@@ -55,21 +55,21 @@ export const Config = z.object({
  */
 export function apply(ctx: Context, config: Config): void {
   ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  ctx.inject(['webServer'], (child) => {
+    child.effect(() => child.webServer.register({
+      kind: 'exact', path: '/pajamas-pilot/GitLabSans.woff2',
+      resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabSans.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
+    }), 'ui-theme: GitLab Sans')
+    child.effect(() => child.webServer.register({
+      kind: 'exact', path: '/pajamas-pilot/GitLabMono.woff2',
+      resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabMono.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
+    }), 'ui-theme: GitLab Mono')
+    if (config.pajamasPilot) child.effect(() => child.webServer.register({
+      kind: 'exact', path: '/pajamas-pilot/search.svg',
+      resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/search.svg', import.meta.url))), { headers: { 'Content-Type': 'image/svg+xml' } }),
+    }), 'ui-theme: pilot icon')
+  })
   if (config.pajamasPilot) {
-    ctx.inject(['webServer'], (child) => {
-      child.effect(() => child.webServer.register({
-        kind: 'exact', path: '/pajamas-pilot/GitLabSans.woff2',
-        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabSans.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
-      }), 'ui-theme: pilot sans')
-      child.effect(() => child.webServer.register({
-        kind: 'exact', path: '/pajamas-pilot/GitLabMono.woff2',
-        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/GitLabMono.woff2', import.meta.url))), { headers: { 'Content-Type': 'font/woff2' } }),
-      }), 'ui-theme: pilot mono')
-      child.effect(() => child.webServer.register({
-        kind: 'exact', path: '/pajamas-pilot/search.svg',
-        resource: async () => new Response(new Uint8Array(await readFile(new URL('./pajamas-pilot/search.svg', import.meta.url))), { headers: { 'Content-Type': 'image/svg+xml' } }),
-      }), 'ui-theme: pilot icon')
-    })
     ctx.on('webserver/index-inject', (table) => {
       table.push({ kind: 'script', placement: 'body', text: "document.documentElement.dataset.pajamasPilot = 'enabled'" })
     })

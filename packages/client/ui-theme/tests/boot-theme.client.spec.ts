@@ -33,7 +33,11 @@ describe('theme bootstrap row', () => {
     expect(head).toMatchObject({ kind: 'style' })
     expect(body).toMatchObject({ kind: 'script', placement: 'body' })
     if (head?.kind !== 'style') throw new Error('theme head bootstrap row is not a style')
-    expect(head.text).toBe(':root{color-scheme:dark}body{background-color:#151517;--alakai-boot-bg:#151517}')
+    expect(head.text).toContain(':root{color-scheme:dark}body{background-color:#18171d;--alakai-boot-bg:#18171d}')
+    expect(head.text).toContain("font-family:'GitLab Sans'")
+    expect(head.text).toContain("font-family:'GitLab Mono'")
+    expect(head.text).toContain("--dsw-font-family:var(--alakai-font-family-text,'GitLab Sans')")
+    expect(head.text).toContain("--ds-font-family-code:var(--alakai-font-family-code,'GitLab Mono')")
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(false)
     if (body?.kind !== 'script') throw new Error('theme body bootstrap row is not a script')
     runInNewContext(body.text, { document, matchMedia: globalThis.matchMedia })
@@ -46,7 +50,7 @@ describe('theme bootstrap row', () => {
     mockSystemDark(true)
     const [head] = bootThemeInjections('light')
     if (head?.kind !== 'style') throw new Error('theme head bootstrap row is not a style')
-    expect(head.text).toBe(':root{color-scheme:light}body{background-color:#fff;--alakai-boot-bg:#fff}')
+    expect(head.text).toContain(':root{color-scheme:light}body{background-color:#fff;--alakai-boot-bg:#fff}')
     executeBootstrap('light')
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(false)
   })
@@ -64,9 +68,9 @@ describe('theme bootstrap row', () => {
   it('uses a media query for the system canvas palette', () => {
     const [head] = bootThemeInjections('system')
     if (head?.kind !== 'style') throw new Error('theme head bootstrap row is not a style')
-    expect(head.text).toBe(
+    expect(head.text).toContain(
       ':root{color-scheme:light}body{background-color:#fff;--alakai-boot-bg:#fff}'
-      + '@media(prefers-color-scheme:dark){:root{color-scheme:dark}body{background-color:#151517;--alakai-boot-bg:#151517}}',
+      + '@media(prefers-color-scheme:dark){:root{color-scheme:dark}body{background-color:#18171d;--alakai-boot-bg:#18171d}}',
     )
   })
 

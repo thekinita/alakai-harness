@@ -1265,15 +1265,18 @@ describe('web e2e: plugin manager', () => {
           await registryToggle.click()
           const registry = probe.locator('[data-install-registry]')
           await registry.waitFor()
-          for (const width of [390, 800, 1680]) {
-            await probe.setViewportSize({ width, height: 1000 })
+          for (const { width, height } of [
+            { width: 390, height: 1000 }, { width: 390, height: 600 },
+            { width: 800, height: 1000 }, { width: 1680, height: 1000 },
+          ]) {
+            await probe.setViewportSize({ width, height })
             await probe.clock.runFor(300)
             await expect.poll(async () => {
               const rect = await registry.boundingBox()
               const anchor = await registryToggle.boundingBox()
               return rect !== null && anchor !== null
                 && rect.x >= 11 && rect.x + rect.width <= width - 11
-                && rect.y >= 11 && rect.y + rect.height <= 989
+                && rect.y >= 11 && rect.y + rect.height <= height - 11
                 && Math.abs(rect.x - Math.max(12, Math.min(anchor.x + anchor.width - rect.width, width - rect.width - 12))) <= 1
             }).toBe(true)
           }

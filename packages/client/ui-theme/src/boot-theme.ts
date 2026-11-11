@@ -13,15 +13,19 @@ import {
 } from './theme-settings.ts'
 
 const LIGHT_BACKGROUND = '#fff'
-const DARK_BACKGROUND = '#151517'
+const DARK_BACKGROUND = '#18171d'
+
+/** Font faces shared by the pre-plugin bootstrap and client-only documents. */
+export const FONT_FACE_CSS = '@font-face{font-family:\'GitLab Sans\';src:url(\'pajamas-pilot/GitLabSans.woff2\') format(\'woff2\');font-style:normal;font-weight:100 900;font-display:swap}@font-face{font-family:\'GitLab Mono\';src:url(\'pajamas-pilot/GitLabMono.woff2\') format(\'woff2\');font-style:normal;font-weight:100 800;font-display:swap}'
 
 /** CSS that colors the document canvas before any script executes. */
 function bootThemeStyle(preference: ThemePreference): string {
+  const fonts = `${FONT_FACE_CSS}:root{--alakai-boot-font-faces:1}body{--dsw-font-family:var(--alakai-font-family-text,'GitLab Sans'), 'GitLab Sans',sans-serif;--ds-font-family-code:var(--alakai-font-family-code,'GitLab Mono'), 'GitLab Mono','GitLab Sans',monospace}`
   const light = `:root{color-scheme:light}body{background-color:${LIGHT_BACKGROUND};--alakai-boot-bg:${LIGHT_BACKGROUND}}`
   const dark = `:root{color-scheme:dark}body{background-color:${DARK_BACKGROUND};--alakai-boot-bg:${DARK_BACKGROUND}}`
-  if (preference === 'light') return light
-  if (preference === 'dark') return dark
-  return `${light}@media(prefers-color-scheme:dark){${dark}}`
+  if (preference === 'light') return fonts + light
+  if (preference === 'dark') return fonts + dark
+  return `${fonts}${light}@media(prefers-color-scheme:dark){${dark}}`
 }
 
 /** Build the body script that installs the palette selector and font variables. */
