@@ -6,7 +6,7 @@ import type { SettingsFormLabels } from '@alakai-harness/alakai-client-ui-primit
 export type AgentLoopSettingsLocaleKey =
   | 'title' | 'description' | 'maxParallel' | 'maxParallelHint'
   | 'overridden' | 'reset' | 'readOnly' | 'unavailable'
-  | 'save' | 'saving' | 'saveFailed' | 'invalidNumber'
+  | 'save' | 'saving' | 'saved' | 'retrySave' | 'saveFailed' | 'saveConflict' | 'invalidNumber'
 
 /** English copy. */
 export const en: Record<AgentLoopSettingsLocaleKey, string> = {
@@ -20,7 +20,10 @@ export const en: Record<AgentLoopSettingsLocaleKey, string> = {
   unavailable: 'This plugin is not loaded, so it cannot be configured right now.',
   save: 'Save',
   saving: 'Saving…',
-  saveFailed: 'The deployment did not accept these values; they were left for you to correct.',
+  saved: 'Changes saved.',
+  retrySave: 'Retry save',
+  saveConflict: 'These settings changed while you were editing. Reopen this page to review the latest values.',
+  saveFailed: 'Could not save your changes. Your edits are still here.',
   invalidNumber: 'Enter a number, or leave blank to use the default.',
 }
 
@@ -30,7 +33,10 @@ export const en: Record<AgentLoopSettingsLocaleKey, string> = {
  * @returns the labels the shared settings form renders.
  */
 export function formLabels(t: (key: AgentLoopSettingsLocaleKey) => string): SettingsFormLabels {
-  return { unavailable: t('unavailable'), readOnly: t('readOnly'), saveFailed: t('saveFailed'), save: t('save'), saving: t('saving') }
+  return {
+    unavailable: t('unavailable'), readOnly: t('readOnly'), saveFailed: t('saveFailed'),
+    save: t('save'), saving: t('saving'), saved: t('saved'), retry: t('retrySave'), conflict: t('saveConflict'),
+  }
 }
 
 /** Russian dictionary, checked against the English keys. */
@@ -45,6 +51,9 @@ export const ru = {
   unavailable: 'Этот плагин не загружен, поэтому его невозможно настроить прямо сейчас.',
   save: 'Сохранить',
   saving: 'Сохранение…',
-  saveFailed: 'Развертывание не приняло эти значения; их оставили вам на исправление.',
+  saved: 'Изменения сохранены.',
+  retrySave: 'Повторить сохранение',
+  saveConflict: 'Настройки изменились во время редактирования. Откройте страницу заново, чтобы увидеть актуальные значения.',
+  saveFailed: 'Не удалось сохранить изменения. Черновик сохранён в форме.',
   invalidNumber: 'Введите число или оставьте поле пустым, чтобы использовать значение по умолчанию.',
 } satisfies Record<keyof typeof en, string>

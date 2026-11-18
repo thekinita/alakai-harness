@@ -281,7 +281,7 @@ describe('SubagentCard', () => {
     })
     expect(screen.getByRole('switch')).toBeTruthy()
     expect(screen.getByText(en.saveFailed)).toBeTruthy()
-    expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: en.retrySave })).toHaveProperty('disabled', false)
   })
 
   it('renders model-only deployments without limit controls', () => {

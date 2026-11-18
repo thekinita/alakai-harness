@@ -7,6 +7,7 @@ import { InlineEditor } from '../src/InlineEditor.tsx'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function renderEditor(value = 'draft') {
@@ -30,6 +31,8 @@ describe('InlineEditor', () => {
     expect(fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })).toBe(true)
     fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
     fireEvent.keyDown(box, { key: 'Enter', keyCode: 229 })
+    fireEvent.keyDown(box, { key: 'Escape', isComposing: true })
+    expect(onCancel).not.toHaveBeenCalled()
     fireEvent.keyDown(box, { key: 'a' })
     expect(onSave).not.toHaveBeenCalled()
 
@@ -59,6 +62,8 @@ describe('InlineEditor', () => {
     }
     vi.stubGlobal('ResizeObserver', FakeResizeObserver)
     let scrollHeight = 20
+    let width = 320
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 28))
     const descriptors = (['scrollHeight', 'offsetHeight', 'clientHeight'] as const)
       .map(name => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const)
     Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scrollHeight })
@@ -72,8 +77,11 @@ describe('InlineEditor', () => {
       expect(observer.observe).toHaveBeenCalledWith(box)
 
       scrollHeight = 60
+      width = 240
       act(() => { observer.fire() })
       expect(box.style.height).toBe('61px')
+      expect(document.activeElement).toBe(box)
+      expect(box.value).toBe('draft')
       view.unmount()
       expect(observer.disconnect).toHaveBeenCalledTimes(1)
     } finally {

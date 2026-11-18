@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: 0;
   border: 0;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  --dsw-elevation-stroke-color: var(--gl-dropdown-border-color);
   box-shadow: var(--dsw-elevation-prominent);
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens. The
      declaration sits on the card rather than on `.scrollable .viewport`
@@ -161,7 +161,7 @@
   flex-direction: column;
   margin-top: 3px;
   padding-top: 3px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--gl-dropdown-divider-color);
 }
 
 .list[data-context-menu] .footer:has(> .separator:first-child) {
@@ -176,34 +176,38 @@
 
 /* Menu cell: compact text, icon, and selection spacing. */
 .item {
+  --alakai-menu-hover: var(--gl-dropdown-option-background-color-unselected-hover);
+  --alakai-menu-active: var(--gl-dropdown-option-background-color-unselected-active);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--gl-spacing-scale-2-5);
   width: 100%;
   min-height: 34px;
-  padding: 6px 8px;
+  padding: var(--gl-spacing-scale-2-5) var(--gl-spacing-scale-3);
   border: none;
   border-radius: var(--dsw-radius-md);
   background: transparent;
   cursor: pointer;
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-  text-align: left;
+  color: var(--gl-dropdown-option-text-color-default);
+  text-align: start;
 }
 
 @media (hover: hover) {
   .item:hover:not(:disabled):not([aria-disabled='true']) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--alakai-menu-hover);
   }
 }
 
-/* Arrow navigation moves real focus, so the row the keyboard is on carries the
-   same fill the pointer gets: the fill is the row's focus indication, and the
-   browser's default ring would double it. */
 .item:focus-visible:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-  outline: none;
+  background: var(--alakai-menu-hover);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.item:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--alakai-menu-active);
 }
 
 .denseList .item {
@@ -247,7 +251,7 @@
 
 .item:disabled,
 .item[aria-disabled='true'] {
-  opacity: 0.4;
+  color: var(--gl-dropdown-option-text-color-disabled);
   cursor: not-allowed;
 }
 
@@ -258,7 +262,7 @@
   height: 14px;
   align-items: center;
   justify-content: center;
-  color: var(--dsw-alias-menu-icon);
+  color: currentColor;
 }
 
 .itemIcon svg,
@@ -287,7 +291,7 @@
 }
 
 .shortcut .shortcutKeys {
-  color: var(--dsw-alias-label-caption);
+  color: var(--gl-text-color-subtle);
   font-size: 11px;
   line-height: 16px;
 }
@@ -300,38 +304,24 @@
 
 .check {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: currentColor;
 }
 
-/* Selected cell keeps the plain fill (marker is the trailing check); the
- * class remains as a hook for owner-side emphasis. */
-.selected {
-  background: transparent;
-}
-
-/* Fill-mode selection: the row holds the hover fill instead of a check. */
+.selected,
 .selectedFill {
-  background: var(--dsw-alias-interactive-bg-hover);
+  --alakai-menu-hover: var(--gl-dropdown-option-background-color-selected-hover);
+  --alakai-menu-active: var(--gl-dropdown-option-background-color-selected-active);
+  background: var(--gl-dropdown-option-background-color-selected-default);
 }
 
-/* Destructive row: error text/icon, danger hover fill. */
-.danger {
-  color: var(--dsw-alias-state-error-primary);
+.selected:not(:disabled):not([aria-disabled='true']) .check {
+  color: var(--gl-dropdown-option-indicator-color-selected-default);
 }
 
-.danger .itemIcon {
-  color: var(--dsw-alias-state-error-primary);
-}
-
-@media (hover: hover) {
-  .danger:hover:not(:disabled):not([aria-disabled='true']) {
-    background: var(--dsw-alias-interactive-bg-hover-danger);
-  }
-}
-
-.danger:focus-visible:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover-danger);
-  outline: none;
+.danger:not(:disabled):not([aria-disabled='true']) {
+  --alakai-menu-hover: var(--gl-action-danger-background-color-hover);
+  --alakai-menu-active: var(--gl-action-danger-background-color-active);
+  color: var(--gl-action-danger-foreground-color-default);
 }
 
 /* Heading row: non-interactive small grey text, padding aligned with items. */
@@ -339,7 +329,7 @@
   padding: 6px 8px;
   font-size: 11px;
   line-height: 15px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 /* Separator endpoints align with the row content. The l2 stroke stays visible
@@ -347,7 +337,7 @@
 .separator {
   height: 0.5px;
   margin: 3px 8px;
-  background: var(--dsw-alias-border-l2);
+  background: var(--gl-dropdown-divider-color);
 }
 
 /* A data separator directly followed by a row that starts a group draws one

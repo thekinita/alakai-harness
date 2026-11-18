@@ -875,7 +875,7 @@ describe('Modal', () => {
       </Modal>,
     )
     expect(screen.getByRole('dialog', { name: 'Custom surface' })).toBeDefined()
-    expect((screen.getByRole('dialog').previousElementSibling as HTMLElement).style.backdropFilter).toBe('none')
+    expect(screen.getByRole('dialog').previousElementSibling?.hasAttribute('data-unblurred')).toBe(true)
     expect(screen.getByText('Custom body')).toBeDefined()
     expect(screen.queryByRole('button')).toBeNull()
   })

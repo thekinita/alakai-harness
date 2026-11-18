@@ -39,6 +39,8 @@ export function subagentCardShell(
       || (models.available && models.dirty && models.conflicted),
     saving: sections.some(section => section.saving),
     failed: sections.some(section => section.failed),
+    saved: sections.some(section => section.saved),
+    conflicted: sections.some(section => section.conflicted),
   }
 }
 

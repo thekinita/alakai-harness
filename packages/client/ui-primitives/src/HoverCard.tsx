@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { writeClipboard } from './clipboard.ts'
 import { usePointerGrace } from './pointer-grace.ts'
 import { overlayTopMargin } from './overlay-top-margin.ts'
+import { ownsPinnedTooltip, useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
+import { isBehindModal } from './useModalLayer.ts'
 import { HoverCardGroupContext } from './HoverCardGroup.tsx'
 import css from './HoverCard.module.css'
 
@@ -12,6 +14,7 @@ import css from './HoverCard.module.css'
 const PREVIEW_FADE_MS = 100
 const PREVIEW_MAX_HEIGHT = 420
 const PREVIEW_INSET = 24
+const COMPACT_WIDTH = 244
 const INLINE_PREVIEW_WIDTH = 300
 const ANCHOR_GAP = 8
 const VIEWPORT_MARGIN = 8
@@ -28,11 +31,13 @@ interface CardPosition {
 /**
  * Render an anchor with a hover-triggered preview card independently of nested tooltips.
  * Touch entry does not open a preview or intercept the anchor's action.
+ * The preview closes when its anchor leaves view or a foreground dialog takes focus.
  * @param props.anchor - the hover target (rendered in place inside a wrapper span).
  * @param props.content - card content; the pointer may rest on it, so it is
  * readable and selectable, but it carries no dismissal affordance of its own.
  * @param props.openDelayMs - hover dwell before the card shows (default 500).
- * @param props.variant - compact card beside the anchor, or a preview above/below it
+ * @param props.variant - compact card beside the anchor, flipping left when the right side cannot fit,
+ * or a preview above/below it
  * with 24px side insets, a 420px height cap, the frame-top clearance (capped below an anchor inside the top strip),
  * and 100ms opacity transitions.
  * @param props.widthAnchorRef - optional element whose width and horizontal position size the preview.
@@ -117,6 +122,7 @@ export function HoverCard({
     clearCopied()
     setPhase('closed')
   }, [clearTimer, cancelClose, clearCopied])
+  useDismissOnOutsidePointer(rootRef, open && !closing, dismissImmediately, portalRef)
   // A fading preview still owns the group's visible card until it unmounts or another card replaces it.
   const groupVisible = open && positioned
   useLayoutEffect(() => {
@@ -154,17 +160,23 @@ export function HoverCard({
   }, [])
 
   useEffect(() => {
-    if (!open || (variant !== 'preview' && !inline)) return
+    if (!open || closing) return
     const dismiss = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
-      if (inline) event.stopPropagation()
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.ctrlKey
+        || event.altKey || event.metaKey || event.shiftKey || isBehindModal(rootRef.current)) return
+      const active = document.activeElement
+      if (inline || portalRef.current?.contains(active)) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      if (portalRef.current?.contains(active)) rootRef.current?.querySelector<HTMLElement>(':is(button, a[href], [tabindex="0"])')?.focus()
       clearTimer()
       cancelClose()
       close()
     }
-    window.addEventListener('keydown', dismiss, inline)
-    return () => { window.removeEventListener('keydown', dismiss, inline) }
-  }, [open, variant, inline, cancelClose, close])
+    window.addEventListener('keydown', dismiss, true)
+    return () => { window.removeEventListener('keydown', dismiss, true) }
+  }, [open, closing, inline, cancelClose, clearTimer, close])
 
   // Fixed-position from the anchor rect before paint; track the anchor while
   // open (capture-phase scroll catches nested panes), as in Menu portal mode.
@@ -174,7 +186,7 @@ export function HoverCard({
       const wrapper = rootRef.current
       /* v8 ignore next -- the ref is attached before the layout effect runs and the listeners die with it. */
       if (wrapper === null) return
-      if (wrapper.closest('[inert], [hidden]') !== null) {
+      if (wrapper.closest('[inert], [hidden]') !== null || isBehindModal(wrapper)) {
         dismissImmediately()
         return
       }
@@ -220,8 +232,17 @@ export function HoverCard({
         })
         return
       }
-      const top = r.top + h > window.innerHeight - VIEWPORT_MARGIN ? window.innerHeight - h - VIEWPORT_MARGIN : r.top
-      setPos({ left: r.right + ANCHOR_GAP, top })
+      const width = Math.max(0, Math.min(COMPACT_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2))
+      const topMargin = overlayTopMargin(VIEWPORT_MARGIN, r, ANCHOR_GAP)
+      const maxHeight = Math.max(0, window.innerHeight - topMargin - VIEWPORT_MARGIN)
+      const right = r.right + ANCHOR_GAP
+      const left = r.left - ANCHOR_GAP - width
+      const farEdge = window.innerWidth - VIEWPORT_MARGIN - width
+      setPos({
+        left: right > farEdge && left >= VIEWPORT_MARGIN ? left : Math.max(VIEWPORT_MARGIN, Math.min(right, farEdge)),
+        top: Math.max(topMargin, Math.min(r.top, window.innerHeight - Math.min(h, maxHeight) - VIEWPORT_MARGIN)),
+        width, maxHeight,
+      })
     }
     place()
     // Observe only the anchor's ancestors: an offscreen drawer can hide without resizing its retained row.
@@ -229,31 +250,27 @@ export function HoverCard({
     for (let ancestor = rootRef.current?.parentElement; ancestor != null; ancestor = ancestor.parentElement) {
       visibility.observe(ancestor, { attributes: true, attributeFilter: ['inert', 'hidden'] })
     }
-    const observer = (variant === 'preview' || inline) && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
     for (const element of [cardRef.current, rootRef.current, widthAnchorRef?.current]) {
       if (element !== null && element !== undefined) observer?.observe(element)
     }
+    const intersection = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting === false) dismissImmediately()
+    })
+    if (rootRef.current !== null) intersection?.observe(rootRef.current)
+    const onFocus = () => { if (isBehindModal(rootRef.current)) dismissImmediately() }
+    document.addEventListener('focusin', onFocus)
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     return () => {
       observer?.disconnect()
       visibility.disconnect()
+      intersection?.disconnect()
+      document.removeEventListener('focusin', onFocus)
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
   }, [open, variant, widthAnchorRef, positioned, inline, fitContent, dismissImmediately])
-
-  // The first placement ran before the card mounted (height read 0): once the
-  // card's real height is measurable, correct the bottom-edge clamp. The
-  // correction converges — a clamped top satisfies the guard, so it runs once.
-  useLayoutEffect(() => {
-    if (!open || pos === null || variant === 'preview' || inline) return
-    /* v8 ignore next -- the card is mounted whenever pos is set, so the ref is attached here. */
-    const h = cardRef.current?.offsetHeight ?? 0
-    if (pos.top + h > window.innerHeight - VIEWPORT_MARGIN) {
-      setPos({ left: pos.left, top: window.innerHeight - h - VIEWPORT_MARGIN })
-    }
-  }, [open, pos, variant, inline])
 
   const copy = async (text: string): Promise<void> => {
     if (copied || copyingRef.current) return
@@ -272,7 +289,8 @@ export function HoverCard({
   const copyable = copyText !== undefined
   const dismissFromAnchor = (event: SyntheticEvent<HTMLSpanElement>): void => {
     // Portal content is a React child, but its clicks and text selection do not activate the anchor.
-    if (portalRef.current?.contains(event.target as Node)) return
+    if (event.target instanceof Node && (portalRef.current?.contains(event.target)
+      || ownsPinnedTooltip(event.target, portalRef.current))) return
     clearTimer()
     cancelClose()
     close()
@@ -334,7 +352,8 @@ export function HoverCard({
         if (group?.isWarm()) setPhase('open')
         else timerRef.current = setTimeout(() => { setPhase('open') }, openDelayMs)
       }}
-      onPointerLeave={() => {
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'touch') return
         clearTimer()
         // Leaving a closed card schedules a no-op close; only arm while
         // open, matching Menu's shape.

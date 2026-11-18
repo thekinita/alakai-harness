@@ -42,8 +42,9 @@ const focusable = 'button:not(:disabled), input:not(:disabled), textarea:not(:di
  * @param dialog - mounted dialog element.
  * @param open - whether this layer is active.
  * @param onClose - top-layer Escape or application close action.
+ * @param captureEscape - intercept Escape before background shortcuts, yielding to a foreground menu.
  */
-export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boolean, onClose: () => void): void {
+export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boolean, onClose: () => void, captureEscape = false): void {
   const close = useRef(onClose)
   const pendingRestore = useRef<HTMLElement | undefined>(undefined)
   close.current = onClose
@@ -67,14 +68,25 @@ export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boole
     const initial = element.querySelector<HTMLElement>('[data-modal-autofocus]')
       ?? element.querySelector<HTMLElement>(focusable) ?? element
     if (!element.contains(document.activeElement)) focusWithoutRing(initial)
-    const keydown = (event: KeyboardEvent): void => {
+    const ownsKey = (event: KeyboardEvent): boolean => {
       const composing = composition.guards(event)
-      if (stack.at(-1) !== layer || event.defaultPrevented || composing
-        || event.ctrlKey || event.altKey || event.metaKey) return
-      if (event.key === 'Escape' && !event.shiftKey) {
-        event.preventDefault()
-        if (!event.repeat) close.current()
-      }
+      return stack.at(-1) === layer && !event.defaultPrevented && !composing
+        && !event.ctrlKey && !event.altKey && !event.metaKey
+    }
+    const escape = (event: KeyboardEvent): void => {
+      if (event.shiftKey) return
+      if (captureEscape && (document.activeElement?.closest('[role="menu"]')
+        || [...document.querySelectorAll(modalSelector)].at(-1) !== element)) return
+      event.preventDefault()
+      if (captureEscape) event.stopPropagation()
+      if (!event.repeat) close.current()
+    }
+    const capture = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && ownsKey(event)) escape(event)
+    }
+    const keydown = (event: KeyboardEvent): void => {
+      if ((event.key === 'Escape' && captureEscape) || !ownsKey(event)) return
+      if (event.key === 'Escape') escape(event)
       if (event.key !== 'Tab') return
       // Portaled menus own their traversal while they contain focus.
       if (document.activeElement?.closest('[role="menu"]')) return
@@ -90,11 +102,13 @@ export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boole
       }
     }
     document.addEventListener('keydown', keydown)
+    if (captureEscape) document.defaultView?.addEventListener('keydown', capture, true)
     return () => {
       composition.dispose()
       const wasTop = stack.at(-1) === layer
       stack.splice(stack.indexOf(layer), 1)
       document.removeEventListener('keydown', keydown)
+      if (captureEscape) document.defaultView?.removeEventListener('keydown', capture, true)
       if (stack.length === 0) layers.delete(document)
       if (wasTop) {
         const target = previous instanceof HTMLElement && previous.isConnected ? previous : stack.at(-1)?.element
@@ -104,5 +118,5 @@ export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boole
         }
       }
     }
-  }, [dialog, open])
+  }, [dialog, open, captureEscape])
 }

@@ -7,19 +7,20 @@
 
 /* Painted area below the Windows caption; like Modal, the caption stays unpainted. */
 .stage {
+  --alakai-lightbox-top: calc(var(--alakai-frame-overlay-top, 0px) - var(--alakai-frame-chrome-top, 0px));
   position: absolute;
   inset: var(--alakai-frame-chrome-top, 0px) 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  padding: max(40px, var(--alakai-lightbox-top)) 24px 24px;
 }
 
 /* Shared dimming mask below the preview and its controls. */
 .mask {
   position: absolute;
   inset: 0;
-  background: var(--dsw-alias-bg-mask-1);
+  background: var(--gl-background-color-overlay);
   backdrop-filter: var(--dsw-mask-blur);
 }
 
@@ -29,26 +30,30 @@
   max-height: 100%;
   object-fit: contain;
   border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-specific-input-major);
+  background: var(--gl-background-color-overlap);
   border: 0;
   box-shadow: var(--dsw-elevation-prominent);
 }
 
 .close {
   position: absolute;
-  top: 20px;
+  top: max(20px, var(--alakai-lightbox-top));
   right: 20px;
   z-index: 1;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 0.5px solid var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--dsw-specific-input-major);
-  color: var(--dsw-alias-label-primary);
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  box-shadow: var(--dsw-elevation-panel);
+  background: var(--gl-background-color-overlap);
+  color: var(--gl-button-default-tertiary-foreground-color-default);
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .close:hover { background: var(--gl-button-default-primary-background-color-hover); }
 }
 
 .close:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 3px; }

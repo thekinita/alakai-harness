@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Button } from '../Button.tsx'
 import type { SettingsFormShell } from './form-model.ts'
 import css from './SettingsForm.module.css'
 
@@ -26,6 +27,12 @@ export interface SettingsFormLabels {
   save: string
   /** The save control while a save is crossing the wire. */
   saving: string
+  /** The save control after a failed write. Falls back to the normal save label. */
+  retry?: string
+  /** Confirmation after every staged edit has been accepted. */
+  saved?: string
+  /** Explains how to recover from a conflicting newer override. */
+  conflict?: string
 }
 
 /** Form chrome shared by every settings page. */
@@ -53,21 +60,30 @@ export function SettingsForm(props: SettingsFormProps) {
   discard.current = props.onDiscard
   useEffect(() => () => { discard.current() }, [])
   if (!state.available) return <p className={css.unavailable} role="status">{labels.unavailable}</p>
-  const blocked = !state.dirty || state.invalid || state.saving
+  const conflicted = state.conflicted === true && labels.conflict !== undefined
+  const blocked = !state.writable || !state.dirty || state.invalid || state.saving || conflicted
+  const saved = state.saved === true && !state.dirty && !state.saving
+  const feedback = conflicted ? labels.conflict : state.failed ? labels.saveFailed : saved ? labels.saved : undefined
+  const saveLabel = state.saving ? labels.saving : state.failed && !conflicted ? labels.retry ?? labels.save : labels.save
   return (
     <div className={css.form}>
       {!state.writable ? <p className={css.readOnly} role="status">{labels.readOnly}</p> : null}
       {props.children}
       <div className={css.footer}>
-        {state.failed ? <p className={css.failed} role="status">{labels.saveFailed}</p> : null}
-        <button
-          type="button"
+        <Button
+          variant="primary"
           className={css.save}
           disabled={blocked}
+          aria-busy={state.saving || undefined}
           onClick={props.onSave}
         >
-          {state.saving ? labels.saving : labels.save}
-        </button>
+          <span>{saveLabel}</span>
+          <span className={css.measure} aria-hidden="true">{labels.save}</span>
+          <span className={css.measure} aria-hidden="true">{labels.saving}</span>
+          {labels.retry === undefined ? null : <span className={css.measure} aria-hidden="true">{labels.retry}</span>}
+        </Button>
+        <p className={css.feedback} data-outcome={state.failed ? 'failed' : 'saved'} aria-live="polite"
+          role={feedback ? 'status' : undefined}>{feedback}</p>
       </div>
     </div>
   )

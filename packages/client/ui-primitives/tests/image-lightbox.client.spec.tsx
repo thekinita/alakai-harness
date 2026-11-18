@@ -35,12 +35,33 @@ describe('ImageLightbox', () => {
   it('tolerates a focus owner it cannot restore (no active element at mount)', () => {
     // jsdom always reports body as the fallback active element; stub the
     // element-less state a detached focus can leave.
-    Object.defineProperty(document, 'activeElement', { configurable: true, get: () => null })
+    const active = vi.spyOn(document, 'activeElement', 'get').mockReturnValueOnce(null)
     try {
       const view = render(<ImageLightbox src="blob:original" alt="原图" labels={labels} onClose={vi.fn()} />)
       view.unmount()
     } finally {
-      delete (document as { activeElement?: unknown }).activeElement
+      active.mockRestore()
+    }
+  })
+
+  it('preserves the opener while the latest close callback changes', () => {
+    const firstClose = vi.fn()
+    const lastClose = vi.fn()
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
+    try {
+      const view = render(<ImageLightbox src="blob:original" alt="Image" labels={labels} onClose={firstClose} />)
+      const close = view.getByRole('button', { name: labels.close })
+      view.rerender(<ImageLightbox src="blob:original" alt="Image" labels={labels} onClose={lastClose} />)
+      expect(document.activeElement).toBe(close)
+      fireEvent.keyDown(close, { key: 'Escape' })
+      expect(firstClose).not.toHaveBeenCalled()
+      expect(lastClose).toHaveBeenCalledOnce()
+      view.unmount()
+      expect(document.activeElement).toBe(opener)
+    } finally {
+      opener.remove()
     }
   })
 

@@ -7,15 +7,20 @@
 
 /* The preview remains hit-testable so pointer entry cancels the grace close. */
 .card {
-  --dsw-hovercard-bg: #2C2C2E;
   position: fixed;
-  z-index: 100;
+  z-index: 1110;
   box-sizing: border-box;
-  width: 244px;
-  padding: 12px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: var(--gl-spacing-scale-4) var(--gl-spacing-scale-5);
+  border: 0;
   border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-hovercard-bg);
-  box-shadow: var(--dsw-shadow-lv3);
+  background: var(--gl-background-color-overlap);
+  color: var(--gl-text-color-default);
+  box-shadow: var(--dsw-elevation-panel);
+  --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .copyable {
@@ -34,9 +39,9 @@
 }
 
 .copied {
-  color: #FFFFFF;
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--gl-feedback-success-text-color);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
   text-align: center;
 }
 
@@ -54,11 +59,6 @@
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  border: 0;
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  box-shadow: var(--dsw-elevation-panel);
   opacity: 1;
   transition: opacity var(--alakai-hover-preview-fade) linear;
 }
@@ -78,15 +78,8 @@
 
 .inline { display: inline; }
 .media {
-  --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   overflow: auto;
-  padding: 8px;
-  border: 0;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-specific-menu);
-  backdrop-filter: var(--dsw-menu-backdrop-filter);
-  box-shadow: var(--dsw-elevation-panel);
+  padding: var(--gl-spacing-scale-3);
 }
 
 .fitContent {
@@ -99,5 +92,5 @@
 
 .bridge {
   position: fixed;
-  z-index: 100;
+  z-index: 1110;
 }

@@ -78,6 +78,26 @@ describe('Toast', () => {
     }
   })
 
+  it('clamps an anchored toast to the viewport and recenters after anchor removal', () => {
+    vi.stubGlobal('innerWidth', 390)
+    const anchor = document.createElement('div')
+    document.body.appendChild(anchor)
+    anchor.getBoundingClientRect = () => new DOMRect(342, 100, 40, 28)
+    try {
+      const view = render(<Toast text="Save failed" anchor={anchor} onDone={vi.fn()} />)
+      const banner = view.getByRole('alert')
+      Object.defineProperty(banner, 'offsetWidth', { value: 230 })
+      fireEvent.resize(window)
+      expect(banner.style.left).toBe('251px')
+      anchor.remove()
+      fireEvent.scroll(document)
+      expect(banner.style.left).toBe('')
+    } finally {
+      anchor.remove()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('flows prefixed actions inline as one sentence and hands each press to the owner', () => {
     vi.useFakeTimers()
     try {

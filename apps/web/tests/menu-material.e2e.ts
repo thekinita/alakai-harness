@@ -8,7 +8,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode } from './scaffold.ts'
 
 const expected = fileURLToPath(new URL('./expected/menu-material', import.meta.url))
-const seed = new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url)
+const seed = new URL('../../../snapshots/web/code-language/session.v4.jsonl', import.meta.url)
 
 it('keeps the view options menu anchored and dismissible through WebKit window resizing', async () => {
   const scaffold = await launchWebScaffold({})
@@ -79,24 +79,30 @@ it('shares menu transparency and blur across palettes and follows native menu bo
         else delete document.documentElement.dataset.platform
         document.body.toggleAttribute('data-ds-dark-theme', dark)
       }, { platform, dark })
-      const overlayFill = await page.evaluate(() => {
+      const palette = await page.evaluate(({ platform }) => {
         const overlay = document.createElement('div')
-        overlay.style.background = 'var(--dsw-specific-menu)'
+        overlay.style.background = `color-mix(in srgb, var(--gl-dropdown-background-color) ${platform === 'darwin' ? 94 : 85}%, transparent)`
+        overlay.style.borderColor = 'var(--gl-dropdown-border-color)'
         document.body.appendChild(overlay)
-        try { return getComputedStyle(overlay).backgroundColor } finally { overlay.remove() }
-      })
-      expect(overlayFill).toBe(platform === 'darwin'
-        ? dark ? 'rgba(48, 49, 54, 0.94)' : 'rgba(248, 249, 250, 0.94)'
-        : dark ? 'rgba(48, 49, 54, 0.64)' : 'rgba(252, 253, 254, 0.7)')
+        try {
+          const expectedFill = getComputedStyle(overlay).backgroundColor
+          const stroke = getComputedStyle(overlay).borderTopColor
+          overlay.style.background = 'var(--dsw-specific-menu)'
+          const overlayFill = getComputedStyle(overlay).backgroundColor
+          overlay.style.background = 'color-mix(in srgb, var(--gl-dropdown-background-color) 85%, transparent)'
+          return { expectedFill, overlayFill, cardFill: getComputedStyle(overlay).backgroundColor, stroke }
+        } finally { overlay.remove() }
+      }, { platform })
+      expect(palette.overlayFill).toBe(palette.expectedFill)
       await account.click()
       const menu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Settings', exact: true }) })
       await menu.waitFor()
       const appearance = await material(menu)
       expect(appearance).toMatchObject({
-        fill: dark ? 'rgba(48, 49, 54, 0.64)' : 'rgba(252, 253, 254, 0.7)',
+        fill: palette.cardFill,
         blur: 'blur(40px) saturate(1.5)',
       })
-      expect(appearance.shadow).toContain(`${dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.04)'} 0px 0px 0px 0.5px`)
+      expect(appearance.shadow).toContain(`${palette.stroke} 0px 0px 0px 0.5px`)
       results[`${platform}-${dark ? 'dark' : 'light'}`] = appearance
       const backing = page.locator('[data-menu-backing]')
       if (platform === 'darwin') {

@@ -391,6 +391,8 @@ export class WebSearchCardController {
       invalid: served.some(item => item.invalid),
       saving: served.some(item => item.saving),
       failed: served.some(item => item.failed),
+      saved: served.some(item => item.saved),
+      conflicted: served.some(item => item.conflicted),
     }
     const searchSelected = this.selected('searchProvider')
     const fetchSelected = this.selected('fetchProvider')
@@ -457,13 +459,10 @@ export class WebSearchCardController {
   /**
    * Ask the credentials domain about the reference the key control currently names.
    *
-   * Only the latest read publishes its answer, and only while its reference
-   * is unchanged. A write's readback retains its own result even if
-   * another read starts or the reference changes.
+   * Only the latest read publishes its answer, while its reference is unchanged.
    * @param written - a reference a save just wrote, asked about in the same read.
-   * @returns the answer by reference, or undefined after failure or disposal.
    */
-  private async readCredential(written?: string): Promise<CredentialViews | undefined> {
+  private async readCredential(written?: string): Promise<void> {
     if (this.disposed) return
     const ref = this.ref()
     if (ref !== this.credential.ref) {
@@ -478,11 +477,11 @@ export class WebSearchCardController {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- dispose() can run during the await.
     if (this.disposed || !response.ok) return
     const views: CredentialViews = response.value
-    if (sequence !== this.credentialReadSequence) return views
+    if (sequence !== this.credentialReadSequence) return
     if (ref !== this.ref()) {
       // The reference changed outside a publication: drop this answer and read the new one.
       this.publish()
-      return views
+      return
     }
     const view = views[ref]
     // An unknown reference is treated as writable: the control stays usable
@@ -492,7 +491,6 @@ export class WebSearchCardController {
       this.credential = next
       this.publish()
     }
-    return views
   }
 
   /**
@@ -576,14 +574,14 @@ export class WebSearchCardController {
    * Write the staged key under the reference its draft belonged to when the
    * save started, then re-read whether the Host now holds it.
    * @param value - the staged credential literal.
-   * @returns whether the Host reports a configured credential afterwards.
+   * @returns whether the Host accepted the write.
    */
   private async writeKey(value: string): Promise<boolean> {
     const ref = this.savingRef
-    // Refusals surface through the re-read below: the Host is the only
-    // authority on whether the key now exists.
-    await this.ctx.remote.credentials.set(ref, value)
-    return (await this.readCredential(ref))?.[ref]?.configured ?? false
+    const response = await this.ctx.remote.credentials.set(ref, value)
+    if (!response.ok) return false
+    await this.readCredential(ref)
+    return true
   }
 
   /** Release subscriptions and prevent queued reads or late answers from publishing. */

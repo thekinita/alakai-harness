@@ -14,6 +14,9 @@ const labels = {
   saveFailed: 'Not accepted.',
   save: 'Save',
   saving: 'Saving…',
+  retry: 'Retry save',
+  saved: 'Changes saved.',
+  conflict: 'Reopen this page to review the latest settings.',
 }
 
 const settled: SettingsFormShell = { available: true, writable: true, dirty: false, invalid: false, saving: false, failed: false }
@@ -60,11 +63,49 @@ it('blocks the save while a draft is invalid or one is in flight, and reports a 
   expect(screen.getByRole('status').textContent).toBe(labels.saveFailed)
 })
 
-it('says the document is read-only over the controls', () => {
-  renderForm({ writable: false })
+it('says the document is read-only and refuses to save staged edits', () => {
+  const { onSave } = renderForm({ dirty: true, writable: false })
 
   expect(screen.getByRole('status').textContent).toBe(labels.readOnly)
   expect(screen.getByLabelText('Field')).toBeTruthy()
+  const save = screen.getByRole('button', { name: labels.save })
+  expect(save).toHaveProperty('disabled', true)
+  fireEvent.click(save)
+  expect(onSave).not.toHaveBeenCalled()
+})
+
+it('offers retry after refusal and confirms a successful save', () => {
+  const onSave = vi.fn()
+  const onDiscard = vi.fn()
+  const form = (state: Partial<SettingsFormShell>) => (
+    <SettingsForm labels={labels} state={{ ...settled, ...state }} onSave={onSave} onDiscard={onDiscard}>
+      <input aria-label="Field" defaultValue="9000" />
+    </SettingsForm>
+  )
+  const { rerender } = render(form({ dirty: true }))
+  const input = screen.getByRole('textbox', { name: 'Field' })
+  input.focus()
+
+  rerender(form({ failed: true, dirty: true }))
+
+  expect(screen.getByRole('status').textContent).toBe(labels.saveFailed)
+  expect(document.activeElement).toBe(input)
+  expect(input).toHaveProperty('value', '9000')
+  fireEvent.click(screen.getByRole('button', { name: labels.retry }))
+  expect(onSave).toHaveBeenCalledOnce()
+
+  rerender(form({ saved: true }))
+  expect(screen.getByRole('status').textContent).toBe(labels.saved)
+  expect(screen.queryByRole('button', { name: labels.retry })).toBeNull()
+  expect(screen.getByRole('button', { name: labels.save })).toHaveProperty('disabled', true)
+})
+
+it('shows recovery instructions for a concurrent override and blocks its save', () => {
+  renderForm({ dirty: true, failed: true, conflicted: true })
+
+  expect(screen.getByRole('status').textContent).toBe(labels.conflict)
+  expect(screen.queryByRole('button', { name: labels.retry })).toBeNull()
+  expect(screen.getByRole('button', { name: labels.save })).toHaveProperty('disabled', true)
 })
 
 it('discards when it leaves the page, calling the latest discard it was given', () => {

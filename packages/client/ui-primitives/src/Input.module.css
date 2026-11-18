@@ -1,38 +1,84 @@
+.control {
+  --input-stroke: var(--gl-control-border-color-default);
+
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--input-height, 32px);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  border: 1px solid var(--input-stroke);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-control-background-color-default);
+  color: var(--gl-text-color-default);
+  font-family: inherit;
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+}
+
+@media (hover: hover) {
+  .control:hover {
+    --input-stroke: var(--gl-control-border-color-hover);
+  }
+}
+
+.control:focus-within {
+  --input-stroke: var(--gl-control-border-color-focus);
+
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.control[aria-invalid='true'],
+.control:has(> .input[aria-invalid='true']) {
+  --input-stroke: var(--gl-control-border-color-error);
+}
+
+.control[readonly],
+.control:has(> .input[readonly]) {
+  background: var(--gl-control-background-color-readonly);
+}
+
+.control:disabled,
+.control:has(> .input:disabled) {
+  --input-stroke: var(--gl-control-border-color-disabled);
+
+  background: var(--gl-control-background-color-disabled);
+  color: var(--gl-text-color-disabled);
+}
+
 .wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.wrap:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
+  gap: var(--gl-spacing-scale-2);
+  padding-block: 0;
 }
 
 .icon {
   display: inline-flex;
-  width: 16px;
-  height: 16px;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
   align-items: center;
   justify-content: center;
-  color: var(--dsw-alias-label-tertiary);
 }
 
 .input {
   flex: 1;
-  min-width: 0;
-  border: none;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
   outline: none;
   background: transparent;
-  font-size: 14px;
-  line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: inherit;
+  font: inherit;
 }
 
+.control::placeholder,
 .input::placeholder {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-control-placeholder-color);
+}
+
+@media (pointer: coarse) {
+  .control {
+    font-size: max(16px, var(--gl-font-size-md));
+  }
 }

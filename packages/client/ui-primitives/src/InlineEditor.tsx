@@ -2,13 +2,14 @@
 
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
+import inputCss from './Input.module.css'
 import css from './InlineEditor.module.css'
 
 /**
  * Render an autofocused textarea that grows with its text up to six lines, then scrolls.
  * A textarea rather than an input: HTML strips newlines from single-line input values.
- * Enter saves, Shift+Enter breaks the line, Enter during IME composition does nothing,
- * and Escape cancels.
+ * Enter saves, Shift+Enter breaks the line, and Escape cancels.
+ * Keyboard shortcuts defer to active IME composition.
  * @param props.value - current draft text.
  * @param props.label - localized accessible name.
  * @param props.onChange - receives the edited text.
@@ -36,20 +37,25 @@ export function InlineEditor({ value, label, onChange, onSave, onCancel, classNa
       node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`
     }
     fit()
-    // A width change rewraps the text; the refit height leaves the width unchanged.
-    const observer = new ResizeObserver(fit)
+    let width = node.getBoundingClientRect().width
+    const observer = new ResizeObserver(() => {
+      const nextWidth = node.getBoundingClientRect().width
+      if (nextWidth === width) return
+      width = nextWidth
+      fit()
+    })
     observer.observe(node)
     return () => { observer.disconnect() }
   }, [value])
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    // keyCode 229 is the legacy IME-composition signal engines emit without isComposing.
+    if (event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, 'keyCode') === 229) return
     if (event.key === 'Escape') {
       onCancel()
       return
     }
-    // keyCode 229 is the legacy IME-composition signal engines emit without isComposing.
-    const composing = event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, 'keyCode') === 229
-    if (event.key !== 'Enter' || event.shiftKey || composing) return
+    if (event.key !== 'Enter' || event.shiftKey) return
     event.preventDefault()
     onSave()
   }
@@ -59,7 +65,7 @@ export function InlineEditor({ value, label, onChange, onSave, onCancel, classNa
       ref={ref}
       autoFocus
       rows={1}
-      className={clsx(css.editor, className)}
+      className={clsx(inputCss.control, css.editor, className)}
       aria-label={label}
       value={value}
       onChange={(event) => { onChange(event.currentTarget.value) }}

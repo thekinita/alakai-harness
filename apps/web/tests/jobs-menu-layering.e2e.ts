@@ -16,13 +16,16 @@ import {
 } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/code-language/session.v4.jsonl', import.meta.url))
 const EXPECTED_DIR = fileURLToPath(new URL('./expected/jobs-menu-layering', import.meta.url))
 const MODE = webSnapshotMode()
 const SEED_ID = SessionId('jobs-menu-layering-web-e2e')
 // The private scaffold cwd owns the barrier; the loop bounds an orphan's lifetime.
 const RELEASE = '.jobs-menu-layering.release'
-const COMMAND = `printf 'jobs-menu-%s\\n' output; for _ in $(seq 1 3000); do [ -e ${RELEASE} ] && break; sleep 0.2; done`
+const TOOL = process.platform === 'win32' ? 'pwsh' : 'bash'
+const COMMAND = TOOL === 'pwsh'
+  ? `Write-Output 'jobs-menu-output'; for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath '${RELEASE}'); $i++) { Start-Sleep -Milliseconds 200 }`
+  : `printf 'jobs-menu-%s\\n' output; for _ in $(seq 1 3000); do [ -e ${RELEASE} ] && break; sleep 0.2; done`
 
 /** Measure actual overlap and hit testing; ARIA alone cannot expose clipping or stacking. */
 function placement(page: Page) {
@@ -121,13 +124,13 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
     const started = await executeToolFixture(scaffold.ctx, {
       signal: new AbortController().signal,
       callId: ToolCallId('jobs-menu-layering-e2e'),
-      name: 'bash',
+      name: TOOL,
       arguments: { command: COMMAND, description: 'Emit output and hold the jobs menu fixture', run_in_background: true },
       agent,
     })
     const reported = started.content.map(block => block.type === 'text' ? block.text : '').join('')
-    const matched = /\bbash-[0-9a-f]{16}\b/.exec(reported)
-    if (matched === null) throw new Error(`background bash reported no job id: ${reported}`)
+    const matched = /\b(?:bash|pwsh)-[0-9a-f]{16}\b/.exec(reported)
+    if (matched === null) throw new Error(`background ${TOOL} reported no job id: ${reported}`)
     const startedJobId = JobId(matched[0])
     jobId = startedJobId
     // Registration precedes shell startup; inspect its output before depending on a live row.

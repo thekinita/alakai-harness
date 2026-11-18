@@ -13,11 +13,11 @@ import css from './Input.module.css'
  */
 export const Input = forwardRef<HTMLInputElement, {
   icon?: ReactNode
-  className?: string
+  className?: string | undefined
 } & InputHTMLAttributes<HTMLInputElement>>(function Input({ icon, className, ...rest }, ref) {
   return (
-    <span className={clsx(css.wrap, className)}>
-      {icon != null && <span className={css.icon}>{icon}</span>}
+    <span className={clsx(css.control, css.wrap, className)}>
+      {icon != null && <span className={css.icon} aria-hidden="true">{icon}</span>}
       <input ref={ref} className={css.input} {...rest} />
     </span>
   )

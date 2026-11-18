@@ -133,6 +133,7 @@ export class SubagentModelSelectionCardController {
   private draftRevision: number | undefined
   private saving = false
   private failed = false
+  private saved = false
   private conflicted = false
   private disposed = false
   private saveGeneration = 0
@@ -203,6 +204,7 @@ export class SubagentModelSelectionCardController {
   }
 
   private beginDraft(): Map<string, AllowedSubagentModel> {
+    this.saved = false
     if (this.draftRoutes === undefined) {
       const snapshot = this.scope.getSnapshot()
       this.draftEnabled = snapshot.value?.enabled ?? false
@@ -240,6 +242,7 @@ export class SubagentModelSelectionCardController {
     this.draftRoutes = undefined
     this.draftRevision = undefined
     this.failed = false
+    this.saved = false
     this.conflicted = false
   }
 
@@ -289,6 +292,7 @@ export class SubagentModelSelectionCardController {
     this.saving = false
     this.failed = !landed
     if (landed) this.clearDraft()
+    this.saved = landed
     this.publish()
   }
 
@@ -342,6 +346,7 @@ export class SubagentModelSelectionCardController {
       invalid: enabled && desired.length === 0,
       saving: this.saving,
       failed: this.failed,
+      saved: this.saved,
       enabled,
       candidates: this.candidates(),
       catalogStatus: this.catalogStatus,

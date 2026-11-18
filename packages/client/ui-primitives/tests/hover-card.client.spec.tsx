@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HoverCard, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { HoverCard, Modal, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import { POINTER_GRACE_MS } from '../src/pointer-grace.ts'
 
 afterEach(cleanup)
@@ -57,6 +57,39 @@ function installClipboard(writeText: (text: string) => Promise<void>): () => voi
 }
 
 describe('HoverCard', () => {
+  it('withdraws when a new foreground modal takes focus', () => {
+    const scene = (open: boolean) => <>
+      <HoverCard anchor={<span>row</span>} content={<span>Preview</span>} copyLabel="Copy" copiedLabel="Copied" />
+      <Modal open={open} title="Keyboard shortcuts" closeLabel="Close" onClose={() => {}} />
+    </>
+    const view = render(scene(false))
+    fireEvent.pointerEnter(screen.getByText('row').parentElement as HTMLElement)
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(screen.getByText('Preview')).toBeDefined()
+    view.rerender(scene(true))
+    expect(screen.queryByText('Preview')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+  })
+
+  it('keeps the card open for a pointer press inside its pinned tooltip portal', () => {
+    render(<HoverCard
+      anchor={<span>row</span>}
+      content={<Tooltip label="Details" portal openOnClick><button type="button">Help</button></Tooltip>}
+      copyLabel="Copy" copiedLabel="Copied"
+    />)
+    fireEvent.pointerEnter(screen.getByText('row').parentElement as HTMLElement)
+    act(() => { vi.advanceTimersByTime(500) })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }))
+    fireEvent.pointerDown(screen.getByRole('tooltip'))
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(screen.getByRole('button', { name: 'Help' })).toBeDefined()
+
+    fireEvent.pointerDown(document.body)
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(screen.queryByRole('button', { name: 'Help' })).toBeNull()
+  })
+
   it.each([false, true])('opens mouse previews only when a pointer can hover: %s', (canHover) => {
     vi.stubGlobal('matchMedia', () => ({ matches: canHover }))
     const { wrapper } = mount()
@@ -148,6 +181,24 @@ describe('HoverCard', () => {
     expect(card.parentElement?.parentElement).toBe(document.body)
     expect(card.style.left).toBe('208px')
     expect(card.style.top).toBe('40px')
+  })
+
+  it('fits the compact card after viewport changes and closes on an outside press', () => {
+    vi.stubGlobal('innerWidth', 390)
+    const { anchor, wrapper } = mount()
+    stubAnchorRect(anchor, { top: 40, right: 378 })
+    fireEvent.pointerEnter(wrapper)
+    act(() => { vi.advanceTimersByTime(500) })
+    const card = screen.getByText('card body').parentElement!
+    expect(card.style.left).toBe('26px')
+    vi.stubGlobal('innerWidth', 240)
+    stubAnchorRect(anchor, { top: 40, right: 228 })
+    fireEvent.resize(window)
+    expect(card.style.left).toBe('8px')
+    expect(card.style.width).toBe('224px')
+    expect(screen.getByText('card body').parentElement).toBe(card)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByText('card body')).toBeNull()
   })
 
   it('insets a preview by 24px on each side and follows anchor resizing', () => {
@@ -371,7 +422,9 @@ describe('HoverCard', () => {
       const selectedText = screen.getByText('card body')
       const cardRange = document.createRange()
       cardRange.selectNodeContents(selectedText)
+      selection.removeAllRanges()
       selection.addRange(cardRange)
+      expect(selection.toString()).toBe('card body')
       await act(async () => { fireEvent.click(card) })
       expect(writeText).not.toHaveBeenCalled()
       expect(selection.toString()).toBe('card body')
@@ -455,7 +508,7 @@ describe('HoverCard', () => {
       fireEvent.pointerEnter(wrapper)
       act(() => { vi.advanceTimersByTime(500) })
       const card = screen.getByRole('button')
-      fireEvent.keyDown(card, { key: 'Escape' })
+      fireEvent.keyDown(card, { key: 'x' })
       expect(writeText).not.toHaveBeenCalled()
       await act(async () => { fireEvent.keyDown(card, { key: 'Enter' }) })
       expect(writeText).toHaveBeenCalledOnce()

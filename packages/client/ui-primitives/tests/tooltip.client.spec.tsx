@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Menu, MenuItemButton } from '../src/Menu.tsx'
+import { Modal } from '../src/Modal.tsx'
 
 let bubbleSize: ResizeObserverSize
 let automaticResize: boolean
@@ -34,10 +36,74 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
   fireEvent.keyDown(document.body, { key: 'Tab' })
 })
+
+it('withdraws a pinned portal when a newer modal takes focus', () => {
+  const scene = (nested: boolean) => <>
+    <Modal open title="Preferences" closeLabel="Close preferences" onClose={() => {}}>
+      <Tooltip label="About this field" portal openOnClick><button>Help</button></Tooltip>
+    </Modal>
+    <Modal open={nested} title="Keyboard shortcuts" closeLabel="Close shortcuts" onClose={() => {}} />
+  </>
+  const view = render(scene(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Help' }))
+  expect(screen.getByRole('tooltip')).toBeDefined()
+  view.rerender(scene(true))
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close shortcuts' }))
+})
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+it('holds a tapped unavailable action explanation inside its portaled menu', () => {
+  const onClose = vi.fn()
+  const onSelect = vi.fn()
+  const reason = 'Available after the next run'
+  render(<Menu open portal anchor={<button>Actions</button>} onClose={onClose}>
+    <MenuItemButton disabled disabledReason={reason} onSelect={onSelect}>Run now</MenuItemButton>
+  </Menu>)
+  const row = screen.getByRole('menuitem', { name: 'Run now', description: reason })
+  const tap = new Event('pointerdown', { bubbles: true })
+  Object.defineProperty(tap, 'pointerType', { value: 'touch' })
+  fireEvent(row, tap)
+  fireEvent.click(row)
+  const tip = screen.getByRole('tooltip')
+  expect(tip.textContent).toBe(reason)
+  expect(screen.getByRole('menuitem', { description: reason })).toBe(row)
+  fireEvent.pointerDown(tip)
+  expect(screen.getByRole('tooltip')).toBe(tip)
+  expect(onClose).not.toHaveBeenCalled()
+  expect(onSelect).not.toHaveBeenCalled()
+  fireEvent.keyDown(row, { key: 'Escape' })
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+  fireEvent.keyDown(row, { key: 'Escape' })
+  expect(onClose).toHaveBeenCalledOnce()
+})
+
+it('keeps a portaled tooltip below the frame strip and follows a scrolling anchor', () => {
+  const root = document.documentElement
+  const priorStyle = root.style.getPropertyValue('--alakai-frame-top-clearance')
+  root.style.setProperty('--alakai-frame-top-clearance', '100px')
+  bubbleSize = { inlineSize: 110, blockSize: 20 }
+  try {
+    render(<section><Tooltip label="Details" portal><button>Anchor</button></Tooltip></section>)
+    const trigger = screen.getByRole('button')
+    const measure = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(90, 110, 30, 20))
+    fireEvent.pointerEnter(trigger)
+    const bubble = screen.getByRole('tooltip')
+    expect(bubble.style.top).toBe('130px')
+    expect(bubble.style.getPropertyValue('--alakai-tooltip-top-margin')).toBe('120px')
+    measure.mockReturnValue(new DOMRect(90, 150, 30, 20))
+    fireEvent.scroll(trigger.parentElement!)
+    expect(bubble.style.top).toBe('160px')
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  } finally {
+    root.style.setProperty('--alakai-frame-top-clearance', priorStyle)
+  }
 })
 
 describe('Tooltip', () => {

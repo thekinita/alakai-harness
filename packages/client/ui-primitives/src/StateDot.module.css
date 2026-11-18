@@ -36,7 +36,7 @@
  * share one 1.5s period so pinning their start times aligns them together. */
 .spinner {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-spinner-segment-color-default, var(--dsw-alias-label-secondary));
 }
 
 .spinnerMotion {

@@ -111,8 +111,12 @@ export interface SettingsFormShell {
   invalid: boolean
   /** Whether a save is crossing the wire. */
   saving: boolean
-  /** Whether the last save did not land as staged; cleared by the next edit or save. */
+  /** Whether some staged edits were unconfirmed; cleared by the next edit, discard, or save. */
   failed: boolean
+  /** Whether the last save completed; cleared by the next edit, discard, or save. */
+  saved?: boolean
+  /** Whether a newer user override conflicts with a pending draft. */
+  conflicted?: boolean
 }
 
 /** The write actions every plugin card's slot entry injects. */
@@ -136,19 +140,14 @@ interface StagedEdit {
 }
 
 /** One staged edit resolved into the write a save performs. */
-interface PlannedWrite {
-  /** Field this entry writes. */
-  field: string
-  /**
-   * Perform the write and report whether the Host holds the staged value
-   * afterwards; undefined when the draft is not a value the field accepts.
-   */
-  run?: () => Promise<boolean>
-  op?: SettingsFormPathOp
-}
+type PlannedWrite = { field: string } & (
+  | { kind: 'invalid' }
+  | { kind: 'setting'; op: SettingsFormPathOp }
+  | { kind: 'secret'; run: () => Promise<boolean> }
+)
 
 /**
- * A whole-number field. An empty draft clears the field; any other draft that
+ * A numeric field. An empty draft clears the field; any other draft that
  * is not a finite number blocks the save.
  * @param field - field name inside the namespace section.
  * @returns the field's conversion spec.
@@ -200,7 +199,7 @@ export class SettingsFormModel<T> {
   private baseline: SettingsFormScopeSnapshot<T> | undefined
   private readonly unsubscribe: () => void
   private saving = false
-  private failed = false
+  private outcome: 'conflicted' | 'failed' | 'saved' | undefined
 
   /**
    * @param scope - the shared configuration form for this card's namespace.
@@ -239,9 +238,11 @@ export class SettingsFormModel<T> {
       available: snapshot.status === 'ready',
       writable: snapshot.writable,
       dirty: plan.length > 0,
-      invalid: plan.some(item => item.run === undefined && item.op === undefined),
+      invalid: plan.some(item => item.kind === 'invalid'),
       saving: this.saving,
-      failed: this.failed,
+      failed: this.outcome === 'failed' || this.outcome === 'conflicted',
+      saved: this.outcome === 'saved',
+      conflicted: this.outcome === 'conflicted',
     }
   }
 
@@ -259,10 +260,16 @@ export class SettingsFormModel<T> {
     if (staged === undefined) {
       return { text: spec.format(this.sectionValue(field)), overridden: this.stored(field), invalid: false }
     }
-    const write = staged.clear ? { kind: 'clear' as const } : spec.parse(staged.text)
+    if (staged.clear) {
+      return { text: spec.format(this.baseValue(field)), overridden: false, invalid: false }
+    }
+    if (staged.text === spec.format(this.sectionValue(field))) {
+      return { text: staged.text, overridden: this.stored(field), invalid: false }
+    }
+    const write = spec.parse(staged.text)
     return {
       text: staged.text,
-      overridden: write?.kind === 'set',
+      overridden: write === undefined ? this.stored(field) : write.kind === 'set',
       invalid: write === undefined,
     }
   }
@@ -274,15 +281,13 @@ export class SettingsFormModel<T> {
   actions(): SettingsFormActions {
     return {
       edit: (field, text) => { this.stage(field, { text, clear: false }) },
-      resetField: (field) => {
-        this.stage(field, { text: this.spec(field).format(this.baseValue(field)), clear: true })
-      },
+      resetField: (field) => { this.stage(field, { text: '', clear: true }) },
       save: () => { void this.save() },
       discard: () => {
-        if (this.staged.size === 0 && !this.failed) return
+        if (this.staged.size === 0 && this.outcome === undefined) return
         this.staged.clear()
         this.baseline = undefined
-        this.failed = false
+        this.outcome = undefined
         this.publish()
       },
     }
@@ -291,29 +296,62 @@ export class SettingsFormModel<T> {
   /**
    * Write every staged edit, then re-seed from what the Host accepted.
    *
-   * The Host is the only authority on whether a value was accepted — its
-   * validators own the constraints no schema can express — so the outcome is
-   * read back from the section rather than predicted here. A save that did not
-   * land keeps its drafts, so the user can correct them instead of retyping.
-   * @returns settlement after every write and the read-back.
+   * A refused namespace mutation preserves its drafts. A later save can use
+   * the revision recovered after refusal if the edited overrides still match
+   * the draft's baseline. Accepted writes are removed even if a later write
+   * fails. Edits made while saving remain staged.
+   * @returns settlement after the attempted writes.
    */
   async save(): Promise<void> {
     const plan = this.plan()
-    if (!plan.length || this.saving || !this.scope.getSnapshot().writable
-      || plan.some(item => item.run === undefined && item.op === undefined)) return
+    const scope = this.scope.getSnapshot()
+    if (!plan.length || this.saving || scope.status !== 'ready' || !scope.writable
+      || plan.some(item => item.kind === 'invalid')) return
+    const settings = plan.filter(item => item.kind === 'setting')
+    if (this.conflicts(scope, settings.map(({ field }) => field))) {
+      this.outcome = 'conflicted'
+      this.publish()
+      return
+    }
+    const submitted = new Map(this.staged)
+    const accepted = new Set<string>()
+    let nextBaseline: SettingsFormScopeSnapshot<T> | undefined
+    let failed = false
     this.saving = true
-    this.failed = false
+    this.outcome = undefined
     this.publish()
     try {
-      const ops = plan.flatMap(item => item.op === undefined ? [] : [item.op])
-      let landed = !ops.length || await this.scope.mutate(ops, this.baseline?.revision)
-      if (!landed) { this.failed = true; return }
-      for (const item of plan) if (item.run) landed = await item.run() && landed
-      if (landed) { this.staged.clear(); this.baseline = undefined }
-      this.failed = !landed
+      if (settings.length > 0) {
+        const landed = await this.scope.mutate(settings.map(item => item.op), this.baseline?.revision)
+        const current = this.scope.getSnapshot()
+        nextBaseline = current
+        if (!landed) {
+          failed = true
+          return
+        }
+        for (const item of settings) accepted.add(item.field)
+      }
+      for (const item of plan) {
+        if (item.kind !== 'secret') continue
+        if (await item.run()) accepted.add(item.field)
+        else failed = true
+      }
     } catch (_error) {
-      this.failed = true
+      failed = true
     } finally {
+      const stillStaged = plan.some(item => this.staged.get(item.field) === submitted.get(item.field))
+      for (const [field, edit] of submitted) {
+        if (this.staged.get(field) === edit && (!failed || accepted.has(field))) this.staged.delete(field)
+      }
+      const pendingFields = [...this.staged.keys()].filter(field => !this.secretSpecs.has(field) && !accepted.has(field))
+      const conflicted = nextBaseline !== undefined && this.conflicts(nextBaseline, pendingFields)
+      if (this.staged.size === 0) this.baseline = undefined
+      else if (nextBaseline !== undefined && !conflicted) this.baseline = nextBaseline
+      if (conflicted) this.outcome = 'conflicted'
+      else if (stillStaged) {
+        if (failed) this.outcome = 'failed'
+        else if (this.staged.size === 0) this.outcome = 'saved'
+      }
       this.saving = false
       this.publish()
     }
@@ -334,19 +372,19 @@ export class SettingsFormModel<T> {
       const secret = this.secretSpecs.get(field)
       if (secret !== undefined) {
         const value = staged.text.trim()
-        if (value !== '') plan.push({ field, run: () => secret.write(value) })
+        if (value !== '') plan.push({ kind: 'secret', field, run: () => secret.write(value) })
         continue
       }
       const spec = this.spec(field)
       if (staged.clear) {
-        if (this.stored(field)) plan.push({ field, op: { op: 'unset', path: [field] } })
+        if (this.stored(field)) plan.push({ kind: 'setting', field, op: { op: 'unset', path: [field] } })
         continue
       }
       if (staged.text === spec.format(this.sectionValue(field))) continue
       const write = spec.parse(staged.text)
-      if (write === undefined) plan.push({ field })
-      else if (write.kind === 'clear') plan.push({ field, op: { op: 'unset', path: [field] } })
-      else plan.push({ field, op: { op: 'set', path: [field], value: write.value } })
+      if (write === undefined) plan.push({ kind: 'invalid', field })
+      else if (write.kind === 'clear') plan.push({ kind: 'setting', field, op: { op: 'unset', path: [field] } })
+      else plan.push({ kind: 'setting', field, op: { op: 'set', path: [field], value: write.value } })
     }
     return plan
   }
@@ -354,8 +392,20 @@ export class SettingsFormModel<T> {
   private stage(field: string, edit: StagedEdit): void {
     this.baseline ??= this.scope.getSnapshot()
     this.staged.set(field, edit)
-    this.failed = false
+    this.outcome = undefined
     this.publish()
+  }
+
+  private conflicts(snapshot: SettingsFormScopeSnapshot<T>, fields: readonly string[]): boolean {
+    const baseline = this.baseline
+    if (baseline === undefined || baseline.revision === snapshot.revision) return false
+    const before = baseline.user as Record<string, unknown> | undefined
+    const current = snapshot.user as Record<string, unknown> | undefined
+    return fields.some((field) => {
+      const wasPresent = before !== undefined && Object.hasOwn(before, field)
+      const isPresent = current !== undefined && Object.hasOwn(current, field)
+      return wasPresent !== isPresent || !Object.is(before?.[field], current?.[field])
+    })
   }
 
   private spec(field: string): SettingsFieldSpec {

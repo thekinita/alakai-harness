@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { useMenuSubmenu, menuHoverAllowed } from './useMenuSubmenu.ts'
+import { ownsPinnedTooltip } from './useDismissOnOutsidePointer.ts'
 import { MenuRow, menuIconColumns, renderMenuDecoration } from './MenuRow.tsx'
 import { SubmenuPanel } from './SubmenuPanel.tsx'
 import { usePointerGrace } from './pointer-grace.ts'
@@ -57,8 +58,8 @@ export interface MenuItemButtonProps {
   disabled?: boolean
   /**
    * Why the disabled row cannot be activated. The row then stays hoverable and
-   * focusable, shows the reason in a tooltip, and exposes it as the row's
-   * description; an enabled row ignores it.
+   * focusable, shows the reason on hover, focus, or tap, and exposes it as the
+   * row's description. An enabled row ignores it.
    */
   disabledReason?: string | undefined
   /** Destructive row: error-colored text/icon and danger hover fill. */
@@ -260,7 +261,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
   const openRef = useRef(open)
   openRef.current = open
   const submenu = useMenuSubmenu({ open: open && exiting === undefined, items, footer, listRef, refocusAnchor })
-  const submenuEvents = useRef<Pick<typeof submenu, 'contains' | 'activeList' | 'returnToParent'>>(submenu)
+  const submenuEvents = useRef<Pick<typeof submenu, 'contains' | 'activeList' | 'returnToParent' | 'panelRef'>>(submenu)
   submenuEvents.current = submenu
   const close = useRef(onClose)
   close.current = onClose
@@ -335,6 +336,7 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
       if (rootRef.current?.contains(e.target) === true || anchorRef?.current?.contains(e.target) === true) return
       if (isExternalTrigger?.(e.target) === true) return
       if (listRef.current?.contains(e.target) === true || submenuEvents.current.contains(e.target)) return
+      if (ownsPinnedTooltip(e.target, listRef.current, submenuEvents.current.panelRef.current)) return
       onClose()
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -343,6 +345,8 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
       // Where the keyboard is, computed once: the menu owns it when it holds a
       // row or sits on its anchor region.
       const focused = document.activeElement
+      const focusedMenu = focused?.closest('[role="menu"]')
+      if (focusedMenu != null && focusedMenu !== submenuEvents.current.activeList(focused)) return
       const insideList = listRef.current?.contains(focused) === true || submenuEvents.current.contains(focused)
       const anchored = focused === returnFocus?.() || anchorRef?.current?.contains(focused) === true
         || rootRef.current?.contains(focused) === true || insideList

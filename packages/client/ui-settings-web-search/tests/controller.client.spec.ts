@@ -42,17 +42,20 @@ const SHIPPED_PROVIDERS = {
 type ProviderEntry = { id: string; title?: string; description?: { en: string; [locale: string]: string } }
 type ProviderList = { search: ProviderEntry[]; fetch: ProviderEntry[] }
 type ProviderResponse = { ok: true; value: ProviderList } | { ok: false; error: RemoteError }
+type CredentialWriteResponse = { ok: true; value: undefined } | { ok: false; error: RemoteError }
+type CredentialDescribeResponse = { ok: true; value: Record<string, { configured: boolean; writable: boolean }> }
+  | { ok: false; error: RemoteError }
 
 /** The legacy key's default reference. */
 const LEGACY_KEY = 'DEEPSEEK_API_KEY'
 
 function remoteApi(configured: boolean | Record<string, boolean>) {
   const answer = (ref: string) => typeof configured === 'boolean' ? configured : configured[ref] ?? false
-  const describe = vi.fn((refs: readonly string[]) => Promise.resolve({
-    ok: true as const,
+  const describe = vi.fn((refs: readonly string[]): Promise<CredentialDescribeResponse> => Promise.resolve({
+    ok: true,
     value: Object.fromEntries(refs.map(ref => [ref, { configured: answer(ref), writable: true }])),
   }))
-  const set = vi.fn(() => Promise.resolve({ ok: true as const, value: undefined }))
+  const set = vi.fn((): Promise<CredentialWriteResponse> => Promise.resolve({ ok: true, value: undefined }))
   const listProviders = vi.fn((): Promise<ProviderResponse> => Promise.resolve({ ok: true, value: SHIPPED_PROVIDERS }))
   return { ctx: ctxWith({ credentials: { describe, set }, web: { listProviders } }), describe, set, listProviders }
 }
@@ -284,6 +287,30 @@ describe('WebSearchCardController legacy key', () => {
     }
   })
 
+  it('keeps a replacement draft after a refused credential write when the old key exists', async () => {
+    const b = await keyBench()
+    try {
+      b.credentials.set.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Write refused', {}) })
+      b.face.edit('legacyApiKey', 'replacement')
+      b.face.save()
+      await vi.waitFor(() => { expect(b.state()).toMatchObject({ dirty: true, saving: false, failed: true }) })
+      b.face.save()
+      await vi.waitFor(() => { expect(b.state()).toMatchObject({ dirty: false, saving: false, failed: false }) })
+      expect(b.credentials.set.mock.calls).toEqual([[LEGACY_KEY, 'replacement'], [LEGACY_KEY, 'replacement']])
+    } finally { b.controller.dispose() }
+  })
+
+  it('settles an accepted write even when the configured badge cannot be refreshed', async () => {
+    const b = await keyBench()
+    try {
+      b.credentials.describe.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Read unavailable', {}) })
+      b.face.edit('legacyApiKey', 'replacement')
+      b.face.save()
+      await vi.waitFor(() => { expect(b.state()).toMatchObject({ dirty: false, saving: false, failed: false }) })
+      expect(b.credentials.set).toHaveBeenCalledTimes(1)
+    } finally { b.controller.dispose() }
+  })
+
   it('keeps the stored key when the draft is left blank', async () => {
     const b = await keyBench()
     b.face.edit('legacyApiKey', '   ')
@@ -319,6 +346,9 @@ describe('WebSearchCardController legacy key', () => {
 
   it('reports a key the Host did not store as a failed save', async () => {
     const b = bench({ configured: false })
+    b.credentials.set.mockResolvedValueOnce({
+      ok: false, error: new RemoteError('credential/rejected', 'Write refused', { ref: LEGACY_KEY }),
+    })
     serve(b, { value: LEGACY_SELECTION })
     b.face.edit('legacyApiKey', 'ds-secret')
     b.face.save()

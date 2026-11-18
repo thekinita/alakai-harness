@@ -89,4 +89,16 @@ describe('tooltip placement', () => {
     expect(placeTooltip(options).side).toBe('left')
     expect(placeTooltip({ ...options, viewportWidth: 1280 }).side).toBe('right')
   })
+
+  it('fits below the frame inset when space above the anchor is reserved', () => {
+    const result = placeTooltip({
+      ...input, anchor: { left: 400, right: 422, top: 75, bottom: 99 }, side: 'top', topMargin: 60,
+    })
+    expect(result).toMatchObject({ side: 'bottom', top: 107, overflow: false })
+  })
+
+  it('subtracts the frame inset from the usable height', () => {
+    const result = placeTooltip({ ...input, width: 4000, height: 8000, topMargin: 60 })
+    expect(result).toMatchObject({ top: 60, height: 828, overflow: true })
+  })
 })

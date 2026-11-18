@@ -76,6 +76,16 @@ describe('SettingsFormModel', () => {
     expect(first).toHaveBeenCalledWith('one')
     expect(second).toHaveBeenCalledWith('two')
     expect(subject.shell()).toMatchObject({ failed: true, dirty: true })
+    expect(subject.field('first').text).toBe('one')
+    expect(subject.field('second').text).toBe('')
+
+    first.mockResolvedValueOnce(true)
+    await subject.save()
+
+    expect(first).toHaveBeenCalledTimes(2)
+    expect(second).toHaveBeenCalledOnce()
+    expect(subject.field('first').text).toBe('')
+    expect(subject.shell()).toMatchObject({ failed: false, dirty: false, saved: true })
   })
 
   it('retains drafts after transport failure and allows a retry', async () => {
@@ -86,7 +96,87 @@ describe('SettingsFormModel', () => {
     expect(subject.shell()).toMatchObject({ dirty: true, failed: true, saving: false })
     acceptWrites(host)
     await subject.save()
-    expect(subject.shell()).toMatchObject({ dirty: false, failed: false, saving: false })
+    expect(subject.shell()).toMatchObject({ dirty: false, failed: false, saving: false, saved: true })
+    expect(subject.field('timeoutMs').text).toBe('9000')
+
+    subject.actions().edit('timeoutMs', '9100')
+    expect(subject.shell().saved).toBe(false)
+  })
+
+  it('retries the same draft at the revision recovered after an unrelated change', async () => {
+    const { host, subject } = form()
+    host.publish({ revision: 3 })
+    subject.actions().edit('timeoutMs', '9000')
+    acceptWrites(host)
+    host.mutate.mockImplementationOnce(() => {
+      host.publish({ revision: 4, user: { baseURL: 'https://other.test' } })
+      return Promise.resolve(false)
+    })
+
+    await subject.save()
+    expect(subject.shell()).toMatchObject({ failed: true, conflicted: false, dirty: true })
+    expect(subject.field('timeoutMs').text).toBe('9000')
+    await subject.save()
+
+    const expected = [{ op: 'set', path: ['timeoutMs'], value: 9_000 }]
+    expect(host.mutate).toHaveBeenNthCalledWith(1, expected, 3)
+    expect(host.mutate).toHaveBeenNthCalledWith(2, expected, 4)
+    expect(subject.shell()).toMatchObject({ failed: false, dirty: false, saved: true })
+  })
+
+  it('preserves the draft and newer Host override when a retry would overwrite the same field', async () => {
+    const { host, subject } = form()
+    host.publish({ revision: 3 })
+    subject.actions().edit('timeoutMs', '9000')
+    host.mutate.mockImplementationOnce(() => {
+      host.publish({ revision: 4, value: { timeoutMs: 10_000 }, user: { timeoutMs: 10_000 } })
+      return Promise.resolve(false)
+    })
+
+    await subject.save()
+    expect(subject.shell()).toMatchObject({ failed: true, conflicted: true, dirty: true })
+    expect(subject.field('timeoutMs').text).toBe('9000')
+    await subject.save()
+
+    expect(host.mutate).toHaveBeenCalledOnce()
+    subject.actions().discard()
+    expect(subject.field('timeoutMs').text).toBe('10000')
+    expect(subject.shell()).toMatchObject({ failed: false, conflicted: false })
+  })
+
+  it('keeps only the unaccepted credential draft if the credential write throws after a settings write', async () => {
+    const host = stubScope<Record<string, unknown>>()
+    host.publish({ status: 'ready', writable: true, revision: 3, value: { timeoutMs: 6000 }, user: {} })
+    const write = vi.fn<() => Promise<boolean>>().mockRejectedValueOnce(new Error('disconnected')).mockResolvedValue(true)
+    const subject = new SettingsFormModel(host.scope, [settingsNumberField('timeoutMs')], [{ field: 'key', write }])
+    acceptWrites(host)
+    subject.actions().edit('timeoutMs', '09000')
+    subject.actions().edit('key', 'replacement')
+
+    await subject.save()
+    expect(subject.field('timeoutMs').text).toBe('9000')
+    expect(subject.field('key').text).toBe('replacement')
+    expect(subject.shell()).toMatchObject({ dirty: true, failed: true, saved: false })
+    await subject.save()
+
+    expect(host.mutate).toHaveBeenCalledOnce()
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(subject.field('key').text).toBe('')
+    expect(subject.shell()).toMatchObject({ dirty: false, failed: false, saved: true })
+  })
+
+  it('keeps edits made while a save is in progress', async () => {
+    const { host, subject } = form()
+    acceptWrites(host)
+    subject.actions().edit('timeoutMs', '9000')
+
+    const save = subject.save()
+    subject.actions().edit('timeoutMs', '10000')
+    await save
+
+    expect(subject.field('timeoutMs').text).toBe('10000')
+    expect(host.scope.getSnapshot().value?.timeoutMs).toBe(9000)
+    expect(subject.shell()).toMatchObject({ dirty: true, saved: false })
   })
 
   it('shows the effective value and stays clean until something is staged', () => {
@@ -128,6 +218,7 @@ describe('SettingsFormModel', () => {
     subject.actions().edit('timeoutMs', '60000')
 
     expect(subject.shell().dirty).toBe(false)
+    expect(subject.field('timeoutMs').overridden).toBe(false)
     await subject.save()
 
     expect(host.mutate).not.toHaveBeenCalled()
@@ -276,6 +367,24 @@ describe('SettingsFormModel', () => {
     const second = subject.save()
     await Promise.all([first, second])
 
+    expect(host.mutate).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the edit that arrived during a refused save fenced from concurrent writes', async () => {
+    const { host, subject } = form()
+    host.publish({ revision: 3 })
+    const response = Promise.withResolvers<boolean>()
+    host.mutate.mockReturnValueOnce(response.promise)
+    subject.actions().edit('timeoutMs', '9000')
+    const saving = subject.save()
+    subject.actions().edit('baseURL', 'https://draft.test')
+    host.publish({ revision: 4, user: { baseURL: 'https://concurrent.test' } })
+    response.resolve(false)
+    await saving
+
+    expect(subject.shell()).toMatchObject({ dirty: true, failed: true, conflicted: true })
+    expect(subject.field('baseURL').text).toBe('https://draft.test')
+    await subject.save()
     expect(host.mutate).toHaveBeenCalledTimes(1)
   })
 

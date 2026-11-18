@@ -90,7 +90,13 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
       if (file.name === 'table.csv') {
         await expect.poll(() => viewer.innerText()).toBe('Spreadsheet')
         await preview.locator('[data-excel-preview] canvas').first().waitFor()
-        await viewer.click()
+        await viewer.press('Enter')
+        const menu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Code', exact: true }) })
+        await menu.waitFor()
+        await page.keyboard.press('Escape')
+        await menu.waitFor({ state: 'hidden' })
+        await expect.poll(() => viewer.evaluate(element => element === document.activeElement)).toBe(true)
+        await viewer.press('Enter')
         await page.getByRole('menuitem', { name: 'Code', exact: true }).click()
       }
       await expect.poll(() => preview.locator('[data-code-preview] .shiki span[style*="color:"]').count()).toBeGreaterThan(0)

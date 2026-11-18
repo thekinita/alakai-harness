@@ -44,7 +44,7 @@
   width: anchor-size(width, 0px);
   height: anchor-size(height, 0px);
   z-index: -1;
-  background: var(--dsw-alias-bg-base);
+  background: var(--gl-background-color-default);
   pointer-events: none;
 }
 

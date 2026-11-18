@@ -539,6 +539,8 @@ describe('web e2e: the composer model switch is the default for later sessions',
       const body = menu.ownerDocument.body
       const previousPlatform = html.getAttribute('data-platform')
       const previousTheme = body.getAttribute('data-ds-dark-theme')
+      const material = body.appendChild(menu.ownerDocument.createElement('div'))
+      material.style.background = 'color-mix(in srgb, var(--gl-dropdown-background-color) 85%, transparent)'
       try {
         return ['web', 'win32', 'darwin'].flatMap(platform => [false, true].map((dark) => {
           if (platform === 'web') html.removeAttribute('data-platform')
@@ -552,10 +554,12 @@ describe('web e2e: the composer model switch is the default for later sessions',
             headingRadii: [...new Set(headings.map(heading => getComputedStyle(heading).borderRadius))],
             optionRadius: getComputedStyle(menu.querySelector('[role="menuitemradio"]')!).borderRadius,
             menuFill: getComputedStyle(menu.querySelector(':scope > [aria-hidden="true"]')!).backgroundColor,
+            expectedMenuFill: getComputedStyle(material).backgroundColor,
             searchBorder: getComputedStyle(menu.querySelector('input')!.parentElement!).borderColor,
           }
         }))
       } finally {
+        material.remove()
         if (previousPlatform === null) html.removeAttribute('data-platform')
         else html.setAttribute('data-platform', previousPlatform)
         if (previousTheme === null) body.removeAttribute('data-ds-dark-theme')
@@ -565,7 +569,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     for (const palette of headingPalettes) {
       expect(palette.headingFills, `${palette.platform}, dark=${String(palette.dark)}`)
         .toEqual(['rgba(0, 0, 0, 0)'])
-      expect(palette.menuFill).toBe(palette.dark ? 'rgba(48, 49, 54, 0.64)' : 'rgba(252, 253, 254, 0.7)')
+      expect(palette.menuFill).toBe(palette.expectedMenuFill)
       expect(palette.searchBorder).toBe('rgba(0, 0, 0, 0)')
       expect(palette.positions).toEqual(['sticky'])
       expect(palette.headingRadii).toEqual([palette.platform === 'darwin' ? '0px' : palette.optionRadius])

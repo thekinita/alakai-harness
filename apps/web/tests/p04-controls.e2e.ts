@@ -115,34 +115,52 @@ it.each(['en', 'ru'] as const)('keeps localized settings controls usable in both
   }
 })
 
-it('requires explicit acknowledgement and restores the permission anchor on dismissal', async () => {
+it.each([
+  { locale: 'en', colorScheme: 'light', width: 390, current: 'Workspace Write', full: 'Full access',
+    title: 'Enable Full access?', acknowledge: 'I understand the risks and want to continue', enable: 'Enable Full access' },
+  { locale: 'ru', colorScheme: 'dark', width: 1440, current: 'Запись в рабочей области', full: 'Полный доступ',
+    title: 'Включить полный доступ?', acknowledge: 'Я понимаю риски и хочу продолжить', enable: 'Включить полный доступ' },
+] as const)('requires acknowledgement and cancels without a write ($locale)', async (scene) => {
   const scaffold = await launchWebScaffold({ developerTools: false })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 390, height: 900 }, locale: 'en-US' })
+  const page = await browser.newPage({
+    viewport: { width: scene.width, height: 900 }, locale: scene.locale === 'ru' ? RU_BROWSER_LOCALE : 'en-US',
+    colorScheme: scene.colorScheme,
+  })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await openSettings(page, 'en')
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  await settings.getByRole('button', { name: 'General', exact: true }).click()
-  const permission = settings.getByRole('button', { name: 'Workspace Write', exact: true })
+  await openSettings(page, scene.locale)
+  const names = labels[scene.locale]
+  const settings = page.getByRole('dialog', { name: names.dialog, exact: true })
+  await settings.getByRole('button', { name: names.general, exact: true }).click()
+  const permission = settings.getByRole('button', { name: scene.current, exact: true })
+  const settingsWrites: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (/\/api\/settings\/(mutate|update|replace)$/.test(pathname)) settingsWrites.push(pathname)
+  })
   await permission.press('Enter')
-  await page.getByRole('menuitem', { name: 'Full access', exact: true }).click()
-  const confirmation = page.getByRole('dialog', { name: 'Enable Full access?', exact: true })
-  const acknowledge = confirmation.getByRole('checkbox', { name: 'I understand the risks and want to continue' })
-  const confirm = confirmation.getByRole('button', { name: 'Enable Full access', exact: true })
+  await page.getByRole('menuitem', { name: scene.full, exact: true }).click()
+  const confirmation = page.getByRole('dialog', { name: scene.title, exact: true })
+  const acknowledge = confirmation.getByRole('checkbox', { name: scene.acknowledge })
+  const confirm = confirmation.getByRole('button', { name: scene.enable, exact: true })
   await expect.poll(() => acknowledge.evaluate(node => node === document.activeElement)).toBe(true)
   expect(await confirm.isDisabled()).toBe(true)
   await acknowledge.press('Space')
   expect(await acknowledge.isChecked()).toBe(true)
   expect(await confirm.isEnabled()).toBe(true)
-  const captureDir = process.env.ALAKAI_P04_CAPTURE_DIR
+  const captureDir = process.env.ALAKAI_P05_CAPTURE_DIR
   if (captureDir) {
     await mkdir(captureDir, { recursive: true })
-    await page.screenshot({ path: join(captureDir, 'permission-checkbox-en-390-light.png'), animations: 'disabled' })
+    await page.screenshot({ path: join(captureDir, `full-access-${scene.locale}-${scene.width}-${scene.colorScheme}.png`), animations: 'disabled' })
   }
   await acknowledge.press('Escape')
   await confirmation.waitFor({ state: 'hidden' })
   expect(await permission.isVisible()).toBe(true)
   await expect.poll(() => permission.evaluate(node => node === document.activeElement)).toBe(true)
+  expect(settingsWrites).toEqual([])
+  if (captureDir) {
+    await page.screenshot({ path: join(captureDir, `permission-focus-return-${scene.locale}-${scene.width}.png`), animations: 'disabled' })
+  }
 })

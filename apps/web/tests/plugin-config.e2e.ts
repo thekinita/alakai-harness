@@ -5,7 +5,7 @@
 // registered by its own browser half. Zero model calls: everything is client
 // state plus the settings document and the profile on a blank frame, so there
 // is no fixture and a stray stream would fail loud on the open llm seam.
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -31,6 +31,7 @@ describe('web e2e: plugin configuration pages', () => {
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
+  let composedTimeout: string
 
   beforeAll(async () => {
     // The live-client fixture is a bundle with a browser half; switched on
@@ -42,6 +43,7 @@ describe('web e2e: plugin configuration pages', () => {
       deepSeekSearch: { apiKeyEnv: UNUSED_KEY_ENV },
       profile: { packages: [{ dir: join(FIXTURE_PLUGINS, 'fixture-live-client') }] },
     })
+    composedTimeout = String(scaffold.ctx.shell.resolve({ command: 'true' }).timeoutMs)
     browser = await chromium.launch()
     // Chinese browser: the pages assert the localized copy the client derives
     // from it, as the rest of the settings surface does.
@@ -66,11 +68,14 @@ describe('web e2e: plugin configuration pages', () => {
       await page.keyboard.press('Escape')
       await expect.poll(() => page.getByRole('dialog', { name: 'Настройки' }).count(), { timeout: 5_000 }).toBe(0)
     }
-    await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
+    if (!await panel.isVisible()) {
+      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+    }
     await panel.waitFor({ timeout: 10_000 })
-    while (await panel.getByRole('button', { name: /^Назад/ }).count() > 0) {
-      await panel.getByRole('button', { name: /^Назад/ }).first().click()
+    const back = panel.getByRole('button', { name: /^Вернуться к / })
+    while (await back.count() > 0) {
+      await back.first().click()
     }
     await panel.getByRole('heading', { name: 'Встроенные настройки плагина', exact: true }).waitFor({ timeout: 20_000 })
     return panel
@@ -80,6 +85,12 @@ describe('web e2e: plugin configuration pages', () => {
   async function openPage(panel: Locator, title: string): Promise<void> {
     await panel.getByRole('button', { name: `Посмотреть ${title}`, exact: true }).click()
     await panel.locator('[data-plugin-config]').waitFor({ timeout: 10_000 })
+  }
+
+  /** The shell page keeps its stable id when its translated title changes. */
+  async function openShell(panel: Locator): Promise<void> {
+    await panel.locator('[data-plugin-item="shell"]').getByRole('button', { name: /^Посмотреть / }).click()
+    await panel.getByLabel('Таймаут команды (мс)', { exact: true }).waitFor()
   }
 
   /** The settings document as the Host has written it so far. */
@@ -340,17 +351,17 @@ describe('web e2e: plugin configuration pages', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('stages an edit and writes it only when saved', async () => {
+  it('keeps a staged edit after a refused save and writes it on retry', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-write'))
     const panel = await openPlugins()
-    await openPage(panel, '终端')
+    await openShell(panel)
     const entry = [...scaffold.ctx.loader.entries()].find(row => row.options.id === 'bash-sandbox')!
     const fiber = entry.fiber
 
     const timeout = panel.getByLabel('Таймаут команды (мс)')
     await timeout.waitFor({ timeout: 10_000 })
     // The composed default this deployment ships, before any user layer.
-    expect(await timeout.inputValue()).toBe('60000')
+    expect(await timeout.inputValue()).toBe(composedTimeout)
     await timeout.fill('12000')
     await timeout.blur()
 
@@ -359,7 +370,42 @@ describe('web e2e: plugin configuration pages', () => {
     expect(await settingsDocument()).not.toContain('timeoutMs')
     const save = panel.getByRole('button', { name: 'Сохранить', exact: true })
     await expect.poll(() => save.isEnabled(), { timeout: 5_000 }).toBe(true)
+    await page.route('**/api/settings/mutate', async (route) => {
+      const envelope = route.request().postDataJSON() as { rpcId: string }
+      await route.fulfill({ json: {
+        type: 'server-response', rpcId: envelope.rpcId,
+        result: { ok: false, error: { code: 'settings/rejected', message: 'Test write refused', details: {} } },
+      } })
+    }, { times: 1 })
+    await save.scrollIntoViewIfNeeded()
+    const bounds = await save.boundingBox()
     await save.click()
+    const retry = panel.getByRole('button', { name: 'Повторить сохранение', exact: true })
+    await retry.waitFor()
+    expect(await timeout.inputValue()).toBe('12000')
+    expect(await settingsDocument()).not.toContain('timeoutMs')
+    expect(await retry.boundingBox()).toEqual(bounds)
+
+    const originalViewport = page.viewportSize()!
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect.poll(() => timeout.inputValue()).toBe('12000')
+      await retry.scrollIntoViewIfNeeded()
+      const capture = process.env.ALAKAI_P05_CAPTURE_DIR
+      if (capture) {
+        await mkdir(capture, { recursive: true })
+        await page.screenshot({ path: join(capture, 'shell-save-refused-ru-390-light.png'), animations: 'disabled' })
+      }
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
+      expect(await timeout.inputValue()).toBe('12000')
+      if (capture) await page.screenshot({ path: join(capture, 'shell-save-refused-ru-390-dark.png'), animations: 'disabled' })
+      await retry.click()
+      await panel.getByText('Изменения сохранены.', { exact: true }).waitFor()
+    } finally {
+      await page.emulateMedia({ colorScheme: null })
+      await page.setViewportSize(originalViewport)
+    }
 
     await expect.poll(async () => (await settingsDocument()).includes('timeoutMs: 12000'), { timeout: 10_000 })
       .toBe(true)
@@ -377,14 +423,14 @@ describe('web e2e: plugin configuration pages', () => {
   it('drops a staged edit when the page is left, without touching the document', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-leave'))
     const panel = await openPlugins()
-    await openPage(panel, '终端')
+    await openShell(panel)
     const timeout = panel.getByLabel('Таймаут команды (мс)')
     await timeout.waitFor({ timeout: 10_000 })
 
     await timeout.fill('7000')
     await panel.getByRole('button', { name: 'Вернуться к плагинам' }).click()
     await panel.getByRole('heading', { name: 'Встроенные настройки плагина', exact: true }).waitFor({ timeout: 10_000 })
-    await openPage(panel, '终端')
+    await openShell(panel)
 
     await expect.poll(() => panel.getByLabel('Таймаут команды (мс)').inputValue(), { timeout: 5_000 }).toBe('12000')
     expect(await settingsDocument()).toContain('timeoutMs: 12000')
@@ -394,7 +440,7 @@ describe('web e2e: plugin configuration pages', () => {
   it('refuses to save a draft that is not a number', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-invalid'))
     const panel = await openPlugins()
-    await openPage(panel, '终端')
+    await openShell(panel)
     const timeout = panel.getByLabel('Таймаут команды (мс)')
     await timeout.waitFor({ timeout: 10_000 })
 
@@ -409,7 +455,7 @@ describe('web e2e: plugin configuration pages', () => {
   it('clears the field back to the composed default on reset', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-reset'))
     const panel = await openPlugins()
-    await openPage(panel, '终端')
+    await openShell(panel)
     const timeout = panel.getByLabel('Таймаут команды (мс)')
     await timeout.waitFor({ timeout: 10_000 })
     expect(await timeout.inputValue()).toBe('12000')
@@ -417,17 +463,53 @@ describe('web e2e: plugin configuration pages', () => {
     // The reset stages the composed default; the document still carries the
     // override until the save lands.
     await panel.getByRole('button', { name: 'Сбросить настройки по умолчанию' }).click()
-    await expect.poll(() => timeout.inputValue(), { timeout: 5_000 }).toBe('60000')
+    await expect.poll(() => timeout.inputValue(), { timeout: 5_000 }).toBe(composedTimeout)
     expect(await settingsDocument()).toContain('timeoutMs: 12000')
 
     await panel.getByRole('button', { name: 'Сохранить', exact: true }).click()
 
     await expect.poll(async () => (await settingsDocument()).includes('timeoutMs'), { timeout: 10_000 })
       .toBe(false)
-    expect(await timeout.inputValue()).toBe('60000')
+    expect(await timeout.inputValue()).toBe(composedTimeout)
     expect(await panel.getByText('Переопределено').count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
+
+  it('shows a configured legacy key without exposing its stored value', async () => {
+    const sample = 'p05-fixture-secret-do-not-render'
+    await scaffold.ctx.credentialsController.set(UNUSED_KEY_ENV, sample)
+    const panel = await openPlugins()
+    await openPage(panel, 'Веб-поиск и загрузка')
+    await panel.locator('#plugin-config-web-search-provider').click()
+    await page.getByRole('menuitem', { name: 'DeepSeek (прежняя версия)', exact: true }).click()
+    const key = panel.getByLabel('Ключ API', { exact: true })
+    await panel.getByText('Ключ настроен.', { exact: true }).waitFor()
+    expect(await key.getAttribute('type')).toBe('password')
+    expect(await key.inputValue()).toBe('')
+    expect(await panel.textContent()).not.toContain(sample)
+    expect(await settingsDocument()).not.toContain(sample)
+  })
+
+  it('presents the Shell form read-only when the deployment reports that setting writes are disabled', async () => {
+    const describeURL = '**/api/settings/describe'
+    await page.route(describeURL, async (route) => {
+      const response = await route.fetch()
+      const envelope = await response.json() as { result: { ok: true; value: { writable: boolean } } }
+      envelope.result.value.writable = false
+      await route.fulfill({ response, json: envelope })
+    })
+    try {
+      await page.reload({ waitUntil: 'load' })
+      const panel = await openPlugins()
+      await openShell(panel)
+      expect(await panel.getByLabel('Таймаут команды (мс)', { exact: true }).isDisabled()).toBe(true)
+      expect(await panel.getByRole('button', { name: 'Сохранить', exact: true }).isDisabled()).toBe(true)
+      expect(await panel.getByText('В этом развертывании параметры сохраняются только для чтения.', { exact: true }).isVisible()).toBe(true)
+    } finally {
+      await page.unroute(describeURL)
+      await page.reload({ waitUntil: 'load' })
+    }
+  })
 
   it('renders a community bundle\'s row configuration, registered by its browser half, on the row\'s page', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-row'))

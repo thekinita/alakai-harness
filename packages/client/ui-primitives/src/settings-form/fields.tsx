@@ -7,6 +7,8 @@
  */
 
 import { useState, type ReactNode } from 'react'
+import { Button } from '../Button.tsx'
+import { Input } from '../Input.tsx'
 import { IconInfoOutlineRegular } from '../icons/index.tsx'
 import { Tag } from '../Tag.tsx'
 import css from './fields.module.css'
@@ -59,8 +61,13 @@ export function SettingsValueField(props: Omit<SettingsFieldProps, 'hint'> & {
   const [helpOpen, setHelpOpen] = useState(false)
   const helpId = `${props.id}-help`
   const messageId = `${props.id}-message`
+  const overrideId = `${props.id}-overridden`
   const hasMessage = props.invalid || Boolean(props.hint)
-  const description = [hasMessage ? messageId : '', helpOpen ? helpId : ''].filter(Boolean).join(' ')
+  const description = [
+    hasMessage ? messageId : '',
+    props.overridden ? overrideId : '',
+    props.help !== undefined && helpOpen ? helpId : '',
+  ].filter(Boolean).join(' ')
   return (
     <div className={css.field}>
       <div className={css.head}>
@@ -68,36 +75,35 @@ export function SettingsValueField(props: Omit<SettingsFieldProps, 'hint'> & {
           <label className={css.label} htmlFor={props.id}>{props.label}</label>
           {props.help !== undefined
             ? (
-              <button type="button" className={css.helpButton}
+              <Button size="sm" className={css.helpButton}
                 aria-label={props.help.label} aria-expanded={helpOpen} aria-controls={helpId}
-                onClick={() => { setHelpOpen(!helpOpen) }}>
-                <IconInfoOutlineRegular size={12} />
-              </button>
+                onClick={() => { setHelpOpen(open => !open) }}>
+                <IconInfoOutlineRegular size={16} />
+              </Button>
             )
             : null}
         </div>
         {props.overridden
           ? (
             <span className={css.badges}>
-              <Tag tone="neutral">{props.overriddenLabel}</Tag>
-              <button
-                type="button"
-                className={css.reset}
+              <span id={overrideId}><Tag tone="neutral">{props.overriddenLabel}</Tag></span>
+              <Button
+                size="sm"
                 disabled={props.disabled}
                 onClick={props.onReset}
               >
                 {props.resetLabel}
-              </button>
+              </Button>
             </span>
           )
           : null}
       </div>
-      <input
+      <Input
         id={props.id}
         className={css.input}
         type="text"
-        {...props.numeric === true ? { inputMode: 'numeric' as const } : {}}
-        {...props.invalid ? { 'aria-invalid': true } : {}}
+        inputMode={props.numeric === true ? 'numeric' : undefined}
+        aria-invalid={props.invalid || undefined}
         aria-describedby={description || undefined}
         value={props.text}
         placeholder={props.placeholder ?? ''}
@@ -105,10 +111,13 @@ export function SettingsValueField(props: Omit<SettingsFieldProps, 'hint'> & {
         onChange={(event) => { props.onEdit(event.target.value) }}
       />
       {hasMessage
-        ? <p id={messageId} className={props.invalid ? css.invalid : css.hint}>{props.invalid ? props.invalidLabel : props.hint}</p>
+        ? <p id={messageId} className={props.invalid ? css.invalid : css.hint}
+          role={props.invalid ? 'status' : undefined}>{props.invalid ? props.invalidLabel : props.hint}</p>
         : null}
-      {props.help !== undefined && helpOpen
-        ? <div id={helpId} className={css.help} role="region" aria-label={props.help.label}>{props.help.content}</div>
+      {props.help !== undefined
+        ? <div id={helpId} className={css.help} hidden={!helpOpen} role="region" aria-label={props.help.label}>
+          {helpOpen ? props.help.content : null}
+        </div>
         : null}
     </div>
   )
@@ -128,24 +137,27 @@ export function SettingsSecretField(props: Pick<SettingsFieldProps, 'id' | 'labe
   /** Copy describing the configured state. */
   stateLabel: string
 }) {
+  const hintId = `${props.id}-hint`
+  const stateId = `${props.id}-configured`
   return (
     <div className={css.field}>
       <div className={css.head}>
         <label className={css.label} htmlFor={props.id}>{props.label}</label>
-        <span className={css.badges}>
+        <span className={css.badges} id={stateId}>
           <Tag tone={props.configured ? 'neutral' : 'quiet'}>{props.stateLabel}</Tag>
         </span>
       </div>
-      <input
+      <Input
         id={props.id}
         className={css.input}
         type="password"
         autoComplete="new-password"
+        aria-describedby={`${hintId} ${stateId}`}
         value={props.text}
         disabled={props.disabled}
         onChange={(event) => { props.onEdit(event.target.value) }}
       />
-      <p className={css.hint}>{props.hint}</p>
+      <p id={hintId} className={css.hint}>{props.hint}</p>
     </div>
   )
 }

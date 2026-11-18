@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import type { KeyboardEventHandler, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -52,13 +52,15 @@ export function Modal({
   onKeyDownCapture, headless = false, backdropBlur = true, shortcutModal, tone,
 }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
+  const descriptionId = useId()
+  const described = !headless && description !== undefined && description !== ''
   useModalLayer(dialog, open, onClose)
 
   if (!open) return null
 
   return createPortal((
     <div className={css.root} role="presentation" onKeyDownCapture={onKeyDownCapture}>
-      <div className={css.mask} style={backdropBlur ? undefined : { backdropFilter: 'none' }} aria-hidden="true" onClick={onClose} />
+      <div className={css.mask} data-unblurred={backdropBlur ? undefined : ''} aria-hidden="true" onClick={onClose} />
       <div
         ref={dialog}
         tabIndex={-1}
@@ -67,6 +69,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        aria-describedby={described ? descriptionId : undefined}
       >
         {headless
           ? children
@@ -82,8 +85,8 @@ export function Modal({
                     <IconCloseOutlineRegular size={14} />
                   </button>
                 </div>
-                {description !== undefined && description !== '' && (
-                  <p className={css.description}>{description}</p>
+                {described && (
+                  <p id={descriptionId} className={css.description}>{description}</p>
                 )}
                 {children !== undefined && <div className={css.body}>{children}</div>}
               </div>

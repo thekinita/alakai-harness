@@ -3,7 +3,7 @@ import css from './StateDot.module.css'
 import { IconCheckOutlineRegular } from './icons/index.tsx'
 
 /**
- * State semantic: green done / amber user-attention / tertiary-grey loading /
+ * State semantic: green done / amber user-attention / neutral loading /
  * red error / neutral-grey idle for a tracked subject with nothing in progress.
  */
 export type StateDotState = 'done' | 'warning' | 'ongoing' | 'error' | 'idle'

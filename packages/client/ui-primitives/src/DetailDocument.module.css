@@ -25,18 +25,26 @@
 
 .failure {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  min-block-size: 56px;
+  padding: 8px 12px;
+  background: var(--gl-alert-danger-background-color, var(--dsw-alias-bg-base));
+  border: 1px solid var(--gl-alert-danger-border-color, var(--dsw-alias-state-error-primary));
+  border-radius: var(--dsw-radius-md);
 }
 
 .error {
   display: inline-flex;
+  flex: 1 1 12rem;
   align-items: center;
   gap: 6px;
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
 }
 
 .skeleton {
@@ -49,17 +57,16 @@
   display: block;
   height: 12px;
   border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-skeleton);
-  animation: alakai-plugin-detail-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+  background: linear-gradient(90deg, transparent 30%, var(--gl-skeleton-loader-shimmer-color, transparent) 50%, transparent 70%)
+    100% 0 / 300% 100% var(--gl-skeleton-loader-background-color, var(--dsw-alias-bg-skeleton));
+  animation: alakai-plugin-detail-skeleton 2s ease-in-out infinite;
 }
 
 .long { width: min(480px, 90%); }
 .short { width: min(240px, 50%); }
 
 @keyframes alakai-plugin-detail-skeleton {
-  0% { opacity: 1; }
-  40% { opacity: 0.6; }
-  80%, 100% { opacity: 1; }
+  to { background-position: 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

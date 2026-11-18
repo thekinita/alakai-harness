@@ -45,10 +45,10 @@ export function RiskConfirmation({
       open={open}
       onClose={onCancel}
       title={title}
+      description={description}
       tone="warning"
       closeLabel={closeLabel}
       className={css.confirmation ?? ''}
-      contentClassName={css.confirmationContent ?? ''}
       footer={(
         <>
           <Button variant="outline" className={css.modalAction} onClick={onCancel}>
@@ -65,7 +65,6 @@ export function RiskConfirmation({
         </>
       )}
     >
-      <p className={css.description}>{description}</p>
       <Checkbox
         className={css.acknowledgement}
         checked={acknowledged}

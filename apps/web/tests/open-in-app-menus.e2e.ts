@@ -11,6 +11,7 @@ import {
 
 const FIRST = 'open-app-menu-foreground'
 const OTHER = 'open-app-menu-background'
+const SETTLED_SESSION = new URL('../../../snapshots/web/code-language/session.v4.jsonl', import.meta.url)
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" rx="3" fill="gray"/></svg>'
 const devices = [
   { name: 'macOS desktop', platform: 'MacIntel', width: 1280, height: 800, touch: false, mobile: false },
@@ -29,7 +30,7 @@ async function openSeed(page: Page, url: string): Promise<void> {
   const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' })
   await group.click()
   await page.locator(`[data-row-key="session:${FIRST}"]`).click()
-  await page.getByText('DONE', { exact: true }).waitFor()
+  await page.getByText('Read all three files.', { exact: true }).waitFor()
 }
 
 /** Every visible parent and child menu stays inside the viewport, including long lists. */
@@ -70,7 +71,7 @@ describe('Open in Session menus', () => {
     scaffold = await launchWebScaffold({ openInAppEnvironment: createLaunchEnvironmentSnapshot([
       { source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } },
     ]) })
-    const recorded = await readFile(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url), 'utf8')
+    const recorded = await readFile(SETTLED_SESSION, 'utf8')
     otherDirectory = join(scaffold.workspaceCwd, 'background-directory')
     await mkdir(otherDirectory)
     await seedSession(scaffold, recorded, FIRST)
@@ -89,7 +90,7 @@ describe('Open in Session menus', () => {
       ]) } : {}),
     })
     onTestFinished(() => isolated.close())
-    const recorded = await readFile(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url), 'utf8')
+    const recorded = await readFile(SETTLED_SESSION, 'utf8')
     await seedSession(isolated, recorded, FIRST)
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' })
     onTestFinished(() => context.close())
@@ -191,6 +192,11 @@ describe('Open in Session menus', () => {
     await expectMenusInside(page)
     if (device.width === 390) {
       expect(await page.getByRole('menuitem', { name: 'Back', exact: true }).count()).toBe(1)
+      const capture = process.env.ALAKAI_P05_CAPTURE_DIR
+      if (capture && device.touch) {
+        await mkdir(capture, { recursive: true })
+        await page.screenshot({ path: join(capture, 'open-in-submenu-en-390-touch.png'), animations: 'disabled' })
+      }
     }
     const choice = page.getByRole('menuitem', { name: 'Cursor', exact: true })
     if (device.touch) await choice.tap(); else await choice.click()
