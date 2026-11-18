@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { collectSlotEntries, oversizedSlotReports, resolveSlotEntries, validateSlotContracts } from './gen-client-catalog.ts'
+import { collectSlotEntries, oversizedSlotReports, renderClientCatalog, resolveSlotEntries, validateSlotContracts } from './gen-client-catalog.ts'
 import type { SlotDeclaration, SlotRegistration, TypeDeclaration } from './slot-walk.ts'
 
 /** A declaration with every field the catalog needs, overridable per case. */
@@ -101,6 +101,15 @@ describe('client slot contract validation', () => {
 
 describe('client slot projection', () => {
   const kits = new Map<string, readonly string[]>([['root', ['useSessions: Hook']]])
+
+  it('renders the same escaped owner contract when source declarations use CRLF', () => {
+    const owner = OWNER_TYPES.get('DemoOwnerProps')!
+    const windowsTypes = new Map([['DemoOwnerProps', { ...owner, text: owner.text.replaceAll('\n', '\r\n') }]])
+    const slots = [declaration({ ownerType: 'DemoOwnerProps' })]
+    const normal = renderClientCatalog(resolveSlotEntries(slots, [], OWNER_TYPES, kits))
+    expect(normal).toContain('export interface DemoOwnerProps {\\n')
+    expect(renderClientCatalog(resolveSlotEntries(slots, [], windowsTypes, kits))).toBe(normal)
+  })
 
   it('warns that a single seat with a shipped occupant is replaced, not shared', () => {
     const [entry] = resolveSlotEntries([declaration()], [registration()], OWNER_TYPES, kits)

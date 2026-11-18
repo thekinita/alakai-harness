@@ -1,10 +1,29 @@
 /** Narrow sidebar geometry, navigation, focus and retained content in the shipped profile. */
-import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Locator } from 'playwright'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
-import { compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from './scaffold.ts'
+import { createUserMessage } from '@alakai-harness/alakai-llm'
+import { SESSION_FORMAT_VERSION, Session, SessionId } from '@alakai-harness/alakai-session'
+import { compareOrRefreshGolden, launchWebScaffold, renderSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+
+async function seedDrawerSession(scaffold: WebScaffold, title: string): Promise<SessionId> {
+  const id = SessionId('session-c4421b66-252e-44c0-80ed-6e320abeba25')
+  const session = Session.create(id)
+  session.append('turn/start', { turn: 1 })
+  session.append('user/message', createUserMessage({
+    content: [{ type: 'text', text: 'Keep the session available in the sidebar.' }], source: { kind: 'user' },
+  }), { surfaceOp: 'append' })
+  session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  const fixture = renderSeedFixture(JSON.stringify({
+    type: 'session', version: SESSION_FORMAT_VERSION, id: '{{sessionId}}', createdAt: 0, cwd: '{{cwd}}', isSeeded: false, delegationDepth: 0,
+  }), session.snapshotEvents())
+  const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+  const sessionId = await seedSession(scaffold, fixture, id)
+  await workspace.attachSession(sessionId)
+  await scaffold.ctx.sessionController.rename({ sessionId, title })
+  return sessionId
+}
 
 /** A returning rail uses its compact layout without wide-content or icon-entry animations. */
 async function assertCompactRail(sidebar: Locator): Promise<void> {
@@ -223,11 +242,7 @@ it('overlays the conversation and closes after navigation without losing its sid
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
   })
   try {
-    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
-    const seed = await readFile(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url), 'utf8')
-    const sessionId = await seedSession(scaffold, seed, 'session-c4421b66-252e-44c0-80ed-6e320abeba25')
-    await workspace.attachSession(sessionId)
-    await scaffold.ctx.sessionController.rename({ sessionId, title: 'Drawer navigation' })
+    await seedDrawerSession(scaffold, 'Drawer navigation')
     const browser = await chromium.launch()
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-US' })
@@ -237,6 +252,9 @@ it('overlays the conversation and closes after navigation without losing its sid
       await opener.waitFor()
       const frame = page.locator('[data-sidebar-drawer]')
       expect(await page.locator('[data-shell-leading]').getByRole('button').count()).toBe(1)
+      const header = page.locator('[data-shell-header]')
+      const headerHeight = 48
+      expect((await header.boundingBox())?.height).toBe(headerHeight)
       expect(await frame.evaluate(el => getComputedStyle(el).getPropertyValue('--alakai-frame-leading-clearance').trim()))
         .toBe('48px')
       await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
@@ -386,10 +404,15 @@ it('overlays the conversation and closes after navigation without losing its sid
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await expect.poll(async () => Math.round((await main.boundingBox())!.width)).toBe(767)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(767)
+      const startsBelowHeader = async () => {
+        const chrome = await header.boundingBox()
+        const content = await main.boundingBox()
+        return chrome !== null && content !== null && content.y === chrome.y + chrome.height
+      }
       await page.evaluate(() => { document.documentElement.dataset.platform = 'darwin' })
-      await expect.poll(() => main.evaluate(el => getComputedStyle(el).paddingTop)).toBe('0px')
+      await expect.poll(startsBelowHeader).toBe(true)
       await page.evaluate(() => { delete document.documentElement.dataset.platform })
-      await expect.poll(() => main.evaluate(el => getComputedStyle(el).paddingTop)).toBe('48px')
+      await expect.poll(startsBelowHeader).toBe(true)
 
       await page.setViewportSize({ width: 390, height: 844 })
       await drawer.waitFor({ state: 'hidden' })
@@ -430,9 +453,10 @@ it('overlays the conversation and closes after navigation without losing its sid
         window.visualViewport!.dispatchEvent(new Event('scroll'))
       })
       await expect.poll(() => root.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
-      await expect.poll(async () => (await main.boundingBox())?.height).toBe(844)
+      const actionHeight = 844 - headerHeight
+      await expect.poll(async () => (await main.boundingBox())?.height).toBe(actionHeight)
       await opener.tap()
-      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(844)
+      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(actionHeight)
       const searchWithKeyboard = drawer.getByPlaceholder('Search session names')
       await drawer.getByRole('button', { name: 'Search sessions', exact: true }).tap()
       await searchWithKeyboard.tap()
@@ -456,7 +480,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       await restoreViewport.evaluate((restore) => { restore() })
       await restoreViewport.dispose()
       await expect.poll(() => root.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
-      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(844)
+      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(actionHeight)
       await frame.evaluate((el) => { el.scrollLeft = 10 })
       expect(await frame.evaluate(el => el.scrollLeft)).toBe(0)
       await expect.poll(() => mask.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
@@ -466,8 +490,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         while (column.parentElement !== frame) column = column.parentElement!
         const { y, height } = column.getBoundingClientRect()
         return { y, height }
-      })).toEqual({ y: 0, height: 844 })
-      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(844)
+      })).toEqual({ y: headerHeight, height: actionHeight })
+      await expect.poll(async () => (await drawer.boundingBox())?.height).toBe(actionHeight)
       await page.setViewportSize({ width: 844, height: 390 })
       await expect.poll(async () => (await root.boundingBox())?.height).toBe(390)
       await expect.poll(() => frame.count()).toBe(0)
@@ -481,7 +505,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         await expect.poll(() => frame.count()).toBe(0)
         await posture.send('Emulation.setDevicePostureOverride', { posture: { type: 'folded' } })
         await opener.tap()
-        await expect.poll(() => main.boundingBox()).toEqual({ x: 475.5, y: 0, width: 475.5, height: 669 })
+        await expect.poll(() => main.boundingBox()).toEqual({ x: 475.5, y: headerHeight, width: 475.5, height: 669 - headerHeight })
         expect(await page.locator('[data-side="sidebar"]').count()).toBe(0)
         const foldSearch = page.getByPlaceholder('Search session names')
         if (!(await foldSearch.isVisible())) await page.getByRole('button', { name: 'Search sessions', exact: true }).tap()
@@ -491,7 +515,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         await wideFrame.evaluate((el) => { el.style.setProperty('--ds-transition-duration-slow', '100s') })
         await posture.send('Emulation.clearDevicePostureOverride')
         await assertFoldResize(collapseSidebar, 475.5, 280)
-        await expect.poll(() => main.boundingBox()).toEqual({ x: 280, y: 0, width: 671, height: 669 })
+        await expect.poll(() => main.boundingBox()).toEqual({ x: 280, y: headerHeight, width: 671, height: 669 - headerHeight })
         expect(await page.locator('[data-side="sidebar"]').count()).toBe(1)
         expect(await foldSearch.evaluate(el => el === document.activeElement)).toBe(true)
         expect(await foldSearch.inputValue()).toBe('fold search')
@@ -514,7 +538,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         await drawer.waitFor({ state: 'hidden' })
         await opener.tap()
         await expect.poll(async () => (await drawer.boundingBox())?.width).toBe(280)
-        expect(await main.boundingBox()).toEqual({ x: 0, y: 0, width: 669, height: 951 })
+        expect(await main.boundingBox()).toEqual({ x: 0, y: headerHeight, width: 669, height: 951 - headerHeight })
       } finally {
         await posture.detach()
       }
@@ -615,11 +639,7 @@ it('dismisses retained sidebar menus at the drawer breakpoint and preserves thei
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
   })
   try {
-    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
-    const seed = await readFile(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url), 'utf8')
-    const sessionId = await seedSession(scaffold, seed, 'session-c4421b66-252e-44c0-80ed-6e320abeba25')
-    await workspace.attachSession(sessionId)
-    await scaffold.ctx.sessionController.rename({ sessionId, title: 'Menu regression' })
+    const sessionId = await seedDrawerSession(scaffold, 'Menu regression')
     const browser = await chromium.launch()
     try {
       const page = await browser.newPage({ viewport: { width: 1024, height: 844 }, locale: 'en-US' })
@@ -655,11 +675,7 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
   })
   try {
-    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
-    const seed = await readFile(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url), 'utf8')
-    const sessionId = await seedSession(scaffold, seed, 'session-c4421b66-252e-44c0-80ed-6e320abeba25')
-    await workspace.attachSession(sessionId)
-    await scaffold.ctx.sessionController.rename({ sessionId, title: 'Drawer overlay checks' })
+    await seedDrawerSession(scaffold, 'Drawer overlay checks')
     const browser = await chromium.launch()
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 844 }, locale: 'en-US' })
@@ -688,7 +704,7 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
         await expect.poll(() => collapse.evaluate(el => document.activeElement === el)).toBe(true)
         await expect.poll(() => drawer.evaluate((el) => {
           const box = el.getBoundingClientRect()
-          return el.contains(document.elementFromPoint(box.left + 140, 30))
+          return el.contains(document.elementFromPoint(box.left + 140, box.top + 30))
         })).toBe(true)
         expect(await page.evaluate(() => document.elementFromPoint(380, 420)?.hasAttribute('data-sidebar-mask'))).toBe(true)
         if (coveredPoint !== undefined) {

@@ -1,40 +1,48 @@
 .card {
   position: relative;
-  margin: 16px 0;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  min-width: 0;
+  max-width: 100%;
+  margin: var(--gl-spacing-scale-5) 0;
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-subtle);
   border-radius: var(--dsw-radius-lg);
   font: var(--dsw-font-markdown-code-block);
+}
+
+.card ::selection {
+  color: var(--gl-action-selected-foreground-color-default);
+  background: var(--gl-action-selected-background-color-default);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px 8px 22px;
-  background: var(--dsl-code-block-background, var(--dsw-alias-markdown-code-block));
+  flex-wrap: wrap;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-5);
+  background: var(--dsl-code-block-background, var(--gl-background-color-subtle));
+  border-block-end: 0.5px solid var(--gl-border-color-default);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
-  color: var(--dsw-alias-label-secondary);
-  font: 11px/18px var(--dsw-font-family);
+  color: var(--gl-text-color-subtle);
+  font: var(--gl-font-size-100) / var(--gl-line-height-16) var(--dsw-font-family);
 }
 
 .heading {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  flex: 1;
+  gap: var(--gl-spacing-scale-4);
   min-width: 0;
 }
 
 .language {
-  color: var(--dsw-alias-label-tertiary);
-  flex: none;
+  flex-shrink: 0;
   font-family: var(--ds-font-family-code);
 }
 
 .title {
-  color: var(--dsw-alias-label-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -43,43 +51,50 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: none;
+  gap: var(--gl-spacing-scale-2);
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .status {
-  margin-right: 8px;
-  color: var(--dsw-alias-label-tertiary);
-  white-space: nowrap;
+  margin-inline-end: var(--gl-spacing-scale-2);
+  overflow-wrap: anywhere;
 }
 
 .action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  flex: none;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-label-secondary);
-  background: transparent;
+  color: var(--gl-button-default-tertiary-foreground-color-default);
+  background: var(--gl-button-default-tertiary-background-color-default);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .action:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
 .action:focus-visible {
-  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 .body {
-  padding: 6px 22px 20px;
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-5) var(--gl-spacing-scale-5);
   font: var(--dsw-font-markdown-code-block);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.body:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }

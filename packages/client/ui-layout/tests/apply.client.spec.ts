@@ -92,6 +92,10 @@ describe('ui-layout client apply', () => {
     expect(slots.spec('shell.bottom')).toEqual({ kind: 'single', scope: 'root' })
     expect(slots.spec('shell.overlay')).toEqual({ kind: 'list', scope: 'root' })
     expect(slots.spec('shell.leading')).toEqual({ kind: 'single', scope: 'root' })
+    expect(slots.spec('shell.header.search')).toEqual({ kind: 'single', scope: 'root' })
+    expect(slots.spec('shell.header.account')).toEqual({ kind: 'single', scope: 'root' })
+    expect(slots.spec('shell.header.accountActions')).toEqual({ kind: 'list', scope: 'root' })
+    expect(slots.spec('shell.header.contributions')).toEqual({ kind: 'list', scope: 'root', uniqueIds: true })
   })
 
   it('keeps Desktop sidebar shortcuts behind a foreground modal', async () => {
@@ -229,6 +233,10 @@ describe('ui-layout client apply', () => {
     expect(slots.spec('shell.bottom')).toBeUndefined()
     expect(slots.spec('shell.overlay')).toBeUndefined()
     expect(slots.spec('shell.leading')).toBeUndefined()
+    expect(slots.spec('shell.header.search')).toBeUndefined()
+    expect(slots.spec('shell.header.account')).toBeUndefined()
+    expect(slots.spec('shell.header.accountActions')).toBeUndefined()
+    expect(slots.spec('shell.header.contributions')).toBeUndefined()
     expect(host.root.getSnapshot().hooks.panelInfo).toBeUndefined()
     // The built-in root declaration survives entry teardown (renderer-owned).
     expect(slots.spec('root')).toEqual({ kind: 'single', scope: 'root' })

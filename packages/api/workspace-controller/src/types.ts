@@ -6,9 +6,10 @@
  */
 
 import type { SessionId } from '@alakai-harness/alakai-session/types'
-import type { SessionActivity, WorkspaceId } from '@alakai-harness/alakai-workspace/types'
+import type { SessionActivity, WorkspaceId, WorkspaceProject, WorkspaceScopeRefusal, WorkspaceScopeRequest } from '@alakai-harness/alakai-workspace/types'
 
 export type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
+export type { ProjectId, WorkspaceProject, WorkspaceScopeRequest } from '@alakai-harness/alakai-workspace/types'
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
 } from '@alakai-harness/alakai-workspace/types'
@@ -33,6 +34,8 @@ declare module '@alakai-harness/alakai-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The requested directory cannot back a Workspace. */
     'workspace/invalid-path': { readonly path: string }
+    /** Host verification refused a project registration or scope request. */
+    'workspace/scope-refused': { readonly reason: WorkspaceScopeRefusal }
     /** Another Workspace already uses the requested name. */
     'workspace/name-conflict': { readonly name: string }
     /**
@@ -71,6 +74,26 @@ export interface WorkspaceCreateValue {
   readonly workspace: WorkspaceView
   readonly created: boolean
 }
+
+/** Manually selected child directory submitted for Host verification. */
+export interface WorkspaceProjectAddRequest {
+  readonly workspaceId: WorkspaceId
+  readonly path: string
+}
+
+/** Durable project registration and the outcome of this request. */
+export interface WorkspaceProjectAddValue {
+  readonly project: WorkspaceProject
+  readonly created: boolean
+}
+
+/** Registered projects under one authorized Workspace. */
+export interface WorkspaceProjectsValue {
+  readonly projects: readonly WorkspaceProject[]
+}
+
+/** Canonical Host observation for display. Each dependent Host operation verifies its own scope. */
+export type WorkspaceScopeView = WorkspaceScopeRequest & { readonly root: string }
 
 /** Workspace title mutation. */
 export interface WorkspaceRenameRequest {

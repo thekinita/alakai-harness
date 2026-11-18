@@ -69,6 +69,9 @@ function deferred<T>(): Deferred<T> {
 }
 
 class FakeWorkspaceRemote implements WorkspaceRemote {
+  readonly addProject = vi.fn<WorkspaceRemote['addProject']>(() => { throw new Error('project registration is outside the Workspace list model') })
+  readonly inspectScope = vi.fn<WorkspaceRemote['inspectScope']>(() => { throw new Error('scope verification is outside the Workspace list model') })
+  readonly listProjects = vi.fn<WorkspaceRemote['listProjects']>(() => { throw new Error('project listing is outside the Workspace list model') })
   readonly initializeDefault = vi.fn<WorkspaceRemote['initializeDefault']>(async () => remoteOk({ workspace: workspace('default') }))
   readonly calls: Array<{ readonly method: string; readonly request: unknown }> = []
   onCreate: (request: WorkspaceCreateRequest) => Promise<RemoteResult<WorkspaceCreateValue>> = request =>

@@ -50,6 +50,7 @@
     "@alakai-harness/alakai-brand": "workspace:*",
     "@alakai-harness/alakai-client-locale": "workspace:*",
     "@alakai-harness/alakai-client-store": "workspace:*",
+    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
     "@alakai-harness/alakai-client-ui-session": "workspace:*",
     "@alakai-harness/alakai-client-ui-slots": "workspace:*",

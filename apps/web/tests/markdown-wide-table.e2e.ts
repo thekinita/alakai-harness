@@ -412,31 +412,20 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
     expect(touchConsole.pageErrors).toEqual([])
   })
 
-  it('reveals the wide table scrollbar on hover only', async () => {
+  it('keeps native wide table scrolling available before and after hover', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-wide-table-scrollbar'))
     await sweep()
     await settleAt(1680)
     const wide = page.locator('[class*="tableScroll"]', { hasText: WIDE_MARKER })
-    // Chromium never repaints state-conditioned scrollbar STYLES, so the
-    // hover reveal toggles overflow-x itself; the resting padding matches
-    // the bar height so the swap does not move anything below. Both are
-    // ordinary properties whose computed values follow :hover.
-    const overflowState = () => wide.evaluate(element => [
-      getComputedStyle(element).overflowX,
-      getComputedStyle(element).paddingBottom,
-    ].join(' '))
-    // Park the pointer away and drop focus: the keyboard case above leaves
-    // the wrapper focused, and focus-visible also reveals the bar.
+    const overflowState = () => wide.evaluate(element => getComputedStyle(element).overflowX)
     await page.mouse.move(4, 4)
     await wide.evaluate((element) => { element.blur() })
-    await expect.poll(overflowState, { timeout: 5_000 }).toBe('hidden 5px')
-    // Resting hidden overflow keeps the scroll position reachable and intact.
-    expect(await wide.evaluate(element => element.scrollLeft)).toBeGreaterThanOrEqual(0)
+    await expect.poll(overflowState).toBe('auto')
+    const start = await wide.evaluate(element => element.scrollLeft)
     await wide.hover()
-    await expect.poll(overflowState, { timeout: 5_000 }).toBe('scroll 0px')
-    // Pointer leaves: the bar rests hidden again.
+    await expect.poll(overflowState).toBe('auto')
     await page.mouse.move(4, 4)
-    await expect.poll(overflowState, { timeout: 5_000 }).toBe('hidden 5px')
+    expect(await wide.evaluate(element => element.scrollLeft)).toBe(start)
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 

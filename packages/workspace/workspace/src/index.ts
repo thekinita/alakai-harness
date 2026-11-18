@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, stat } from 'node:fs/promises'
 import { Context, Service } from '@deepseek-ai/cordis'
+import { brandString } from '@alakai-harness/alakai-brand'
 import type { SessionHeader, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-session-persistence'
 import type { DomainGlobal, KvTable } from '@alakai-harness/alakai-storage-domain'
@@ -16,16 +17,28 @@ import type { WorkspaceEntityHost } from './entity.ts'
 
 export { WorkspaceMoveInvalidError } from './entity.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath, realpathNormalize } from './paths.ts'
-import { workspaceDomainSpec } from './spec.ts'
+import { WorkspaceProjects } from './projects.ts'
+import { WorkspaceScopeError } from './scope-paths.ts'
+import { workspaceDomainSpec, workspaceProjectsDomainSpec } from './spec.ts'
 import type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
-import type { SessionActivity, Workspace, WorkspaceId as WorkspaceIdBrand } from './types.ts'
+import type {
+  ProjectId as ProjectIdBrand,
+  SessionActivity,
+  VerifiedWorkspaceScope,
+  Workspace,
+  WorkspaceId as WorkspaceIdBrand,
+  WorkspaceProject,
+  WorkspaceScopeRequest,
+} from './types.ts'
 
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, Workspace,
+  VerifiedWorkspaceScope, WorkspaceDirectoryIdentity, WorkspaceProject, WorkspaceScopeRefusal, WorkspaceScopeRequest,
 } from './types.ts'
 export { workspaceDomainState, workspaceRecord, workspaceDomainSpec } from './spec.ts'
 export type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
 export { realpathNormalize } from './paths.ts'
+export { WorkspaceScopeError } from './scope-paths.ts'
 
 /** Identifies one workspace record (see `src/types.ts` for the brand rationale). */
 export type WorkspaceId = WorkspaceIdBrand
@@ -37,6 +50,18 @@ export type WorkspaceId = WorkspaceIdBrand
  */
 export function WorkspaceId(id: string): WorkspaceId {
   return id as WorkspaceId
+}
+
+/** Identifies one registered project within a Workspace. */
+export type ProjectId = ProjectIdBrand
+
+/**
+ * Brand a supplied project id for use in a registry request.
+ * @param id - Raw project id string.
+ * @returns The same string with the project id brand.
+ */
+export function ProjectId(id: string): ProjectId {
+  return brandString<ProjectId>(id)
 }
 
 /**
@@ -171,6 +196,7 @@ export class WorkspaceRegistry extends Service {
   static inject = ['storageDomain', 'sessionPersistence']
 
   private table?: KvTable<WorkspaceId, WorkspaceRecord>
+  private projects?: WorkspaceProjects
   private global?: DomainGlobal<WorkspaceDomainState>
   private state?: WorkspaceDomainState
   private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()
@@ -199,6 +225,9 @@ export class WorkspaceRegistry extends Service {
   protected async [Service.init](): Promise<void> {
     const domain = await this.ctx.storageDomain.open(workspaceDomainSpec)
     this.ctx.effect(() => () => domain.close(), 'workspace.domainClose')
+    const projects = await this.ctx.storageDomain.open(workspaceProjectsDomainSpec)
+    this.ctx.effect(() => () => projects.close(), 'workspace.projectsDomainClose')
+    this.projects = new WorkspaceProjects(projects.table('projects'))
     this.table = domain.table('workspaces')
     this.global = domain.global
     this.state = domain.global.get()
@@ -297,6 +326,50 @@ export class WorkspaceRegistry extends Service {
       }
       return entity
     })
+  }
+
+  /**
+   * Register a readable, existing proper descendant of a registered Workspace.
+   * Duplicate registration of the same directory returns its current id.
+   * A replacement at a registered path is refused. The first successful
+   * registration also records the parent's observed filesystem identity.
+   * @param workspaceId - Registered parent Workspace id.
+   * @param path - Fully qualified Host path selected for registration.
+   * @returns The project metadata after durability and whether a registration was created.
+   * @throws {WorkspaceScopeError} If the Host cannot verify the project or parent.
+   */
+  addProject(
+    workspaceId: WorkspaceId,
+    path: string,
+  ): Promise<{ readonly project: WorkspaceProject; readonly created: boolean }> {
+    return this.enqueueOperation(() => this.requireProjects().add(this.requireScopeWorkspace(workspaceId), path))
+  }
+
+  /**
+   * List registrations in their durable creation order. The list includes
+   * projects whose directories are temporarily unavailable.
+   * @param workspaceId - Registered parent Workspace id.
+   * @returns Fresh project metadata for that Workspace.
+   * @throws {WorkspaceScopeError} If the parent Workspace is unknown.
+   */
+  listProjects(workspaceId: WorkspaceId): Promise<readonly WorkspaceProject[]> {
+    return this.enqueueOperation(() => {
+      this.requireScopeWorkspace(workspaceId)
+      return this.requireProjects().list(workspaceId)
+    })
+  }
+
+  /**
+   * Observe a scope root and verify any recorded filesystem identity. The first
+   * successful Workspace scope resolution records its observed root identity.
+   * An execution provider must verify the actual object again at access time.
+   * @param request - Workspace root or registered project selection.
+   * @returns The Host's canonical root and filesystem identity at verification time.
+   * @throws {WorkspaceScopeError} If the Host cannot confirm membership or identity.
+   */
+  resolveScope(request: WorkspaceScopeRequest): Promise<VerifiedWorkspaceScope> {
+    return this.enqueueOperation(() =>
+      this.requireProjects().resolve(this.requireScopeWorkspace(request.workspaceId), request))
   }
 
   /**
@@ -616,13 +689,12 @@ export class WorkspaceRegistry extends Service {
       throw error
     }
     try {
+      await this.requireProjects().remove(id)
       await this.setState(nextState)
     } catch (error) {
-      // The deletion committed at the table write and was already published
-      // to Host streams. Keep the durable marker for startup recovery rather
-      // than reporting failure after the requested state became true.
+      // The missing parent bars project access while cleanup is pending.
       this.ctx.logger.warn(
-        `workspace '${id}' was deleted but its pending marker could not be cleared: ${String(error)}`,
+        `workspace '${id}' was deleted but registry cleanup remains pending: ${String(error)}`,
       )
     }
     return true
@@ -644,6 +716,7 @@ export class WorkspaceRegistry extends Service {
       )
     }
     await this.requireTable().delete(pending.workspaceId)
+    if (pending.operation === 'delete') await this.requireProjects().remove(pending.workspaceId)
     await this.setState({ ...state, pendingMutation: undefined })
   }
 
@@ -881,6 +954,17 @@ export class WorkspaceRegistry extends Service {
     return this.table
   }
 
+  private requireProjects(): WorkspaceProjects {
+    if (this.projects === undefined) throw new Error('workspace registry is not started yet')
+    return this.projects
+  }
+
+  private requireScopeWorkspace(id: WorkspaceId): Workspace {
+    const workspace = this.entities.get(id)
+    if (workspace === undefined) throw new WorkspaceScopeError('workspace-not-found')
+    return workspace
+  }
+
   private requireState(): WorkspaceDomainState {
     if (this.state === undefined) throw new Error('workspace registry is not started yet')
     return this.state
@@ -891,7 +975,7 @@ export class WorkspaceRegistry extends Service {
     this.state = state
   }
 
-  private enqueueOperation<T>(operation: () => Promise<T>): Promise<T> {
+  private enqueueOperation<T>(operation: () => T | Promise<T>): Promise<T> {
     const result = this.operationTail.then(async () => {
       // A committed delete may leave only its marker cleanup pending. Retry
       // recovery before another create/delete can overwrite that pending operation record.

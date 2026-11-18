@@ -31,31 +31,23 @@ export interface AnsiSpan {
 /** The spans of one output line, in order. */
 export type AnsiLine = readonly AnsiSpan[]
 
-/**
- * The 8/16 basic ANSI colors, keyed by the whitespace-free `r,g,b` triple
- * anser emits for them, mapped onto the theme tokens that carry the same
- * semantic. Black and white both resolve to the primary label color so text
- * stays legible under either theme instead of matching the surface it sits
- * on; bright black takes the tertiary label color (the muted-gray role).
- * Cyan and bright cyan take two static blues: the design system has no cyan,
- * and anser's literal bright cyan is unreadable on the light theme's code
- * surface. Magenta has no token equivalent and falls through to anser's
- * literal rgb, as do all 256-palette and truecolor values.
- */
+/** Basic terminal inks, keyed by the whitespace-free color triples Anser emits. */
 const TOKEN_BY_BASIC_RGB: Record<string, string> = {
-  '0,0,0': 'var(--dsw-alias-label-primary)',
-  '255,255,255': 'var(--dsw-alias-label-primary)',
-  '85,85,85': 'var(--dsw-alias-label-tertiary)',
-  '187,0,0': 'var(--dsw-alias-state-error-primary)',
-  '255,85,85': 'var(--dsw-alias-state-error-secondary)',
-  '0,187,0': 'var(--dsw-alias-state-success-primary)',
-  '0,255,0': 'var(--dsw-alias-state-success-secondary)',
-  '187,187,0': 'var(--dsw-alias-state-warn-primary)',
-  '255,255,85': 'var(--dsw-alias-state-warn-secondary)',
-  '0,0,187': 'var(--dsw-alias-state-business-primary)',
-  '85,85,255': 'var(--dsw-static-blue-400)',
-  '0,187,187': 'var(--dsw-static-blue-600)',
-  '85,255,255': 'var(--dsw-static-blue-500)',
+  '0,0,0': 'var(--gl-text-color-default)',
+  '255,255,255': 'var(--gl-text-color-default)',
+  '85,85,85': 'var(--gl-text-color-subtle)',
+  '187,0,0': 'var(--gl-text-color-danger)',
+  '255,85,85': 'var(--gl-feedback-danger-text-color)',
+  '0,187,0': 'var(--gl-text-color-success)',
+  '0,255,0': 'var(--gl-feedback-success-text-color)',
+  '187,187,0': 'var(--gl-text-color-warning)',
+  '255,255,85': 'var(--gl-feedback-warning-text-color)',
+  '0,0,187': 'var(--gl-text-color-link)',
+  '85,85,255': 'var(--shiki-token-constant)',
+  '187,0,187': 'var(--shiki-token-function)',
+  '255,85,255': 'var(--gl-avatar-fallback-text-color-purple)',
+  '0,187,187': 'color-mix(in srgb, var(--gl-text-color-link), var(--gl-text-color-success))',
+  '85,255,255': 'color-mix(in srgb, var(--gl-text-color-link), var(--gl-feedback-success-text-color))',
 }
 
 /**
@@ -97,6 +89,9 @@ const NEEDS_REPLAY = /\r|\u0008|\u001b\[[\u0030-\u003f]*[\u0020-\u002f]*K/
 
 /** SGR sequences alone, for folding state through a line that needs no replay. */
 const SGR_SEQUENCE = /\u001b\[([\u0030-\u003f]*)[\u0020-\u002f]*m/g
+
+/** Extended foreground SGR colors can share an RGB triple with a basic ink. */
+const EXTENDED_FOREGROUND = /\u001b\[(?:\d*;)*0*38;[25];/
 
 /** Terminal tab stop width; a tab advances to the next multiple of this. */
 const TAB_WIDTH = 8
@@ -406,18 +401,17 @@ function sanitize(text: string): string {
 /**
  * Resolve one run's colors and decorations.
  * @param chunk - the anser chunk to style.
+ * @param foregroundClass - Anser's color category when extended foreground colors are present.
  * @returns the run's inline style, or undefined when it carries no SGR state.
  */
-function resolveStyle(chunk: AnsiChunk): CSSProperties | undefined {
+function resolveStyle(chunk: AnsiChunk, foregroundClass: string | undefined): CSSProperties | undefined {
   const style: CSSProperties = {}
   const background = chunk.bg === null ? undefined : `rgb(${chunk.bg})`
   if (background !== undefined) style.backgroundColor = background
   if (chunk.fg !== null) {
     const literal = `rgb(${chunk.fg})`
-    // A run that paints its own background keeps anser's literal pair so the
-    // authored foreground/background contrast survives; a foreground-only run
-    // maps onto a theme token, which adapts to light and dark surfaces.
-    style.color = background === undefined
+    const extended = foregroundClass === 'ansi-truecolor' || foregroundClass?.startsWith('ansi-palette-')
+    style.color = background === undefined && !extended
       ? TOKEN_BY_BASIC_RGB[chunk.fg.replace(/\s+/g, '')] ?? literal
       : literal
   }
@@ -433,8 +427,15 @@ function resolveStyle(chunk: AnsiChunk): CSSProperties | undefined {
 export function parseAnsiLines(text: string): AnsiLine[] {
   let current: AnsiSpan[] = []
   const lines: AnsiSpan[][] = [current]
-  for (const chunk of Anser.ansiToJson(sanitize(text), { json: true, remove_empty: true })) {
-    const style = resolveStyle(chunk)
+  const source = sanitize(text)
+  const chunks = Anser.ansiToJson(source, { json: true, remove_empty: true })
+  // Anser's class output identifies extended colors, while its ordinary output
+  // retains the exact RGB values for authored color pairs and palette entries.
+  const colorKinds = EXTENDED_FOREGROUND.test(source)
+    ? Anser.ansiToJson(source, { json: true, remove_empty: true, use_classes: true })
+    : undefined
+  for (const [chunkIndex, chunk] of chunks.entries()) {
+    const style = resolveStyle(chunk, colorKinds?.[chunkIndex]?.fg)
     for (const [index, part] of chunk.content.split('\n').entries()) {
       if (index > 0) {
         current = []

@@ -4530,6 +4530,24 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the Workspace and whether this call created it.',
       },
       {
+        signature: '@Remote({ resources: { workspace: (request: WorkspaceProjectAddRequest) => request.workspaceId } }) async addProject(request: WorkspaceProjectAddRequest): Promise<WorkspaceProjectAddValue>',
+        description: 'Register a verified physical descendant of the Workspace\'s directory.',
+        parameters: [{ name: 'request', description: 'Workspace identity and the user\'s directory selection.' }],
+        returns: 'The durable project and whether this call created it.',
+      },
+      {
+        signature: '@Remote({ resources: { workspace: (request: { workspaceId: WorkspaceId }) => request.workspaceId } }) async listProjects(request: { workspaceId: WorkspaceId }): Promise<WorkspaceProjectsValue>',
+        description: 'List registered projects for the requested Workspace.',
+        parameters: [{ name: 'request', description: 'Workspace identity.' }],
+        returns: 'The project registrations visible through that Workspace.',
+      },
+      {
+        signature: '@Remote({ resources: { workspace: (request: WorkspaceScopeRequest) => request.workspaceId } }) async inspectScope(request: WorkspaceScopeRequest): Promise<WorkspaceScopeView>',
+        description: 'Verify the requested Workspace or project directory on the Host.',
+        parameters: [{ name: 'request', description: 'Scope selection by durable IDs.' }],
+        returns: 'The canonical root for display. The Host retains the filesystem identity.',
+      },
+      {
         signature: '@Remote(\'initializeDefault\') async initializeDefault(signal: AbortSignal): Promise<WorkspaceValue | undefined>',
         description: 'Initialize or reuse the default Workspace during first-use startup. The directory name is fixed, so the Host never renames or relocates an existing default; its initial title is that same name, which browser consumers label in the reader\'s language.',
         parameters: [{ name: 'signal', description: 'caller lifetime; cancels native directory lookup.' }],
@@ -4657,6 +4675,27 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Synchronous workspace projection in durable registry order. Every entity\'s `sessionIds` getter is already filtered by the startup/live canonical-cwd header index; this method performs no persistence reads.',
         parameters: [],
         returns: 'a fresh ordered array of workspace entities.',
+      },
+      {
+        signature: 'addProject( workspaceId: WorkspaceId, path: string, ): Promise<{ readonly project: WorkspaceProject; readonly created: boolean }>',
+        description: 'Register a readable, existing proper descendant of a registered Workspace. Duplicate registration of the same directory returns its current id. A replacement at a registered path is refused. The first successful registration also records the parent\'s observed filesystem identity.',
+        parameters: [{ name: 'workspaceId', description: 'Registered parent Workspace id.' }, { name: 'path', description: 'Fully qualified Host path selected for registration.' }],
+        returns: 'The project metadata after durability and whether a registration was created.',
+        throws: ['{WorkspaceScopeError} If the Host cannot verify the project or parent.'],
+      },
+      {
+        signature: 'listProjects(workspaceId: WorkspaceId): Promise<readonly WorkspaceProject[]>',
+        description: 'List registrations in their durable creation order. The list includes projects whose directories are temporarily unavailable.',
+        parameters: [{ name: 'workspaceId', description: 'Registered parent Workspace id.' }],
+        returns: 'Fresh project metadata for that Workspace.',
+        throws: ['{WorkspaceScopeError} If the parent Workspace is unknown.'],
+      },
+      {
+        signature: 'resolveScope(request: WorkspaceScopeRequest): Promise<VerifiedWorkspaceScope>',
+        description: 'Observe a scope root and verify any recorded filesystem identity. The first successful Workspace scope resolution records its observed root identity. An execution provider must verify the actual object again at access time.',
+        parameters: [{ name: 'request', description: 'Workspace root or registered project selection.' }],
+        returns: 'The Host\'s canonical root and filesystem identity at verification time.',
+        throws: ['{WorkspaceScopeError} If the Host cannot confirm membership or identity.'],
       },
       {
         signature: 'delete(id: WorkspaceId): Promise<boolean>',
@@ -9994,6 +10033,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface VerifiedWebhookDelivery<K extends string = string> {\n    readonly kind: K;\n    readonly source: WebhookSourceId;\n    readonly deliveryId: WebhookDeliveryId;\n    readonly event: WebhookEventOf<K>;\n    readonly receivedAt: number;\n}',
   },
   {
+    name: 'VerifiedWorkspaceScope',
+    declaration: 'export type VerifiedWorkspaceScope = WorkspaceScopeRequest & {\n    readonly root: string;\n    readonly identity: WorkspaceDirectoryIdentity;\n};',
+  },
+  {
     name: 'ViewerPluginAccess',
     declaration: 'export type ViewerPluginAccess = \'all\' | \'none\' | \'custom\';',
   },
@@ -10250,6 +10293,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface WorkspaceDirectoryEntry {\n    readonly name: string;\n    readonly type: \'file\' | \'directory\' | \'other\';\n    readonly size?: number;\n}',
   },
   {
+    name: 'WorkspaceDirectoryIdentity',
+    declaration: 'export interface WorkspaceDirectoryIdentity {\n    readonly device: string;\n    readonly inode: string;\n    readonly birthtimeNs: string;\n}',
+  },
+  {
     name: 'WorkspaceDirectoryListing',
     declaration: 'export interface WorkspaceDirectoryListing {\n    readonly path: string;\n    readonly entries: readonly WorkspaceDirectoryEntry[];\n    readonly truncated: boolean;\n}',
   },
@@ -10314,8 +10361,32 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface WorkspacePinValue {\n    readonly pinnedSessionIds: readonly SessionId[];\n}',
   },
   {
+    name: 'WorkspaceProject',
+    declaration: 'export interface WorkspaceProject {\n    readonly id: ProjectId;\n    readonly workspaceId: WorkspaceId;\n    readonly path: string;\n    readonly createdAt: string;\n}',
+  },
+  {
+    name: 'WorkspaceProjectAddRequest',
+    declaration: 'export interface WorkspaceProjectAddRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly path: string;\n}',
+  },
+  {
+    name: 'WorkspaceProjectAddValue',
+    declaration: 'export interface WorkspaceProjectAddValue {\n    readonly project: WorkspaceProject;\n    readonly created: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceProjectsValue',
+    declaration: 'export interface WorkspaceProjectsValue {\n    readonly projects: readonly WorkspaceProject[];\n}',
+  },
+  {
     name: 'WorkspaceRenameRequest',
     declaration: 'export interface WorkspaceRenameRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly title: string;\n}',
+  },
+  {
+    name: 'WorkspaceScopeRequest',
+    declaration: 'export type WorkspaceScopeRequest = {\n    readonly kind: \'workspace\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly kind: \'project\';\n    readonly workspaceId: WorkspaceId;\n    readonly projectId: ProjectId;\n};',
+  },
+  {
+    name: 'WorkspaceScopeView',
+    declaration: 'export type WorkspaceScopeView = WorkspaceScopeRequest & {\n    readonly root: string;\n};',
   },
   {
     name: 'WorkspaceUnarchiveSessionRequest',

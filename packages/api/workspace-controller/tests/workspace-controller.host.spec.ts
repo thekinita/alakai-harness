@@ -116,6 +116,21 @@ async function nextFrame(
 }
 
 describe('WorkspaceController commands', () => {
+  it.skipIf(!['win32', 'linux'].includes(process.platform))('projects verified scopes without exposing filesystem identity', async () => {
+    const { controller, root } = await harness()
+    const parent = stageDir(root, 'parent')
+    const child = stageDir(parent, 'child')
+    const { workspace: { workspaceId } } = await controller.create({ path: parent })
+    const { project } = await controller.addProject({ workspaceId, path: child })
+    const selection = { kind: 'project', workspaceId, projectId: project.id } as const
+    await expect(controller.inspectScope(selection)).resolves.toEqual({ ...selection, root: child })
+    await expect(controller.inspectScope({ kind: 'workspace', workspaceId }))
+      .resolves.toEqual({ kind: 'workspace', workspaceId, root: parent })
+    await expect(controller.listProjects({ workspaceId })).resolves.toEqual({ projects: [project] })
+    await expect(controller.addProject({ workspaceId, path: stageDir(root, 'outside') }))
+      .rejects.toMatchObject({ code: 'workspace/scope-refused', details: { reason: 'outside-workspace' } })
+  })
+
   it('serializes concurrent path adoption and preserves an existing title', async () => {
     const { controller, root } = await harness()
     const path = stageDir(root, 'alpha')

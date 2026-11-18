@@ -93,12 +93,15 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
   })
   const element = () => (
     <AppFrame
+      headerText={() => 'Header actions'}
       useStore={useStore}
       actions={instance.actions}
       renderSlot={renderSlot}
       useSessions={useSessions}
       usePanelInfo={usePanelInfo}
       useFoldedLandscape={bindSnapshotSelector(foldedLandscape)}
+      useHeaderAccountActions={select => select(false)}
+      useHeaderContributions={select => select(false)}
       useSessionStatus={useSessionStatus}
       useSessionRetainInfo={() => undefined}
       useContextMenu={contextMenuHook()} useResource={useResource}
@@ -773,7 +776,7 @@ describe('sidebar drawer', () => {
     expect(main.closest('[inert]')).not.toBeNull()
     expect(leading.closest('[inert]')).not.toBeNull()
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
-    fireEvent.click(frame.querySelector('[aria-hidden="true"]')!)
+    fireEvent.click(frame.querySelector('[data-sidebar-mask]')!)
     expect(sidebarOwner().collapsed).toBe(true)
     expect(main.closest('[inert]')).toBeNull()
     expect(getByTestId('sidebar-content')).toBe(sidebar)

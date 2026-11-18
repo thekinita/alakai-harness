@@ -118,6 +118,8 @@ export interface SlotEntryDef {
   scope: SlotScope
   /** Use span anchors and error placeholders for inline content; omitted uses div. */
   inline?: true
+  /** Optional branded ID for list registrations into this slot. */
+  entryId?: string
   owner?: object
   /**
    * Optional keyed-entry prop table. A keyed registration contributes one
@@ -167,11 +169,13 @@ export type SlotSpec<E extends SlotEntryDef> = {
   scope: E['scope']
   /** Use span anchors and error placeholders for inline content; omitted uses div. */
   inline?: true
-} & ('inject' extends keyof E
-  ? E extends { inject: infer Injected extends object }
-    ? { inject: Injected }
-    : { inject?: object }
-  : { inject?: never })
+} & ('list' extends E['kind']
+  ? { /** Reject duplicate IDs across priorities and break display-order ties by ID. */ uniqueIds?: true }
+  : { uniqueIds?: never }) & ('inject' extends keyof E
+    ? E extends { inject: infer Injected extends object }
+      ? { inject: Injected }
+      : { inject?: object }
+    : { inject?: never })
 
 /**
  * Child-slot declaration table for register(): keys are the declared (and
@@ -803,7 +807,7 @@ export type KindOptions<
     priority?: number
   }
     : SlotMap[K]['kind'] extends 'list' ? {
-      id: string
+      id: SlotMap[K] extends { entryId: infer Id extends string } ? Id : string
       order?: number
       label?: SlotLabel
       /** Cell shadowing rank (ascending, default 0, lowest renders; same id + same priority throws — see {@link SlotCore.register}). */
@@ -1267,6 +1271,9 @@ export class SlotCore {
       case 'list':
       case 'hoc': {
         if (options.id === undefined) throw new Error(`${spec.kind} slot "${options.name}" requires options.id`)
+        if (spec.uniqueIds && rec.entries.some(entry => entry.options.id === options.id)) {
+          throw new Error(`list slot "${options.name}" already has an entry with id "${options.id}"`)
+        }
         const occupant = rec.entries.find(e => e.options.id === options.id && (e.options.priority ?? 0) === priority)
         if (occupant) {
           throw new Error(`${spec.kind} slot "${options.name}" already has an entry with id "${options.id}" ${occupantHint(occupant)}`)

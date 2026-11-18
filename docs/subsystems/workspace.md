@@ -319,6 +319,27 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('create') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>
 
 /**
+ * Register a verified physical descendant of the Workspace's directory.
+ * @param request - Workspace identity and the user's directory selection.
+ * @returns The durable project and whether this call created it.
+ */
+@Remote({ resources: { workspace: (request: WorkspaceProjectAddRequest) => request.workspaceId } }) async addProject(request: WorkspaceProjectAddRequest): Promise<WorkspaceProjectAddValue>
+
+/**
+ * List registered projects for the requested Workspace.
+ * @param request - Workspace identity.
+ * @returns The project registrations visible through that Workspace.
+ */
+@Remote({ resources: { workspace: (request: { workspaceId: WorkspaceId }) => request.workspaceId } }) async listProjects(request: { workspaceId: WorkspaceId }): Promise<WorkspaceProjectsValue>
+
+/**
+ * Verify the requested Workspace or project directory on the Host.
+ * @param request - Scope selection by durable IDs.
+ * @returns The canonical root for display. The Host retains the filesystem identity.
+ */
+@Remote({ resources: { workspace: (request: WorkspaceScopeRequest) => request.workspaceId } }) async inspectScope(request: WorkspaceScopeRequest): Promise<WorkspaceScopeView>
+
+/**
  * Initialize or reuse the default Workspace during first-use startup. The
  * directory name is fixed, so the Host never renames or relocates an
  * existing default; its initial title is that same name, which browser
@@ -507,6 +528,37 @@ get(id: WorkspaceId): Workspace | undefined
  * @returns a fresh ordered array of workspace entities.
  */
 list(): Workspace[]
+
+/**
+ * Register a readable, existing proper descendant of a registered Workspace.
+ * Duplicate registration of the same directory returns its current id.
+ * A replacement at a registered path is refused. The first successful
+ * registration also records the parent's observed filesystem identity.
+ * @param workspaceId - Registered parent Workspace id.
+ * @param path - Fully qualified Host path selected for registration.
+ * @returns The project metadata after durability and whether a registration was created.
+ * @throws {WorkspaceScopeError} If the Host cannot verify the project or parent.
+ */
+addProject( workspaceId: WorkspaceId, path: string, ): Promise<{ readonly project: WorkspaceProject; readonly created: boolean }>
+
+/**
+ * List registrations in their durable creation order. The list includes
+ * projects whose directories are temporarily unavailable.
+ * @param workspaceId - Registered parent Workspace id.
+ * @returns Fresh project metadata for that Workspace.
+ * @throws {WorkspaceScopeError} If the parent Workspace is unknown.
+ */
+listProjects(workspaceId: WorkspaceId): Promise<readonly WorkspaceProject[]>
+
+/**
+ * Observe a scope root and verify any recorded filesystem identity. The first
+ * successful Workspace scope resolution records its observed root identity.
+ * An execution provider must verify the actual object again at access time.
+ * @param request - Workspace root or registered project selection.
+ * @returns The Host's canonical root and filesystem identity at verification time.
+ * @throws {WorkspaceScopeError} If the Host cannot confirm membership or identity.
+ */
+resolveScope(request: WorkspaceScopeRequest): Promise<VerifiedWorkspaceScope>
 
 /**
  * Delete one workspace registration while retaining its directory and every

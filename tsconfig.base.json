@@ -304,6 +304,8 @@
       "@alakai-harness/alakai-client-shortcuts": ["./packages/client/shortcuts/src"],
       "@alakai-harness/alakai-client-ui-shortcuts": ["./packages/client/ui-shortcuts/src"],
       "@alakai-harness/alakai-client-ui-layout": ["./packages/client/ui-layout/src"],
+      "@alakai-harness/alakai-client-ui-search": ["./packages/client/ui-search/src"],
+      "@alakai-harness/alakai-client-ui-search/client": ["./packages/client/ui-search/src/client"],
       "@alakai-harness/alakai-client-ui-sidebar": ["./packages/client/ui-sidebar/src"],
       "@alakai-harness/alakai-client-ui-brand-official": ["./packages/client/ui-brand-official/src"],
       "@alakai-harness/alakai-client-ui-approval": ["./packages/client/ui-approval/src"],

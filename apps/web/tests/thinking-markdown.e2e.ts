@@ -146,7 +146,7 @@ describe('web e2e: secondary Thinking Markdown', () => {
     })
     expect(await summary.evaluate(element => element.getBoundingClientRect().height))
       .toBeLessThanOrEqual(Number.parseFloat(summaryStyle.lineHeight) + 1)
-    await toggle.click()
+    await toggle.press('Enter')
     const markdown = thinking.locator('[data-markdown-variant="compact"]')
     await markdown.locator('h1').waitFor({ timeout: 10_000 })
     expect(await markdown.locator('h1,h2,h3,h4,h5,h6').count()).toBe(7)

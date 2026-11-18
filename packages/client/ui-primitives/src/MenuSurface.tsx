@@ -11,6 +11,8 @@ export const MENU_TRANSITION_MS = Object.freeze({ enter: 40, dismiss: 80, replac
 export interface MenuSurfaceProps extends ComponentPropsWithoutRef<'div'> {
   /** Match the shared compact menu's smaller outer radius. */
   compact?: boolean
+  /** Disable the menu material while retaining the same interactive content. */
+  paint?: boolean
   /** Fade direct content, material, and native backing without isolating the material's backdrop. */
   phase?: 'enter' | 'dismiss' | 'replace' | undefined
 }
@@ -23,16 +25,16 @@ export interface MenuSurfaceProps extends ComponentPropsWithoutRef<'div'> {
  * @returns Menu content plus a backing portal removed with the menu.
  */
 export const MenuSurface = forwardRef<HTMLDivElement, MenuSurfaceProps>(function MenuSurface({
-  compact = false, phase, className, style, children, ...props
+  compact = false, paint = true, phase, className, style, children, ...props
 }, ref) {
   const id = useId()
   const backingRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     // Nested React portals can insert the backing before its anchor. CSS anchor
     // positioning requires the anchor to precede the positioned element.
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- The portal ref is attached before layout effects run.
-    document.body.appendChild(backingRef.current!)
-  }, [])
+    const backing = backingRef.current
+    if (backing !== null) document.body.appendChild(backing)
+  }, [paint])
   const anchorStyle: CSSProperties & Record<`--alakai-menu-${string}`, string> = {
     '--alakai-menu-anchor': `--alakai-menu-${id.replaceAll(':', '')}`,
     '--alakai-menu-enter': `${MENU_TRANSITION_MS.enter}ms`,
@@ -40,12 +42,12 @@ export const MenuSurface = forwardRef<HTMLDivElement, MenuSurfaceProps>(function
     '--alakai-menu-replace': `${MENU_TRANSITION_MS.replace}ms`,
   }
   return <>
-    <div {...props} ref={ref} data-menu-material="translucent" data-menu-phase={phase}
+    <div {...props} ref={ref} data-menu-material={paint ? 'translucent' : undefined} data-menu-phase={phase}
       className={clsx(css.surface, compact && css.compact, className)} style={{ ...style, ...anchorStyle }}>
-      <div aria-hidden="true" className={css.material} />
+      {paint && <div key="material" aria-hidden="true" className={css.material} />}
       {children}
     </div>
-    {createPortal(
+    {paint && createPortal(
       <div ref={backingRef} aria-hidden="true" data-menu-backing="" data-menu-phase={phase} className={clsx(css.backing, compact && css.compact)}
         style={{ ...anchorStyle, visibility: style?.visibility }} />,
       document.body,

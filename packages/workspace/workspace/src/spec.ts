@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { brandString } from '@alakai-harness/alakai-brand'
 import type { SessionId } from '@alakai-harness/alakai-session'
 import { defineDomain, domainTable } from '@alakai-harness/alakai-storage-domain'
-import type { WorkspaceId } from './types.ts'
+import type { ProjectId, WorkspaceId } from './types.ts'
 
 /** Workspace id schema at the durable boundary; branding has no runtime representation. */
 const workspaceId = z.string().transform(value => value as WorkspaceId)
@@ -81,4 +81,32 @@ export const workspaceDomainSpec = defineDomain({
     initial: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] },
   },
   tables: { workspaces: domainTable<WorkspaceId, WorkspaceRecord>(workspaceRecord) },
+})
+
+const directoryIdentity = z.object({
+  device: z.string().regex(/^[0-9]+$/),
+  inode: z.string().regex(/^[1-9][0-9]*$/),
+  birthtimeNs: z.string().regex(/^[1-9][0-9]*$/),
+})
+
+const projectRegistration = z.object({
+  id: z.uuid().transform(value => brandString<ProjectId>(value)),
+  path: z.string(),
+  identity: directoryIdentity,
+  createdAt: z.iso.datetime(),
+})
+
+const workspaceProjectsRecord = z.object({
+  rootIdentity: directoryIdentity,
+  projects: z.array(projectRegistration),
+})
+
+/** Durable identity and registrations for a Workspace whose root the Host has verified. */
+export type WorkspaceProjectsRecord = z.infer<typeof workspaceProjectsRecord>
+
+/** Separate project records keep the existing Workspace account and Session media unchanged. */
+export const workspaceProjectsDomainSpec = defineDomain({
+  name: 'workspace_projects',
+  version: 1,
+  tables: { projects: domainTable<WorkspaceId, WorkspaceProjectsRecord>(workspaceProjectsRecord) },
 })

@@ -10,7 +10,7 @@ import { sessionFileAddress } from '@alakai-harness/alakai-util-workspace-path'
 import type {} from '@alakai-harness/alakai-session-title'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
 
@@ -103,6 +103,14 @@ describe('web e2e: Markdown file links', () => {
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
 
+  async function openFileLinkSession(id: string): Promise<void> {
+    await page.reload({ waitUntil: 'load' })
+    const workspace = page.getByRole('treeitem').first()
+    await workspace.waitFor()
+    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
+    await page.locator(`[data-row-key="session:${id}"]`).click()
+  }
+
   beforeAll(async () => {
     scaffold = await launchWebScaffold({})
     await mkdir(join(scaffold.workspaceCwd, 'src'))
@@ -110,15 +118,10 @@ describe('web e2e: Markdown file links', () => {
     await writeFile(join(scaffold.workspaceCwd, 'src/example.txt'),
       Array.from({ length: 60 }, (_, i) => `source line ${i + 1}\n`).join(''))
     await writeFile(join(scaffold.workspaceCwd, 'other/example.txt'), 'other file\n')
-    await seedSession(scaffold, await readFile(join(SNAPSHOT_DIR, 'session.v3.jsonl'), 'utf8'), 'markdown-file-links')
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
-    await page.getByRole('button', { name: 'src/example.txt:24–30', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
   }, 120_000)
 
   afterAll(async () => {
@@ -128,7 +131,12 @@ describe('web e2e: Markdown file links', () => {
 
   it('previews relative and absolute links at the requested line without duplicate tabs', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-file-links'))
+    const fixture = await selectedSessionFixture(join(SNAPSHOT_DIR, 'session.jsonl'))
+    const id = await seedSession(scaffold, await readFile(fixture, 'utf8'), 'markdown-file-links')
+    await openFileLinkSession(id)
     const source = page.getByRole('button', { name: 'src/example.txt:24–30', exact: true })
+    await source.waitFor()
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
     const prose = await source.locator('..').ariaSnapshot()
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'links.expected.md'), prose, MODE)
     const beforeUrl = page.url()
@@ -154,24 +162,21 @@ describe('web e2e: Markdown file links', () => {
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('other file\n')
     expect(await column.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['example.txt', 'example.txt'])
     const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'preview.expected.md'), preview, MODE)
+    const portablePreview = preview.replace(join('{{cwd}}', 'other', 'example.txt'), '{{cwd}}/other/example.txt')
+    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'preview.expected.md'), portablePreview, MODE)
     await page.getByRole('button', { name: 'Missing file', exact: true }).click()
     await column.locator('[data-textpreview-failed="workspace-file/not-found"]').waitFor()
     expect(page.url()).toBe(beforeUrl)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
-    await assertFixtureInventory(SNAPSHOT_DIR, ['session.v3.jsonl', 'links.expected.md', 'preview.expected.md'])
+    await assertFixtureInventory(SNAPSHOT_DIR, ['session.v4.jsonl', 'links.expected.md', 'preview.expected.md'])
   })
 
   it('replays colon line suffixes as locations and shares tabs with fragment links', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-colon-file-links'))
-    const fixture = new URL('./fixtures/markdown-colon-file-links/session.v3.jsonl', import.meta.url)
+    const fixture = await selectedSessionFixture(fileURLToPath(new URL('./fixtures/markdown-colon-file-links/session.jsonl', import.meta.url)))
     const id = await seedSession(scaffold, await readFile(fixture, 'utf8'), 'colon-file-links')
-    await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    await openFileLinkSession(id)
 
     const relative = page.getByRole('button', { name: 'Relative colon:24–30', exact: true })
     await relative.waitFor()
@@ -218,11 +223,7 @@ describe('web e2e: Markdown file links', () => {
     await writeFile(join(scaffold.workspaceCwd, 'parent.txt'),
       Array.from({ length: 60 }, (_, i) => `parent line ${i + 1}\n`).join(''))
     const id = await seedSession(scaffold, parentPathFixture(path), 'parent-file-links')
-    await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    await openFileLinkSession(id)
 
     const source = page.getByRole('button', { name: 'Parent file:24–30', exact: true })
     await source.click()
@@ -267,11 +268,7 @@ describe('web e2e: Markdown file links', () => {
     await writeFile(join(scaffold.workspaceCwd, 'notes.txt'), 'original checkout\n')
     await writeFile(join(worktree, 'notes.txt'), 'worktree checkout\n')
     const id = await seedSession(scaffold, changedDirectoryFixture('notes.txt'), 'changed-directory-file-links')
-    await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    await openFileLinkSession(id)
 
     await page.getByRole('button', { name: 'Worktree notes', exact: true }).click()
     const column = page.locator('[data-rightbar-col]')

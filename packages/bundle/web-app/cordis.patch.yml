@@ -270,6 +270,9 @@
     - id: ui-layout
       name: '@alakai-harness/alakai-client-ui-layout'
 
+    - id: ui-search
+      name: '@alakai-harness/alakai-client-ui-search'
+
     - id: ui-renderer
       name: '@alakai-harness/alakai-client-ui-renderer'
 

@@ -93,6 +93,7 @@
     "@alakai-harness/alakai-client-ui-input-trigger": "workspace:*",
     "@alakai-harness/alakai-client-ui-jobs": "workspace:*",
     "@alakai-harness/alakai-client-ui-layout": "workspace:*",
+    "@alakai-harness/alakai-client-ui-search": "workspace:*",
     "@alakai-harness/alakai-client-ui-message-feedback": "workspace:*",
     "@alakai-harness/alakai-client-ui-model-selection": "workspace:*",
     "@alakai-harness/alakai-client-ui-open-in-app": "workspace:*",

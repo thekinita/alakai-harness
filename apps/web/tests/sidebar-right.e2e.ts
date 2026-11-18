@@ -14,9 +14,8 @@
 // nested block that seeds one turn.
 //
 // Copy is asserted in English because this page advertises English, which is
-// itself the point: every string in this column now comes from the dictionary,
-// so an English page renders English. The Chinese draft the product ships is
-// asserted, and captured for review, on its own page at the end.
+// itself the point: every string in this column comes from the dictionary.
+// A second page checks the shipped Russian locale.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1376,16 +1375,11 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
-    // The product ships Chinese; the cases above advertise English so their role
-    // locators stay stable. This is the other half of the same seam, and the
-    // screenshot it takes is what the copy draft gets reviewed from. It lives in
-    // this block because a settled session is its precondition too — a case that
-    // depends on a sibling block's setup passes only in the right order.
-    it('renders the shipped Chinese copy on a Chinese page', async () => {
+    it('renders Russian controls and guidance on a Russian page', async () => {
       const ruPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: RU_BROWSER_LOCALE })
       await ruPage.addInitScript(() => { Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' }) })
-      const zhTripwire = watchConsole(ruPage)
-      onTestFailed(() => saveFailureShot(ruPage, 'web-e2e-sidebar-right-zh'))
+      const ruTripwire = watchConsole(ruPage)
+      onTestFailed(() => saveFailureShot(ruPage, 'web-e2e-sidebar-right-ru'))
       try {
         await ruPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
         await ruPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
@@ -1409,7 +1403,7 @@ describe('web e2e: shipped right Sidebar', () => {
         expect(await width(column)).toBeGreaterThan(300)
         await expect.poll(async () => await tabTitles(column)).toEqual(['Файлы', 'Старт'])
         await expect.poll(async () => await guide.locator('[data-sidebar-right-guide-entry="files"]').innerText())
-          .toBe('工作区文件\n浏览会话工作区的文件\n⌥\n⌘\nP')
+          .toBe('Файлы рабочей области\nПросмотр файлов в рабочей области этого сеанса\n⌥\n⌘\nP')
         const fileEntry = guide.locator('[data-sidebar-right-guide-entry="files"]')
         const terminalEntry = guide.locator('[data-sidebar-right-guide-entry="terminal"]')
         for (const entry of [fileEntry, terminalEntry]) {
@@ -1420,14 +1414,14 @@ describe('web e2e: shipped right Sidebar', () => {
         const terminalButtons = await terminalActions.all()
         for (const [index, action] of terminalButtons.entries()) {
           expect(await action.evaluate(node => getComputedStyle(node).borderRadius)).toBe(index === 0 ? '0px' : '4px')
-          await action.hover()
+          await action.hover({ position: { x: 8, y: 8 } })
           expect(await action.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
         }
-        await terminalActions.first().hover()
-        await shot(ruPage, '05-guide-copy-zh')
+        await terminalActions.first().hover({ position: { x: 8, y: 8 } })
+        await shot(ruPage, '05-guide-copy-ru')
 
-        expect(zhTripwire.pageErrors).toEqual([])
-        expect(zhTripwire.warnings).toEqual([])
+        expect(ruTripwire.pageErrors).toEqual([])
+        expect(ruTripwire.warnings).toEqual([])
       } finally {
         await ruPage.close()
       }

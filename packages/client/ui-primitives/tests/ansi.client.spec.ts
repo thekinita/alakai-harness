@@ -41,31 +41,42 @@ describe('parseAnsiLines: text without SGR state', () => {
 
 describe('parseAnsiLines: basic colors mapped onto theme tokens', () => {
   it.each<[string, string, string]>([
-    ['30', 'black', 'var(--dsw-alias-label-primary)'],
-    ['37', 'white', 'var(--dsw-alias-label-primary)'],
-    ['90', 'bright black', 'var(--dsw-alias-label-tertiary)'],
-    ['31', 'red', 'var(--dsw-alias-state-error-primary)'],
-    ['91', 'bright red', 'var(--dsw-alias-state-error-secondary)'],
-    ['32', 'green', 'var(--dsw-alias-state-success-primary)'],
-    ['92', 'bright green', 'var(--dsw-alias-state-success-secondary)'],
-    ['33', 'yellow', 'var(--dsw-alias-state-warn-primary)'],
-    ['93', 'bright yellow', 'var(--dsw-alias-state-warn-secondary)'],
-    ['34', 'blue', 'var(--dsw-alias-state-business-primary)'],
-    ['94', 'bright blue', 'var(--dsw-static-blue-400)'],
-    ['36', 'cyan', 'var(--dsw-static-blue-600)'],
-    ['96', 'bright cyan', 'var(--dsw-static-blue-500)'],
+    ['30', 'black', 'var(--gl-text-color-default)'],
+    ['37', 'white', 'var(--gl-text-color-default)'],
+    ['90', 'bright black', 'var(--gl-text-color-subtle)'],
+    ['31', 'red', 'var(--gl-text-color-danger)'],
+    ['91', 'bright red', 'var(--gl-feedback-danger-text-color)'],
+    ['32', 'green', 'var(--gl-text-color-success)'],
+    ['92', 'bright green', 'var(--gl-feedback-success-text-color)'],
+    ['33', 'yellow', 'var(--gl-text-color-warning)'],
+    ['93', 'bright yellow', 'var(--gl-feedback-warning-text-color)'],
+    ['34', 'blue', 'var(--gl-text-color-link)'],
+    ['94', 'bright blue', 'var(--shiki-token-constant)'],
+    ['35', 'magenta', 'var(--shiki-token-function)'],
+    ['95', 'bright magenta', 'var(--gl-avatar-fallback-text-color-purple)'],
+    ['36', 'cyan', 'color-mix(in srgb, var(--gl-text-color-link), var(--gl-text-color-success))'],
+    ['96', 'bright cyan', 'color-mix(in srgb, var(--gl-text-color-link), var(--gl-feedback-success-text-color))'],
   ])('SGR %s (%s) resolves to %s', (code, _name, token) => {
     expect(onlySpan(sgr(code, 'x'))).toEqual({ text: 'x', style: { color: token } })
   })
 })
 
-describe('parseAnsiLines: colors with no token equivalent', () => {
+describe('parseAnsiLines: extended colors', () => {
   it.each<[string, string, string]>([
-    ['35', 'magenta', 'rgb(187, 0, 187)'],
     ['38;5;208', '256-palette orange', 'rgb(255, 135, 0)'],
     ['38;2;10;20;30', 'truecolor', 'rgb(10, 20, 30)'],
-  ])('SGR %s (%s) falls through to %s', (code, _name, literal) => {
+    ['38;5;16', '256-palette black', 'rgb(0, 0, 0)'],
+    ['38;2;187;0;187', 'truecolor matching basic magenta', 'rgb(187, 0, 187)'],
+  ])('SGR %s (%s) retains %s', (code, _name, literal) => {
     expect(onlySpan(sgr(code, 'x')).style).toEqual({ color: literal })
+  })
+
+  it('adapts a basic color beside the same RGB value supplied as truecolor', () => {
+    const line = sgr('35', 'basic') + sgr('38;2;187;0;187', 'truecolor')
+    expect(parseAnsiLines(line)).toEqual([[
+      { text: 'basic', style: { color: 'var(--shiki-token-function)' } },
+      { text: 'truecolor', style: { color: 'rgb(187, 0, 187)' } },
+    ]])
   })
 })
 
@@ -108,7 +119,7 @@ describe('parseAnsiLines: decorations', () => {
 
   it('combines a color with several decorations in one style', () => {
     expect(onlySpan(sgr('1;3;31', 'x')).style).toEqual({
-      color: 'var(--dsw-alias-state-error-primary)',
+      color: 'var(--gl-text-color-danger)',
       fontWeight: 700,
       fontStyle: 'italic',
     })
@@ -165,7 +176,7 @@ describe('parseAnsiLines: carriage returns', () => {
     // A carriage return moves the cursor; it does not reset the graphic state,
     // so the redraw inherits the color the discarded frame was written with.
     expect(onlySpan(`${ESC}[31mgone\rkept`))
-      .toEqual({ text: 'kept', style: { color: 'var(--dsw-alias-state-error-primary)' } })
+      .toEqual({ text: 'kept', style: { color: 'var(--gl-text-color-danger)' } })
   })
 
   it('preserves both lines of a CRLF pair instead of treating it as a redraw', () => {
@@ -213,7 +224,7 @@ describe('parseAnsiLines: backspaces', () => {
     // corrupt it and repaint the rest of the line with whatever the remainder
     // parses as. The visible result is `aXY`, still red, with the reset intact.
     expect(parseAnsiLines(`${sgr('31', 'abc')}${BS}${BS}XY`)).toEqual([[
-      { text: 'a', style: { color: 'var(--dsw-alias-state-error-primary)' } },
+      { text: 'a', style: { color: 'var(--gl-text-color-danger)' } },
       { text: 'XY', style: undefined },
     ]])
   })
@@ -221,8 +232,8 @@ describe('parseAnsiLines: backspaces', () => {
   it('erases across a style boundary without dropping the styles between', () => {
     // The backspace reaches back past the reset to the last printed character.
     expect(parseAnsiLines(`${sgr('32', 'ok')}${ESC}[31m${BS}bad`)).toEqual([[
-      { text: 'o', style: { color: 'var(--dsw-alias-state-success-primary)' } },
-      { text: 'bad', style: { color: 'var(--dsw-alias-state-error-primary)' } },
+      { text: 'o', style: { color: 'var(--gl-text-color-success)' } },
+      { text: 'bad', style: { color: 'var(--gl-text-color-danger)' } },
     ]])
   })
 
@@ -239,7 +250,7 @@ describe('parseAnsiLines: backspaces', () => {
     // the three columns, so the untouched `d` keeps the run's red.
     expect(parseAnsiLines(`${sgr('31', 'bad')}${BS}${BS}${BS}ok`)).toEqual([[
       { text: 'ok', style: undefined },
-      { text: 'd', style: { color: 'var(--dsw-alias-state-error-primary)' } },
+      { text: 'd', style: { color: 'var(--gl-text-color-danger)' } },
     ]])
   })
 })
@@ -283,7 +294,7 @@ describe('parseAnsiLines: erase and column arithmetic', () => {
     // Only SGR carries graphic state. An erase folded into the style string
     // would grow it per redraw and emit boundaries anser has to discard.
     expect(parseAnsiLines(`${ESC}[31ma\r${ESC}[Kb`)).toEqual([[
-      { text: 'b', style: { color: 'var(--dsw-alias-state-error-primary)' } },
+      { text: 'b', style: { color: 'var(--gl-text-color-danger)' } },
     ]])
   })
 })
@@ -296,7 +307,7 @@ describe('parseAnsiLines: line-end state and column widths', () => {
     // and this exact shape (`\r\x1b[K\x1b[32m✓ built\x1b[0m`) is what every
     // build tool writes.
     expect(parseAnsiLines(`${ESC}[32mdone\rok${ESC}[0m\nplain`)).toEqual([
-      [{ text: 'okne', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
+      [{ text: 'okne', style: { color: 'var(--gl-text-color-success)' } }],
       [{ text: 'plain', style: undefined }],
     ])
   })
@@ -330,7 +341,7 @@ describe('parseAnsiLines: line-end state and column widths', () => {
     // open the run at the line end for it to reach the following line.
     expect(parseAnsiLines(`ab\rX${ESC}[31m\nnext`)).toEqual([
       [{ text: 'Xb', style: undefined }],
-      [{ text: 'next', style: { color: 'var(--dsw-alias-state-error-primary)' } }],
+      [{ text: 'next', style: { color: 'var(--gl-text-color-danger)' } }],
     ])
   })
 
@@ -407,7 +418,7 @@ describe('parseAnsiLines: bounded state and true widths', () => {
     ]])
     // A bright foreground and a bright background, the 90-97 / 100-107 arms.
     expect(parseAnsiLines(`${ESC}[91mA\r${ESC}[KB`)).toEqual([[
-      { text: 'B', style: { color: 'var(--dsw-alias-state-error-secondary)' } },
+      { text: 'B', style: { color: 'var(--gl-feedback-danger-text-color)' } },
     ]])
     expect(parseAnsiLines(`${ESC}[101mA\r${ESC}[KB`)).toEqual([[
       { text: 'B', style: { backgroundColor: 'rgb(255, 85, 85)' } },
@@ -472,8 +483,8 @@ describe('parseAnsiLines: SGR across lines', () => {
     // A newline does not reset the graphic state, so a replayed line must hand
     // its state to the next one instead of closing it off.
     expect(parseAnsiLines(`${ESC}[31mabc\rX\nnext`)).toEqual([
-      [{ text: 'Xbc', style: { color: 'var(--dsw-alias-state-error-primary)' } }],
-      [{ text: 'next', style: { color: 'var(--dsw-alias-state-error-primary)' } }],
+      [{ text: 'Xbc', style: { color: 'var(--gl-text-color-danger)' } }],
+      [{ text: 'next', style: { color: 'var(--gl-text-color-danger)' } }],
     ])
   })
 
@@ -481,9 +492,9 @@ describe('parseAnsiLines: SGR across lines', () => {
     // The middle line has no movement, so it is not replayed — but its own SGR
     // still has to reach the line after it.
     expect(parseAnsiLines(`a\r${ESC}[32mb\nplain\nc`)).toEqual([
-      [{ text: 'b', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
-      [{ text: 'plain', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
-      [{ text: 'c', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
+      [{ text: 'b', style: { color: 'var(--gl-text-color-success)' } }],
+      [{ text: 'plain', style: { color: 'var(--gl-text-color-success)' } }],
+      [{ text: 'c', style: { color: 'var(--gl-text-color-success)' } }],
     ])
   })
 })
@@ -491,15 +502,15 @@ describe('parseAnsiLines: SGR across lines', () => {
 describe('parseAnsiLines: runs spanning lines', () => {
   it('carries one run\'s style onto every line it covers', () => {
     expect(parseAnsiLines(sgr('32', 'first\nsecond'))).toEqual([
-      [{ text: 'first', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
-      [{ text: 'second', style: { color: 'var(--dsw-alias-state-success-primary)' } }],
+      [{ text: 'first', style: { color: 'var(--gl-text-color-success)' } }],
+      [{ text: 'second', style: { color: 'var(--gl-text-color-success)' } }],
     ])
   })
 
   it('keeps several runs of one line in order', () => {
     expect(parseAnsiLines(`plain${sgr('31', 'red')}tail`)).toEqual([[
       { text: 'plain', style: undefined },
-      { text: 'red', style: { color: 'var(--dsw-alias-state-error-primary)' } },
+      { text: 'red', style: { color: 'var(--gl-text-color-danger)' } },
       { text: 'tail', style: undefined },
     ]])
   })

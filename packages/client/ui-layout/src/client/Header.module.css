@@ -1,0 +1,100 @@
+.header {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-width: 0;
+  display: grid;
+  --sidebar-inset: var(--alakai-header-sidebar-inset, 0px);
+  --search-width: clamp(144px, calc(100% - max(384px, var(--sidebar-inset) * 2 + 16px)), 420px);
+  grid-template-columns: minmax(var(--sidebar-inset), 1fr) var(--search-width) minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+
+.header[data-narrow] { grid-template-columns: minmax(0, 1fr) auto auto; }
+
+.search {
+  grid-column: 2;
+  min-width: 0;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.actions {
+  grid-column: 3;
+  justify-self: end;
+  max-inline-size: 100%;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.contributions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contributionContent { display: contents; }
+.contributions:not([data-narrow]) {
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.trigger {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
+}
+.trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+
+.contributions[data-narrow],
+.accountMenu {
+  position: absolute;
+  z-index: 30;
+  inset-block-start: 100%;
+  inset-inline-end: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 180px;
+  max-inline-size: min(320px, calc(100vw - 24px));
+  max-block-size: calc(100dvh - 96px);
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.accountItems { display: contents; }
+
+.header:has(.accountItems [data-slot] > *) .trigger,
+.header[data-narrow]:has(.contributionContent [data-slot] > *) .trigger { display: flex; }
+
+.accountPlaceholder {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--gl-icon-color-subtle);
+}
+
+.header:has(.accountItems [data-slot] > *) .accountPlaceholder,
+.header[data-narrow]:has(.contributionContent [data-slot] > *) .accountPlaceholder { display: none; }

@@ -96,6 +96,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@alakai-harness/alakai-client-ui-reference` | no | Unified Web @file and @session reference source |
 | `@alakai-harness/alakai-client-ui-renderer` | no | Browser UI renderer: React slot bindings, ctx.uiRenderer, and the assembled application root |
 | `@alakai-harness/alakai-client-ui-schedule` | no | Host task management page and Session reminder catalog |
+| `@alakai-harness/alakai-client-ui-search` | yes | Workspace-scoped search in the Web application header |
 | `@alakai-harness/alakai-client-ui-secret-mask` | no | Web display masking for recognized credentials in sent user text |
 | `@alakai-harness/alakai-client-ui-session` | no | Session Controller adapter for React and session-scoped slots |
 | `@alakai-harness/alakai-client-ui-settings` | no | Settings domain base plugin: shared configuration forms and the canonical settings slot-type contract |

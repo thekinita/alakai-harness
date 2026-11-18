@@ -1398,7 +1398,13 @@ function renderOutletContent(
     // Dry cells anchor their row at the cell head's declared order.
     rows.push({ entry: undefined, id: entry.options.id, order: entry.options.order ?? 0 })
   }
-  let list = [...rows].sort((a, b) => a.order - b.order)
+  let list = rows.sort((a, b) => {
+    const order = a.order - b.order
+    if (order !== 0 || !spec.uniqueIds) return order
+    const left = a.id ?? ''
+    const right = b.id ?? ''
+    return left < right ? -1 : Number(left > right)
+  })
   if (opts?.only !== undefined) list = list.filter(item => item.id === opts.only)
   if (list.length === 0) return <>{opts?.fallback ?? null}</>
   // Winner rows key by entry identity (see entryKeyOf); dry-cell rows key by

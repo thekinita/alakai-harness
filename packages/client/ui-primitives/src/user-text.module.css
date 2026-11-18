@@ -15,12 +15,19 @@
      inline chip shares the consumer's baseline by construction. */
   display: inline;
   max-width: 100%;
-  margin: 0 2px;
-  color: var(--dsw-alias-state-business-primary);
-  font-weight: 500;
+  margin-inline: 2px;
+  font-weight: var(--gl-font-weight-semibold);
   white-space: inherit;
   overflow-wrap: anywhere;
   text-align: inherit;
+}
+
+.refChip[data-ref-chip] {
+  padding-inline: var(--gl-spacing-scale-2);
+  color: var(--gl-link-mention-text-color-default);
+  background: var(--gl-link-mention-background-color-default);
+  border-radius: var(--dsw-radius-xs);
+  box-decoration-break: clone;
 }
 
 /* Skill and command tokens read as code: the theme's code family at the
@@ -39,7 +46,7 @@
 .refIcon {
   width: 1em;
   height: 1em;
-  margin-right: 4px;
+  margin-inline-end: var(--gl-spacing-scale-2);
   /* Optical centering against the text: drops the glyph below the baseline by
      a font-relative amount, so it holds across the font axis. */
   vertical-align: -0.125em;

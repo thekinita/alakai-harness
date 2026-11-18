@@ -46,16 +46,23 @@ The package needs a session store, a session persistence backend, and the storag
 
 With these rows mounted, creating a project shows up in the list immediately and survives a restart; the first start also groups existing sessions by the directory they ran in. If a required peer is missing, the workspace feature stays unavailable until it is mounted.
 
-### Creating and ordering projects
+### Creating and ordering Workspaces
 
-Create a project from any fully qualified directory that exists: filesystem roots such as `C:\` and ordinary directories are valid. Relative paths, Windows drive-relative paths such as `C:work`, missing paths, and files are rejected without creating a project; creating a project for a directory that already has one returns the existing project unchanged. Rename a project at any time, and move it to any position in the list:
+Register an existing, fully qualified directory as a Workspace. Relative paths, drive-relative Windows paths such as `C:work`, missing paths, and files are refused. Registering the same canonical directory returns its existing Workspace. Rename a Workspace at any time and move it to any position in the list.
 
 ```text
 // Host consumer code, after the composition above is loaded:
-const project = await ctx.workspaceRegistry.create('/path/to/dir', 'My Project')
-await project.setTitle('Renamed')
-ctx.workspaceRegistry.list() // shows the project, newest first
+const workspace = await ctx.workspaceRegistry.create('/path/to/dir', 'My Workspace')
+await workspace.setTitle('Renamed')
+ctx.workspaceRegistry.list() // Shows the Workspace, newest first.
 ```
+
+<a id="registered-child-projects"></a>
+### Registered child projects
+
+A Workspace root remains a selectable working directory. A project is a registered child directory within that Workspace. Call `addProject` with the parent ID and selected path. A repeat registration of the same directory returns the existing project. `resolveScope` uses the stored parent and project identities to verify the directory again and returns a Host-local observation. A consumer that acts on the filesystem must establish identity through its own operation.
+
+The first successful scope verification establishes the baseline physical identity for an existing Workspace. A later missing, replaced, or inaccessible directory produces a typed refusal. The [Workspace controller](../../api/workspace-controller/README.md#registered-projects) exposes authorized registration, listing, and a display projection for browsers.
 
 <a id="first-use-workspace"></a>
 ### First-use Workspace
@@ -66,13 +73,13 @@ The directory resolver runs inside the mutation queue only when creation is elig
 
 The first successful registration records its identity durably. Repeated calls return it without resolving a directory again; renaming keeps that identity, and deleting its registration does not permit another automatic creation. Directory or registration failure leaves initialization unset for retry. Directories created before a later failure remain on disk. Once directory resolution succeeds, caller cancellation does not roll back directory creation or registration. The [historical first-use decision](../../../.agents/notes/archived/feature/2026-09-20-default-workspace.md) explains this lifetime.
 
-### Grouping sessions under a project
+### Grouping Sessions under a Workspace
 
-A session joins the project of the directory it runs in: create a session in a project's directory and it appears under that project, newest first. A session can only belong to one project. A new session must have a recorded directory that resolves to the project's directory. Already-accounted sessions keep their project and order when their fully qualified recorded path is missing, including a dangling symlink; renaming or reordering the project does not remove that ownership. Missing headers, invalid recorded paths, existing mismatched directories, and filesystem failures other than ENOENT remain excluded. Keeping ownership does not recreate the directory or relax new-session attachment, so a fork can still fail to attach while the directory is missing.
+A Session joins the Workspace whose directory matches its recorded working directory. A Session belongs to at most one Workspace. Already-accounted Sessions retain their Workspace and order when their fully qualified recorded path is missing, including a dangling symlink. Missing headers, invalid recorded paths, existing mismatched directories, and filesystem failures other than ENOENT remain excluded. A fork still requires a valid directory for attachment.
 
-### Hiding and restoring sessions, and removing projects
+### Hiding and restoring Sessions, and removing Workspaces
 
-Hide a session from the grouping when it should stop appearing there: it disappears from the visible list, while its session, history, and place in the project stay intact. A session with running work — its own turn, a running subagent, a background job, or an active reminder — is not hidden underneath that work: the registry refuses with the list of what runs, and a caller that asks to stop the work first has it stopped the way the user's own stop actions do, then hidden. Restore a hidden session when it should appear again: it returns to its recorded position under its project, or to the ungrouped sessions when it belongs to none, and continues the conversation from a regularly ended log. Remove a project when it is no longer needed: it leaves the list, and its folder, files, and session histories are never touched — those sessions become ungrouped. Adding the same directory again afterwards starts a fresh project without the old sessions.
+Archiving hides a Session and retains its history and Workspace position. The registry lists running work when it refuses an archive. A caller can request termination of that work as part of archiving. Restoring a Session returns it to its saved position or to the ungrouped list. Removing a Workspace unregisters it while retaining its files and Session histories. Registering the directory again creates a new Workspace identity.
 
 Workspace registration does not establish ownership of its directory. A future destructive filesystem action must be separately named, explicitly confirmed, and enforce ownership and safety checks.
 
@@ -161,14 +168,14 @@ Independent of live requests: the package never touches a request prefix, so it 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-These limits define when the project list is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
+Scope verification supports ordinary Windows drive paths and Linux directories with filesystem identities and mount information. Other Hosts refuse scope verification. The traditional Workspace list and Session accounting remain available on those Hosts.
 
-- **Removal never deletes data** — removing a project leaves its folder, files, and session histories in place; those sessions become ungrouped, and session deletion or folder removal are separate, absent capabilities.
+- **Removal retains data** — removing a Workspace leaves its folders, files, and Session histories in place. Those Sessions become ungrouped.
 - **Missing paths retain recorded ownership, not verified symlink history** — a removed symlink and an incorrect but missing absolute cwd cannot be distinguished from existing records; both preserve an already-accounted id. No unaccounted session is assigned by this exception, and an account already removed from storage is not reconstructed.
-- **External changes are seen late** — if another process deletes or damages a directory, the project reflects it only at the next refresh or restart.
+- **Directory availability is observed on request** — project listings include temporarily unavailable directories. Scope verification checks whether the directory is currently accessible and matches its recorded identity.
 - **Archive and unarchive enforce different session checks** — a restore only drops an id from the archive set, so an entry whose session is gone still unarchives and leaves no unknown referent; a restore of an id that is not archived resolves without writing, while `archiveSession` rejects a session that is neither live nor persisted.
 - **The activity check and the archive write are not one atomic step** — a turn that starts between the providers' answer and the durable write is hidden while running, and every model step whose `agent/pre-step` precedes the write still runs with its tool calls; the API Session Controller's gate ends the first step proposed after the write as `blocked`, so the exposure is bounded by that write's latency, in practice one model step.
-- **Re-adding a directory starts fresh** — after removal, adding the same directory again creates a new project with an empty session list; the old sessions do not come back automatically.
+- **Re-adding a directory starts fresh** — after removal, adding the same directory again creates a Workspace with a new ID and an empty Session list.
 
 <a id="dev-note"></a>
 ### Dev Note

@@ -2,7 +2,8 @@
 
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { Remote, TypertRemoteService } from '@alakai-harness/alakai-typert-protocol'
+import { Remote, RemoteError, TypertRemoteService } from '@alakai-harness/alakai-typert-protocol'
+import { WorkspaceScopeError } from '@alakai-harness/alakai-workspace'
 import type {} from '@alakai-harness/alakai-api-remote-access'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { WorkspaceCommands } from './commands.ts'
@@ -24,10 +25,15 @@ import type {
   WorkspaceOrderValue,
   WorkspacePinSessionRequest,
   WorkspacePinValue,
+  WorkspaceProjectAddRequest,
+  WorkspaceProjectAddValue,
+  WorkspaceProjectsValue,
   WorkspaceRenameRequest,
   WorkspaceUnarchiveSessionRequest,
   WorkspaceUnpinSessionRequest,
   WorkspaceValue,
+  WorkspaceScopeRequest,
+  WorkspaceScopeView,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -90,6 +96,38 @@ export class WorkspaceController extends TypertRemoteService {
   @Remote('create')
   create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue> {
     return this.commands.create(request)
+  }
+
+  /**
+   * Register a verified physical descendant of the Workspace's directory.
+   * @param request - Workspace identity and the user's directory selection.
+   * @returns The durable project and whether this call created it.
+   */
+  @Remote({ resources: { workspace: (request: WorkspaceProjectAddRequest) => request.workspaceId } })
+  async addProject(request: WorkspaceProjectAddRequest): Promise<WorkspaceProjectAddValue> {
+    return await scopeResult(() => this.ctx.workspaceRegistry.addProject(request.workspaceId, request.path))
+  }
+
+  /**
+   * List registered projects for the requested Workspace.
+   * @param request - Workspace identity.
+   * @returns The project registrations visible through that Workspace.
+   */
+  @Remote({ resources: { workspace: (request: { workspaceId: WorkspaceId }) => request.workspaceId } })
+  async listProjects(request: { workspaceId: WorkspaceId }): Promise<WorkspaceProjectsValue> {
+    const projects = await scopeResult(() => this.ctx.workspaceRegistry.listProjects(request.workspaceId))
+    return { projects }
+  }
+
+  /**
+   * Verify the requested Workspace or project directory on the Host.
+   * @param request - Scope selection by durable IDs.
+   * @returns The canonical root for display. The Host retains the filesystem identity.
+   */
+  @Remote({ resources: { workspace: (request: WorkspaceScopeRequest) => request.workspaceId } })
+  async inspectScope(request: WorkspaceScopeRequest): Promise<WorkspaceScopeView> {
+    const { root } = await scopeResult(() => this.ctx.workspaceRegistry.resolveScope(request))
+    return { ...request, root }
   }
 
   /**
@@ -257,6 +295,15 @@ export class WorkspaceController extends TypertRemoteService {
           assertNever(frame)
       }
     }
+  }
+}
+
+async function scopeResult<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation()
+  } catch (error) {
+    if (!(error instanceof WorkspaceScopeError)) throw error
+    throw new RemoteError('workspace/scope-refused', 'Workspace directory verification refused', { reason: error.reason }, { cause: error })
   }
 }
 

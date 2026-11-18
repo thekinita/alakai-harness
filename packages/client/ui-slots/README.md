@@ -57,6 +57,8 @@ The ordinary Slot design is one table: declaration = render authorization = runt
 
 ### Registration and routing
 
+An ordered list can declare `uniqueIds: true` to reject duplicate IDs across priorities and break equal-order ties by ID. A typed list can declare an `entryId` type to require a branded identifier from registrants.
+
 `SlotCore` seeds the a-priori `'root'` slot at construction and enforces load-time validation. `ChainSelect` selectors run in ascending `priority` order (ties in registration order); the first non-null return elects its entry and becomes the component's `matched` prop, and all-null falls to the owner's `renderSlotChain` fallback (`ChainRenderOpts`). Each key carries a declaration epoch that advances only on declaration and collapse; `ui-renderer` uses it for `ctx.slots.inject`, independently from ordinary entry versions. Live inspection uses strict `type: 'slot' | 'factory'` nodes and nests Factory-owned child Slots under their definition.
 
 ### The renderer contract

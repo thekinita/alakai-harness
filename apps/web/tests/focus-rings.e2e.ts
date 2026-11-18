@@ -23,7 +23,7 @@ async function paint(target: Locator) {
       focusVisible: element.matches(':focus-visible'),
       modality: document.documentElement.getAttribute('data-input-modality'),
       focusColor: resolveColor(style.getPropertyValue('--dsw-alias-state-business-primary').trim()),
-      hover: resolveColor(style.getPropertyValue('--dsw-alias-interactive-bg-hover').trim()),
+      menuHover: resolveColor(style.getPropertyValue('--alakai-menu-hover').trim()),
       outline: style.outlineColor,
       outlineStyle: style.outlineStyle,
       outlineWidth: style.outlineWidth,
@@ -142,7 +142,7 @@ it.each(['light', 'dark'] as const)('assembled app (%s): pointer keys stay silen
       expect(state.focusVisible).toBe(true)
       expect(state.modality).toBe('keyboard')
       // Menu rows intentionally use the hover fill instead of a second outline.
-      expect(state.background).toBe(state.hover)
+      expect(state.background).toBe(state.menuHover)
       expect(state.background).not.toBe('rgba(0, 0, 0, 0)')
     }
     await page.keyboard.press('Escape')
@@ -397,7 +397,7 @@ describe('source-compiled supplementary focus paint', () => {
     const state = await paint(first)
     expect(state.modality).toBe('keyboard')
     expect(state.focusVisible).toBe(true)
-    expect(state.background).toBe(state.hover)
+    expect(state.background).toBe(state.menuHover)
     expect(state.background).not.toBe('rgba(0, 0, 0, 0)')
     await page.keyboard.press('Escape')
     await expectFocusRing(trigger, 'shadow')

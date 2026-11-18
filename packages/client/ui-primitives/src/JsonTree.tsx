@@ -6,7 +6,9 @@ import type {
   MouseEvent as ReactMouseEvent,
   ReactNode,
 } from 'react'
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, IconWrapLinesOutlineRegular } from './icons/index.tsx'
+import {
+  IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconCopyOutlineRegular, IconWrapLinesOutlineRegular,
+} from './icons/index.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuEntry } from './Menu.tsx'
 import css from './JsonTree.module.css'
@@ -590,7 +592,7 @@ function JsonTreeNode({
     <>
       <span
         ref={expanderRef}
-        className={clsx(css.expander, expanded ? css.collapseIcon : css.expandIcon)}
+        className={css.expander}
         data-json-expander
         role="button"
         aria-label={expanded ? labels.collapseNode : labels.expandNode}
@@ -600,7 +602,9 @@ function JsonTreeNode({
         onFocus={() => { onClaimTabStop(nodeId) }}
         onClick={toggle}
         onKeyDown={onExpanderKeyDown}
-      />
+      >
+        <IconChevronRightOutlineRegular size={8} />
+      </span>
       <span className={css.summary}>
         <NodeField field={field} expandable onToggle={toggle} />
         <span className={css.preview}>{previewValue(value, 0)}</span>

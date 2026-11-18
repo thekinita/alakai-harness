@@ -1,17 +1,22 @@
 .block {
-  --dsl-web-radius: var(--dsw-radius-lg);
+  min-width: 0;
+  max-width: 100%;
+  margin: var(--gl-spacing-scale-5) 0;
+  padding: var(--gl-spacing-scale-4) var(--gl-spacing-scale-5);
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-subtle);
+  border-radius: var(--dsw-radius-lg);
+}
 
-  margin: 16px 0;
-  padding: 12px 14px;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
-  border-radius: var(--dsl-web-radius);
+.block ::selection {
+  color: var(--gl-action-selected-foreground-color-default);
+  background: var(--gl-action-selected-background-color-default);
 }
 
 /* The provider answer reads as body prose above the citation list; its own
    MarkdownText margins are trimmed so the list sits tight under it. */
 .answer {
-  margin-bottom: 8px;
+  margin-bottom: var(--gl-spacing-scale-3);
 }
 
 .answer > :global(div) > :first-child {
@@ -39,10 +44,10 @@
    case already had. */
 .sources {
   margin: 0;
-  padding-left: 2.5em;
+  padding-inline-start: 2.5em;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--gl-spacing-scale-3);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -51,13 +56,17 @@
   min-width: 0;
 }
 
-.sourceLink {
-  color: var(--dsw-alias-link);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  word-break: break-word;
+.sourceLink,
+.fetchUrl {
+  color: var(--gl-text-color-link);
+  font-weight: var(--gl-font-weight-semibold);
+  overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+.sourceLink {
+  font-size: var(--gl-font-size-300);
+  line-height: var(--gl-line-height-20);
 }
 
 /* Leading URL glyph inside source and fetch links; rides the link color.
@@ -69,13 +78,22 @@
   margin-right: 5px;
 }
 
-.sourceLink:focus-visible {
+.sourceLink:focus-visible,
+.fetchUrl:focus-visible {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -1px;
+}
+
+.sources:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
-  .sourceLink:hover {
+  .sourceLink:hover,
+  .fetchUrl:hover {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
   }
@@ -83,26 +101,25 @@
 
 .snippet {
   margin-top: 2px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  line-height: 19px;
-  word-break: break-word;
+  color: var(--gl-text-color-subtle);
+  font: var(--dsw-font-xs-13);
+  overflow-wrap: anywhere;
 }
 
 .published {
   margin-top: 2px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xs-13);
 }
 
 .truncated {
-  margin-top: 8px;
-  color: var(--dsw-alias-label-tertiary);
+  margin-top: var(--gl-spacing-scale-3);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xs-13);
 }
 
 .empty {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xs-13);
 }
 
@@ -110,39 +127,24 @@
 .fetch {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--gl-spacing-scale-2);
 }
 
 .fetchUrl {
-  color: var(--dsw-alias-link);
   font-family: var(--ds-font-family-code);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 19px;
-  word-break: break-all;
-  text-decoration: none;
-}
-
-.fetchUrl:focus-visible {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .fetchUrl:hover {
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
-  }
+  font-size: var(--gl-font-size-200);
+  line-height: var(--gl-line-height-20);
 }
 
 .fetchMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-4);
 }
 
 .status {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xs-13);
 }
 

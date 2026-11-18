@@ -1,5 +1,5 @@
 /** Keyless real-Web coverage for quote selection, persistence, and uniform reference presentation. */
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -7,18 +7,20 @@ import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import type { ReplayOverrideDoc } from '@alakai-harness/alakai-llm-replay'
-import { SessionId } from '@alakai-harness/alakai-session'
+import { SESSION_FORMAT_VERSION, SessionId } from '@alakai-harness/alakai-session'
 import { formatSessionReferenceMention } from '@alakai-harness/alakai-session-reference'
 import { formatQuoteText } from '@alakai-harness/alakai-client-ui-primitives'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  parseSeedFixture, renderSeedFixture, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode,
+  renderSeedFixture, seedSession, watchConsole, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
 import { newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/rich-text-quotes', import.meta.url))
-const BORROWED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.jsonl', import.meta.url))
+const SEED_HEADER = JSON.stringify({
+  type: 'session', version: SESSION_FORMAT_VERSION, id: '{{sessionId}}', createdAt: 0, cwd: '{{cwd}}', isSeeded: false, delegationDepth: 0,
+})
 const UI_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/rich-text-quotes/ui.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
 const SESSION_ID = 'rich-text-quotes-web-e2e'
@@ -66,8 +68,7 @@ const REPLAY: ReplayOverrideDoc = [{
   ],
 }]
 
-function quoteHistoryFixture(raw: string): string {
-  const { headerLine } = parseSeedFixture(raw)
+function quoteHistoryFixture(): string {
   let seq = 0
   let time = 0
   const events: Array<Record<string, unknown> & { seq: number; time: number }> = []
@@ -155,11 +156,10 @@ function quoteHistoryFixture(raw: string): string {
   })
   at({ type: 'step/end', data: { turn: 1, step: 1 } })
   at({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
-  return renderSeedFixture(headerLine, events)
+  return renderSeedFixture(SEED_HEADER, events)
 }
 
-function otherSessionFixture(raw: string): string {
-  const { headerLine } = parseSeedFixture(raw)
+function otherSessionFixture(): string {
   let seq = 0
   const events: Array<Record<string, unknown> & { seq: number; time: number }> = []
   const at = (event: Record<string, unknown>): void => {
@@ -177,7 +177,7 @@ function otherSessionFixture(raw: string): string {
   })
   at({ type: 'session/title', data: { title: 'Other session', messageSeqs: [1], source: { kind: 'fallback' } } })
   at({ type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
-  return renderSeedFixture(headerLine, events)
+  return renderSeedFixture(SEED_HEADER, events)
 }
 
 async function selectAllText(locator: Locator): Promise<void> {
@@ -312,10 +312,9 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
       'An example skill instruction.',
       '',
     ].join('\n'))
-    const borrowed = await readFile(await selectedSessionFixture(BORROWED), 'utf8')
     const createdAt = Date.now() - 60_000
-    await seedSession(scaffold, quoteHistoryFixture(borrowed), SESSION_ID, undefined, { createdAt })
-    await seedSession(scaffold, otherSessionFixture(borrowed), OTHER_ID, undefined, { createdAt: createdAt + 1_000 })
+    await seedSession(scaffold, quoteHistoryFixture(), SESSION_ID, undefined, { createdAt })
+    await seedSession(scaffold, otherSessionFixture(), OTHER_ID, undefined, { createdAt: createdAt + 1_000 })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     await pinBrowserClock(page)

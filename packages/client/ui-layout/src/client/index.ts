@@ -7,6 +7,7 @@
  * selection belongs to the Session Controller. A second effect seats the theme
  * presenter, which projects ctx.theme snapshots onto document.body.
  */
+import type { Branded } from '@alakai-harness/alakai-brand'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@alakai-harness/alakai-client-locale/client'
 import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
@@ -21,6 +22,7 @@ import { LayoutController } from './service.ts'
 import type { ShortcutCommandId } from '@alakai-harness/alakai-client-shortcuts/client'
 import { en, ru } from './shortcut-locales.ts'
 import { ThemePresenter } from './theme-presenter.ts'
+import { en as headerEn, ru as headerRu } from './header-locales.ts'
 
 // Contract exports only (export-convergence rule: cross-package consumers
 // keep a symbol exported; test-only/package-internal symbols live off /src).
@@ -42,6 +44,8 @@ declare module '@deepseek-ai/cordis' {
 
 declare module '@alakai-harness/alakai-client-ui-slots' {
   interface LocaleNamespaceMap {
+    /** Header navigation labels. */
+    'layout.header': keyof typeof headerEn
     /** Layout keyboard command labels. */
     'shortcuts.layout': keyof typeof en
   }
@@ -119,6 +123,14 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
      * the lights or the controls.
      */
     'shell.leading': { kind: 'single'; scope: 'root' }
+    /** Search owner, mounted once across header widths. */
+    'shell.header.search': { kind: 'single'; scope: 'root' }
+    /** Presentational avatar for the header's account-menu trigger. */
+    'shell.header.account': { kind: 'single'; scope: 'root' }
+    /** Account and navigation items in the shared avatar menu. */
+    'shell.header.accountActions': { kind: 'list'; scope: 'root' }
+    /** Ordered header contributions, rendered once with the active placement. */
+    'shell.header.contributions': { kind: 'list'; scope: 'root'; owner: HeaderContributionOwnerProps; entryId: HeaderContributionId }
   }
 }
 
@@ -126,6 +138,15 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
 // renderSlot. Registrants IMPORT these and compose their full component props
 // from the framework-derived shares. Conversation business state and actions arrive through
 // framework-standard hooks and each registrant's inject face, not owner props.
+
+/** Stable identity for a header contribution. */
+export type HeaderContributionId = Branded<'HeaderContributionId'>
+
+/** Placement supplied to each header contribution. */
+export interface HeaderContributionOwnerProps {
+  /** Presentation appropriate to the current header width. */
+  placement: 'desktop' | 'menu'
+}
 
 /** Sidebar owner share: live column state from the frame's concession solve. */
 export interface SidebarOwnerProps {
@@ -161,6 +182,8 @@ export const inject = ['slots', 'theme', 'locale', 'shortcuts']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register('shortcuts.layout', { en, ru }), 'layout: command labels')
+  ctx.effect(() => ctx.locale.register('layout.header', { en: headerEn, ru: headerRu }), 'layout: header labels')
+  const headerText = ctx.locale.bind('layout.header')
   const t = ctx.locale.bind('shortcuts.layout')
 
   ctx.effect(() => {
@@ -174,6 +197,12 @@ export function apply(ctx: ClientContext): void {
         return () => { query?.removeEventListener('change', listener) }
       },
     }
+    const slotAvailability = (name: 'shell.header.accountActions' | 'shell.header.contributions'): HostObservable<boolean> => ({
+      getSnapshot: () => ctx.slots.entries(name).length > 0,
+      subscribe: listener => ctx.slots.subscribe(name, listener),
+    })
+    const headerAccountActions = slotAvailability('shell.header.accountActions')
+    const headerContributions = slotAvailability('shell.header.contributions')
     const handle = createLayoutStore()
     const instance = handle.create()
     const store: typeof handle = { ...handle, create: () => instance }
@@ -199,9 +228,13 @@ export function apply(ctx: ClientContext): void {
         'shell.bottom': { kind: 'single', scope: 'root' },
         'shell.overlay': { kind: 'list', scope: 'root' },
         'shell.leading': { kind: 'single', scope: 'root' },
+        'shell.header.search': { kind: 'single', scope: 'root' },
+        'shell.header.account': { kind: 'single', scope: 'root' },
+        'shell.header.accountActions': { kind: 'list', scope: 'root' },
+        'shell.header.contributions': { kind: 'list', scope: 'root', uniqueIds: true },
       },
       store,
-      inject: (): AppFrameInjected => ({ hooks: { foldedLandscape } }),
+      inject: (): AppFrameInjected => ({ hooks: { foldedLandscape, headerAccountActions, headerContributions }, headerText }),
     }, AppFrame)
     const disposeShortcut = ctx.shortcuts.register({
       id: 'sidebar.left.toggle' as ShortcutCommandId, label: () => t('toggle'), aliases: ['sidebar', 'toggle left sidebar'],

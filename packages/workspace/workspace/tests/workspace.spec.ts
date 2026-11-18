@@ -1,8 +1,10 @@
 import type { z } from 'zod'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { chmod, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, relative } from 'node:path'
+import { promisify } from 'node:util'
 import { Context } from '@deepseek-ai/cordis'
 import Storage from '@alakai-harness/alakai-storage'
 import type { StorageBackend } from '@alakai-harness/alakai-storage'
@@ -14,6 +16,7 @@ import { SessionPersistenceRevision } from '@alakai-harness/alakai-session-persi
 import type { SessionPersistenceSnapshot } from '@alakai-harness/alakai-session-persistence'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import WorkspaceRegistry, {
+  ProjectId,
   WorkspaceId,
   type workspaceDomainState,
   WorkspaceMoveInvalidError,
@@ -22,6 +25,7 @@ import WorkspaceRegistry, {
 import type { WorkspaceDomainState, WorkspaceRecord } from '../src/index.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath } from '../src/paths.ts'
 import * as workspacePaths from '../src/paths.ts'
+import { checkLinuxMounts, WorkspaceScopeError } from '../src/scope-paths.ts'
 
 const DOMAIN_VERSION = 2
 
@@ -213,7 +217,7 @@ describe('WorkspaceRegistry lifecycle and bootstrap', () => {
     const newer = await makeDir('newer')
     const alias = join(base, 'older-link')
     const plain = join(base, 'plain.txt')
-    await symlink(older, alias)
+    await symlink(older, alias, process.platform === 'win32' ? 'junction' : 'dir')
     await writeFile(plain, 'not a directory')
     const missing = join(base, 'missing')
     const result = await harness({
@@ -384,7 +388,7 @@ describe('WorkspaceRegistry create and lookup', () => {
     const firstDir = await makeDir('first')
     const secondDir = await makeDir('second')
     const alias = join(base, 'first-link')
-    await symlink(firstDir, alias)
+    await symlink(firstDir, alias, process.platform === 'win32' ? 'junction' : 'dir')
     const { registry, pool } = await harness()
     const first = await registry.create(firstDir, 'Original')
     const second = await registry.create(secondDir)
@@ -1490,12 +1494,12 @@ describe('first-use Workspace preparation', () => {
     expect((await h.registry.initializeDefault(h.resolveDirectory))?.path).toBe(path)
   })
 
-  it('titles the Workspace after the requested directory when that path is a symlink', async () => {
+  it('titles the Workspace after the requested directory when that path is a directory link', async () => {
     const h = await firstUse()
     const target = join(h.directoryRoot, 'elsewhere')
     await mkdir(target)
     await mkdir(join(h.directoryRoot, 'nested'))
-    await symlink(target, join(h.directoryRoot, 'nested', 'Workspace'))
+    await symlink(target, join(h.directoryRoot, 'nested', 'Workspace'), process.platform === 'win32' ? 'junction' : 'dir')
     const workspace = await h.registry.initializeDefault(h.resolveDirectory)
     expect(workspace?.path).toBe(await realpath(target))
     // Not 'elsewhere': the title names the directory the caller asked for, so
@@ -1536,6 +1540,240 @@ describe('first-use Workspace preparation', () => {
     await expect(realpath(join(h.directoryRoot, 'nested', 'Workspace'))).resolves.toBe(join(h.directoryRoot, 'nested', 'Workspace'))
     expect(await h.registry.initializeDefault(h.resolveDirectory)).toBeDefined()
   })
+})
+
+const supportsScopeInspection = process.platform === 'win32' || process.platform === 'linux'
+
+describe.skipIf(!supportsScopeInspection)('Workspace project registrations', () => {
+  it('records the Workspace and project as distinct verified scopes and reuses concurrent registrations', async () => {
+    const directory = await makeDir('scope-workspace')
+    const root = await makeDir('scope-workspace/Project')
+    const existingSession = header('existing-workspace-session', directory, 100)
+    const workspaceId = WorkspaceId('existing-workspace')
+    const account = record(directory, [existingSession.id])
+    const state = { initialized: true, workspaceIds: [workspaceId] }
+    const pool = storedPool([[workspaceId, account]], state)
+    const { ctx, registry, open } = await harness({ pool, sessions: [existingSession] })
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspaceRequest = { kind: 'workspace', workspaceId } as const
+    await expect(registry.listProjects(workspaceId)).resolves.toEqual([])
+    const workspaceScope = await registry.resolveScope(workspaceRequest)
+    expect(workspaceScope).toMatchObject({ ...workspaceRequest, root: directory })
+    await expect(registry.addProject(workspaceId, directory)).rejects.toMatchObject({ reason: 'workspace-root' })
+
+    const [added, duplicate] = await Promise.all([
+      registry.addProject(workspaceId, root),
+      registry.addProject(workspaceId, `${root}/`),
+    ])
+    expect(added).toMatchObject({ created: true, project: { workspaceId, path: root } })
+    expect(duplicate).toEqual({ created: false, project: added.project })
+    const projectRequest = { kind: 'project', workspaceId, projectId: added.project.id } as const
+    const projectScope = await registry.resolveScope(projectRequest)
+    expect(projectScope).toMatchObject({ ...projectRequest, root })
+    expect(projectScope.identity).not.toEqual(workspaceScope.identity)
+    expect(open).not.toHaveBeenCalled()
+    await ctx.fiber.dispose()
+
+    const restarted = await harness({ pool, sessions: [existingSession] })
+    onTestFinished(() => restarted.ctx.fiber.dispose())
+    await expect(restarted.registry.listProjects(workspaceId)).resolves.toEqual([added.project])
+    await expect(restarted.registry.resolveScope(workspaceRequest)).resolves.toEqual(workspaceScope)
+    await expect(restarted.registry.resolveScope(projectRequest)).resolves.toEqual(projectScope)
+    expect(restarted.registry.get(workspaceId)?.sessionIds).toEqual([existingSession.id])
+    expect(pool.versions.get('workspace')).toBe(DOMAIN_VERSION)
+    expect(storedRecord(pool, workspaceId)).toEqual(account)
+    expect(storedState(pool)).toEqual(state)
+  })
+
+  it.skipIf(process.platform !== 'win32')('resolves Windows case-only spellings to the same canonical registration', async () => {
+    const directory = await makeDir('CaseWorkspace')
+    const root = await makeDir('CaseWorkspace/CaseProject')
+    const { ctx, registry } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    const spelling = join(base, 'caseworkspace', 'caseproject')
+    await expect(realpath(spelling)).resolves.toEqual(root)
+    const first = await registry.addProject(workspace.id, spelling)
+    expect(first.project.path).toBe(root)
+    await expect(registry.addProject(workspace.id, root)).resolves.toEqual({ created: false, project: first.project })
+  })
+
+  it('refuses unknown and foreign ids, traversal, sibling roots, missing directories and files', async () => {
+    const directory = await makeDir('registry-workspace')
+    const projectPath = await makeDir('registry-workspace/project')
+    const outside = await makeDir('registry-workspace-sibling')
+    const unavailable = join(directory, 'missing')
+    const file = join(directory, 'plain.txt')
+    await writeFile(file, 'synthetic')
+    const { ctx, registry } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    const other = await registry.create(outside)
+    const { project } = await registry.addProject(workspace.id, projectPath)
+    await expect(registry.listProjects(WorkspaceId('unknown'))).rejects.toMatchObject({ reason: 'workspace-not-found' })
+    for (const [workspaceId, projectId] of [[other.id, project.id], [workspace.id, ProjectId('unknown')]] as const) {
+      await expect(registry.resolveScope({ kind: 'project', workspaceId, projectId }))
+        .rejects.toMatchObject({ reason: 'project-not-found' })
+    }
+    for (const [candidate, reason] of [
+      [relative(directory, projectPath), 'invalid-path'],
+      [`${directory}/../registry-workspace-sibling`, 'invalid-path'],
+      [outside, 'outside-workspace'],
+      [unavailable, 'unavailable'],
+      [file, 'unavailable'],
+    ] as const) {
+      await expect(registry.addProject(workspace.id, candidate)).rejects.toMatchObject({ reason })
+    }
+    await expect(registry.listProjects(workspace.id)).resolves.toEqual([project])
+  })
+
+  it('refuses an internal directory alias and a junction or symlink escaping the Workspace', async () => {
+    const directory = await makeDir('aliased-workspace')
+    const inside = await makeDir('aliased-workspace/project')
+    const outside = await makeDir('alias-sibling/nested')
+    const insideAlias = join(directory, 'inside-alias')
+    const outsideAlias = join(directory, 'outside-alias')
+    const linkType = process.platform === 'win32' ? 'junction' : 'dir'
+    await symlink(inside, insideAlias, linkType)
+    await symlink(join(base, 'alias-sibling'), outsideAlias, linkType)
+    await expect(realpath(insideAlias)).resolves.toBe(inside)
+    await expect(realpath(join(outsideAlias, 'nested'))).resolves.toBe(outside)
+    const { ctx, registry } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    await expect(registry.addProject(workspace.id, insideAlias)).rejects.toMatchObject({ reason: 'alias' })
+    await expect(registry.addProject(workspace.id, join(outsideAlias, 'nested')))
+      .rejects.toMatchObject({ reason: 'outside-workspace' })
+    await expect(registry.listProjects(workspace.id)).resolves.toEqual([])
+  })
+
+  it.skipIf(process.platform !== 'linux' || process.getuid?.() === 0)('refuses an unreadable project directory', async () => {
+    const directory = await makeDir('readable-workspace')
+    const project = await makeDir('readable-workspace/unreadable')
+    const { ctx, registry } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    await chmod(project, 0o000)
+    try {
+      await expect(registry.addProject(workspace.id, project)).rejects.toMatchObject({ reason: 'unavailable' })
+    } finally {
+      await chmod(project, 0o700)
+    }
+    await expect(registry.listProjects(workspace.id)).resolves.toEqual([])
+  })
+
+  it.skipIf(process.platform !== 'win32')('refuses a project when Windows denies directory enumeration', async () => {
+    const directory = await makeDir('acl-workspace')
+    const project = await makeDir('acl-workspace/project')
+    await writeFile(join(project, 'marker.txt'), 'synthetic')
+    const { ctx, registry } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    const run = promisify(execFile)
+    const options = { windowsHide: true }
+    const { stdout } = await run('whoami.exe', ['/user', '/fo', 'csv', '/nh'], options)
+    const sid = stdout.match(/\bS-1-\d+(?:-\d+)+\b/i)?.[0]
+    if (sid === undefined) throw new Error('Cannot identify Windows test user SID')
+    const trustee = `*${sid}`
+    await run('icacls.exe', [project, '/deny', `${trustee}:(RD)`], options)
+    try {
+      await expect(registry.addProject(workspace.id, project)).rejects.toMatchObject({ reason: 'unavailable' })
+    } finally {
+      await run('icacls.exe', [project, '/remove:d', trustee], options)
+    }
+    await expect(registry.listProjects(workspace.id)).resolves.toEqual([])
+    await expect(registry.addProject(workspace.id, project)).resolves.toMatchObject({ created: true })
+  })
+
+  it('refuses a missing or replaced project and a replaced parent while retaining registration ids', async () => {
+    const directory = await makeDir('replaced-workspace')
+    const path = await makeDir('replaced-workspace/project')
+    const relocated = join(directory, 'relocated')
+    const { ctx, registry, pool } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    const { project } = await registry.addProject(workspace.id, path)
+    const request = { kind: 'project', workspaceId: workspace.id, projectId: project.id } as const
+    await rename(path, relocated)
+    await expect(registry.resolveScope(request)).rejects.toMatchObject({ reason: 'unavailable' })
+    await expect(registry.addProject(workspace.id, relocated)).rejects.toMatchObject({ reason: 'alias' })
+    await mkdir(path)
+    await ctx.fiber.dispose()
+
+    const restarted = await harness({ pool })
+    onTestFinished(() => restarted.ctx.fiber.dispose())
+    await expect(restarted.registry.resolveScope(request)).rejects.toMatchObject({ reason: 'identity-changed' })
+    await expect(restarted.registry.addProject(workspace.id, path)).rejects.toMatchObject({ reason: 'identity-changed' })
+    await expect(restarted.registry.listProjects(workspace.id)).resolves.toEqual([project])
+    await rename(directory, join(base, 'previous-workspace'))
+    await mkdir(path, { recursive: true })
+    await expect(restarted.registry.resolveScope({ kind: 'workspace', workspaceId: workspace.id }))
+      .rejects.toMatchObject({ reason: 'identity-changed' })
+    await expect(restarted.registry.resolveScope(request)).rejects.toMatchObject({ reason: 'identity-changed' })
+  })
+
+  it('leaves a failed project write unregistered and permits a retry', async () => {
+    const directory = await makeDir('retry-workspace')
+    const project = await makeDir('retry-workspace/project')
+    const { ctx, registry, pool } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    pool.failNextWrites = 1
+    await expect(registry.addProject(workspace.id, project)).rejects.toThrow()
+    await expect(registry.listProjects(workspace.id)).resolves.toEqual([])
+    await expect(registry.addProject(workspace.id, project)).resolves.toMatchObject({ created: true })
+  })
+
+  it('recovers project cleanup after a committed parent deletion and leaves directories intact', async () => {
+    const directory = await makeDir('deleted-workspace')
+    const path = await makeDir('deleted-workspace/project')
+    const pool = new MemoryMediaPool()
+    const { ctx, registry } = await harness({ pool, backend: selectiveFailureBackend(pool, { deleteAt: 2 }) })
+    onTestFinished(() => ctx.fiber.dispose())
+    const workspace = await registry.create(directory)
+    const added = registry.addProject(workspace.id, path)
+    const deleted = registry.delete(workspace.id)
+    const { project } = await added
+    expect(await deleted).toBe(true)
+    expect(storedState(pool).pendingMutation).toEqual({ operation: 'delete', workspaceId: workspace.id })
+    expect(pool.media.get('workspace_projects')!.tables.get('projects')!.has(workspace.id)).toBe(true)
+    await ctx.fiber.dispose()
+
+    const restarted = await harness({ pool })
+    onTestFinished(() => restarted.ctx.fiber.dispose())
+    expect(storedState(pool).pendingMutation).toBeUndefined()
+    expect(pool.media.get('workspace_projects')!.tables.get('projects')!.has(workspace.id)).toBe(false)
+    await expect(restarted.registry.resolveScope({ kind: 'project', workspaceId: workspace.id, projectId: project.id }))
+      .rejects.toMatchObject({ reason: 'workspace-not-found' })
+    await expect(realpath(path)).resolves.toBe(path)
+    const readded = await restarted.registry.create(directory)
+    expect(readded.id).not.toBe(workspace.id)
+    await expect(restarted.registry.listProjects(readded.id)).resolves.toEqual([])
+  })
+})
+
+it('refuses a Linux same-device bind mount at or above a project within its Workspace', () => {
+  const data = [
+    '30 25 8:1 / / rw,relatime - ext4 /dev/sda1 rw',
+    '32 30 8:1 /synthetic/outside /synthetic/workspace/bind\\040mount rw,relatime - ext4 /dev/sda1 rw',
+    '33 30 8:2 / /synthetic/workspace/sibling rw,relatime - ext4 /dev/sda2 rw',
+  ].join('\n')
+  const workspace = '/synthetic/workspace'
+  expect(() => { checkLinuxMounts(data, workspace, `${workspace}/bind mount`) }).toThrow(new WorkspaceScopeError('mount'))
+  expect(() => { checkLinuxMounts(data, workspace, `${workspace}/bind mount/nested`) }).toThrow(new WorkspaceScopeError('mount'))
+  expect(() => { checkLinuxMounts(data, workspace, `${workspace}/bind mount-other`) }).not.toThrow()
+  expect(() => { checkLinuxMounts(data, workspace, `${workspace}/ordinary`) }).not.toThrow()
+})
+
+it.skipIf(supportsScopeInspection)('keeps ordinary Workspace registrations available without a scope verifier', async () => {
+  const directory = await makeDir('ordinary-workspace')
+  const { ctx, registry } = await harness()
+  onTestFinished(() => ctx.fiber.dispose())
+  const workspace = await registry.create(directory)
+  await expect(registry.listProjects(workspace.id)).resolves.toEqual([])
+  await expect(registry.resolveScope({ kind: 'workspace', workspaceId: workspace.id }))
+    .rejects.toMatchObject({ reason: 'identity-unavailable' })
+  expect(registry.get(workspace.id)?.path).toBe(directory)
 })
 
 // The registry knows no family: the providers merge theirs, and this suite merges its own.

@@ -1,7 +1,5 @@
 /**
- * Public type vocabulary of the workspace entity: the `WorkspaceId` brand and
- * the `Workspace` consumer interface. Types only — the `WorkspaceId` factory
- * lives in `index.ts` (this file carries no runtime code).
+ * Public consumer types for Workspace registrations and scope requests.
  * @module @alakai-harness/alakai-workspace/src/types
  */
 
@@ -14,6 +12,55 @@ import type { TypertResource } from '@alakai-harness/alakai-typert-protocol'
  * normalization rewrites paths, and a reference anchor must stay stable.
  */
 export type WorkspaceId = Branded<'WorkspaceId'>
+
+/** Identifies a manually registered project directory within one Workspace. */
+export type ProjectId = Branded<'ProjectId'>
+
+/** Durable project metadata. Use scope resolution to verify current filesystem state. */
+export interface WorkspaceProject {
+  /** Stable registration id. */
+  readonly id: ProjectId
+  /** Owning Workspace. */
+  readonly workspaceId: WorkspaceId
+  /** Canonical Host directory path at registration. */
+  readonly path: string
+  /** ISO-8601 creation instant. */
+  readonly createdAt: string
+}
+
+/** Select the Workspace directory itself or a project registered within that Workspace. */
+export type WorkspaceScopeRequest =
+  | { readonly kind: 'workspace'; readonly workspaceId: WorkspaceId }
+  | { readonly kind: 'project'; readonly workspaceId: WorkspaceId; readonly projectId: ProjectId }
+
+/** Refusal reasons for project registration and scope resolution. */
+export type WorkspaceScopeRefusal =
+  | 'workspace-not-found'
+  | 'project-not-found'
+  | 'invalid-path'
+  | 'outside-workspace'
+  | 'workspace-root'
+  | 'unavailable'
+  | 'alias'
+  | 'mount'
+  | 'identity-unavailable'
+  | 'identity-changed'
+
+/** Host filesystem identity, encoded in decimal to retain the full precision of stat values. */
+export interface WorkspaceDirectoryIdentity {
+  readonly device: string
+  readonly inode: string
+  readonly birthtimeNs: string
+}
+
+/**
+ * A Host observation of the requested scope. A consumer must revalidate at
+ * access time through its execution provider before granting access.
+ */
+export type VerifiedWorkspaceScope = WorkspaceScopeRequest & {
+  readonly root: string
+  readonly identity: WorkspaceDirectoryIdentity
+}
 
 declare module '@alakai-harness/alakai-typert-protocol' {
   interface TypertResourceMap {

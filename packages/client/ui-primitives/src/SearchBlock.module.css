@@ -1,114 +1,117 @@
 .block {
   --dsl-search-radius: var(--dsw-radius-lg);
-  --dsl-search-line-height: 22px;
 
-  position: relative;
-  margin: 16px 0;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  min-width: 0;
+  max-width: 100%;
+  margin: var(--gl-spacing-scale-5) 0;
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-subtle);
   border-radius: var(--dsl-search-radius);
+}
+
+.block ::selection {
+  color: var(--gl-action-selected-foreground-color-default);
+  background: var(--gl-action-selected-background-color-default);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 14px;
-  background: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: var(--dsl-search-radius);
-  border-top-right-radius: var(--dsl-search-radius);
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-5);
+  border-block-end: 0.5px solid var(--gl-border-color-default);
 }
 
 .summary {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .copyButton {
-  flex: none;
-  background-color: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  font: var(--dsw-font-xs-13);
+  max-width: 50%;
 }
 
 .body {
-  padding: 8px 14px 12px 0;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  padding-block: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
   font: var(--dsw-font-markdown-code-block);
   overflow-x: auto;
-  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 
 /* No wrapping: a match line or a path keeps its content on one row and scrolls
    sideways instead of folding. */
 .line {
-  min-height: var(--dsl-search-line-height);
-  padding-left: 14px;
+  min-height: 1lh;
+  padding-inline: var(--gl-spacing-scale-5);
   white-space: pre;
 }
 
 /* The 1-based line number ahead of a grep match line, dimmed so the match text
    stays the salient content. */
 .lineNumber {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
+  user-select: none;
 }
 
-/* A file group's header: a bold path label plus its match count, the whole row
-   the collapse control. */
 .fileHeader {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: var(--gl-spacing-scale-2);
   width: 100%;
-  min-height: var(--dsl-search-line-height);
-  padding: 0 14px;
+  min-height: 28px;
+  padding-inline: var(--gl-spacing-scale-5);
   border: none;
-  background-color: transparent;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--gl-button-default-tertiary-foreground-color-default);
+  background-color: var(--gl-button-default-tertiary-background-color-default);
   cursor: pointer;
   font: inherit;
-  text-align: left;
+  text-align: start;
+}
+
+.chevron {
+  flex: none;
+}
+
+.fileHeader[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
 }
 
 .filePath {
   min-width: 0;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
+  font-weight: var(--gl-font-weight-semibold);
   white-space: pre;
 }
 
 .fileCount {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .expand {
-  display: block;
-  width: 100%;
-  padding: 0 14px;
-  border: none;
-  background-color: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
+  justify-self: start;
+  margin-inline-start: var(--gl-spacing-scale-3);
 }
 
 @media (hover: hover) {
-  .expand:hover {
-    color: var(--dsw-alias-label-secondary);
+  .fileHeader:hover {
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
+.body:focus-visible,
+.fileHeader:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
 .empty {
-  padding: 12px 14px;
-  font: var(--dsw-font-markdown-code-block);
-  color: var(--dsw-alias-label-tertiary);
+  padding: var(--gl-spacing-scale-4) var(--gl-spacing-scale-5);
+  font: var(--dsw-font-xs-13);
+  color: var(--gl-text-color-subtle);
 }

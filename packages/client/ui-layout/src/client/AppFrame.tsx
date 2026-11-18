@@ -20,19 +20,25 @@ import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@alakai-harness/alakai-client-ui-slots'
 import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
+import { Header } from './Header.tsx'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
 
 /** Browser posture supplied by the root registration. */
 export interface AppFrameInjected {
-  hooks: { foldedLandscape: HostObservable<boolean> }
+  hooks: {
+    foldedLandscape: HostObservable<boolean>
+    headerAccountActions: HostObservable<boolean>
+    headerContributions: HostObservable<boolean>
+  }
+  headerText: (key: 'accountMenu') => string
 }
 
 /** Full composed props: runtime, child slots, store, locale, and injected posture. */
 export type AppFrameProps =
   & PropsRuntime<'root'>
-  & PropsRenderSlots<'sidebar' | 'main' | 'rightbar' | 'shell.bottom' | 'shell.overlay' | 'shell.leading'>
+  & PropsRenderSlots<'sidebar' | 'main' | 'rightbar' | 'shell.bottom' | 'shell.overlay' | 'shell.leading' | 'shell.header.search' | 'shell.header.account' | 'shell.header.accountActions' | 'shell.header.contributions'>
   & PropsStore<ReturnType<typeof createLayoutStore>>
   & PropsLocale<'common'>
   & InjectFace<AppFrameInjected>
@@ -128,9 +134,12 @@ function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart
 /** The three-column frame (see module doc). */
 export function AppFrame({
   useStore,
+  headerText,
   useSessions,
   usePanelInfo,
   useFoldedLandscape,
+  useHeaderAccountActions,
+  useHeaderContributions,
   actions,
   renderSlot,
   t,
@@ -139,6 +148,9 @@ export function AppFrame({
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
   const foldedLandscape = useFoldedLandscape(matches => matches)
+  const headerNarrow = viewport < SIDEBAR_DRAWER_BREAKPOINT
+  const hasAccountActions = useHeaderAccountActions(present => present)
+  const hasHeaderContributions = useHeaderContributions(present => present)
 
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
@@ -290,6 +302,7 @@ export function AppFrame({
       ref={frameRef}
       className={css.frame}
       style={{
+        ...{ '--alakai-header-sidebar-inset': `${cols.sidebar}px` },
         ...(windowsTitlebar
           ? { '--alakai-windows-sidebar-width': `${cols.sidebar}px` } : {}),
         gridTemplateColumns:
@@ -309,6 +322,9 @@ export function AppFrame({
         useSessions={useSessions}
         usePanelInfo={usePanelInfo}
       />
+      <Header renderSlot={renderSlot} narrow={headerNarrow} label={headerText('accountMenu')} inert={drawerOpen}
+        menuAvailable={hasAccountActions || headerNarrow && hasHeaderContributions} />
+      <div className={css.actionSurface} data-action-screen aria-hidden="true" />
       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}

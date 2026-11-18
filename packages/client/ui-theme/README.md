@@ -71,6 +71,8 @@ Shared menus use the Pajamas dropdown color at 85% opacity through `--dsw-menu-s
 
 The service owns theme, font-size, and font-family state and publishes snapshots. The ui-layout presenter applies those snapshots, and the token sheets own the color and conversation text scales.
 
+The Markdown heading scale applies the configured content-size delta to Pajamas sizes. Syntax colors select inks from the active palette. Code still uses the separate code font and size settings.
+
 ### Stylesheets
 
 The style installer publishes `--alakai-hairline-width` on the document root and updates it through one device-pixel-ratio listener when the document has a window. Documents without a window receive the stylesheets and use the CSS fallback width. Its width matches a 0.5px border rounded down to whole device pixels, with a one-device-pixel minimum. Only styles that explicitly consume this variable use the width; plugin disposal releases the listener and restores the previous root declaration.

@@ -17,6 +17,7 @@
 // Image thumbnails and subagent rows stay out: the first needs real attachment
 // bytes (image-display.expected.e2e.ts owns that route) and the second needs a
 // child session (subagent-conversation owns it).
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -493,24 +494,29 @@ describe('web e2e: clickable links gallery', () => {
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, ['ui.expected.md'])
+    const directory = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR
+    if (directory !== undefined) {
+      await markdown.first().scrollIntoViewIfNeeded()
+      await page.screenshot({ path: join(directory, 'markdown-links-en-light.png') })
+      await noExitTerminal.scrollIntoViewIfNeeded()
+      await page.screenshot({ path: join(directory, 'terminal-en-light.png') })
+    }
 
-    // The link language itself — ARIA records none of it, so pin the computed
-    // styles: link-blue 500-weight text, no underline at rest, dotted underline
-    // on hover, and a leading currentColor glyph. Light theme, so the link
-    // alias resolves to deepseek-500.
-    const LINK_BLUE = 'rgb(65, 118, 230)'
+    // Inline Markdown links carry a resting underline. Standalone Web links
+    // use the theme link ink and reveal their underline on hover.
+    const LINK_BLUE = 'rgb(39, 89, 159)'
     const styleOf = async (target: ReturnType<Page['locator']>, property: string): Promise<string> =>
       target.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property)
     const guideLink = markdown.locator(`a[href="${GUIDE_URL}"]`).first()
-    for (const [name, link] of [
-      ['markdown anchor', guideLink],
-      ['file mention', mentions.first()],
-      ['search source', sourceLink.first()],
-      ['fetch url', page.locator(`[data-web="fetch"] a[href="${FETCH_URL}"]`)],
+    for (const [name, link, inline] of [
+      ['markdown anchor', guideLink, true],
+      ['file mention', mentions.first(), true],
+      ['search source', sourceLink.first(), false],
+      ['fetch url', page.locator(`[data-web="fetch"] a[href="${FETCH_URL}"]`), false],
     ] as const) {
       expect.soft(await styleOf(link, 'color'), `${name} color`).toBe(LINK_BLUE)
       expect.soft(await styleOf(link, 'font-weight'), `${name} weight`).toBe('500')
-      expect.soft(await styleOf(link, 'text-decoration-line'), `${name} at rest`).toBe('none')
+      expect.soft(await styleOf(link, 'text-decoration-line'), `${name} at rest`).toBe(inline ? 'underline' : 'none')
       expect.soft(await link.locator('svg').count(), `${name} glyph`).toBe(1)
     }
     // A mapped host leads with its own mark; the unmapped docs host keeps the
@@ -522,10 +528,10 @@ describe('web e2e: clickable links gallery', () => {
     expect(repoMark).not.toBe(globeMark)
     await guideLink.hover()
     expect(await styleOf(guideLink, 'text-decoration-line')).toBe('underline')
-    expect(await styleOf(guideLink, 'text-decoration-style')).toBe('dotted')
-    expect(await styleOf(guideLink, 'text-underline-offset')).toBe('3px')
+    expect(await styleOf(guideLink, 'text-decoration-style')).toBe('solid')
+    expect(Number.parseFloat(await styleOf(guideLink, 'text-underline-offset'))).toBeGreaterThan(0)
     await mentions.first().hover()
-    expect(await styleOf(mentions.first(), 'text-decoration-style')).toBe('dotted')
+    expect(await styleOf(mentions.first(), 'text-decoration-style')).toBe('solid')
     // The excluded grey affordance: tool-row file links keep their own color.
     expect(await styleOf(page.locator('button[class*="fileLink"]').first(), 'color')).not.toBe(LINK_BLUE)
 

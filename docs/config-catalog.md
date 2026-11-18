@@ -343,7 +343,7 @@ export interface Config {
 ## `@alakai-harness/alakai-api-workspace-controller`
 
 - `inject`: `remoteAccess` · `typert` · `workspaceRegistry`
-- `source`: [`packages/api/workspace-controller/src/index.ts:37`](../packages/api/workspace-controller/src/index.ts)
+- `source`: [`packages/api/workspace-controller/src/index.ts:43`](../packages/api/workspace-controller/src/index.ts)
 
 ```ts config-catalog
 /** First-use directory policy for the Host account. */
@@ -592,6 +592,24 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@alakai-harness/alakai-client-ui-plugin-manager -->
+
+<!-- BEGIN GENERATED config-catalog:@alakai-harness/alakai-client-ui-search -->
+<a id="alakai-harnessalakai-client-ui-search"></a>
+
+## `@alakai-harness/alakai-client-ui-search`
+
+- `source`: [`packages/client/ui-search/src/config.ts:5`](../packages/client/ui-search/src/config.ts)
+
+```ts config-catalog
+/** Search timing and maximum displayed results per source. */
+export interface Config {
+  /** Delay after input before searching, in milliseconds. */
+  debounceMs: number
+  /** Maximum unique results shown from each source. */
+  limit: number
+}
+```
+<!-- END GENERATED config-catalog:@alakai-harness/alakai-client-ui-search -->
 
 <!-- BEGIN GENERATED config-catalog:@alakai-harness/alakai-client-ui-settings-account -->
 <a id="alakai-harnessalakai-client-ui-settings-account"></a>

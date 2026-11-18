@@ -1,6 +1,9 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { Button } from './Button.tsx'
+import { FoldToggle } from './FoldToggle.tsx'
 import { headTailCap } from './head-tail-cap.ts'
+import { IconChevronRightOutlineRegular } from './icons/index.tsx'
 import { useClipboardCopy } from './use-clipboard-copy.ts'
 import css from './SearchBlock.module.css'
 
@@ -234,6 +237,7 @@ export function SearchBlock(props: SearchBlockProps) {
         aria-expanded={!row.collapsed}
         onClick={() => { toggleFile(row.index) }}
       >
+        <IconChevronRightOutlineRegular size={14} className={css.chevron} />
         <span className={css.filePath}>{row.path}</span>
         <span className={css.fileCount}>{row.count}</span>
       </button>
@@ -245,9 +249,9 @@ export function SearchBlock(props: SearchBlockProps) {
       <div className={css.header}>
         <span className={css.summary}>{summaryText(props, shown, truncated, total)}</span>
         {!empty && (
-          <button type="button" className={css.copyButton} onClick={onCopy}>
+          <Button size="sm" className={css.copyButton} onClick={onCopy}>
             {copied ? props.labels.copied : props.labels.copy}
-          </button>
+          </Button>
         )}
       </div>
       {empty
@@ -258,15 +262,13 @@ export function SearchBlock(props: SearchBlockProps) {
               <div key={rowKey(row)}>{renderRow(row)}</div>
             ))}
             {hidden > 0 && (
-              <button
-                type="button"
+              <FoldToggle
                 className={css.expand}
-                aria-expanded={expanded}
-                aria-label={expanded ? props.labels.collapseAria : props.labels.expandAria(hidden)}
-                onClick={onToggle}
-              >
-                {expanded ? props.labels.collapse : props.labels.expand(hidden)}
-              </button>
+                expanded={expanded}
+                hidden={hidden}
+                labels={props.labels}
+                onToggle={onToggle}
+              />
             )}
             {tailHeader !== undefined && (
               <div key={`tailHeader:${rowKey(tailHeader)}`}>{renderRow(tailHeader)}</div>

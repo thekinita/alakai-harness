@@ -47,6 +47,17 @@ function mountFrame(core: SlotCore) {
 const flushMicrotasks = () => new Promise<void>((resolve) => { queueMicrotask(resolve) })
 
 describe('a-priori root and declaration gate', () => {
+  it('rejects shadowing in a list with unique IDs', () => {
+    const core = new SlotCore()
+    core.register({
+      name: 'root', children: { 'test.list': { kind: 'list', scope: 'root', uniqueIds: true } },
+    }, Comp as never)
+    const remove = core.register({ name: 'test.list', id: 'same', priority: 1 }, Comp)
+    expect(() => core.register({ name: 'test.list', id: 'same', priority: 2 }, Comp)).toThrow(/already has an entry with id/)
+    remove()
+    expect(() => core.register({ name: 'test.list', id: 'same', priority: 2 }, Comp)).not.toThrow()
+  })
+
   it('seeds root as single/root at construction', () => {
     const core = new SlotCore()
     expect(core.specDynamic('root')).toEqual({ kind: 'single', scope: 'root' })

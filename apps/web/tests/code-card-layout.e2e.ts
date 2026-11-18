@@ -1,4 +1,5 @@
 /** Browser geometry for read offsets and horizontally scrolled diff fills. */
+import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
@@ -93,6 +94,19 @@ describe('web e2e: code-card layout', () => {
     try { await browser?.close() } finally { await scaffold?.close() }
   })
 
+  it('copies raw read output without line numbers', async () => {
+    const card = page.locator('[data-read]').filter({ hasText: 'offset-99999.txt' })
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await card.getByRole('button', { name: /^Copy/ }).click()
+    await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).split(/\r?\n/)))
+      .toEqual(['short', LONG_LINE])
+    const directory = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR
+    if (directory !== undefined) {
+      await card.scrollIntoViewIfNeeded()
+      await page.screenshot({ path: join(directory, 'read-copy-en-1680-light.png') })
+    }
+  })
+
   it.each(OFFSETS)('keeps offset %i line numbers clear of aligned source in both wrap modes', async (offset) => {
     onTestFailed(() => saveFailureShot(page, `code-card-offset-${offset}`))
     const card = page.locator('[data-read]').filter({ hasText: `offset-${offset}.txt` })
@@ -139,6 +153,10 @@ describe('web e2e: code-card layout', () => {
           fills: rows.map(row => ({
             width: row.getBoundingClientRect().width, right: row.getBoundingClientRect().right,
             fill: getComputedStyle(row).backgroundColor, marker: getComputedStyle(row).boxShadow,
+            expectedFill: getComputedStyle(row).getPropertyValue(
+              getComputedStyle(row, '::before').content.includes('+')
+                ? '--gl-feedback-success-background-color' : '--gl-feedback-danger-background-color',
+            ),
           })),
           scrollWidth: element.scrollWidth, right: viewport.right,
         }
@@ -149,11 +167,24 @@ describe('web e2e: code-card layout', () => {
       for (const row of result.fills) {
         expect(row.width).toBeGreaterThanOrEqual(result.scrollWidth - 1)
         expect(row.right).toBeGreaterThanOrEqual(result.right - 1)
-        expect(row.fill).toMatch(dark ? /0\.12\)$/ : /0\.08\)$/)
+        const resolved = await page.evaluate((color) => {
+          const sample = document.createElement('span')
+          sample.style.backgroundColor = color
+          document.body.append(sample)
+          const fill = getComputedStyle(sample).backgroundColor
+          sample.remove()
+          return fill
+        }, row.expectedFill)
+        expect(row.fill).toBe(resolved)
         expect(row.marker).toContain('inset')
       }
     }
     await wrap.click()
+    const directory = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR
+    if (directory !== undefined && dark) {
+      await card.scrollIntoViewIfNeeded()
+      await page.screenshot({ path: join(directory, 'diff-en-1680-dark.png') })
+    }
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   })
