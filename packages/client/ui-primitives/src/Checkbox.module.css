@@ -1,20 +1,53 @@
 .checkbox {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  align-items: start;
+  gap: var(--gl-spacing-scale-3);
+  min-inline-size: 0;
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .checkbox input {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--dsw-alias-brand-primary);
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 2px 0 0;
+  border: 1px solid var(--gl-control-border-color-default);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-control-background-color-default);
   cursor: inherit;
+}
+
+.checkbox input:checked {
+  border-color: var(--gl-control-border-color-selected-default);
+  background: var(--gl-control-background-color-selected-default);
+}
+
+.checkbox input:checked::after {
+  content: '';
+  inline-size: 8px;
+  block-size: 4px;
+  border: solid var(--gl-control-indicator-color-selected);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+@media (hover: hover) {
+  .checkbox:hover input:not(:disabled) {
+    border-color: var(--gl-control-border-color-hover);
+  }
+
+  .checkbox:hover input:checked:not(:disabled) {
+    border-color: var(--gl-control-border-color-selected-hover);
+    background: var(--gl-control-background-color-selected-hover);
+  }
 }
 
 .checkbox input:focus-visible {
@@ -23,6 +56,35 @@
 }
 
 .checkbox:has(input:disabled) {
+  color: var(--gl-text-color-disabled);
   cursor: default;
-  opacity: 0.5;
+}
+
+.checkbox input:disabled {
+  border-color: var(--gl-control-border-color-disabled);
+  background: var(--gl-control-background-color-disabled);
+}
+
+.checkbox input:checked:disabled {
+  border-color: var(--gl-control-border-color-selected-disabled);
+  background: var(--gl-control-background-color-selected-disabled);
+}
+
+@media (pointer: coarse) {
+  .checkbox {
+    box-sizing: border-box;
+    min-block-size: 24px;
+    padding-block: var(--gl-spacing-scale-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .checkbox input {
+    appearance: auto;
+    display: block;
+  }
+
+  .checkbox input:checked::after {
+    content: none;
+  }
 }

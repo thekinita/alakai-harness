@@ -4,6 +4,7 @@
  * icon references its `dsw-icon-<glyph>-<weight>` symbol in the document icon
  * sprite that ui-theme maintains, so a theme can replace the artwork without
  * touching callers and the artwork inherits `currentColor` and CSS variables.
+ * Pajamas glyphs use fixed contours by default for both Regular and Medium.
  */
 import { ICON_ARTWORK, iconSymbolId, type IconGlyph, type IconWeight } from './artwork.ts'
 import type { IconProps } from './props.ts'
@@ -30,16 +31,16 @@ export const IconLayersOutlineRegular = productIcon('layers-outline', 'regular')
 /** Medium IconLayersOutline artwork with a 1.3px stroke. */
 export const IconLayersOutlineMedium = productIcon('layers-outline', 'medium')
 
-/** Regular one-pixel IconNewChatOutline artwork. */
+/** Regular IconNewChatOutline artwork. */
 export const IconNewChatOutlineRegular = productIcon('new-chat-outline', 'regular')
 
-/** Medium IconNewChatOutline artwork with a 1.3px stroke. */
+/** Medium IconNewChatOutline artwork. */
 export const IconNewChatOutlineMedium = productIcon('new-chat-outline', 'medium')
 
-/** Regular one-pixel IconSearchOutline artwork. */
+/** Regular IconSearchOutline artwork. */
 export const IconSearchOutlineRegular = productIcon('search-outline', 'regular')
 
-/** Medium IconSearchOutline artwork with a 1.3px stroke. */
+/** Medium IconSearchOutline artwork. */
 export const IconSearchOutlineMedium = productIcon('search-outline', 'medium')
 
 /** Regular one-pixel IconGlobeOutline artwork. */
@@ -48,34 +49,34 @@ export const IconGlobeOutlineRegular = productIcon('globe-outline', 'regular')
 /** Medium IconGlobeOutline artwork with a 1.3px stroke. */
 export const IconGlobeOutlineMedium = productIcon('globe-outline', 'medium')
 
-/** Regular one-pixel IconSettingsOutline artwork. */
+/** Regular IconSettingsOutline artwork. */
 export const IconSettingsOutlineRegular = productIcon('settings-outline', 'regular')
 
-/** Medium IconSettingsOutline artwork with a 1.3px stroke. */
+/** Medium IconSettingsOutline artwork. */
 export const IconSettingsOutlineMedium = productIcon('settings-outline', 'medium')
 
-/** Regular one-pixel IconPanelLeftOutline artwork. */
+/** Regular IconPanelLeftOutline artwork. */
 export const IconPanelLeftOutlineRegular = productIcon('panel-left-outline', 'regular')
 
-/** Medium IconPanelLeftOutline artwork with a 1.3px stroke. */
+/** Medium IconPanelLeftOutline artwork. */
 export const IconPanelLeftOutlineMedium = productIcon('panel-left-outline', 'medium')
 
-/** Regular IconEllipsisOutline artwork; its fill-only geometry is weight-independent. */
+/** Regular horizontal more-actions icon. */
 export const IconEllipsisOutlineRegular = productIcon('ellipsis-outline', 'regular')
 
-/** Medium IconEllipsisOutline artwork; it matches Regular because the geometry is fill-only. */
+/** Medium horizontal more-actions icon. */
 export const IconEllipsisOutlineMedium = productIcon('ellipsis-outline', 'medium')
 
-/** Regular one-pixel IconPlusOutline artwork. */
+/** Regular IconPlusOutline artwork. */
 export const IconPlusOutlineRegular = productIcon('plus-outline', 'regular')
 
-/** Medium IconPlusOutline artwork with a 1.3px stroke. */
+/** Medium IconPlusOutline artwork. */
 export const IconPlusOutlineMedium = productIcon('plus-outline', 'medium')
 
-/** Regular one-pixel IconCheckOutline artwork. */
+/** Regular IconCheckOutline artwork. */
 export const IconCheckOutlineRegular = productIcon('check-outline', 'regular')
 
-/** Medium IconCheckOutline artwork with a 1.3px stroke. */
+/** Medium IconCheckOutline artwork. */
 export const IconCheckOutlineMedium = productIcon('check-outline', 'medium')
 
 /** Regular one-pixel IconBranchOutline artwork. */
@@ -84,22 +85,22 @@ export const IconBranchOutlineRegular = productIcon('branch-outline', 'regular')
 /** Medium IconBranchOutline artwork with a 1.3px stroke. */
 export const IconBranchOutlineMedium = productIcon('branch-outline', 'medium')
 
-/** Regular one-pixel IconChevronDownOutline artwork. */
+/** Regular IconChevronDownOutline artwork. */
 export const IconChevronDownOutlineRegular = productIcon('chevron-down-outline', 'regular')
 
-/** Medium IconChevronDownOutline artwork with a 1.3px stroke. */
+/** Medium IconChevronDownOutline artwork. */
 export const IconChevronDownOutlineMedium = productIcon('chevron-down-outline', 'medium')
 
-/** Regular one-pixel IconChevronLeftOutline artwork. */
+/** Regular IconChevronLeftOutline artwork. */
 export const IconChevronLeftOutlineRegular = productIcon('chevron-left-outline', 'regular')
 
-/** Medium IconChevronLeftOutline artwork with a 1.3px stroke. */
+/** Medium IconChevronLeftOutline artwork. */
 export const IconChevronLeftOutlineMedium = productIcon('chevron-left-outline', 'medium')
 
-/** Regular one-pixel IconChevronRightOutline artwork. */
+/** Regular IconChevronRightOutline artwork. */
 export const IconChevronRightOutlineRegular = productIcon('chevron-right-outline', 'regular')
 
-/** Medium IconChevronRightOutline artwork with a 1.3px stroke. */
+/** Medium IconChevronRightOutline artwork. */
 export const IconChevronRightOutlineMedium = productIcon('chevron-right-outline', 'medium')
 
 /** Regular IconTriangleRightFill artwork; its fill-only geometry is weight-independent. */
@@ -108,40 +109,40 @@ export const IconTriangleRightFillRegular = productIcon('triangle-right-fill', '
 /** Medium IconTriangleRightFill artwork; it matches Regular because the geometry is fill-only. */
 export const IconTriangleRightFillMedium = productIcon('triangle-right-fill', 'medium')
 
-/** Regular one-pixel IconChevronUpOutline artwork. */
+/** Regular IconChevronUpOutline artwork. */
 export const IconChevronUpOutlineRegular = productIcon('chevron-up-outline', 'regular')
 
-/** Medium IconChevronUpOutline artwork with a 1.3px stroke. */
+/** Medium IconChevronUpOutline artwork. */
 export const IconChevronUpOutlineMedium = productIcon('chevron-up-outline', 'medium')
 
-/** Regular one-pixel IconCloseOutline artwork. */
+/** Regular IconCloseOutline artwork. */
 export const IconCloseOutlineRegular = productIcon('close-outline', 'regular')
 
-/** Medium IconCloseOutline artwork with a 1.3px stroke. */
+/** Medium IconCloseOutline artwork. */
 export const IconCloseOutlineMedium = productIcon('close-outline', 'medium')
 
-/** Regular one-pixel IconCloseFill artwork. */
+/** Regular compact close icon. */
 export const IconCloseFillRegular = productIcon('close-fill', 'regular')
 
-/** Medium IconCloseFill artwork with a 1.3px stroke. */
+/** Medium compact close icon. */
 export const IconCloseFillMedium = productIcon('close-fill', 'medium')
 
-/** Regular IconCloseCircleFill artwork (cross knocked out of a filled disc); its fill-only geometry is weight-independent. */
+/** Regular circled close with a transparent cross. */
 export const IconCloseCircleFillRegular = productIcon('close-circle-fill', 'regular')
 
-/** Medium IconCloseCircleFill artwork; it matches Regular because the geometry is fill-only. */
+/** Medium circled close with a transparent cross. */
 export const IconCloseCircleFillMedium = productIcon('close-circle-fill', 'medium')
 
-/** Regular one-pixel IconCopyOutline artwork. */
+/** Regular IconCopyOutline artwork. */
 export const IconCopyOutlineRegular = productIcon('copy-outline', 'regular')
 
-/** Medium IconCopyOutline artwork with a 1.3px stroke. */
+/** Medium IconCopyOutline artwork. */
 export const IconCopyOutlineMedium = productIcon('copy-outline', 'medium')
 
-/** Regular one-pixel IconRefreshOutline artwork. */
+/** Regular IconRefreshOutline artwork. */
 export const IconRefreshOutlineRegular = productIcon('refresh-outline', 'regular')
 
-/** Medium IconRefreshOutline artwork with a 1.3px stroke. */
+/** Medium IconRefreshOutline artwork. */
 export const IconRefreshOutlineMedium = productIcon('refresh-outline', 'medium')
 
 /** Regular one-pixel IconLikeOutline artwork. */
@@ -168,10 +169,10 @@ export const IconDislikeFillRegular = productIcon('dislike-fill', 'regular')
 /** Medium IconDislikeFill artwork with a 1.3px stroke. */
 export const IconDislikeFillMedium = productIcon('dislike-fill', 'medium')
 
-/** Regular one-pixel IconShareOutline artwork. */
+/** Regular IconShareOutline artwork. */
 export const IconShareOutlineRegular = productIcon('share-outline', 'regular')
 
-/** Medium IconShareOutline artwork with a 1.3px stroke. */
+/** Medium IconShareOutline artwork. */
 export const IconShareOutlineMedium = productIcon('share-outline', 'medium')
 
 /** Regular one-pixel IconDeliverDoc artwork. */
@@ -180,10 +181,10 @@ export const IconDeliverDocRegular = productIcon('deliver-doc', 'regular')
 /** Medium IconDeliverDoc artwork with a 1.3px stroke. */
 export const IconDeliverDocMedium = productIcon('deliver-doc', 'medium')
 
-/** Regular one-pixel IconEditOutline artwork. */
+/** Regular IconEditOutline artwork. */
 export const IconEditOutlineRegular = productIcon('edit-outline', 'regular')
 
-/** Medium IconEditOutline artwork with a 1.3px stroke. */
+/** Medium IconEditOutline artwork. */
 export const IconEditOutlineMedium = productIcon('edit-outline', 'medium')
 
 /** Regular one-pixel IconThinkOutline artwork. */
@@ -210,16 +211,16 @@ export const IconContextInjectionOutlineRegular = productIcon('context-injection
 /** Medium IconContextInjectionOutline artwork with a 1.3px stroke. */
 export const IconContextInjectionOutlineMedium = productIcon('context-injection-outline', 'medium')
 
-/** Regular one-pixel IconLinkOutline artwork. */
+/** Regular IconLinkOutline artwork. */
 export const IconLinkOutlineRegular = productIcon('link-outline', 'regular')
 
-/** Medium IconLinkOutline artwork with a 1.3px stroke. */
+/** Medium IconLinkOutline artwork. */
 export const IconLinkOutlineMedium = productIcon('link-outline', 'medium')
 
-/** Regular one-pixel IconRightUpOutline artwork. */
+/** Regular IconRightUpOutline artwork. */
 export const IconRightUpOutlineRegular = productIcon('right-up-outline', 'regular')
 
-/** Medium IconRightUpOutline artwork with a 1.3px stroke. */
+/** Medium IconRightUpOutline artwork. */
 export const IconRightUpOutlineMedium = productIcon('right-up-outline', 'medium')
 
 /** Regular one-pixel IconEnhanceOutline artwork. */
@@ -228,10 +229,10 @@ export const IconEnhanceOutlineRegular = productIcon('enhance-outline', 'regular
 /** Medium IconEnhanceOutline artwork with a 1.3px stroke. */
 export const IconEnhanceOutlineMedium = productIcon('enhance-outline', 'medium')
 
-/** Regular one-pixel IconTrashOutline artwork. */
+/** Regular IconTrashOutline artwork. */
 export const IconTrashOutlineRegular = productIcon('trash-outline', 'regular')
 
-/** Medium IconTrashOutline artwork with a 1.3px stroke. */
+/** Medium IconTrashOutline artwork. */
 export const IconTrashOutlineMedium = productIcon('trash-outline', 'medium')
 
 /** Regular one-pixel IconWarningOutline artwork. */
@@ -240,22 +241,22 @@ export const IconWarningOutlineRegular = productIcon('warning-outline', 'regular
 /** Medium IconWarningOutline artwork with a 1.3px stroke. */
 export const IconWarningOutlineMedium = productIcon('warning-outline', 'medium')
 
-/** Regular IconCheckCircleFill artwork (circled check); its fill-only geometry is weight-independent. */
+/** Regular filled success disc with a transparent check. */
 export const IconCheckCircleFillRegular = productIcon('check-circle-fill', 'regular')
 
-/** Medium IconCheckCircleFill artwork; it matches Regular because the geometry is fill-only. */
+/** Medium filled success disc with a transparent check. */
 export const IconCheckCircleFillMedium = productIcon('check-circle-fill', 'medium')
 
-/** Regular rounded warning triangle with an exclamation mark. */
+/** Regular warning triangle with an exclamation mark. */
 export const IconWarningTriangleOutlineRegular = productIcon('warning-triangle-outline', 'regular')
 
-/** Medium rounded warning triangle with an exclamation mark. */
+/** Medium warning triangle with an exclamation mark. */
 export const IconWarningTriangleOutlineMedium = productIcon('warning-triangle-outline', 'medium')
 
-/** Regular one-pixel IconUserOutline artwork. */
+/** Regular IconUserOutline artwork. */
 export const IconUserOutlineRegular = productIcon('user-outline', 'regular')
 
-/** Medium IconUserOutline artwork with a 1.3px stroke. */
+/** Medium IconUserOutline artwork. */
 export const IconUserOutlineMedium = productIcon('user-outline', 'medium')
 
 /** Regular one-pixel IconUsersOutline artwork: a front person with a second person behind. */
@@ -264,22 +265,22 @@ export const IconUsersOutlineRegular = productIcon('users-outline', 'regular')
 /** Medium IconUsersOutline artwork with a 1.3px stroke. */
 export const IconUsersOutlineMedium = productIcon('users-outline', 'medium')
 
-/** Regular one-pixel IconPaperPlaneOutline artwork. */
+/** Regular IconPaperPlaneOutline artwork. */
 export const IconPaperPlaneOutlineRegular = productIcon('paper-plane-outline', 'regular')
 
-/** Medium IconPaperPlaneOutline artwork with a 1.3px stroke. */
+/** Medium IconPaperPlaneOutline artwork. */
 export const IconPaperPlaneOutlineMedium = productIcon('paper-plane-outline', 'medium')
 
-/** Regular IconStopFill artwork; its fill-only geometry is weight-independent. */
+/** Regular filled stop icon. */
 export const IconStopFillRegular = productIcon('stop-fill', 'regular')
 
-/** Medium IconStopFill artwork; it matches Regular because the geometry is fill-only. */
+/** Medium filled stop icon. */
 export const IconStopFillMedium = productIcon('stop-fill', 'medium')
 
-/** Regular one-pixel IconPaperclipOutline artwork. */
+/** Regular IconPaperclipOutline artwork. */
 export const IconPaperclipOutlineRegular = productIcon('paperclip-outline', 'regular')
 
-/** Medium IconPaperclipOutline artwork with a 1.3px stroke. */
+/** Medium IconPaperclipOutline artwork. */
 export const IconPaperclipOutlineMedium = productIcon('paperclip-outline', 'medium')
 
 /** Regular one-pixel IconLoadingOutline artwork. */
@@ -288,28 +289,28 @@ export const IconLoadingOutlineRegular = productIcon('loading-outline', 'regular
 /** Medium IconLoadingOutline artwork with a 1.3px stroke. */
 export const IconLoadingOutlineMedium = productIcon('loading-outline', 'medium')
 
-/** Regular one-pixel IconDownloadOutline artwork. */
+/** Regular IconDownloadOutline artwork. */
 export const IconDownloadOutlineRegular = productIcon('download-outline', 'regular')
 
-/** Medium IconDownloadOutline artwork with a 1.3px stroke. */
+/** Medium IconDownloadOutline artwork. */
 export const IconDownloadOutlineMedium = productIcon('download-outline', 'medium')
 
-/** Regular one-pixel IconPlayOutline artwork. */
+/** Regular IconPlayOutline artwork. */
 export const IconPlayOutlineRegular = productIcon('play-outline', 'regular')
 
-/** Medium IconPlayOutline artwork with a 1.3px stroke. */
+/** Medium IconPlayOutline artwork. */
 export const IconPlayOutlineMedium = productIcon('play-outline', 'medium')
 
-/** Regular one-pixel IconPauseOutline artwork. */
+/** Regular IconPauseOutline artwork. */
 export const IconPauseOutlineRegular = productIcon('pause-outline', 'regular')
 
-/** Medium IconPauseOutline artwork with a 1.3px stroke. */
+/** Medium IconPauseOutline artwork. */
 export const IconPauseOutlineMedium = productIcon('pause-outline', 'medium')
 
-/** Regular one-pixel IconFullscreenOutline artwork. */
+/** Regular IconFullscreenOutline artwork. */
 export const IconFullscreenOutlineRegular = productIcon('fullscreen-outline', 'regular')
 
-/** Medium IconFullscreenOutline artwork with a 1.3px stroke. */
+/** Medium IconFullscreenOutline artwork. */
 export const IconFullscreenOutlineMedium = productIcon('fullscreen-outline', 'medium')
 
 /** Regular one-pixel IconCodeOutline artwork. */
@@ -324,10 +325,10 @@ export const IconCordisPluginOutlineRegular = productIcon('cordis-plugin-outline
 /** Medium IconCordisPluginOutline artwork with a 1.3px stroke. */
 export const IconCordisPluginOutlineMedium = productIcon('cordis-plugin-outline', 'medium')
 
-/** Regular one-pixel IconApiOutline artwork. */
+/** Regular IconApiOutline artwork. */
 export const IconApiOutlineRegular = productIcon('api-outline', 'regular')
 
-/** Medium IconApiOutline artwork with a 1.3px stroke. */
+/** Medium IconApiOutline artwork. */
 export const IconApiOutlineMedium = productIcon('api-outline', 'medium')
 
 /** Regular one-pixel IconPersonalizationOutline artwork. */
@@ -336,16 +337,16 @@ export const IconPersonalizationOutlineRegular = productIcon('personalization-ou
 /** Medium IconPersonalizationOutline artwork with a 1.3px stroke. */
 export const IconPersonalizationOutlineMedium = productIcon('personalization-outline', 'medium')
 
-/** Regular one-pixel IconProjectAddOutline artwork. */
+/** Regular IconProjectAddOutline artwork. */
 export const IconProjectAddOutlineRegular = productIcon('project-add-outline', 'regular')
 
-/** Medium IconProjectAddOutline artwork with a 1.3px stroke. */
+/** Medium IconProjectAddOutline artwork. */
 export const IconProjectAddOutlineMedium = productIcon('project-add-outline', 'medium')
 
-/** Regular one-pixel IconFolderOpenOutline artwork. */
+/** Regular IconFolderOpenOutline artwork. */
 export const IconFolderOpenOutlineRegular = productIcon('folder-open-outline', 'regular')
 
-/** Medium IconFolderOpenOutline artwork with a 1.3px stroke. */
+/** Medium IconFolderOpenOutline artwork. */
 export const IconFolderOpenOutlineMedium = productIcon('folder-open-outline', 'medium')
 
 /** Regular IconFolderOpen artwork; its fill-only geometry is weight-independent. */
@@ -366,22 +367,22 @@ export const IconTreeCornerRegular = productIcon('tree-corner', 'regular')
 /** Medium IconTreeCorner artwork with a 1.3px stroke. */
 export const IconTreeCornerMedium = productIcon('tree-corner', 'medium')
 
-/** Regular one-pixel IconLightOutline artwork. */
+/** Regular IconLightOutline artwork. */
 export const IconLightOutlineRegular = productIcon('light-outline', 'regular')
 
-/** Medium IconLightOutline artwork with a 1.3px stroke. */
+/** Medium IconLightOutline artwork. */
 export const IconLightOutlineMedium = productIcon('light-outline', 'medium')
 
-/** Regular one-pixel IconDarkOutline artwork. */
+/** Regular IconDarkOutline artwork. */
 export const IconDarkOutlineRegular = productIcon('dark-outline', 'regular')
 
-/** Medium IconDarkOutline artwork with a 1.3px stroke. */
+/** Medium IconDarkOutline artwork. */
 export const IconDarkOutlineMedium = productIcon('dark-outline', 'medium')
 
-/** Regular one-pixel IconFollowsystemOutline artwork. */
+/** Regular IconFollowsystemOutline artwork. */
 export const IconFollowsystemOutlineRegular = productIcon('followsystem-outline', 'regular')
 
-/** Medium IconFollowsystemOutline artwork with a 1.3px stroke. */
+/** Medium IconFollowsystemOutline artwork. */
 export const IconFollowsystemOutlineMedium = productIcon('followsystem-outline', 'medium')
 
 /** Regular one-pixel IconDataOutline artwork. */
@@ -396,22 +397,22 @@ export const IconDatabaseOutlineRegular = productIcon('database-outline', 'regul
 /** Medium IconDatabaseOutline artwork with a 1.3px stroke. */
 export const IconDatabaseOutlineMedium = productIcon('database-outline', 'medium')
 
-/** Regular one-pixel IconClockOutline artwork. */
+/** Regular IconClockOutline artwork. */
 export const IconClockOutlineRegular = productIcon('clock-outline', 'regular')
 
-/** Medium IconClockOutline artwork with a 1.3px stroke. */
+/** Medium IconClockOutline artwork. */
 export const IconClockOutlineMedium = productIcon('clock-outline', 'medium')
 
-/** Regular one-pixel IconGaugeOutline artwork. */
+/** Regular IconGaugeOutline artwork. */
 export const IconGaugeOutlineRegular = productIcon('gauge-outline', 'regular')
 
-/** Medium IconGaugeOutline artwork with a 1.3px stroke. */
+/** Medium IconGaugeOutline artwork. */
 export const IconGaugeOutlineMedium = productIcon('gauge-outline', 'medium')
 
-/** Regular one-pixel IconSendOutline artwork. */
+/** Regular IconSendOutline artwork. */
 export const IconSendOutlineRegular = productIcon('send-outline', 'regular')
 
-/** Medium IconSendOutline artwork with a 1.3px stroke. */
+/** Medium IconSendOutline artwork. */
 export const IconSendOutlineMedium = productIcon('send-outline', 'medium')
 
 /** Regular one-pixel IconQueueOutline artwork. */
@@ -420,10 +421,10 @@ export const IconQueueOutlineRegular = productIcon('queue-outline', 'regular')
 /** Medium IconQueueOutline artwork with a 1.3px stroke. */
 export const IconQueueOutlineMedium = productIcon('queue-outline', 'medium')
 
-/** Regular one-pixel IconChecklistOutline artwork. */
+/** Regular IconChecklistOutline artwork. */
 export const IconChecklistOutlineRegular = productIcon('checklist-outline', 'regular')
 
-/** Medium IconChecklistOutline artwork with a 1.3px stroke. */
+/** Medium IconChecklistOutline artwork. */
 export const IconChecklistOutlineMedium = productIcon('checklist-outline', 'medium')
 
 /** Regular one-pixel IconListPenOutline artwork. */
@@ -456,10 +457,10 @@ export const IconSkillOutlineRegular = productIcon('skill-outline', 'regular')
 /** Medium IconSkillOutline artwork with a 1.3px stroke. */
 export const IconSkillOutlineMedium = productIcon('skill-outline', 'medium')
 
-/** Regular one-pixel IconQuestionOutline artwork. */
+/** Regular IconQuestionOutline artwork. */
 export const IconQuestionOutlineRegular = productIcon('question-outline', 'regular')
 
-/** Medium IconQuestionOutline artwork with a 1.3px stroke. */
+/** Medium IconQuestionOutline artwork. */
 export const IconQuestionOutlineMedium = productIcon('question-outline', 'medium')
 
 /** Regular IconInfoOutline artwork; its fill-only geometry is weight-independent. */
@@ -480,10 +481,10 @@ export const IconAlarmClockOutlineRegular = productIcon('alarm-clock-outline', '
 /** Medium IconAlarmClockOutline artwork with a 1.3px stroke. */
 export const IconAlarmClockOutlineMedium = productIcon('alarm-clock-outline', 'medium')
 
-/** Regular one-pixel IconArchiveOutline artwork. */
+/** Regular IconArchiveOutline artwork. */
 export const IconArchiveOutlineRegular = productIcon('archive-outline', 'regular')
 
-/** Medium IconArchiveOutline artwork with a 1.3px stroke. */
+/** Medium IconArchiveOutline artwork. */
 export const IconArchiveOutlineMedium = productIcon('archive-outline', 'medium')
 
 /** Regular one-pixel IconWrapLinesOutline artwork. */
@@ -528,10 +529,10 @@ export const IconShieldOutlineRegular = productIcon('shield-outline', 'regular')
 /** Medium IconShieldOutline artwork with a 1.3px stroke. */
 export const IconShieldOutlineMedium = productIcon('shield-outline', 'medium')
 
-/** Regular one-pixel IconCheckCircleOutline artwork. */
+/** Regular IconCheckCircleOutline artwork. */
 export const IconCheckCircleOutlineRegular = productIcon('check-circle-outline', 'regular')
 
-/** Medium IconCheckCircleOutline artwork with a 1.3px stroke. */
+/** Medium IconCheckCircleOutline artwork. */
 export const IconCheckCircleOutlineMedium = productIcon('check-circle-outline', 'medium')
 
 /** Regular one-pixel IconUnarchiveOutline artwork. */
@@ -540,28 +541,28 @@ export const IconUnarchiveOutlineRegular = productIcon('unarchive-outline', 'reg
 /** Medium IconUnarchiveOutline artwork with a 1.3px stroke. */
 export const IconUnarchiveOutlineMedium = productIcon('unarchive-outline', 'medium')
 
-/** Regular one-pixel IconPinOutline artwork. */
+/** Regular unselected pin. */
 export const IconPinOutlineRegular = productIcon('pin-outline', 'regular')
 
-/** Medium IconPinOutline artwork with a 1.3px stroke. */
+/** Medium unselected pin. */
 export const IconPinOutlineMedium = productIcon('pin-outline', 'medium')
 
-/** Regular one-pixel IconPinFill artwork. */
+/** Regular selected pin. */
 export const IconPinFillRegular = productIcon('pin-fill', 'regular')
 
-/** Medium IconPinFill artwork with a 1.3px stroke. */
+/** Medium selected pin. */
 export const IconPinFillMedium = productIcon('pin-fill', 'medium')
 
-/** Regular one-pixel IconFlatListOutline artwork. */
+/** Regular IconFlatListOutline artwork. */
 export const IconFlatListOutlineRegular = productIcon('flat-list-outline', 'regular')
 
-/** Medium IconFlatListOutline artwork with a 1.3px stroke. */
+/** Medium IconFlatListOutline artwork. */
 export const IconFlatListOutlineMedium = productIcon('flat-list-outline', 'medium')
 
-/** Regular one-pixel IconWorkspaceTreeOutline artwork. */
+/** Regular IconWorkspaceTreeOutline artwork. */
 export const IconWorkspaceTreeOutlineRegular = productIcon('workspace-tree-outline', 'regular')
 
-/** Medium IconWorkspaceTreeOutline artwork with a 1.3px stroke. */
+/** Medium IconWorkspaceTreeOutline artwork. */
 export const IconWorkspaceTreeOutlineMedium = productIcon('workspace-tree-outline', 'medium')
 
 /** Regular one-pixel IconChevronsUpDownOutline artwork. */
@@ -570,10 +571,10 @@ export const IconChevronsUpDownOutlineRegular = productIcon('chevrons-up-down-ou
 /** Medium IconChevronsUpDownOutline artwork with a 1.3px stroke. */
 export const IconChevronsUpDownOutlineMedium = productIcon('chevrons-up-down-outline', 'medium')
 
-/** Regular one-pixel IconDragHandleOutline artwork. */
+/** Regular IconDragHandleOutline artwork. */
 export const IconDragHandleOutlineRegular = productIcon('drag-handle-outline', 'regular')
 
-/** Medium IconDragHandleOutline artwork with a 1.3px stroke. */
+/** Medium IconDragHandleOutline artwork. */
 export const IconDragHandleOutlineMedium = productIcon('drag-handle-outline', 'medium')
 
 /** Regular one-pixel IconArchiveOffOutline artwork. */

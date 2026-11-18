@@ -208,6 +208,8 @@ async function compileFixture(): Promise<{ script: string; css: string }> {
     import ${source('ui-primitives/src/input-modality.ts')}
     import ${source('ui-theme/src/styles/base.css')}
     import ${source('ui-theme/src/styles/design-platform.css')}
+    import ${source('ui-theme/src/pajamas-pilot/tokens.css')}
+    import ${source('ui-theme/src/pajamas-pilot/tokens.dark.css')}
     import ${source('ui-theme/src/styles/focus.css')}
     import ${source('ui-theme/src/styles/gradient-shadow-text.css')}
     import triggerCss from ${source('ui-permission-presets/src/client/PermissionSelect.module.css')}
@@ -255,7 +257,7 @@ async function compileFixture(): Promise<{ script: string; css: string }> {
     logLevel: 'error',
     plugins: [{
       name: 'focus-rings-fixture',
-      resolveId(id) { if (id === entry) return entry },
+      resolveId(_id, _importer, options) { if (options.isEntry) return entry },
       load(id) { if (id === entry) return code },
     }],
     esbuild: { jsx: 'automatic', jsxDev: false },

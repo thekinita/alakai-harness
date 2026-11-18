@@ -4,11 +4,11 @@
  * control.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SnapshotStore } from '@alakai-harness/alakai-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import {
-  IconChevronDownOutlineRegular, Menu, RiskConfirmation,
+  focusWithoutRing, IconChevronDownOutlineRegular, Menu, RiskConfirmation,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PermissionSettingsState } from './settings-store.ts'
 import type { PermissionSettingsKey } from './locales.ts'
@@ -43,6 +43,7 @@ export function PermissionRow({ load, select, usePermission, t }: PermissionRowP
   const [open, setOpen] = useState(false)
   const [confirmingFullAccess, setConfirmingFullAccess] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     void load()
@@ -57,7 +58,7 @@ export function PermissionRow({ load, select, usePermission, t }: PermissionRowP
 
   if (state.status === 'unavailable') return null
   const selected = state.options.find(option => option.id === state.currentValue)
-  const busy = state.status === 'loading' || state.status === 'saving' || confirmingFullAccess
+  const busy = state.status === 'loading' || state.status === 'saving'
   const optionLabel = (option: PermissionSettingsState['options'][number]): string =>
     displayPermissionPreset(option.id, option.label, t)
   const label = selected !== undefined ? optionLabel(selected) : (busy ? t('loading') : t('unavailable'))
@@ -79,6 +80,8 @@ export function PermissionRow({ load, select, usePermission, t }: PermissionRowP
             setOpen(false)
             if (id === state.currentValue) return
             if (id === FULL_ACCESS_PRESET) {
+              const trigger = triggerRef.current
+              if (trigger !== null) focusWithoutRing(trigger, { preventScroll: true })
               setAcknowledged(false)
               setConfirmingFullAccess(true)
               return
@@ -89,6 +92,7 @@ export function PermissionRow({ load, select, usePermission, t }: PermissionRowP
           portal
           anchor={(
             <button
+              ref={triggerRef}
               type="button"
               className={css.selector}
               aria-haspopup="menu"

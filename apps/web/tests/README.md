@@ -28,6 +28,8 @@ Explicit scrolling uses `scrollIntoView` from `support.ts`: it resolves the loca
 
 Question-composer resize assertions wait for overflow, the clipping mask, and toggle visibility to agree after CSS scroll timelines update.
 
+[The P04 Web controls scenario](p04-controls.e2e.ts) checks localized settings controls and their sprite at wide and touch widths. Set `ALAKAI_P04_CAPTURE_DIR` to a private output directory to capture the product review scenes.
+
 [The snapshot after closing a sidebar pane](shortcuts-panels.e2e.ts) moves the pointer outside the controls and waits for hover tooltips to close before capture. Keyboard focus remains on the pane.
 
 [The same-origin terminal case](sidebar-terminal.e2e.ts) waits for the UI-triggered Host close operation before checking process termination. It also checks the first window's process, saved bindings and layout after reload.

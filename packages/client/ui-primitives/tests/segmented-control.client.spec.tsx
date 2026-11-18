@@ -136,11 +136,19 @@ describe('SegmentedControl', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('places the sliding indicator by selected index and option count', () => {
-    mount('import')
-    const list = screen.getByRole('tablist')
-    expect(list.style.getPropertyValue('--alakai-segment-count')).toBe('3')
-    expect(list.style.getPropertyValue('--alakai-segment-index')).toBe('2')
+  it('keeps an enabled tab reachable when the current panel is locked', () => {
+    const { onChange } = mount('custom', {
+      options: [OPTIONS[0]!, { value: 'custom', label: 'Custom', disabled: true }, OPTIONS[2]!],
+    })
+    expect(tab('Custom').getAttribute('aria-selected')).toBe('true')
+    expect(tab('Custom').tabIndex).toBe(-1)
+    expect(tab('Catalog').tabIndex).toBe(0)
+    tab('Catalog').focus()
+    fireEvent.keyDown(tab('Catalog'), { key: 'ArrowUp' })
+    expect(onChange).toHaveBeenLastCalledWith('import')
+    fireEvent.keyDown(tab('Catalog'), { key: 'ArrowDown' })
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(onChange).toHaveBeenLastCalledWith('import')
   })
 
   it('keeps a caller class alongside its own so a render site can place it', () => {
@@ -162,7 +170,10 @@ describe('SegmentedControl', () => {
     // A disabled button is unfocusable, so the walk keys cannot originate on
     // one; the click path is what a pointer can still reach.
     const { onChange } = mount('catalog', { disabled: true })
-    for (const name of ['Catalog', 'Custom', 'Import']) expect(tab(name).disabled).toBe(true)
+    for (const name of ['Catalog', 'Custom', 'Import']) {
+      expect(tab(name).disabled).toBe(true)
+      expect(tab(name).tabIndex).toBe(-1)
+    }
     fireEvent.click(tab('Custom'))
     expect(onChange).not.toHaveBeenCalled()
   })

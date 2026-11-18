@@ -1,6 +1,7 @@
+/** Controlled tabs for caller-owned panels. */
+
 import type { KeyboardEvent, ReactNode } from 'react'
 import clsx from 'clsx'
-import { Pill } from './Pill.tsx'
 import css from './SegmentedTabs.module.css'
 
 /** A tab links its localized label to a caller-owned panel. */
@@ -12,14 +13,14 @@ export interface SegmentedTab<Value extends string = string> {
 }
 
 /**
- * Render equal-width, controlled tabs with a sliding selection indicator.
+ * Render equal-width, controlled tabs with a selected underline.
  * @param props.items - non-empty ordered tabs with unique values and DOM ids.
  * @param props.value - selected value, which must belong to items.
  * @param props.onChange - selection requested by click, Left/Right, or Home/End.
  * Keyboard selection also moves focus; only the selected tab is a tab stop.
  * @param props.label - localized accessible name for the tab list.
  * @param props.className - layout placement; panels remain caller-owned.
- * @param props.size - `sm` draws 30px tabs with a 2px inset (34px tall); the default `md` draws 34px tabs with a 4px inset (42px tall).
+ * @param props.size - minimum height of 34px in `sm` or 42px in `md` (default).
  * @returns the tab list, without its panels.
  */
 export function SegmentedTabs<Value extends string>({ items, value, onChange, label, className, size = 'md' }: {
@@ -30,8 +31,6 @@ export function SegmentedTabs<Value extends string>({ items, value, onChange, la
   className?: string | undefined
   size?: 'sm' | 'md' | undefined
 }): ReactNode {
-  const selectedIndex = items.findIndex(item => item.value === value)
-
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next: number
     switch (event.key) {
@@ -59,15 +58,11 @@ export function SegmentedTabs<Value extends string>({ items, value, onChange, la
       className={clsx(css.tabs, className)}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
-      <span
-        className={css.indicator}
-        aria-hidden="true"
-        style={{ width: `calc((100% - 2 * var(--segmented-tabs-inset)) / ${items.length})`, transform: `translateX(${selectedIndex * 100}%)` }}
-      />
       {items.map((item, index) => (
-        <Pill
+        <button
           key={item.value}
           id={item.id}
+          type="button"
           role="tab"
           className={css.tab}
           aria-selected={value === item.value}
@@ -77,7 +72,7 @@ export function SegmentedTabs<Value extends string>({ items, value, onChange, la
           onKeyDown={(event) => { onKeyDown(event, index) }}
         >
           {item.label}
-        </Pill>
+        </button>
       ))}
     </div>
   )

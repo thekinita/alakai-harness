@@ -938,9 +938,7 @@ describe('web e2e: plugin manager', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('keeps off-state switch thumbs light in both themes', async () => {
-    // The off-state thumb must stay light so an operable toggle cannot read as
-    // disabled, whose only other difference is reduced opacity.
+  it('uses the unchecked Pajamas thumb in both themes without dimming the control', async () => {
     for (const [theme, label] of [['light', 'Светлая'], ['dark', 'Тёмная']] as const) {
       await openSettings(page, 'ru')
       const settings = page.getByRole('dialog', { name: 'Настройки', exact: true })
@@ -964,7 +962,7 @@ describe('web e2e: plugin manager', () => {
       expect(appearance).toEqual({
         width: 36,
         height: 20,
-        thumb: theme === 'dark' ? 'rgb(173, 178, 184)' : 'rgb(255, 255, 255)',
+        thumb: theme === 'dark' ? 'rgb(236, 235, 234)' : 'rgb(58, 56, 61)',
         opacity: '1',
       })
     }

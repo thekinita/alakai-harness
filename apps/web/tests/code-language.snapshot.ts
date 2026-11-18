@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import {
   captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
   recordFixture, watchConsole, webSnapshotMode,
@@ -29,6 +29,7 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
     ...(process.platform === 'win32' ? { extraOverlayPath: fileURLToPath(new URL('./code-language-windows.overlay.yml', import.meta.url)) } : {}),
     compareReplaySession: true,
   })
+  onTestFinished(() => scaffold.close())
   let browser: Browser | undefined
   try {
     const cwd = join(scaffold.workspaceCwd, 'workspace')
@@ -63,11 +64,24 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
     for (const file of FILES) {
       const readSelector = `[data-tool="read"]:has-text("${file.name}")`
       const read = page.locator(readSelector)
-      await read.locator('[data-disclosure-row]').click()
+      const disclosure = read.locator('[data-disclosure-row][role="button"]')
+      await disclosure.press('Enter')
       await read.locator('[data-read]').scrollIntoViewIfNeeded()
       await expect.poll(() => read.locator('[data-read] span[style*="color:"]').count()).toBeGreaterThan(0)
       expect(await read.getByText(file.lang, { exact: true }).count()).toBe(1)
-      snapshots.push(`## Read ${file.name}\n\n${await captureStableAria(page, readSelector, scaffold.workspaceCwd)}`)
+      const sprite = await disclosure.locator('svg[data-icon="dsw-icon-chevron-up-outline-regular"]').evaluate((icon) => {
+        const use = icon.querySelector('use')
+        if (use === null) throw new Error('The expanded read has no sprite reference')
+        const bounds = use.getBBox()
+        return { id: icon.getAttribute('data-icon'), decorative: icon.getAttribute('aria-hidden') === 'true',
+          rendered: bounds.width > 0 && bounds.height > 0 }
+      })
+      snapshots.push(`## Read ${file.name}\n\n${await captureStableAria(page, readSelector, scaffold.workspaceCwd)}\nDisclosure: ${JSON.stringify(sprite)}`)
+      const captureDir = process.env.ALAKAI_P04_CAPTURE_DIR
+      if (captureDir && file.name === 'sample.pyi') {
+        await mkdir(captureDir, { recursive: true })
+        await page.screenshot({ path: join(captureDir, 'recorded-read-expanded.png'), animations: 'disabled' })
+      }
       // The first file replaces the files page; later ones open from the pane's navigator.
       // The files page always shows its tree and draws no toggle.
       if (await toggle.count() > 0 && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
@@ -82,17 +96,13 @@ it('replays highlighted Python stubs, PowerShell and CSV reads with their docume
       await expect.poll(() => preview.locator('[data-code-preview] .shiki span[style*="color:"]').count()).toBeGreaterThan(0)
       expect(await preview.getByText(file.previewLang, { exact: true }).count()).toBe(1)
       snapshots.push(`## Preview ${file.name}\n\n${await captureStableAria(page, '[data-code-preview]', scaffold.workspaceCwd)}`)
-      await read.locator('[data-disclosure-row]').click()
+      await disclosure.press('Space')
     }
     if (MODE !== 'record') await compareOrRefreshGolden(join(DIR, 'ui.expected.md'), snapshots.join('\n\n'), MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   } finally {
-    try {
-      await browser?.close()
-    } finally {
-      await scaffold.close()
-    }
+    await browser?.close()
   }
 })
 

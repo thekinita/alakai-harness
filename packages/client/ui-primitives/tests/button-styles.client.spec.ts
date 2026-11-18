@@ -1,4 +1,4 @@
-/** Shared Button geometry and inset stroke declarations. */
+/** Preserve the complete outline when a button lands between device pixels. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -17,18 +17,13 @@ describe('Button styles', () => {
     const outline = declarations('outline')
     expect(outline).toContain('border: 0.5px solid transparent;')
     expect(outline).toContain('box-shadow: inset 0 0 0 var(--alakai-hairline-width, 0.5px)')
-    expect(outline).toContain('var(--alakai-button-outline-color, var(--dsw-alias-border-l3))')
+    expect(outline).toContain('var(--alakai-button-outline-color, var(--button-stroke))')
+    expect(outline).toContain('--button-stroke: var(--gl-button-default-primary-border-color-default);')
   })
 
   it('limits the inset stroke to outlined buttons', () => {
-    for (const selector of ['button', 'primary', 'ghost:hover:not(:disabled)', 'toolbar']) {
+    for (const selector of ['button', 'primary', 'toolbar']) {
       expect(declarations(selector)).not.toContain('box-shadow')
     }
-    expect(declarations('outline:hover:not(:disabled)')).not.toContain('box-shadow')
-  })
-
-  it('keeps the shared medium and small control heights', () => {
-    expect(declarations('md')).toContain('height: 36px;')
-    expect(declarations('sm')).toContain('height: 28px;')
   })
 })

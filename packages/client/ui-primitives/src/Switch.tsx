@@ -1,5 +1,4 @@
-// Switch: two-state toggle. `label` is required and has no default, so a render
-// site cannot ship the control without an accessible name.
+/** Controlled two-state toggle with a caller-owned name. */
 
 import clsx from 'clsx'
 import css from './Switch.module.css'
@@ -7,10 +6,9 @@ import css from './Switch.module.css'
 /**
  * Render a toggle switch.
  * @param props.checked - the current state; the control is fully controlled.
- * @param props.onChange - called with the state the click asks for.
+ * @param props.onChange - receives the requested state.
  * @param props.label - localized accessible name, owned by the render site.
- * @param props.disabled - whether the control refuses input; owners also set it
- * while a write is in flight, not only when a deployment locks the toggle.
+ * @param props.disabled - prevents activation while a write is pending or policy locks the setting.
  * @param props.title - localized hover text, typically why the toggle is locked.
  * @param props.className - extra class for layout placement.
  * @returns the switch element.
@@ -36,7 +34,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
       className={clsx(css.switch, className)}
       onClick={() => { onChange(!checked) }}
     >
-      <span className={css.thumb} />
+      <span className={css.thumb} aria-hidden="true" />
     </button>
   )
 }

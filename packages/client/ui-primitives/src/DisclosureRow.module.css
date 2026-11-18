@@ -33,20 +33,31 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  height: calc(24px + var(--alakai-content-font-delta, 0px));
+  min-height: calc(24px + var(--alakai-content-font-delta, 0px));
   min-width: 0;
-  color: var(--dsw-alias-label-tertiary);
-  transition: color 100ms ease;
+  color: var(--gl-text-color-subtle);
+  transition: color var(--ds-transition-duration-fast) ease;
 }
 
 .row[data-expandable] {
+  border-radius: var(--dsw-radius-sm);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .row:hover {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--gl-text-color-default);
   }
+}
+
+.row[data-expandable]:active {
+  background: var(--gl-action-neutral-background-color-active);
+}
+
+.row:focus-visible,
+button.leading:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 .leading {
@@ -57,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 6px;
+  margin-inline-end: var(--gl-spacing-scale-2-5);
   padding: 0;
   border: none;
   background: none;
@@ -74,6 +85,7 @@
 }
 
 button.leading {
+  border-radius: var(--dsw-radius-xs);
   cursor: pointer;
 }
 
@@ -101,15 +113,49 @@ button.leading {
   }
 }
 
+.row:focus-visible .iconIdle,
+button.leading:focus-visible .iconIdle {
+  opacity: 0;
+}
+
+.row:focus-visible .chevronHover,
+button.leading:focus-visible .chevronHover {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .row[data-expandable] {
+    min-height: max(32px, calc(24px + var(--alakai-content-font-delta, 0px)));
+  }
+
+  button.leading {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
+
+@media (hover: none) {
+  button.leading .iconIdle {
+    opacity: 0;
+  }
+
+  button.leading .chevronHover {
+    opacity: 1;
+  }
+}
+
 .title {
-  flex: none;
+  min-width: 0;
   font-size: var(--alakai-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--alakai-content-font-delta, 0px));
   color: inherit;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row {
+  .row,
+  .iconIdle,
+  .chevronHover {
     transition: none;
   }
 }

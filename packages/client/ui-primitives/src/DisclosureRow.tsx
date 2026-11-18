@@ -1,10 +1,12 @@
+/** Shared header and body for expandable output and process rows. */
+
 import { memo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from './icons/index.tsx'
 import { TextShimmer } from './TextShimmer.tsx'
 import css from './DisclosureRow.module.css'
 
-/** Shared 24px process row: tertiary text and icons, secondary on hover. */
+/** Compact process row with an optional disclosure and a separate accessory. */
 export interface DisclosureRowProps {
   icon: ReactNode
   title: string
@@ -15,7 +17,7 @@ export interface DisclosureRowProps {
   running?: boolean | undefined
   /** Makes the title row the disclosure target; with an accessory, it shrinks to its content width. */
   expandOnRowClick?: boolean | undefined
-  /** Replaces the collapsed icon with a chevron while the row is hovered. */
+  /** Previews the disclosure chevron on hover or keyboard focus. */
   previewChevron?: boolean | undefined
   /** Keeps `collapsedContent` inline while open. */
   keepContentWhenOpen?: boolean | undefined
@@ -67,9 +69,9 @@ export const DisclosureRow = memo(function DisclosureRow({
     onToggle()
   }
   const toggleFromKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!rowExpands || (event.key !== 'Enter' && event.key !== ' ')) return
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
-    onToggle()
+    if (!event.repeat) onToggle()
   }
   const collapsedLeading = previewChevron
     ? (

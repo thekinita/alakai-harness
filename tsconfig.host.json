@@ -138,6 +138,7 @@
     "apps/web/tests/remote-settings.e2e.ts",
     "apps/web/tests/public-mount.e2e.ts",
     "apps/web/tests/pajamas-pilot.e2e.ts",
+    "apps/web/tests/p04-controls.e2e.ts",
     "apps/web/tests/alk100-terminal-windows.e2e.ts",
     "apps/web/tests/workspace-new-session-folding.e2e.ts",
     "apps/web/tests/workspace-management.e2e.ts",

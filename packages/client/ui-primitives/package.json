@@ -53,6 +53,7 @@
     "@alakai-harness/alakai-util-file-drag": "workspace:*"
   },
   "files": [
+    "GitLab-SVGs-LICENSE.txt",
     "lib/index.js",
     "lib/**/*.css",
     "lib/types/**/*.d.ts"

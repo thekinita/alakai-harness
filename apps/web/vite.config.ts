@@ -30,15 +30,20 @@ function clientDocumentTitle(): Plugin {
   }
 }
 
-/** Keep the redistribution license beside the bundled brand font. */
-function brandFontLicense(): Plugin {
+/** Emit the redistribution notices for artwork embedded in the Web build. */
+function artworkLicenses(): Plugin {
   return {
-    name: 'alakai-brand-font-license',
+    name: 'alakai-artwork-licenses',
     async generateBundle() {
       this.emitFile({
         type: 'asset',
         fileName: 'assets/fonts/Montserrat-OFL.txt',
         source: await readFile(src('../../packages/client/ui-theme/src/styles/Montserrat-OFL.txt')),
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'assets/licenses/GitLab-SVGs-LICENSE.txt',
+        source: await readFile(src('../../packages/client/ui-primitives/GitLab-SVGs-LICENSE.txt')),
       })
     },
   }
@@ -171,7 +176,7 @@ export default defineConfig({
   // directory, and the served index resolves identically from the site root.
   base: './',
   plugins: [
-    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), react(), emitPreviewPage(),
+    rejectStandaloneServe(), clientDocumentTitle(), artworkLicenses(), katexWoff2Fonts(), react(), emitPreviewPage(),
     productWebBundleIsolation(src('../..'), src('.')),
   ],
   build: {

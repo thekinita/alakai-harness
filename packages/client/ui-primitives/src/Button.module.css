@@ -1,84 +1,121 @@
-/* Button sizes share the global control-radius scale. */
 .button {
+  --button-padding-block: var(--gl-spacing-scale-3);
+  --button-hover: var(--gl-button-default-tertiary-background-color-hover);
+  --button-active: var(--gl-button-default-tertiary-background-color-active);
+
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  border: none;
+  gap: var(--gl-spacing-scale-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--button-padding-block) var(--gl-spacing-scale-4);
+  border: 0;
   border-radius: var(--dsw-radius-md);
+  background: var(--gl-button-default-tertiary-background-color-default);
+  color: var(--gl-button-default-tertiary-foreground-color-default);
+  font-weight: var(--gl-font-weight-semibold);
+  overflow-wrap: anywhere;
   cursor: pointer;
-  font-size: 14px;
-  line-height: 22px;
-  color: var(--dsw-alias-label-primary);
-  background: transparent;
-  padding: 0 14px;
-}
-
-.button:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
 }
 
 .md {
-  height: 36px;
+  min-block-size: 36px;
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
 }
 
-/* Compact controls retain their dimensions across filled and outlined variants. */
 .sm {
-  height: 28px;
-  font-size: 12px;
-  line-height: 18px;
-  padding: 0 10px;
+  --button-padding-block: var(--gl-spacing-scale-2-5);
+  min-block-size: 28px;
+
+  padding-inline: var(--gl-spacing-scale-3);
   border-radius: var(--dsw-radius-sm);
+  font-size: var(--gl-font-size-sm);
+  line-height: var(--gl-line-height-16);
 }
 
 .primary {
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
+  --button-hover: var(--gl-button-confirm-primary-background-color-hover);
+  --button-active: var(--gl-button-confirm-primary-background-color-active);
+
+  background: var(--gl-button-confirm-primary-background-color-default);
+  color: var(--gl-button-confirm-primary-foreground-color-default);
 }
 
-@media (hover: hover) {
-  .primary:hover:not(:disabled) {
-    background: var(--dsw-alias-button-primary-hover);
-  }
-
-  .ghost:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
-.ghost:active:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-active);
-}
-
-/* The transparent border preserves layout; the inset stroke stays complete at fractional widths. */
 .outline {
-  border: 0.5px solid transparent;
-  background: transparent;
-  box-shadow: inset 0 0 0 var(--alakai-hairline-width, 0.5px) var(--alakai-button-outline-color, var(--dsw-alias-border-l3));
-}
+  --button-hover: var(--gl-button-default-primary-background-color-hover);
+  --button-active: var(--gl-button-default-primary-background-color-active);
+  --button-stroke: var(--gl-button-default-primary-border-color-default);
 
-@media (hover: hover) {
-  .outline:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
+  padding-block: calc(var(--button-padding-block) - var(--alakai-hairline-width, 0.5px));
+  border: 0.5px solid transparent;
+  box-shadow: inset 0 0 0 var(--alakai-hairline-width, 0.5px) var(--alakai-button-outline-color, var(--button-stroke));
+  background: var(--gl-button-default-primary-background-color-default);
+  color: var(--gl-button-default-primary-foreground-color-default);
 }
 
 .toolbar {
-  background: var(--dsw-alias-button-tool-bar-fill);
+  --button-hover: var(--gl-button-default-tertiary-background-color-active);
+
+  background: var(--gl-button-default-tertiary-background-color-hover);
+}
+
+.button[aria-pressed='true'] {
+  --button-hover: var(--gl-action-selected-background-color-hover);
+  --button-active: var(--gl-action-selected-background-color-active);
+  --button-stroke: var(--gl-action-selected-border-color-default);
+
+  background: var(--gl-action-selected-background-color-default);
+  color: var(--gl-action-selected-foreground-color-default);
 }
 
 @media (hover: hover) {
-  .toolbar:hover:not(:disabled) {
-    background: var(--dsw-alias-button-tool-bar-hover);
+  .button:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])) {
+    background: var(--button-hover);
   }
+
+  .outline:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'], [aria-pressed='true'])) {
+    --button-stroke: var(--gl-button-default-primary-border-color-hover);
+  }
+}
+
+.button:active:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])) {
+  background: var(--button-active);
+}
+
+.outline:active:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'], [aria-pressed='true'])) {
+  --button-stroke: var(--gl-button-default-primary-border-color-active);
+}
+
+.button:is(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  --button-stroke: var(--gl-button-disabled-border-color);
+
+  background: var(--gl-button-disabled-background-color);
+  color: var(--gl-button-disabled-foreground-color);
+  cursor: not-allowed;
+}
+
+.button[aria-pressed='true']:is(:disabled, [aria-disabled='true']) {
+  background: var(--gl-action-selected-background-color-disabled);
+  color: var(--gl-action-selected-foreground-color-default);
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.button:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
 }
 
 .icon {
   display: inline-flex;
-  width: 16px;
-  height: 16px;
+  flex: none;
   align-items: center;
   justify-content: center;
+  inline-size: 16px;
+  block-size: 16px;
 }

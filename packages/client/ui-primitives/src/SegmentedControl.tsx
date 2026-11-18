@@ -1,13 +1,7 @@
-// SegmentedControl: a tablist of two or more equal-width segments with one
-// sliding indicator, for switching a card or panel between a few modes. The
-// owner holds the selection; `label` is required so the tablist never ships
-// without an accessible name, and every segment label is owner-localized.
-// Each tab is `<id>-<value>` and controls the panel `<id>-<value>-panel`, the
-// element the owner renders for that mode and points back at the tab with
-// `aria-labelledby`.
+/** Connected segments for labeled panels controlled by their owner. */
 
 import { useEffect, useRef } from 'react'
-import type { CSSProperties, KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import clsx from 'clsx'
 import css from './SegmentedControl.module.css'
 
@@ -32,7 +26,7 @@ function isWalkKey(key: string): key is WalkKey {
 }
 
 /**
- * The enabled option a walk key lands on from the selected one: arrows step
+ * The enabled option a walk key lands on from the focused one: arrows step
  * to the nearest enabled neighbour and wrap, Home and End jump to the first
  * and last enabled option.
  */
@@ -41,9 +35,8 @@ function walk<Value extends string>(
   from: number,
   key: WalkKey,
 ): SegmentedControlOption<Value> | undefined {
-  const enabled = options.filter(option => option.disabled !== true)
-  if (key === 'Home') return enabled[0]
-  if (key === 'End') return enabled[enabled.length - 1]
+  if (key === 'Home') return options.find(option => !option.disabled)
+  if (key === 'End') return options.findLast(option => !option.disabled)
   const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1
   const count = options.length
   for (let offset = 1; offset < count; offset += 1) {
@@ -57,7 +50,7 @@ function walk<Value extends string>(
  * Render a segmented control.
  * @param props.id - the owner's base id: each tab is `<id>-<value>` and names
  * `<id>-<value>-panel` as the panel it controls.
- * @param props.value - the selected option's value; the control is fully controlled.
+ * @param props.value - the selected option. If unavailable, the first enabled option is the tab stop.
  * @param props.options - the segments in display order; at least two.
  * @param props.onChange - called with the value a click or a walk key asks for,
  * never with the value already selected.
@@ -81,29 +74,25 @@ export function SegmentedControl<Value extends string>({
   className?: string | undefined
 }) {
   const list = useRef<HTMLDivElement>(null)
-  const selected = options.findIndex(option => option.value === value)
+  const tabStop = disabled
+    ? undefined
+    : options.find(option => option.value === value && !option.disabled) ?? options.find(option => !option.disabled)
+  const tabStopValue = tabStop?.value
 
-  // A walk key reports the next value and the owner re-renders with it; the
-  // keyboard then follows the selection so the roving tabindex stays usable.
   useEffect(() => {
     const root = list.current
     /* v8 ignore next -- the ref is attached to the always-rendered root before any effect runs. */
     if (root === null) return
-    if (!root.contains(document.activeElement)) return
-    root.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
-  }, [value])
+    if (!root.contains(root.ownerDocument.activeElement)) return
+    root.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus()
+  }, [tabStopValue])
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
     if (!isWalkKey(event.key)) return
     event.preventDefault()
-    const target = walk(options, selected, event.key)
+    const target = walk(options, index, event.key)
     if (target !== undefined && target.value !== value) onChange(target.value)
   }
-
-  const indicator = {
-    '--alakai-segment-count': String(options.length),
-    '--alakai-segment-index': String(selected),
-  } as CSSProperties
 
   return (
     <div
@@ -111,10 +100,8 @@ export function SegmentedControl<Value extends string>({
       role="tablist"
       aria-label={label}
       className={clsx(css.control, className)}
-      style={indicator}
     >
-      <span aria-hidden="true" className={css.indicator} />
-      {options.map((option) => {
+      {options.map((option, index) => {
         const active = option.value === value
         return (
           <button
@@ -124,12 +111,12 @@ export function SegmentedControl<Value extends string>({
             role="tab"
             aria-selected={active}
             aria-controls={`${id}-${option.value}-panel`}
-            tabIndex={active ? 0 : -1}
+            tabIndex={option.value === tabStopValue ? 0 : -1}
             disabled={disabled || option.disabled === true}
             title={option.title}
             className={css.tab}
             onClick={() => { if (!active) onChange(option.value) }}
-            onKeyDown={onKeyDown}
+            onKeyDown={(event) => { onKeyDown(event, index) }}
           >
             {option.label}
           </button>

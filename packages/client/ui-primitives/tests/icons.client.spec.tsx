@@ -49,9 +49,10 @@ describe('product icon set', () => {
     // A filled disc with the cross cut out of it (even-odd), so the cross shows
     // the surface behind the glyph on any background instead of a second color.
     for (const weight of ['regular', 'medium'] as const) {
-      const paths = artwork('close-circle-fill', weight).querySelectorAll('path')
+      const svg = artwork('close-circle-fill', weight).documentElement
+      const paths = svg.querySelectorAll('path')
       expect(paths).toHaveLength(1)
-      expect(paths[0]!.getAttribute('fill')).toBe('currentColor')
+      expect(svg.getAttribute('fill')).toBe('currentColor')
       expect(paths[0]!.getAttribute('fill-rule')).toBe('evenodd')
       expect(paths[0]!.getAttribute('stroke')).toBeNull()
     }
@@ -155,7 +156,7 @@ describe('product icon set', () => {
 
   it('publishes one default symbol per glyph weight', () => {
     expect(Object.keys(primitives.ICON_SYMBOLS)).toHaveLength(2 * glyphs.length)
-    expect(primitives.ICON_SYMBOLS['dsw-icon-search-outline-medium']).toBe(ICON_ARTWORK['search-outline'].svg(primitives.ICON_MEDIUM_STROKE))
+    expect(primitives.ICON_SYMBOLS['dsw-icon-search-outline-medium']).toBe(ICON_ARTWORK['search-outline'].svg())
   })
 
   it('keeps element ids unique across the default symbols', () => {
@@ -201,9 +202,36 @@ describe('product icon set', () => {
     expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual(['16', '20'])
   })
 
-  it('uses 1px regular and 1.3px medium strokes', () => {
-    expect(artwork('search-outline', 'regular').documentElement.getAttribute('stroke-width')).toBe('1')
-    expect(artwork('search-outline', 'medium').documentElement.getAttribute('stroke-width')).toBe('1.3')
+  it('publishes the upstream search contour under both symbol ids', () => {
+    const { ICON_SYMBOLS } = primitives
+    const regular = ICON_SYMBOLS['dsw-icon-search-outline-regular']
+    expect(ICON_SYMBOLS['dsw-icon-search-outline-medium']).toBe(regular)
+    const svg = new DOMParser().parseFromString(regular, 'image/svg+xml').documentElement
+    expect(svg.getAttribute('viewBox')).toBe('0 0 16 16')
+    expect(svg.getAttribute('fill')).toBe('currentColor')
+    expect(svg.querySelector('path')?.getAttribute('d')).toBe(
+      'M11.5 7a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zm-.82 4.74a6 6 0 111.06-1.06l3.04 3.04a.75.75 0 11-1.06 1.06l-3.04-3.04z',
+    )
+  })
+
+  it.each(['regular', 'medium'] as const)('keeps the selected pin and unselected pin distinct at %s weight', (weight) => {
+    const path = (glyph: 'pin-outline' | 'pin-fill') => artwork(glyph, weight).querySelector('path')!.getAttribute('d')!
+    const solid = path('pin-fill')
+    const outline = path('pin-outline')
+    expect(outline).toContain(solid)
+    expect(outline).not.toBe(solid)
+  })
+
+  it.each([
+    ['close-outline', 'close-fill'],
+    ['check-circle-outline', 'check-circle-fill'],
+    ['like-outline', 'like-fill'],
+    ['dislike-outline', 'dislike-fill'],
+  ] as const)('ships distinct %s and %s artwork', (first, second) => {
+    for (const weight of ['regular', 'medium'] as const) {
+      const { ICON_SYMBOLS } = primitives
+      expect(ICON_SYMBOLS[`dsw-icon-${first}-${weight}`]).not.toBe(ICON_SYMBOLS[`dsw-icon-${second}-${weight}`])
+    }
   })
 
   it('exports regular and medium permission glyphs', () => {

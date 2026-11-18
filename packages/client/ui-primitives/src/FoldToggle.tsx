@@ -1,3 +1,7 @@
+/** Owner-labeled disclosure for folded output. */
+
+import { Button } from './Button.tsx'
+
 interface FoldToggleProps {
   className: string | undefined
   expanded: boolean
@@ -20,14 +24,14 @@ export function FoldToggle({
   className, expanded, hidden, labels, onToggle,
 }: FoldToggleProps) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       className={className}
       aria-expanded={expanded}
       aria-label={expanded ? labels.collapseAria : labels.expandAria(hidden)}
       onClick={onToggle}
     >
       {expanded ? labels.collapse : labels.expand(hidden)}
-    </button>
+    </Button>
   )
 }

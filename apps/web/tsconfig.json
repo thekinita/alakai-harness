@@ -159,6 +159,7 @@
     "tests/public-mount.e2e.ts",
     "tests/pajamas-pilot.e2e.ts",
     "tests/p03-theme.e2e.ts",
+    "tests/p04-controls.e2e.ts",
     "tests/alk100-terminal-windows.e2e.ts",
     "tests/workspace-new-session-folding.e2e.ts",
     "tests/workspace-management.e2e.ts",

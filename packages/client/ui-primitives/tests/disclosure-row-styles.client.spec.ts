@@ -1,10 +1,4 @@
-/**
- * DisclosureRow's font-size-axis adoption as CSS text. jsdom has no layout,
- * so these read the declarations that make every flow row (tool calls, think,
- * commands) follow the Settings font-size preference: title size on the axis
- * variable, row/leading geometry on the shared px delta, and the leading
- * glyph override that scales registered icons while exempting StateDot.
- */
+/** Disclosure text and minimum geometry follow the Settings font-size preference. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -26,9 +20,9 @@ describe('DisclosureRow.module.css font-size axis', () => {
     ]))
   })
 
-  it('moves the row height and leading box by the same delta', () => {
+  it('moves the minimum row height and leading box by the same delta', () => {
     expect(declarations('.row')).toEqual(expect.arrayContaining([
-      'height: calc(24px + var(--alakai-content-font-delta, 0px))',
+      'min-height: calc(24px + var(--alakai-content-font-delta, 0px))',
     ]))
     expect(declarations('.leading')).toEqual(expect.arrayContaining([
       'width: calc(16px + var(--alakai-content-font-delta, 0px))',

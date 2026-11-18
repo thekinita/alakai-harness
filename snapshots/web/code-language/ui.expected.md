@@ -8,6 +8,7 @@
 - button "Copy"
 - text: "from typing import Protocol class Greeter(Protocol): def greet(self, name: str) -> str: ..."
 - button "Inspect"
+Disclosure: {"id":"dsw-icon-chevron-up-outline-regular","decorative":true,"rendered":true}
 
 ## Preview sample.pyi
 
@@ -25,6 +26,7 @@
 - button "Copy"
 - text: param([string]$Name = "World") Write-Host "Hello, $Name"
 - button "Inspect"
+Disclosure: {"id":"dsw-icon-chevron-up-outline-regular","decorative":true,"rendered":true}
 
 ## Preview deploy.ps1
 
@@ -42,6 +44,7 @@
 - button "Copy"
 - text: name,count apples,12 pears,7
 - button "Inspect"
+Disclosure: {"id":"dsw-icon-chevron-up-outline-regular","decorative":true,"rendered":true}
 
 ## Preview table.csv
 

@@ -1,28 +1,64 @@
-/* The on/off appearance keys off aria-checked rather than a parallel class, so
- * the visual state cannot disagree with the state assistive technology reads.
- *
- * The capsule track and circular thumb opt out of the global superellipse. */
 .switch {
+  --switch-track: var(--gl-toggle-switch-track-color-unchecked-default);
+  --switch-border: var(--gl-toggle-switch-track-border-color-unchecked-default);
+  --switch-thumb: var(--gl-toggle-switch-background-color-unchecked-default);
+
   box-sizing: border-box;
   position: relative;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 20px;
-  padding: 2px;
-  border: 0;
-  border-radius: 999px;
+  display: grid;
+  align-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 20px;
+  padding: 1px;
+  border: 1px solid var(--switch-border);
+  border-radius: var(--gl-border-radius-full);
   corner-shape: round;
-  background: var(--dsw-alias-border-l3);
+  background: var(--switch-track);
   cursor: pointer;
 }
 
 .switch[aria-checked='true'] {
-  background: var(--dsw-alias-brand-primary);
+  --switch-track: var(--gl-toggle-switch-track-color-checked-default);
+  --switch-border: var(--gl-toggle-switch-track-border-color-checked-default);
+  --switch-thumb: var(--gl-toggle-switch-background-color-checked-default);
+}
+
+@media (hover: hover) {
+  .switch:hover:not(:disabled) {
+    --switch-border: var(--gl-toggle-switch-track-border-color-unchecked-hover);
+  }
+
+  .switch[aria-checked='true']:hover:not(:disabled) {
+    --switch-track: var(--gl-toggle-switch-track-color-checked-hover);
+    --switch-border: var(--gl-toggle-switch-track-border-color-checked-hover);
+    --switch-thumb: var(--gl-toggle-switch-background-color-checked-hover);
+  }
+}
+
+.switch:active:not(:disabled) {
+  --switch-track: var(--gl-toggle-switch-track-color-unchecked-active);
+  --switch-border: var(--gl-toggle-switch-track-border-color-unchecked-active);
+}
+
+.switch[aria-checked='true']:active:not(:disabled) {
+  --switch-track: var(--gl-toggle-switch-track-color-checked-active);
+  --switch-border: var(--gl-toggle-switch-track-border-color-checked-active);
+  --switch-thumb: var(--gl-toggle-switch-background-color-checked-active);
 }
 
 .switch:disabled {
+  --switch-track: var(--gl-toggle-switch-track-color-unchecked-disabled);
+  --switch-border: var(--gl-toggle-switch-track-border-color-unchecked-disabled);
+  --switch-thumb: var(--gl-toggle-switch-background-color-unchecked-disabled);
+
   cursor: default;
-  opacity: 0.5;
+}
+
+.switch[aria-checked='true']:disabled {
+  --switch-track: var(--gl-toggle-switch-track-color-checked-disabled);
+  --switch-border: var(--gl-toggle-switch-track-border-color-checked-disabled);
+  --switch-thumb: var(--gl-toggle-switch-background-color-checked-disabled);
 }
 
 .switch:focus-visible {
@@ -32,18 +68,43 @@
 
 .thumb {
   display: block;
-  width: 16px;
-  height: 16px;
+  inline-size: 16px;
+  block-size: 16px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-label-primary-foreground);
-  transition: transform 120ms ease;
-}
-
-.switch[aria-checked='false'] .thumb {
-  background: var(--dsw-alias-switch-thumb);
+  background: var(--switch-thumb);
+  transition: translate var(--ds-transition-duration-fast) ease;
 }
 
 .switch[aria-checked='true'] .thumb {
-  transform: translateX(16px);
+  translate: 16px;
+}
+
+.switch[aria-checked='true']:dir(rtl) .thumb {
+  translate: -16px;
+}
+
+@media (pointer: coarse) {
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .thumb {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .switch:disabled .thumb {
+    background: GrayText;
+  }
 }
