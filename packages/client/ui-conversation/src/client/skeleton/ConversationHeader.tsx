@@ -9,9 +9,10 @@ import css from './ConversationRoot.module.css'
  * @param props - Optional Session sources and authorized header slots.
  * @returns The persistent header with any selected Session's title and views.
  */
-export function ConversationHeader({ sessionId, useSession, useConversation, renderSlot }: ConversationHeaderProps) {
+export function ConversationHeader({ sessionId, useSession, useConversation, useWebStartup, renderSlot }: ConversationHeaderProps) {
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
+  const recovering = useWebStartup(state => sessionId !== undefined && sessionId === state.recoverySessionId)
   const blank = session === undefined || conversation === undefined
     || (session.blank && conversationPhase(session, conversation) === 'blank')
   return (
@@ -19,7 +20,7 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren
       <div className={css.headerLeading} data-conversation-header-leading="">
         {renderSlot('conversation.header.leading', {})}
       </div>
-      {sessionId === undefined
+      {sessionId === undefined || recovering
         // The empty title row keeps the blank-Session header height, so the
         // Hero centers its input card at the same offset before a Session exists.
         ? <div className={css.titleRow} />

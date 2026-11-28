@@ -131,6 +131,39 @@ describe('FileTree', () => {
     expect(notes()).toEqual([['empty', labels.empty]])
   })
 
+  it('exposes pending listings as labelled statuses and failures as alerts while keeping known file actions', () => {
+    const { view, rerender, onOpen } = draw({ entries: CHANGES, expanded: ['pr/src'], directories: { 'pr/src': { loading: true } } })
+    const pending = view.getByRole('status', { name: labels.loading })
+    expect(pending.getAttribute('aria-busy')).toBe('true')
+    expect(paths(view.container)).not.toContain('pr/src/file2.ts')
+    const readme = row(view.container, 'pr/README.md')
+    readme.focus()
+    const failure = 'Cannot list this directory. Reload to try again.'
+    rerender({ expanded: ['pr/src'], directories: { pr: { failure } } })
+    expect(view.queryByRole('status')).toBeNull()
+    expect(view.getByRole('alert').textContent).toBe(failure)
+    expect(row(view.container, 'pr/README.md')).toBe(readme)
+    expect(document.activeElement).toBe(readme)
+    fireEvent.click(readme)
+    expect(onOpen).toHaveBeenCalledWith(CHANGES[1])
+    rerender({ expanded: ['pr/src'], directories: {} })
+    expect(view.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps full paths on file and directory actions when the visible names are long', () => {
+    const directory = `pr/${'nested-directory-'.repeat(12)}`
+    const name = `${'long-file-name-'.repeat(20)}.ts`
+    const file = `${directory}/${name}`
+    const { view, onOpen } = draw({
+      entries: [{ path: file, name }], expanded: [directory],
+    })
+    expect(row(view.container, directory).title).toBe(directory)
+    expect(row(view.container, file).title).toBe(file)
+    expect(view.getByRole('button', { name })).toBe(row(view.container, file))
+    fireEvent.click(row(view.container, file))
+    expect(onOpen).toHaveBeenCalledWith({ path: file, name })
+  })
+
   it('orders only drawn levels, and orders a drawn level again only when its names or directories change', () => {
     // Every ordering compares names through the collator, so its comparisons count the sorts.
     const compare = vi.spyOn(Intl.Collator.prototype, 'compare', 'get')
@@ -274,7 +307,7 @@ describe('FileTree', () => {
 
   it('subdues hidden rows with the secondary ink, which stays readable in both themes', () => {
     const sheet = readFileSync(resolve(import.meta.dirname, '../src/client/FileTree.module.css'), 'utf8')
-    expect(/\.hidden \{\s*color: var\(--dsw-alias-label-secondary\);\s*\}/.test(sheet)).toBe(true)
+      expect(/\.hidden \{\s*color: var\(--gl-text-color-subtle\);\s*\}/.test(sheet)).toBe(true)
   })
 
   it('marks the current file and hands its row to the caller', () => {

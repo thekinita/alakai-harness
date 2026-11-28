@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MenuSurface } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, Input, MenuSurface, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import css from './inspector.module.css'
 
@@ -22,11 +22,12 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value)
   const [active, setActive] = useState(-1)
-  const [result, setResult] = useState<{ query: string; items: readonly string[]; error?: string }>()
+  const [result, setResult] = useState<{ query: string; items: readonly string[]; failed?: true }>()
   const anchor = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
+  const panelId = `${id}-type-filter`
   const listId = `${id}-types`
   const anchorName = `--alakai-type-filter-${id.replaceAll(':', '')}`
   const close = useCallback((restoreFocus: boolean) => {
@@ -60,8 +61,8 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
     setActive(-1)
     void Promise.resolve().then(() => suggest(draft)).then((items) => {
       if (current) setResult({ query: draft, items })
-    }, (error: unknown) => {
-      if (current) setResult({ query: draft, items: [], error: error instanceof Error ? error.message : String(error) })
+    }, () => {
+      if (current) setResult({ query: draft, items: [], failed: true })
     })
     return () => { current = false }
   }, [open, draft, suggest])
@@ -72,9 +73,9 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
     if (selected >= 0) panel.current?.querySelectorAll<HTMLElement>('[role="option"]')[selected]?.scrollIntoView({ block: 'nearest' })
   }, [selected])
   return <>
-    <button ref={anchor} style={{ anchorName }} type="button" className={css.typeFilterButton} aria-label={t('filter.title')}
-      title={value === '' ? t('filter.title') : `${t('filter.title')}: *${value}*`}
-      aria-haspopup="dialog" aria-expanded={open} aria-pressed={value !== ''}
+    <Tooltip label={value === '' ? t('filter.title') : `${t('filter.title')}: *${value}*`} side="bottom" disabled={open} portal>
+    <Button ref={anchor} style={{ anchorName }} size="sm" className={css.typeFilterButton} aria-label={t('filter.title')}
+      aria-haspopup="dialog" aria-expanded={open} aria-pressed={value !== ''} aria-controls={open ? panelId : undefined}
       onClick={() => {
         if (open) { close(true); return }
         setDraft(value); setResult(undefined); setActive(-1); setOpen(true)
@@ -82,8 +83,9 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
         <path d="M2 3h12L9.5 8v5l-3-1.5V8L2 3Z" />
       </svg>
-    </button>
-    {open && createPortal(<MenuSurface compact ref={panel} className={css.typeFilterPanel} role="dialog" aria-label={t('filter.title')}
+    </Button>
+    </Tooltip>
+    {open && createPortal(<MenuSurface compact ref={panel} id={panelId} className={css.typeFilterPanel} role="dialog" aria-label={t('filter.title')}
       style={{ positionAnchor: anchorName }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true) }
@@ -92,8 +94,8 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)
           && !anchor.current?.contains(event.relatedTarget)) close(false)
       }}>
-      <div>
-        <input ref={input} className={css.typeFilterInput} value={draft} role="combobox" aria-label={t('filter.input')}
+      <div className={css.typeFilterContent}>
+        <Input ref={input} value={draft} role="combobox" aria-label={t('filter.input')} aria-describedby={`${id}-help`}
           aria-autocomplete="list" aria-expanded aria-controls={listId}
           aria-activedescendant={selected < 0 ? undefined : `${id}-option-${selected}`}
           placeholder={t('filter.placeholder')} onChange={(event) => { setDraft(event.currentTarget.value); setActive(-1) }}
@@ -109,19 +111,19 @@ export function TypeFilter({ value, suggest, apply, t }: InspectorTypeFilterProp
               commit(items[selected] ?? draft)
             }
           }} />
-        <div className={css.typeFilterHelp}>{t('filter.help')}</div>
+        <div id={`${id}-help`} className={css.typeFilterHelp}>{t('filter.help')}</div>
         <div id={listId} role="listbox" aria-label={t('filter.candidates')} aria-busy={current === undefined} className={css.typeFilterOptions}>
           {items.map((type, index) => <button key={type} id={`${id}-option-${index}`} type="button" role="option"
             aria-selected={selected === index} tabIndex={-1} title={type}
             onPointerDown={(event) => { event.preventDefault() }} onClick={() => { commit(type) }}>{type}</button>)}
         </div>
         {current === undefined && <div role="status">{t('filter.loading')}</div>}
-        {current?.error !== undefined ? <div role="alert">{t('filter.failed')} {current.error}</div>
+        {current?.failed === true ? <div role="alert" className={css.filterError}>{t('filter.failed')}</div>
           : current !== undefined && items.length === 0 && <div role="status">{t('filter.noCandidates')}</div>}
         <div className={css.typeFilterActions}>
-          <button type="button" onClick={() => { setDraft(''); setActive(-1); input.current?.focus() }}>{t('filter.clear')}</button>
-          <button type="button" onClick={() => { close(true) }}>{t('filter.cancel')}</button>
-          <button type="button" onClick={() => { commit(draft) }}>{t('filter.apply')}</button>
+          <Button size="sm" onClick={() => { setDraft(''); setActive(-1); input.current?.focus() }}>{t('filter.clear')}</Button>
+          <Button size="sm" onClick={() => { close(true) }}>{t('filter.cancel')}</Button>
+          <Button variant="primary" size="sm" onClick={() => { commit(draft) }}>{t('filter.apply')}</Button>
         </div>
       </div>
     </MenuSurface>, document.body)}

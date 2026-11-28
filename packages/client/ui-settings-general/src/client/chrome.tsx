@@ -4,8 +4,9 @@
  * The shell renders the surrounding chrome (button, nav heading row) and
  * reads each entry's `label` option for aria text.
  */
-import { IconSettingsOutlineMedium } from '@alakai-harness/alakai-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
+import { IconSettingsOutlineMedium, MenuItemButton } from '@alakai-harness/alakai-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
+import type { SettingsRootInjected } from './shell-contract.ts'
 import css from './chrome.module.css'
 
 /** Trigger content props: the sidebar column state + the standard locale seat. */
@@ -47,4 +48,17 @@ export type CloseLabelProps = PropsRuntime<'settings.close'> & PropsLocale<'sett
  */
 export function CloseLabel({ t }: CloseLabelProps) {
   return <>{t('close')}</>
+}
+
+/** Account menu entry supplied by Settings.
+ * @param props - menu dismissal, navigation, effective shortcuts, and localized copy.
+ * @returns the Settings menu item.
+ */
+export function SettingsMenuItem({ dismiss, open, t, useShortcuts }:
+  PropsRuntime<'shell.header.accountActions'> & PropsLocale<'settings'> & { open: () => void }
+  & Pick<InjectFace<SettingsRootInjected>, 'useShortcuts'>) {
+  const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))
+  return <MenuItemButton icon={<IconSettingsOutlineMedium size={16} />}
+    {...shortcut?.keys.length ? { shortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}}
+    onSelect={() => { dismiss(); open() }}>{t('trigger')}</MenuItemButton>
 }

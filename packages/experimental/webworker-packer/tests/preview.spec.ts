@@ -42,21 +42,30 @@ function restore(bytes: Uint8Array | undefined) {
 }
 
 describe('Node preparation of Preview Session data', () => {
-  it('packs current Sessions and migrated children beside every unchanged example file', () => {
+  it('packs showcase Sessions under the current workspace path without changing recorded files', () => {
     const fixture = previewFixtures(repoRoot)[0]!
     const original = packVfsOverlay(fixture.trees)
     const projected = packPreviewFixture(fixture.trees)
     const currentFiles = Object.keys(projected.files).filter(path => path.endsWith('/' + sessionFormatLogFilename(currentVersion)))
     expect(currentFiles).toHaveLength(4)
-    for (const [path, bytes] of Object.entries(original.files)) expect(projected.files[path], path).toEqual(bytes)
+    const oldRoot = 'home/sessions/--dsh-workspace--/'
+    const newRoot = 'home/sessions/--alakai-workspace--/'
+    expect(Object.keys(projected.files).some(path => path.startsWith(oldRoot))).toBe(false)
+    for (const [path, bytes] of Object.entries(original.files)) {
+      expect(projected.files[path.replace(oldRoot, newRoot)], path).toEqual(bytes)
+    }
     for (const path of currentFiles) {
+      expect(path.startsWith(newRoot)).toBe(true)
       const current = restore(projected.files[path])
-      if (original.files[path] !== undefined) {
-        expect(projected.files[path]).toEqual(original.files[path])
+      const oldPath = path.replace(newRoot, oldRoot)
+      if (original.files[oldPath] !== undefined) {
+        expect(projected.files[path]).toEqual(original.files[oldPath])
       } else {
-        const sourcePath = path.replace(/\/session\.v\d+\.jsonl$/u, '/session.v3.jsonl')
-        expect(current).toEqual(restore(original.files[sourcePath]))
+        const sourcePath = oldPath.replace(/\/session\.v\d+\.jsonl$/u, '/session.v3.jsonl')
+        const originalChild = restore(original.files[sourcePath])
+        expect(current).toEqual({ ...originalChild, header: { ...originalChild.header, cwd: '/alakai/workspace' } })
       }
+      expect(current.header.cwd).toBe('/alakai/workspace')
       expect(JSON.parse(text(projected.files[path]).split('\n')[0]!)).toMatchObject({ version: currentVersion })
     }
     expect(packPreviewFixture(fixture.trees).image).toEqual(projected.image)

@@ -6,6 +6,7 @@
  */
 
 import type { SessionEventMap, SessionId } from '@alakai-harness/alakai-session'
+import type { SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import type { JobId } from './brand.ts'
 import type { JobChannel, JobChunk, JobKind, JobView } from './view.ts'
 
@@ -188,6 +189,8 @@ export interface JobSpec {
    * caller until service disposal.
    */
   owner?: SessionId
+  /** Exact live Session grant used by a confined producer on a strict Host. */
+  workspaceAuthority?: SessionWorkspaceAuthority
   /** Creating tool invocation, retained in the durable lifecycle records. */
   toolCall?: JobToolCall
   /**

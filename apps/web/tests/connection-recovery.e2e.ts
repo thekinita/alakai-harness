@@ -13,9 +13,9 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   onTestFinished(() => scaffold.close())
   const title = 'Connection recovery session'
   const draft = 'Unsent draft retained across connection recovery'
-  if (activeSession) {
-    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
-    const seed = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
+  const workspace = activeSession ? await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Recovery workspace') : undefined
+  if (workspace !== undefined) {
+    const seed = new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url)
     const sessionId = await seedSession(scaffold, await readFile(seed, 'utf8'), 'connection-recovery-session')
     await workspace.attachSession(sessionId)
     await scaffold.ctx.sessionController.rename({ sessionId, title })
@@ -51,12 +51,14 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   const composer = page.locator('[data-composer-input][contenteditable="true"]')
-  if (activeSession) {
+  if (workspace !== undefined) {
+    const group = page.getByRole('treeitem', { name: 'Recovery workspace', exact: true })
+    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     await page.getByRole('treeitem').filter({ has: page.getByText(title, { exact: true }) }).click({ timeout: 20_000 })
     await writeComposerDraft(page, composer, draft)
     await expect.poll(() => sessionBaselines).toBeGreaterThan(0)
   } else {
-    await page.getByText('Into the Unknown', { exact: true }).waitFor({ timeout: 20_000 })
+    await page.locator('h1[lang="haw"]').waitFor({ timeout: 20_000 })
   }
   await expect.poll(() => readyFrames).toBeGreaterThan(0)
   const root = await page.locator('[data-slot="root"]').elementHandle()
@@ -85,5 +87,5 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   }
 
   expect(navigations).toBe(0)
-  if (!activeSession) expect(await page.getByText('Into the Unknown', { exact: true }).isVisible()).toBe(true)
+  if (!activeSession) expect(await page.locator('h1[lang="haw"]').isVisible()).toBe(true)
 })

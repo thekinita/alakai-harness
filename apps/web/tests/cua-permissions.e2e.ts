@@ -5,15 +5,65 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ToolCallId } from '@alakai-harness/alakai-llm'
 import type {} from '@alakai-harness/alakai-user-approval'
+import type {} from '@alakai-harness/alakai-user-questions'
 import type {} from '@alakai-harness/alakai-agent-preset-registry'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
+import { captureP11 } from './p11-evidence.ts'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, watchConsole, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot , openPluginManager } from './support.ts'
 import { installNativeFixture, startFixtureHost } from '../../../packages/experimental/cua-macos/tests/native-fixture.ts'
 
 const bundle = fileURLToPath(new URL('../../../packages/experimental/cua-bundle', import.meta.url))
 const expected = fileURLToPath(new URL('./expected/cua-permissions/missing.expected.md', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
+
+it('renders and answers an explicit application consent request without native execution', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'alakai-p11-cua-'))
+  const resources: { scaffold?: WebScaffold; browser?: Browser; decision?: Promise<unknown> } = {}
+  const abort = new AbortController()
+  onTestFinished(async () => {
+    abort.abort()
+    await resources.decision
+    try { await resources.browser?.close() } finally {
+      try { await resources.scaffold?.close() } finally { await rm(root, { recursive: true, force: true }) }
+    }
+  })
+  const overlay = join(root, 'consent.patch.yml')
+  await writeFile(overlay, JSON.stringify([{ insert: [{ id: 'ui-cua', name: '@alakai-harness/alakai-cua' }] }]))
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: [picker, overlay],
+    extraInstallAnchors: [fileURLToPath(new URL('../../../packages/experimental/cua/package.json', import.meta.url))],
+  })
+  resources.scaffold = scaffold
+  const browser = await chromium.launch()
+  resources.browser = browser
+  const page = await browser.newPage({ locale: 'en-US', colorScheme: 'dark', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const agent = scaffold.ctx.agents.list()[0]!
+  const name = 'Fixture Application with a long descriptive name for a simulated window'
+  const decide = scaffold.ctx.userQuestions.ask({ agent, signal: abort.signal, questions: [{
+    id: 'cua-app-access', question: 'Allow computer use for the fixture application?',
+    detail: 'The application is a synthetic identity used to review the consent UI.',
+    options: [{ label: 'Allow for this session' }, { label: 'Deny' }],
+    intent: { kind: 'approval', approve: 'Allow for this session', reject: 'Deny', subject: { name } },
+  }] })
+  resources.decision = Promise.allSettled([decide])
+  const approval = page.locator('[data-approval-key]')
+  await approval.getByText(name, { exact: true }).waitFor()
+  expect(await approval.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  const risks = approval.getByRole('button', { name: 'Risks', exact: true })
+  await risks.tap()
+  const warning = page.getByRole('dialog', { name: 'Computer use risks' })
+  await warning.waitFor()
+  await captureP11(page, 'cua-consent-fixture-en-390-dark.png')
+  await page.keyboard.press('Escape')
+  await warning.waitFor({ state: 'hidden' })
+  await approval.getByRole('button', { name: 'Reject', exact: true }).press('Enter')
+  await expect(decide).resolves.toEqual({ answers: [{ id: 'cua-app-access', selected: ['Deny'] }] })
+  await approval.waitFor({ state: 'hidden' })
+}, 90_000)
 
 // System-permission onboarding belongs to the macOS-only bundle; rendering and policy units remain portable.
 it.skipIf(process.platform !== 'darwin')('keeps system requests pending until fresh observation and persists application revocation', async () => {
@@ -38,7 +88,7 @@ it.skipIf(process.platform !== 'darwin')('keeps system requests pending until fr
   await writeFile(fixturePatch, JSON.stringify([{ id: 'cua', config: { helperPath: helper } }]))
   const scaffold = await launchWebScaffold({
     profile: { packages: [{ dir: bundle, enabled: true }] },
-    extraOverlayPath: fixturePatch,
+    extraOverlayPath: [picker, fixturePatch],
   })
   resources.scaffold = scaffold
   expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === '@alakai-harness/alakai-cua-bundle'))
@@ -68,6 +118,7 @@ it.skipIf(process.platform !== 'darwin')('keeps system requests pending until fr
     .evaluate(button => getComputedStyle(button.parentElement!).flexWrap)).toBe('wrap')
   await expect.poll(() => approval.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
   expect(await approval.getByText('/Applications/Fixture.app', { exact: true }).count()).toBe(0)
+  await captureP11(page, 'cua-approval-en-wide-light.png')
   await compareOrRefreshGolden(fileURLToPath(new URL('./expected/cua-permissions/application-approval.expected.md', import.meta.url)),
     await captureStableAria(page, '[data-approval-key]', scaffold.workspaceCwd), webSnapshotMode())
   const risks = approval.getByRole('button', { name: 'Risks', exact: true })
@@ -146,7 +197,7 @@ it.skipIf(process.platform !== 'darwin')('keeps system requests pending until fr
   await approval.getByRole('button', { name: 'Always allow', exact: true }).click()
   expect((await grant).results).toMatchObject([{ result: { isError: false } }])
   await approval.waitFor({ state: 'hidden' })
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+  await openPluginManager(page, 'en')
   const card = page.locator('[data-plugin-package="@alakai-harness/alakai-cua-bundle"]')
   expect(await card.getByRole('button', { name: /Accessibility permission|Screen Recording permission/ }).count()).toBe(0)
   await page.setViewportSize({ width: 1680, height: 600 })

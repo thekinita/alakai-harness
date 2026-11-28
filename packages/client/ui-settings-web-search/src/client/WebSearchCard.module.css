@@ -34,47 +34,47 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--gl-spacing-scale-3);
   width: 100%;
-  height: 34px;
-  padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  min-height: 32px;
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  border: 1px solid var(--gl-control-border-color-default);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--gl-control-background-color-default);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  color: var(--gl-text-color-default);
   text-align: start;
   cursor: pointer;
 }
 
 .selector:focus-visible {
-  outline: none;
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--gl-control-border-color-focus);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
 }
 
 .selector:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  border-color: var(--gl-control-border-color-disabled);
+  background: var(--gl-control-background-color-disabled);
+  color: var(--gl-text-color-disabled);
   cursor: default;
 }
 
 @media (hover: hover) {
-  .selector:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
+  .selector:hover:not(:disabled, :focus-visible) {
+    border-color: var(--gl-control-border-color-hover);
   }
 }
 
 .selectorLabel {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
 }
 
 /* The gray panel holding a section's settings below its provider menu. */
@@ -91,16 +91,19 @@
   font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
 }
 
 .notice {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-state-error-primary);
+  overflow-wrap: anywhere;
 }
 
 .link {

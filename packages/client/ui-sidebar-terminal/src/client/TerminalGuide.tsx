@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { ShortcutCatalogEntry } from '@alakai-harness/alakai-client-shortcuts/client'
 import type { HostObservable } from '@alakai-harness/alakai-client-ui-slots'
-import { PluginArtworkTerminal, ShortcutKeys, Button, IconChevronDownOutlineRegular, Menu } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, Menu, PluginArtworkTerminal, ShortcutKeys, Tooltip, type MenuItem } from '@alakai-harness/alakai-client-ui-primitives'
 import type { TerminalLaunchShells } from '@alakai-harness/alakai-api-terminal-controller/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type {} from '@alakai-harness/alakai-client-ui-sidebar-right/client'
@@ -47,11 +47,12 @@ export function TerminalGuide({
     })
     return () => { lifetime.abort() }
   }, [open, attempt, loadShells])
-  const items = state.phase === 'ready'
+  const items: MenuItem[] = state.phase === 'ready'
     ? state.choices.shells.map(shell => ({ id: shell.path, label: shell.name }))
     : state.phase === 'loading'
       ? [{ id: 'loading', label: t('shellLoading'), disabled: true }]
-      : [{ id: 'error', label: t('failed', { message: state.message }), disabled: true }, { id: 'retry', label: t('retry') }]
+      : [{ id: 'error', label: <span className={css.shellDiagnostic}>{t('failed', { message: state.message })}</span>, disabled: true },
+        { id: 'retry', label: t('retry') }]
   return <div className={css.entry} data-sidebar-right-guide-entry={kind}>
     <Button variant="ghost" className={css.main} aria-label={description === undefined ? title : `${title} ${description}`} aria-keyshortcuts={shortcut?.aria}
       onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }} />
@@ -70,10 +71,12 @@ export function TerminalGuide({
             setOpen(false)
             tab.actions.openTab('terminal', { replaceTab: true, params: { shellPath: path } })
           }}
-          anchor={<Button variant="ghost" className={css.trigger} aria-label={t('shell')} aria-haspopup="menu" aria-expanded={open}
-            onClick={() => { setState({ phase: 'loading' }); setOpen(value => !value) }}>
-            <IconChevronDownOutlineRegular />
-          </Button>}
+          anchor={<Tooltip label={t('shell')} side="bottom" delayMs={500} disabled={open} portal>
+            <Button variant="ghost" size="sm" className={css.trigger} aria-label={t('shell')} aria-haspopup="menu" aria-expanded={open}
+              onClick={() => { setState({ phase: 'loading' }); setOpen(value => !value) }}>
+              <IconChevronDownOutlineRegular size={14} />
+            </Button>
+          </Tooltip>}
         />
       </span>
       {description !== undefined && <span className={css.description} aria-hidden="true">{description}</span>}

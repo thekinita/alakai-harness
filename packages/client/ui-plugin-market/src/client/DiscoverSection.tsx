@@ -1,7 +1,7 @@
-/** Discover: search one plugin market index, read an entry's page, and install a version. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+/** Discover: browse one plugin index and review a version before opening Plugin Manager. */
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  Button, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular,
+  Button, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular,
   IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill,
   PluginArtworkDefault, StateDot, Tag, Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -68,6 +68,7 @@ function entryTitle(entry: MarketListingEntry, face: DiscoverActions): string {
 interface InstallChoice {
   readonly entry: MarketListingEntry
   readonly version: MarketListingVersion
+  readonly indexUrl: string
 }
 
 /** Whether installation accepts a version: compatible, or covered by an exemption. */
@@ -77,6 +78,28 @@ function installable(compatibility: MarketCompatibility): boolean {
 
 function formatDate(timestamp: number, language: string, style: 'medium' | 'long'): string {
   return new Intl.DateTimeFormat(language, { dateStyle: style }).format(new Date(timestamp * 1000))
+}
+
+function ReadFailure({ message, retryLabel, onRetry }: {
+  readonly message: string
+  readonly retryLabel: string
+  readonly onRetry: () => void
+}): ReactNode {
+  return (
+    <div className={css.failure}>
+      <p className={css.error} role="alert"><StateDot state="error" />{message}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>{retryLabel}</Button>
+    </div>
+  )
+}
+
+function WarningNotice({ children }: { readonly children: ReactNode }): ReactNode {
+  return (
+    <p className={css.notice} role="note">
+      <IconWarningOutlineRegular size={14} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  )
 }
 
 /** The one action an entry offers in its current state; Install chooses its default version. */
@@ -98,8 +121,8 @@ function EntryAction({ entry, title, t, onInstall, onOpenInstalled }: {
   const version = presentedVersion(entry)
   if (!version.compatibility.compatible && !version.compatibility.exempted) {
     return (
-      <Tooltip label={t('noCompatibleVersion', { runtime: version.compatibility.runtimeVersion })} side="bottom" portal delayMs={300}>
-        <Button variant="outline" size="sm" className={css.blocked} aria-disabled="true" aria-label={t('installTitle', { name: title })}>
+      <Tooltip label={t('noCompatibleVersion', { runtime: version.compatibility.runtimeVersion })} side="bottom" portal delayMs={300} openOnClick="touch">
+        <Button variant="outline" size="sm" aria-disabled="true" aria-label={t('installTitle', { name: title })}>
           {t('install')}
         </Button>
       </Tooltip>
@@ -126,8 +149,10 @@ function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onOpen
       <span className={css.icon} aria-hidden="true"><MarketIcon src={entry.icon} size={ICON} /></span>
       <div className={css.main}>
         <div className={css.titleRow}>
-          <button type="button" className={css.cardOpen} aria-label={t('openEntry', { name: title })} onClick={onOpen}>{title}</button>
-          {labels.filter(label => entry.metadata.labels.includes(label.id)).map(label => <Tag key={label.id}>{label.title}</Tag>)}
+          <button type="button" className={css.cardOpen} data-market-open={entry.name} aria-label={t('openEntry', { name: title })} onClick={onOpen}>
+            {title}
+          </button>
+          {labels.filter(label => entry.metadata.labels.includes(label.id)).map(label => <Tag key={label.id} className={css.tag}>{label.title}</Tag>)}
         </div>
         {entry.description === undefined ? null : <span className={css.description}>{face.resolveText(entry.description)}</span>}
         <span className={css.meta}>
@@ -196,9 +221,12 @@ function EntryDetail({ entry, listing, t, face, hooks, language, onBack, onInsta
   readonly onInstall: (version: MarketListingVersion) => void
   readonly onOpenInstalled: () => void
 }): ReactNode {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => { heading.current?.focus() }, [])
   const title = entryTitle(entry, face)
   const version = presentedVersion(entry)
   const date = formatDate(version.publishTimestamp, language, 'long')
+  const marketTitle = face.resolveText(listing.title)
   const categoryId = entry.metadata.category
   const category = categoryId === undefined ? undefined : listing.metadata.categories[categoryId]
   const labels = displayDeclarations(listing.metadata.labels, face.resolveText, language)
@@ -206,31 +234,29 @@ function EntryDetail({ entry, listing, t, face, hooks, language, onBack, onInsta
   const { compatibility } = version
   return (
     <div className={css.detail} data-market-detail={entry.name}>
-      <button type="button" className={css.crumb} onClick={onBack}>
-        <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
-        <span>{t('backToList')}</span>
-      </button>
+      <Button variant="ghost" size="sm" className={css.crumb} icon={<IconChevronLeftOutlineRegular size={14} />} onClick={onBack}>
+        {t('backToList')}
+      </Button>
       <div className={css.detailHead}>
         <span className={css.icon} aria-hidden="true"><MarketIcon src={entry.icon} size={ICON} /></span>
         <div className={css.main}>
           <div className={css.titleRow}>
-            <h3 className={css.detailTitle}>{title}</h3>
-            <Tag tone="neutral">{version.version}</Tag>
+            <h3 className={css.detailTitle} ref={heading} tabIndex={-1}>{title}</h3>
+            <Tag tone="neutral" className={css.tag}>{version.version}</Tag>
           </div>
           {title === entry.name ? null : <span className={css.meta}>{entry.name}</span>}
         </div>
-        <EntryAction entry={entry} title={title} t={t} onInstall={onInstall} onOpenInstalled={onOpenInstalled} />
+        <div className={css.cardEnd}>
+          <EntryAction entry={entry} title={title} t={t} onInstall={onInstall} onOpenInstalled={onOpenInstalled} />
+        </div>
       </div>
       {entry.description === undefined ? null : <p className={css.detailDescription}>{face.resolveText(entry.description)}</p>}
       {compatibility.compatible ? null : (
-        <p className={css.notice} role="note">
-          <IconWarningOutlineRegular size={14} aria-hidden="true" />
-          <span>
-            {compatibility.exempted
-              ? t('exempted')
-              : t('incompatible', { runtime: compatibility.runtimeVersion, range: Object.values(compatibility.requirements).join(' ') })}
-          </span>
-        </p>
+        <WarningNotice>
+          {compatibility.exempted
+            ? t('exempted')
+            : t('incompatible', { runtime: compatibility.runtimeVersion, range: Object.values(compatibility.requirements).join(' ') })}
+        </WarningNotice>
       )}
       <div className={css.detailDocument}>
         <PluginDetailSection request={{ url: listing.url, name: entry.name, version: version.version, npm: version.source.type === 'npm' }} t={t}
@@ -270,9 +296,15 @@ function EntryDetail({ entry, listing, t, face, hooks, language, onBack, onInsta
           <div><dt>{t('factPublished')}</dt><dd>{date}</dd></div>
           {category === undefined ? null : <div><dt>{t('factCategory')}</dt><dd>{face.resolveText(category.title)}</dd></div>}
           {labels.length === 0 ? null : (
-            <div><dt>{t('factLabels')}</dt><dd className={css.tags}>{labels.map(label => <Tag key={label.id}>{label.title}</Tag>)}</dd></div>
+            <div><dt>{t('factLabels')}</dt><dd className={css.tags}>{labels.map(label => <Tag key={label.id} className={css.tag}>{label.title}</Tag>)}</dd></div>
           )}
-          <div><dt>{t('factMarket')}</dt><dd>{face.resolveText(listing.title)}</dd></div>
+          <div>
+            <dt>{t('factMarket')}</dt>
+            <dd>
+              {marketTitle === listing.url ? null : <span>{marketTitle}</span>}
+              <code className={css.indexUrl}>{listing.url}</code>
+            </dd>
+          </div>
         </dl>
       </section>
     </div>
@@ -284,10 +316,15 @@ function SourcesDialog({ state, t, face }: {
   readonly t: Translate
   readonly face: DiscoverActions
 }): ReactNode {
+  const urlId = useId()
+  const errorId = useId()
+  const invalid = state.sourceFailure?.kind === 'invalid' || state.sourceFailure?.kind === 'duplicate'
+  const canAdd = !state.saving && state.draft.trim() !== ''
   return (
     <Modal open={state.editing} onClose={face.toggleSources} title={t('sourcesTitle')} closeLabel={t('close')}
       description={t('sourcesDescription')} className={css.dialog as string}>
       <div className={css.dialogBody}>
+        <WarningNotice>{t('sourcesTrust')}</WarningNotice>
         {state.indexes.length === 0 ? null : (
           <ul className={css.sourceList} aria-label={t('sourcesLabel')}>
             {state.indexes.map(index => (
@@ -306,19 +343,26 @@ function SourcesDialog({ state, t, face }: {
             ))}
           </ul>
         )}
-        <form className={css.sourceForm} onSubmit={(event) => { event.preventDefault(); face.addSource() }}>
-          <Input className={css.grow as string} value={state.draft} placeholder={t('sourcePlaceholder')} aria-label={t('sourceUrl')}
-            aria-invalid={state.sourceFailure !== null} data-modal-autofocus onChange={(event) => { face.editDraft(event.target.value) }} />
-          <Button type="submit" variant="primary" size="sm" icon={<IconPlusOutlineRegular size={13} />}
-            disabled={state.saving || state.draft.trim() === ''}>
-            {t('addSource')}
-          </Button>
+        <form className={css.sourceForm} aria-busy={state.saving} onSubmit={(event) => {
+          event.preventDefault()
+          if (canAdd) face.addSource()
+        }}>
+          <label className={css.fieldLabel} htmlFor={urlId}>{t('sourceUrl')}</label>
+          <div className={css.sourceControls}>
+            <Input id={urlId} className={css.grow} value={state.draft} placeholder={t('sourcePlaceholder')} inputMode="url"
+              readOnly={state.saving} aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined}
+              onChange={(event) => { face.editDraft(event.target.value) }} />
+            <Button type="submit" variant="primary" icon={<IconPlusOutlineRegular size={14} />} disabled={!canAdd}>
+              {t('addSource')}
+            </Button>
+          </div>
+          {state.sourceFailure === null ? null : (
+            <p id={errorId} className={css.fieldError} role="alert">{sourceFailureText(state.sourceFailure, t)}</p>
+          )}
         </form>
-        {state.sourceFailure === null ? null : <p className={css.error} role="alert">{sourceFailureText(state.sourceFailure, t)}</p>}
-        <p className={css.notice} role="note">
-          <IconWarningOutlineRegular size={14} aria-hidden="true" />
-          <span>{t('sourcesTrust')}</span>
-        </p>
+        {state.saving ? (
+          <p className={css.progress} role="status"><StateDot state="ongoing" />{t('sourcesSaving')}</p>
+        ) : null}
       </div>
     </Modal>
   )
@@ -332,14 +376,14 @@ function ConfirmDialog({ choice, t, face, onCancel, onConfirm }: {
   readonly onConfirm: (choice: InstallChoice) => void
 }): ReactNode {
   if (choice === null) return null
-  const { entry, version } = choice
+  const { entry, version, indexUrl } = choice
   const title = entryTitle(entry, face)
   return (
     <Modal open onClose={onCancel} title={t('confirmTitle', { name: title })} closeLabel={t('close')} className={css.dialog as string}
       footer={(
         <>
-          <Button variant="outline" onClick={onCancel}>{t('cancel')}</Button>
-          <Button variant="primary" autoFocus onClick={() => { onConfirm(choice) }}>{t('install')}</Button>
+          <Button variant="outline" data-modal-autofocus onClick={onCancel}>{t('cancel')}</Button>
+          <Button variant="primary" onClick={() => { onConfirm(choice) }}>{t('continueToInstall')}</Button>
         </>
       )}>
       <div className={css.dialogBody}>
@@ -355,11 +399,10 @@ function ConfirmDialog({ choice, t, face, onCancel, onConfirm }: {
           {sourceFacts(entry.name, version).map(fact => (
             <div key={fact.kind}><dt>{t(FACT_KEYS[fact.kind])}</dt><dd><code>{fact.value}</code></dd></div>
           ))}
+          <div><dt>{t('factMarket')}</dt><dd><code>{indexUrl}</code></dd></div>
         </dl>
-        {version.compatibility.compatible ? null : (
-          <p className={css.notice} role="note"><IconWarningOutlineRegular size={14} aria-hidden="true" /><span>{t('exempted')}</span></p>
-        )}
-        <p className={css.notice} role="note"><IconWarningOutlineRegular size={14} aria-hidden="true" /><span>{t('installTrust')}</span></p>
+        {version.compatibility.compatible ? null : <WarningNotice>{t('exempted')}</WarningNotice>}
+        <WarningNotice>{t('installTrust')}</WarningNotice>
       </div>
     </Modal>
   )
@@ -408,6 +451,18 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
   const [text, setText] = useState(query.text)
   const [menu, setMenu] = useState<OpenMenu>(null)
   const [opened, setOpened] = useState<MarketListingEntry | null>(null)
+  const focusEntryOnReturn = useRef<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const marketRef = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const name = focusEntryOnReturn.current
+    if (opened !== null || name === null) return
+    focusEntryOnReturn.current = null
+    const title = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[data-market-open]') ?? [])
+      .find(button => button.dataset.marketOpen === name)
+    const target = title ?? marketRef.current
+    target?.focus()
+  }, [opened])
   useEffect(() => {
     if (text === query.text) return undefined
     const timer = setTimeout(() => { face.search(withText(query, text)) }, TEXT_DELAY_MS)
@@ -420,10 +475,16 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
   }), [value, face, language])
   // A reload keeps the opened plugin current while its page is loaded.
   const openEntry = opened === null ? undefined : value?.entries.find(entry => entry.name === opened.name) ?? opened
+  const failure = listing.failure === null ? null : <ReadFailure message={t(FAILURE_KEYS[listing.failure])} retryLabel={t('retry')} onRetry={face.retry} />
   if (openEntry !== undefined && value !== null) {
     return (
-      <EntryDetail entry={openEntry} listing={value} t={t} face={face} hooks={hooks} language={language} onBack={() => { setOpened(null) }}
-        onInstall={(version) => { onInstall({ entry: openEntry, version }) }} onOpenInstalled={() => { openPackage(openEntry.name) }} />
+      <>
+        {failure}
+        <EntryDetail entry={openEntry} listing={value} t={t} face={face} hooks={hooks} language={language}
+          onBack={() => { focusEntryOnReturn.current = openEntry.name; setOpened(null) }}
+          onInstall={(version) => { onInstall({ entry: openEntry, version, indexUrl: value.url }) }}
+          onOpenInstalled={() => { openPackage(openEntry.name) }} />
+      </>
     )
   }
   const selected = state.indexes.find(index => index.url === listing.url) ?? { url: listing.url }
@@ -470,13 +531,13 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
             else face.select(id)
           }}
           anchor={(
-            <Button variant="ghost" size="sm" className={css.marketButton} aria-haspopup="menu" aria-expanded={menu === 'market'}
+            <Button ref={marketRef} variant="outline" size="sm" className={css.marketButton} aria-haspopup="menu" aria-expanded={menu === 'market'}
               aria-label={t('marketMenu', { market })} onClick={() => { toggleMenu('market') }}>
               <span className={css.marketName}>{market}</span>
               <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
             </Button>
           )} />
-        <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />} value={text}
+        <Input className={css.search} type="search" icon={<IconSearchOutlineRegular size={14} />} value={text}
           placeholder={t('search')} aria-label={t('search')} onChange={(event) => { setText(event.target.value) }} />
         {declarations.labels.length === 0 ? null : (
           <Menu open={menu === 'filter'} onClose={() => { setMenu(null) }} portal autoFocus align="end" selectedIds={query.labels}
@@ -486,7 +547,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
               face.search({ ...query, labels })
             }}
             anchor={(
-              <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={menu === 'filter'}
+              <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={menu === 'filter'}
                 icon={<IconSlidersTwoOutlineRegular size={13} />} onClick={() => { toggleMenu('filter') }}>
                 {query.labels.length === 0 ? t('filter') : t('filterCount', { count: String(query.labels.length) })}
               </Button>
@@ -499,13 +560,13 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
             : {}}
           onSelect={chooseSort}
           anchor={(
-            <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => { toggleMenu('sort') }}>
+            <Button variant="outline" size="sm" aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => { toggleMenu('sort') }}>
               {t('sortBy', { sort: sortName })}
               <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
             </Button>
           )} />
         <Tooltip label={t('refresh')} side="bottom" portal delayMs={500} focusDelayMs={500}>
-          <Button variant="ghost" size="sm" aria-label={t('refresh')} disabled={listing.status === 'loading'} onClick={face.refresh}
+          <Button variant="outline" size="sm" aria-label={t('refresh')} aria-busy={busy} disabled={listing.status === 'loading'} onClick={face.refresh}
             icon={busy ? <StateDot state="ongoing" /> : <IconRefreshOutlineRegular size={14} />} />
         </Tooltip>
       </div>
@@ -523,32 +584,26 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
           ))}
         </div>
       )}
-      {listing.failure === null ? null : (
-        <div className={css.failure}>
-          <p className={css.error} role="alert">
-            <StateDot state="error" />{t(FAILURE_KEYS[listing.failure])}
-          </p>
-          <Button variant="outline" size="sm" onClick={face.retry}>{t('retry')}</Button>
-        </div>
-      )}
+      {failure}
       {value === null
         ? listing.status === 'loading' ? <ListSkeleton label={t('loading')} /> : null
         : value.total === 0
           // Results are published together with the query they answer.
-          ? <p className={css.muted}>{t(unfiltered(listing.answered as DiscoverQuery) ? 'emptyIndex' : 'noMatches')}</p>
+          ? <p className={css.emptyResults} role="status">{t(unfiltered(listing.answered as DiscoverQuery) ? 'emptyIndex' : 'noMatches')}</p>
           : (
             <>
-              <ul className={css.cards} aria-busy={busy}>
+              <ul className={css.cards} aria-busy={busy || listing.status === 'more'} ref={listRef}>
                 {value.entries.map(entry => (
                   <EntryCard key={entry.name} entry={entry} t={t} face={face} language={language} labels={declarations.labels}
-                    onOpen={() => { setOpened(entry) }} onInstall={(version) => { onInstall({ entry, version }) }}
+                    onOpen={() => { setOpened(entry) }} onInstall={(version) => { onInstall({ entry, version, indexUrl: value.url }) }}
                     onOpenInstalled={() => { openPackage(entry.name) }} />
                 ))}
               </ul>
               {value.nextOffset === null
                 ? null
                 : (
-                  <Button variant="outline" size="sm" className={css.more} disabled={listing.status !== 'ready'} onClick={face.more}>
+                  <Button variant="outline" size="sm" className={css.more} aria-busy={listing.status === 'more'}
+                    icon={listing.status === 'more' ? <StateDot state="ongoing" /> : undefined} disabled={listing.status !== 'ready'} onClick={face.more}>
                     {t('showMore')}
                   </Button>
                 )}
@@ -558,7 +613,11 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, openPack
   )
 }
 
-/** Render the Discover tab of the Plugins page. */
+/**
+ * Browse one index and hand a confirmed package version to Plugin Manager.
+ * @param props - Plugins tab actions, localized copy, and the catalog readers.
+ * @returns the Discover tab and its source and install dialogs.
+ */
 export function DiscoverSection(props: DiscoverSectionProps): ReactNode {
   const { t, install, openPackage } = props
   const face: DiscoverActions = props
@@ -570,17 +629,12 @@ export function DiscoverSection(props: DiscoverSectionProps): ReactNode {
   if (state.status === 'idle' || state.status === 'loading') {
     body = <ListSkeleton label={t('loading')} />
   } else if (state.status === 'error') {
-    body = (
-      <div className={css.failure}>
-        <p className={css.error} role="alert"><StateDot state="error" />{t('sourcesFailed')}</p>
-        <Button variant="outline" size="sm" onClick={props.reload}>{t('retry')}</Button>
-      </div>
-    )
+    body = <ReadFailure message={t('sourcesFailed')} retryLabel={t('retry')} onRetry={props.reload} />
   } else if (state.listing === null) {
     body = (
       <div className={css.empty}>
         <PluginArtworkDefault size={48} />
-        <p className={css.emptyTitle}>{t('emptyTitle')}</p>
+        <h3 className={css.emptyTitle}>{t('emptyTitle')}</h3>
         <p className={css.muted}>{t('emptyDescription')}</p>
         <Button variant="primary" size="sm" icon={<IconPlusOutlineRegular size={13} />} onClick={props.toggleSources}>
           {t('addFirstSource')}

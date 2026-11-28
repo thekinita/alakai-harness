@@ -1,11 +1,11 @@
-- dialog "快捷键":
+- dialog "Сочетания клавиш":
   - banner:
-    - heading "快捷键" [level=2]
-    - button "关闭快捷键"
-  - search "搜索快捷键":
-    - searchbox "搜索快捷键": abc
-    - button "清空搜索"
-  - status: 没有匹配的快捷键
+    - heading "Сочетания клавиш" [level=2]
+    - button "Закрыть сочетания клавиш"
+  - search "Поиск ярлыков":
+    - searchbox "Поиск ярлыков": abc
+    - button "Очистить поиск"
+  - status: Нет подходящих ярлыков
   - contentinfo:
-    - button "恢复全部默认"
-    - text: 1 项已自定义
+    - button "Восстановить все настройки по умолчанию"
+    - text: 1 по индивидуальному заказу

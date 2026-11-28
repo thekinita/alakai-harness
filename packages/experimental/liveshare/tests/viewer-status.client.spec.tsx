@@ -21,7 +21,7 @@ import {
 } from '../src/client/viewer-status.ts'
 import { mountViewerStatusBanner } from '../src/client/viewer-status-banner.ts'
 import bannerCss from '../src/client/viewer-status-banner.module.css'
-import { NS } from '../src/client/locales.ts'
+import { NS, ru } from '../src/client/locales.ts'
 import {
   provideViewerConnection, provideViewerLocale, provideViewerRemoteAccess,
 } from './viewer-plugin-services.client.ts'
@@ -42,38 +42,38 @@ const ROWS: readonly StatusRow[] = [
   {
     facts: { notFound: true },
     status: 'invalid',
-    message: '链接无效，或这条分享已被删除。',
-    action: { kind: 'directory', label: '回到分享列表' },
+    message: ru['viewer.status.invalid'],
+    action: { kind: 'directory', label: ru['viewer.action.directory'] },
   },
   {
     facts: { ownerOnline: false },
     status: 'offline',
-    message: '分享者当前不在线，会自动重连。',
-    action: { kind: 'retry', label: '重试' },
+    message: ru['viewer.status.offline'],
+    action: { kind: 'retry', label: ru['viewer.action.retry'] },
   },
   {
     facts: { reason: 'share-stopped' },
     status: 'stopped',
-    message: '分享者已停止这条分享。',
-    action: { kind: 'directory', label: '回到分享列表' },
+    message: ru['viewer.status.stopped'],
+    action: { kind: 'directory', label: ru['viewer.action.directory'] },
   },
   {
     facts: { reason: 'share-expired' },
     status: 'expired',
-    message: '这条分享已过期。',
-    action: { kind: 'directory', label: '回到分享列表' },
+    message: ru['viewer.status.expired'],
+    action: { kind: 'directory', label: ru['viewer.action.directory'] },
   },
   {
     facts: { unauthenticated: true },
     status: 'reauthenticate',
-    message: '登录已过期。',
-    action: { kind: 'sign-in', label: '重新登录' },
+    message: ru['viewer.status.reauthenticate'],
+    action: { kind: 'sign-in', label: ru['viewer.action.signIn'] },
   },
   {
     facts: { unreachable: true },
     status: 'unavailable',
-    message: '服务暂时不可用，正在重试。',
-    action: { kind: 'reload', label: '刷新' },
+    message: ru['viewer.status.unavailable'],
+    action: { kind: 'reload', label: ru['viewer.action.reload'] },
   },
 ]
 
@@ -106,6 +106,9 @@ describe('viewer status', () => {
 
     for (const row of ROWS) {
       banner.update(row.status)
+      expect(element?.dataset.liveshareStatus).toBe(row.status)
+      expect(element?.getAttribute('role')).toBe('status')
+      expect(element?.getAttribute('aria-live')).toBe('polite')
       // No state is an empty shell: each one states itself in the reader's own words.
       expect(document.getElementById(MESSAGE_ID)?.textContent, row.status).toBe(row.message)
       const button = element?.querySelector<HTMLButtonElement>('button')
@@ -121,6 +124,7 @@ describe('viewer status', () => {
 
     banner.update('ready')
     expect(element?.textContent).toBe('')
+    expect(element?.dataset.liveshareStatus).toBe('ready')
     expect(element?.style.display).toBe('none')
     banner.dispose()
     expect(document.getElementById(STATUS_ID)).toBeNull()
@@ -138,6 +142,23 @@ describe('viewer status', () => {
     expect(element!.style.background).toBe('')
     expect(element!.style.color).toBe('')
     banner.dispose()
+  })
+
+  it('withdraws old recovery actions when the status changes or the banner is disposed', () => {
+    const locale = provideViewerLocale(new Context())
+    const action = vi.fn()
+    const banner = mountViewerStatusBanner(document, action, locale.bind(NS))
+    banner.update('offline')
+    const retry = document.querySelector<HTMLButtonElement>('[data-liveshare-action="retry"]')!
+    banner.update('reauthenticate')
+    retry.click()
+    expect(action).not.toHaveBeenCalled()
+    const signIn = document.querySelector<HTMLButtonElement>('[data-liveshare-action="sign-in"]')!
+    signIn.click()
+    expect(action).toHaveBeenLastCalledWith('sign-in')
+    banner.dispose()
+    signIn.click()
+    expect(action).toHaveBeenCalledTimes(1)
   })
 
   it('mounts a banner that still places itself when its stylesheet never loaded', async () => {

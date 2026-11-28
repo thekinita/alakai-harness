@@ -46,11 +46,11 @@ describe('viewer brand row', () => {
     render(<ViewerBrandName t={t} />)
     const link = screen.getByRole('link', { name: 'Вернуться на главную LiveShare' })
     expect(link.getAttribute('href')).toBe('/team/liveshare/')
-    expect(link.textContent).toContain('由 许翰翔 分享')
+    expect(link.textContent).toContain(t('viewer.sharedByShort', { owner: '许翰翔' }))
     expect(link.textContent).toContain('LiveShare')
     expect(link.textContent).toContain('ALAKAI 0.1.5-rc.2')
     // The Relay's own release stays a detail of the same link instead of widening the row.
-    expect(link.getAttribute('title')).toBe('由 许翰翔 分享 · ALAKAI 0.1.5-rc.2 · relay 20260911-143800-6a72b8')
+    expect(link.getAttribute('title')).toBe(`${t('viewer.sharedByShort', { owner: '许翰翔' })} · ALAKAI 0.1.5-rc.2 · relay 20260911-143800-6a72b8`)
     expect(link.textContent).not.toContain('20260911-143800-6a72b8')
   })
 
@@ -60,9 +60,9 @@ describe('viewer brand row', () => {
     render(<ViewerBrandName t={t} />)
     const link = screen.getByRole('link', { name: 'Вернуться на главную LiveShare' })
     expect(link.getAttribute('href')).toBe('/')
-    expect(link.textContent).toContain('由 未知分享者 分享')
+    expect(link.textContent).toContain(t('viewer.sharedByShort', { owner: t('viewer.picker.ownerUnknown') }))
     expect(link.textContent).not.toContain('ALAKAI')
-    expect(link.getAttribute('title')).toBe('由 未知分享者 分享')
+    expect(link.getAttribute('title')).toBe(t('viewer.sharedByShort', { owner: t('viewer.picker.ownerUnknown') }))
   })
 
   it('labels a share whose verified owner has no display name from the identity itself', () => {
@@ -70,7 +70,9 @@ describe('viewer brand row', () => {
     publish({ ownerSubjectId: 'feishu:tenant:ou_9f2c4d', alakaiVersion: '0.1.5-rc.2' })
     render(<ViewerBrandName t={t} />)
     const link = screen.getByRole('link', { name: 'Вернуться на главную LiveShare' })
-    expect(link.textContent).toContain('由 主体 …ou_9f2c4d 分享')
+    expect(link.textContent).toContain(t('viewer.sharedByShort', {
+      owner: t('viewer.picker.subjectLabel', { label: 'ou_9f2c4d' }),
+    }))
     // The signed-in viewer's own name is never pasted onto the share's owner.
     expect(link.textContent).not.toContain('Неизвестный владелец')
   })
@@ -79,10 +81,10 @@ describe('viewer brand row', () => {
     target()
     render(<ViewerBrandName t={t} />)
     expect(screen.getByRole('link', { name: 'Вернуться на главную LiveShare' }).textContent)
-      .toContain('由 未知分享者 分享')
+      .toContain(t('viewer.sharedByShort', { owner: t('viewer.picker.ownerUnknown') }))
     publish({ owner: '许翰翔', alakaiVersion: '0.1.5-rc.2' })
     const link = screen.getByRole('link', { name: 'Вернуться на главную LiveShare' })
-    expect(link.textContent).toContain('由 许翰翔 分享')
+    expect(link.textContent).toContain(t('viewer.sharedByShort', { owner: '许翰翔' }))
     expect(link.textContent).toContain('ALAKAI 0.1.5-rc.2')
   })
 
@@ -94,8 +96,10 @@ describe('viewer brand row', () => {
 
     expect(link.textContent).toContain('ALAKAI 0.1.5-rc.2')
     expect(link.textContent).not.toContain('9f2c4d1')
-    // The whole identifier one click away, so a build never widens the row.
+    // Assistive technology receives the release including its build metadata.
     expect(link.getAttribute('title')).toContain('ALAKAI 0.1.5-rc.2+9f2c4d1')
+    expect(link.getAttribute('aria-description')).toContain('0.1.5-rc.2+9f2c4d1')
+    expect(link.hasAttribute('data-liveshare-viewer-brand')).toBe(true)
   })
 
   it('renders the shipped Harness mark at the size the shell asks for', () => {

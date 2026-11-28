@@ -76,7 +76,8 @@
 }
 
 .taskRow:focus-visible {
-  outline: none;
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
@@ -133,10 +134,10 @@
 
 .owner {
   display: flex;
+  align-items: baseline;
   gap: 4px;
   min-width: 0;
   margin: 0;
-  white-space: nowrap;
 }
 
 .description + .owner {
@@ -149,8 +150,8 @@
 
 .ownerValue {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .error {

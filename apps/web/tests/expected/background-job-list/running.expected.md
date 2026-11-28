@@ -1,0 +1,4 @@
+- list "Background jobs":
+  - listitem:
+    - 'button "Show live output of for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath ''.background-job-list.release''); $i++) { Start-Sleep -Milliseconds 200 }"': "for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath '.background-job-list.release'); $i++) { Start-Sleep -Milliseconds 200 } pwsh {{duration}}"
+    - 'button "Stop task for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath ''.background-job-list.release''); $i++) { Start-Sleep -Milliseconds 200 }"'

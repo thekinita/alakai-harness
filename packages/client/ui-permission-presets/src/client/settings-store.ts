@@ -24,6 +24,8 @@ export interface PermissionDefaultOption {
   id: string
   /** Host-supplied label or a title-cased preset key. */
   label: string
+  /** Host description retained for deployment-specific presets. */
+  description?: string
 }
 
 /** Permission settings-row snapshot. */
@@ -48,6 +50,7 @@ export function permissionDefaultOf(view: SettingsNamespaceView, catalog: Permis
   const currentValue = (view.value as { defaultPreset?: string }).defaultPreset ?? catalog.defaultPreset
   const options = catalog.defaultOptions.map(option => ({
     id: option.value, label: displayPermissionPreset(option.value, option.name),
+    ...(option.description === undefined ? {} : { description: option.description }),
   }))
   if (!options.some(option => option.id === currentValue)) throw new Error('permission catalog does not advertise its current default')
   return { currentValue, options }
@@ -105,6 +108,7 @@ export class PermissionPresetSettingsController {
    * control is disabled during the save, so this only drops programmatic
    * double-submits rather than user intent.
    * @param preset - advertised preset key.
+   * Transport rejections retain the confirmed default and publish an error.
    * @returns nothing; {@link store} carries success or failure.
    */
   async select(preset: string): Promise<void> {
@@ -124,6 +128,9 @@ export class PermissionPresetSettingsController {
         [{ op: 'set', path: ['defaultPreset'], value: preset }],
         view.revision,
       )
+    } catch (error) {
+      if (!this.disposed) this.fail(error)
+      return
     } finally {
       // Cleared before the fold below, whose publish reaches `derive` through
       // this row's own subscription and is skipped while a save is pending.
@@ -168,8 +175,17 @@ export class PermissionPresetSettingsController {
       return
     }
     try {
-      const catalog = this.catalog.store.getSnapshot().value
-      if (catalog === null) return
+      const catalogState = this.catalog.store.getSnapshot()
+      const catalog = catalogState.value
+      if (catalog === null) {
+        this.store.update((state) => {
+          state.status = catalogState.status === 'error' ? 'error' : 'loading'
+          state.error = catalogState.status === 'error' ? 'permission catalog unavailable' : null
+          state.writable = false
+          state.options = []
+        })
+        return
+      }
       const resolved = permissionDefaultOf(view, catalog)
       const { writable } = mirrored.view
       this.store.update((state) => {

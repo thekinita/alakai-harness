@@ -1,12 +1,18 @@
 .section {
-  min-width: 0;
-  padding: 16px 0;
+  display: grid;
+  gap: var(--gl-spacing-scale-4);
+  min-inline-size: 0;
+  padding-block: var(--gl-spacing-scale-5);
+}
+
+.section + .section {
+  border-block-start: 1px solid var(--gl-border-color-default);
 }
 
 .heading {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  font-size: var(--gl-font-size-lg);
+  font-weight: var(--gl-font-weight-heading);
+  line-height: var(--gl-line-height-heading);
+  color: var(--gl-text-color-heading);
 }

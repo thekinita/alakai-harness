@@ -1,32 +1,62 @@
 /** Empty prompt admission over the real AgentLoop and the Session Remote owner. */
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@alakai-harness/alakai-agent-loop'
 import { mountAgentLoopTestDependencies } from '@alakai-harness/alakai-agent-loop-testkit'
+import { brandString } from '@alakai-harness/alakai-brand'
 import { createUserMessage, LlmError } from '@alakai-harness/alakai-llm'
 import { SessionId } from '@alakai-harness/alakai-session'
+import * as JsonlSessionPersistence from '@alakai-harness/alakai-session-persistence-jsonl'
+import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
 import { expect, it, onTestFinished } from 'vitest'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import type { SessionPromptRequest, SessionRequestId } from '../src/types.ts'
 import { createSessionTestRemote } from './test-remote.ts'
 
-async function setup() {
+async function setup(mode: 'ordinary' | 'strict' = 'ordinary') {
   const ctx = new Context()
-  onTestFinished(() => ctx.fiber.dispose())
+  const root = mode === 'strict' ? await mkdtemp(join(tmpdir(), 'alakai-strict-retry-')) : undefined
+  onTestFinished(async () => {
+    try {
+      await ctx.fiber.dispose()
+    } finally {
+      if (root !== undefined) await rm(root, { recursive: true, force: true })
+    }
+  })
   await mountAgentLoopTestDependencies(ctx)
+  if (root !== undefined) await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
   await ctx.plugin(AgentLoop, { agents: [] })
   const fail = (): never => { throw new LlmError('busy', 'SERVER') }
   const adapter = new MockAdapter([fail, fail, textResponse('done')])
   ctx.effect(() => ctx.llm.registerAdapter(['mock'], adapter))
   const remote = await createSessionTestRemote(ctx, { defaultModelSelection: () => ({ provider: 'mock', model: 'mock' }), cwd: '/workspace' })
-  const agent = await ctx.agentLoop.create(SessionId('empty-prompt'), { provider: 'mock', model: 'mock' })
+  const sessionId = SessionId('empty-prompt')
+  const agentOptions = { provider: 'mock', model: 'mock' }
+  if (mode === 'strict') {
+    const workspaceId = brandString<WorkspaceId>('retry-workspace')
+    ctx.provide('workspaceSessionPlacements', {
+      supportsSessionPlacement: true,
+      sessionPlacementWorkspace: () => workspaceId,
+      assertSessionPlacementAttached: () => {},
+      verifySessionPlacement: async () => ({
+        kind: 'workspace', workspaceId, root: '/workspace', identity: { device: '1', inode: '2', birthtimeNs: '1' },
+      }),
+    })
+    ctx.provide('strictWorkspaceActivation', { signal: new AbortController().signal, async prepare() {} })
+  }
+  const agent = mode === 'strict'
+    ? (await ctx.agents.create({ sessionId, agentOptions, executionMode: mode, meta: { cwd: '/workspace' } })).agent
+    : await ctx.agentLoop.create(sessionId, agentOptions)
   const request = (id: string, mode: SessionPromptRequest['mode'] = 'queue'): SessionPromptRequest => ({
     sessionId: agent.id, requestId: id as SessionRequestId, content: [], mode,
   })
   return { ctx, remote, agent, adapter, request }
 }
 
-it('records empty retry user messages without duplicate requests', async () => {
-  const { remote, agent, adapter, request } = await setup()
+it.each(['ordinary', 'strict'] as const)('records empty retry user messages without duplicate requests in %s', async (mode) => {
+  const { remote, agent, adapter, request } = await setup(mode)
   agent.followup(createUserMessage({ content: [{ type: 'text', text: 'original task' }], source: { kind: 'user' } }))
   await agent.whenIdle()
   const first = request('continue-1')
@@ -58,6 +88,19 @@ it('records empty retry user messages without duplicate requests', async () => {
   expect(events.flatMap(event => event.type === 'turn/end' ? [event.data.reason.kind] : [])).toEqual(['error', 'error', 'completed'])
   expect(events.filter(event => event.type === 'turn/start')).toHaveLength(3)
   expect((await remote.prompt(request('after-completion'))).ok).toBe(false)
+})
+
+it('keeps retry input with content out of Strict model requests', async () => {
+  const { agent, adapter, request } = await setup('strict')
+  agent.followup(createUserMessage({
+    content: [{ type: 'text', text: 'Unadmitted retry content' }],
+    source: { kind: 'retry', rpcId: request('nonempty').requestId },
+  }))
+  await agent.whenIdle()
+  expect(adapter.requests).toHaveLength(0)
+  const events = agent.session.snapshotEvents()
+  expect(events.some(event => event.type === 'user/message')).toBe(false)
+  expect(events.findLast(event => event.type === 'turn/end')?.data.reason.kind).toBe('error')
 })
 
 it('refuses empty fresh sessions, steering, queued human input and maintenance without waking work', async () => {

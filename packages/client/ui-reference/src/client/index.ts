@@ -204,9 +204,10 @@ function crumbsFor(
   t: Translate,
 ): readonly InputTriggerCrumb[] | undefined {
   if (!drilled) return undefined
-  const slash = query.lastIndexOf('/')
+  const pathQuery = query.replaceAll('\\', '/')
+  const slash = pathQuery.lastIndexOf('/')
   if (slash < 0) return undefined
-  const segments = query.slice(0, slash).split('/').filter(segment => segment !== '')
+  const segments = pathQuery.slice(0, slash).split('/').filter(segment => segment !== '')
   const crumbs: InputTriggerCrumb[] = [{
     label: t('crumb.root'),
     value: directoryValue(t('crumb.root'), quoted ? '@"' : '@'),

@@ -4,7 +4,7 @@
  * and an optional action asks the Agent for a change request.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button, IconChevronDownOutlineRegular, IconListPenOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import type { ForgeLocalChanges } from '../types.ts'
@@ -33,6 +33,7 @@ export interface LocalChangesCardProps {
  * @returns the card.
  */
 export function LocalChangesCard({ local, creatable, view, create, t }: LocalChangesCardProps): ReactNode {
+  const filesId = useId()
   const [open, setOpen] = useState(false)
   let additions = 0
   let deletions = 0
@@ -44,7 +45,8 @@ export function LocalChangesCard({ local, creatable, view, create, t }: LocalCha
   return (
     <section className={css.local} data-forge-local="">
       <div className={css.localHead}>
-        <button type="button" className={css.localToggle} aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
+        <button type="button" className={css.localToggle} aria-expanded={open}
+          aria-controls={open ? filesId : undefined} onClick={() => { setOpen(value => !value) }}>
           {t('changes.local.title')}
           <IconChevronDownOutlineRegular size={12} />
         </button>
@@ -67,7 +69,7 @@ export function LocalChangesCard({ local, creatable, view, create, t }: LocalCha
         )}
       </div>
       {open && (
-        <ul className={css.localFiles}>
+        <ul id={filesId} className={css.localFiles}>
           {local.files.map(file => (
             <li key={file.path}>
               <button type="button" className={css.localFile} onClick={() => { view(file.path) }}>

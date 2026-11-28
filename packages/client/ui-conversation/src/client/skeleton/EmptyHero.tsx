@@ -12,6 +12,12 @@ import css from './HeroShell.module.css'
 /** The owner's locale seat type, passed to hero chrome as a plain prop. */
 type HeroTranslate = ConversationContentProps['t']
 
+const HAWAIIAN_HEADLINES = [
+  'He aha kou manaʻo i kēia lā?',
+  'E komo mai!',
+  'Pehea au e kōkua ai iā ʻoe i kēia lā?',
+] as const
+
 /**
  * Basename label for the workspace chip (the shared derivation);
  * separator-only paths echo the raw cwd.
@@ -46,7 +52,9 @@ export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }
       ref={buttonRef}
       type="button"
       className={css.workspace}
-      aria-label={t('hero.chooseWorkspace')}
+      data-hero-workspace=""
+      aria-label={label === undefined ? t('hero.chooseWorkspace') : `${t('hero.chooseWorkspace')} · ${label}`}
+      title={label}
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       onClick={onClick}
@@ -66,6 +74,12 @@ export interface HeroShellProps {
   t: HeroTranslate
   /** Authorized renderer for the hero brand-mark slot. */
   renderSlot: ConversationContentProps['renderSlot']
+  /** Served Web uses the Hawaiian catalog heading. */
+  web?: boolean
+  /** Accepted New chat presentation within this Web window. */
+  presentation?: number | undefined
+  /** Startup issue shown below the heading without changing the workspace selection. */
+  problem?: 'workspaceUnavailable' | 'sessionLinkUnavailable' | undefined
   /** Overlay content after the stack (modals). */
   children?: ReactNode
 }
@@ -75,26 +89,25 @@ export interface HeroShellProps {
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
+export function HeroShell({ t, renderSlot, web = false, presentation = 0, problem, children }: HeroShellProps) {
+  const headline = HAWAIIAN_HEADLINES[presentation % HAWAIIAN_HEADLINES.length] ?? HAWAIIAN_HEADLINES[0]
   return (
     <div className={css.root}>
       <div className={css.stack}>
-        <div className={css.headline}>
-          {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
-          <span
-            className={css.fishHitbox}
-
-          >
+        <div className={web ? css.webHeadline : css.headline}>
+          <span className={css.fishHitbox} aria-hidden="true">
             {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.fish }, {
               fallback: <FishLogo size={34} className={css.fish} />,
             })}
           </span>
-          <span className={css.titleGroup}>
-            {/* Own element: keeps the headline text addressable apart from the badge. */}
-            <span>{t('hero.headline')}</span>
-            <span className={css.previewBadge}>{t('hero.preview')}</span>
-          </span>
+          {web ? <h1 lang="haw">{headline}</h1> : (
+            <span className={css.titleGroup}>
+              <span>{t('hero.headline')}</span>
+              <span className={css.previewBadge}>{t('hero.preview')}</span>
+            </span>
+          )}
         </div>
+        {problem !== undefined && <p className={css.startupNotice} role="alert">{t(`hero.${problem}`)}</p>}
         <div className={css.body}>
           {/* The composer remains mounted outside this component. */}
         </div>

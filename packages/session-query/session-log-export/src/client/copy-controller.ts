@@ -123,7 +123,7 @@ export class SessionMarkdownCopyController {
   }
 
   private run(sessionId: SessionId, signal: AbortSignal): Promise<void> {
-    this.store.update((state) => { state.copying = true })
+    this.store.update((state) => { state.copying = true; state.notice = null })
     const preparation = this.prepare(sessionId, signal)
     if (this.clipboard.supportsDeferredWrite()) {
       const data = preparation.then((markdown) => {

@@ -7,7 +7,9 @@ import { modelAvailable } from './catalog.ts'
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@alakai-harness/alakai-brand'
-import type { Agent, ModelSelection as AgentModelSelection } from '@alakai-harness/alakai-agent'
+import type { Agent, ModelSelection as AgentModelSelection, SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
+import { WorkspaceIsolationUnavailableError } from '@alakai-harness/alakai-agent'
+import { readProjectImages } from './project-images.ts'
 import { AttachmentError } from '@alakai-harness/alakai-attachment'
 import type {
   AttachmentAdmissionPart,
@@ -25,12 +27,14 @@ import { SessionQueryError, type SessionObservation } from '@alakai-harness/alak
 import { SessionTitleInvalidError } from '@alakai-harness/alakai-session-title'
 import { assertNever } from '@alakai-harness/alakai-util-values'
 import { RemoteError, remoteErrorOf } from '@alakai-harness/alakai-typert-protocol'
-import type { Workspace } from '@alakai-harness/alakai-workspace'
+import { SessionPlacementError, WorkspaceScopeError } from '@alakai-harness/alakai-workspace'
+import type { VerifiedWorkspaceScope, Workspace, WorkspaceScopeRequest } from '@alakai-harness/alakai-workspace'
 import {
   ApiSessionAgentController,
   ApiSessionCwdConflict,
   ApiSessionPresetConflict,
   ApiSessionSubagentOwnership,
+  apiSessionPlacementError,
   apiSessionSubagentOwnershipError,
   hasApiSessionSubagentOwner,
   type ApiSessionCreated,
@@ -115,11 +119,25 @@ export class SessionCommandController {
    * Create one ordinary Session for a new conversation, reusing the named
    * blank Session while it is an unarchived member of the requested Workspace.
    * @param request - optional blank Session to reuse, location, and Agent preset.
+   * @param signal - cancellation for creation and explicit placement.
    * @returns the created or reused Session identity and its preset when configured.
    */
-  async create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+  async create(request: SessionCreateRequest, signal?: AbortSignal): Promise<SessionCreateValue> {
+    const mode = request.executionMode
+    if (mode !== undefined && mode !== 'ordinary' && mode !== 'strict') {
+      throw new RemoteError('gateway/bad-request', 'Unknown Session execution mode.', {})
+    }
+    if (mode === 'ordinary' && this.ctx.agents.strictWorkspaceIsolation) {
+      throw new RemoteError('session/isolation-unavailable', 'This Host requires strict Workspace isolation.', {})
+    }
+    const refusal = this.agents.isolationRefusal(request.placement !== undefined || request.workspaceId !== undefined,
+      mode === 'strict' || this.ctx.agents.strictWorkspaceIsolation)
+    if (refusal !== undefined) throw refusal
     if (request.workspaceId !== undefined && request.cwd !== undefined) {
       throw new RemoteError('gateway/bad-request', 'session.create accepts workspaceId or cwd, not both', {})
+    }
+    if (request.placement !== undefined && (request.workspaceId !== undefined || request.cwd !== undefined)) {
+      throw new RemoteError('gateway/bad-request', 'Session placement cannot be combined with a workspaceId or cwd.', {})
     }
     let workspace: Workspace | undefined
     if (request.workspaceId !== undefined) {
@@ -130,21 +148,30 @@ export class SessionCommandController {
         })
       }
     }
-    const cwd = workspace?.path ?? request.cwd ?? this.defaultCwd
+    const requestedPlacement: WorkspaceScopeRequest | undefined = request.placement
+      ?? (workspace !== undefined && this.ctx.get('workspaceSessionPlacements')?.supportsSessionPlacement === true
+        ? { kind: 'workspace', workspaceId: workspace.id }
+        : undefined)
     let created: ApiSessionCreated
     try {
+      signal?.throwIfAborted()
+      const placement = requestedPlacement === undefined ? undefined : await this.ctx.workspaceRegistry.resolveScope(requestedPlacement)
       created = await this.agents.createSession({
+        ...(mode === undefined ? {} : { executionMode: mode }),
         ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
-        cwd,
+        cwd: placement?.root ?? workspace?.path ?? request.cwd ?? this.defaultCwd,
+        ...(placement === undefined ? {} : { placement }),
+        ...(signal === undefined ? {} : { signal }),
         ...(request.agentPreset === undefined ? {} : { agentPreset: request.agentPreset }),
         reusable: sessionId => !this.ctx.workspaceRegistry.archivedSessionIds.includes(sessionId)
           && (workspace === undefined || workspace.sessionIds.includes(sessionId)),
       })
     } catch (error) {
+      if (signal?.aborted === true) throw error
       this.rejectCreation(error)
     }
     const sessionId = created.agent.id
-    if (workspace !== undefined) {
+    if (workspace !== undefined && requestedPlacement === undefined) {
       try {
         await workspace.attachSession(sessionId)
       } catch (error) {
@@ -155,7 +182,9 @@ export class SessionCommandController {
         )
       }
     }
-    return { sessionId, ...(created.agentPreset === undefined ? {} : { agentPreset: created.agentPreset }) }
+    const executionMode = this.ctx.agents.isStrictSession(created.agent.session) ? 'strict' : mode
+    return { sessionId, ...(executionMode === undefined ? {} : { executionMode }),
+      ...(created.agentPreset === undefined ? {} : { agentPreset: created.agentPreset }) }
   }
 
   /**
@@ -225,14 +254,25 @@ export class SessionCommandController {
    * `atSeq` is the inclusive cut; an omitted value selects the latest
    * completed-turn prefix. An open cut receives synthetic fork closers.
    * @param request - source Session and optional exact event boundary.
+   * @param signal - cancellation for activation of the fork.
    * @returns the new Session identity.
    */
-  async fork(request: SessionForkRequest): Promise<SessionForkValue> {
+  async fork(request: SessionForkRequest, signal?: AbortSignal): Promise<SessionForkValue> {
+    const refusal = this.agents.isolationRefusal()
+    if (refusal !== undefined) throw refusal
+    signal?.throwIfAborted()
     let atSeq: ReturnType<typeof SessionSeq> | undefined
     try {
       atSeq = request.atSeq === undefined ? undefined : SessionSeq(request.atSeq)
     } catch {
       throw new RemoteError('gateway/bad-request', 'atSeq must be a non-negative safe integer', {})
+    }
+    let inheritedPlacement: VerifiedWorkspaceScope | undefined
+    try {
+      inheritedPlacement = await this.ctx.get('workspaceSessionPlacements')?.verifySessionPlacement(request.sessionId)
+    } catch (error: unknown) {
+      if (error instanceof SessionPlacementError) throw apiSessionPlacementError(error)
+      throw error
     }
     let observed: SessionObservation
     try {
@@ -251,6 +291,9 @@ export class SessionCommandController {
       )
     }
     using source = observed
+    if (await this.agents.modeForObservation(source) !== 'ordinary') {
+      throw new RemoteError('session/isolation-unavailable', 'Forking requires an ordinary Session with a verified execution mode.', {})
+    }
     const boundary = atSeq ?? latestCompletedPrefixBoundary(source.events)
     if (boundary === undefined || source.events[boundary]?.seq !== boundary) {
       throw new RemoteError(
@@ -264,7 +307,7 @@ export class SessionCommandController {
     const seed = buildForkSeed(source.events, boundary)
     let workspace: Workspace | undefined
     try {
-      workspace = await this.forkWorkspace(source.header)
+      workspace = inheritedPlacement === undefined ? await this.forkWorkspace(source.header) : undefined
     } catch (error) {
       throw new RemoteError(
         'gateway/internal',
@@ -275,6 +318,13 @@ export class SessionCommandController {
     const childId = brandString<SessionId>(`session-${randomUUID()}`)
     const composition = await this.agents.composeAgent(this.agents.presetForObservation(source))
     try {
+      const placement = inheritedPlacement === undefined
+        ? undefined
+        : await this.ctx.workspaceRegistry.prepareSessionPlacement(childId, inheritedPlacement, {
+          ...signal === undefined ? {} : { signal },
+          expected: inheritedPlacement,
+          sourceSessionId: request.sessionId,
+        })
       const { provider, model } = this.ctx.agentDefaultModel.currentSelection()
       await this.ctx.agents.create({
         sessionId: childId,
@@ -288,9 +338,12 @@ export class SessionCommandController {
             : { agentPreset: composition.agentPreset }),
         },
         agentOptions: { provider, model },
-        setup: composition.setup,
+        ...signal === undefined ? {} : { signal },
+        setup: placement === undefined ? composition.setup : this.agents.setupPlacement(composition, placement, signal),
       })
     } catch (error) {
+      if (error instanceof SessionPlacementError) throw apiSessionPlacementError(error)
+      if (remoteErrorOf(error) !== undefined || signal?.aborted === true) throw error
       throw new RemoteError(
         'gateway/internal',
         `failed to fork session "${request.sessionId}": ${String(error)}`,
@@ -316,10 +369,20 @@ export class SessionCommandController {
    * has already validated the content and built the durable message source.
    * @param request - Session identity, prompt content, and delivery mode.
    * @param source - caller metadata recorded on the accepted ordinary or retry user message.
+   * @param signal - cancellation during scoped attachment admission.
    * @returns acknowledgement that the Agent accepted the prompt.
    */
-  async prompt(request: SessionPromptRequest, source: MessageSource): Promise<SessionPromptValue> {
+  async prompt(request: SessionPromptRequest, source: MessageSource, signal?: AbortSignal): Promise<SessionPromptValue> {
     const agent = await this.resolveAgent(request.sessionId)
+    const strict = this.ctx.agents.isStrictSession(agent.session)
+    const hasProjectImage = request.content.some(part => part.type === 'project-image')
+    if (strict && request.content.some(part => part.type !== 'text' && part.type !== 'project-image')) {
+      throw new RemoteError('session/attachment-invalid', 'Select an image in this Session directory.', { reason: 'STRICT_TEXT_ONLY' })
+    }
+    if (!strict && hasProjectImage) {
+      throw new RemoteError('session/attachment-invalid', 'Project image paths require a verified Session filesystem.',
+        { reason: 'STRICT_PROJECT_IMAGE_UNAVAILABLE' })
+    }
     if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
     if (request.content.length === 0) {
       try {
@@ -337,12 +400,11 @@ export class SessionCommandController {
         throw new RemoteError('session/agent-busy', 'generation continuation was not accepted', { reason: String(error) })
       }
     }
-    const admission = resolvePromptFileReceipts(
-      request.content,
-      receiptId => this.ctx.fileUploads.resolve(agent, receiptId),
+    const admission = hasProjectImage ? undefined : resolvePromptFileReceipts(
+      request.content, receiptId => this.ctx.fileUploads.resolve(agent, receiptId),
     )
-    // Encoded images and image upload receipts both make an image prompt.
-    const hasImage = admission.content.some(part => part.type === 'image')
+    const hasImage = hasProjectImage || admission?.content.some(part => part.type === 'image') === true
+    let scoped: Awaited<ReturnType<SessionCommandController['projectAttachmentAccess']>> | undefined
     const admit = async (): Promise<SessionPromptValue> => {
       try {
         if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
@@ -359,7 +421,14 @@ export class SessionCommandController {
             }
           }
         }
-        const content = await this.ctx.attachments.admitPromptContent(admission.content)
+        let input: readonly AttachmentAdmissionPart[]
+        if (admission !== undefined) input = admission.content
+        else {
+          scoped = await this.projectAttachmentAccess(agent, signal)
+          input = await readProjectImages(this.ctx, agent, scoped.authority, request.content, scoped.signal)
+        }
+        const content = await this.ctx.attachments.admitPromptContent(input)
+        if (scoped !== undefined) await scoped.authority.verify(scoped.signal)
         if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
         const message: UserMessage = createUserMessage({ content, source })
         if (this.ctx.agents.get(agent.id) !== agent) {
@@ -369,13 +438,17 @@ export class SessionCommandController {
             { sessionId: agent.id },
           )
         }
-        using binding = this.ctx.fileUploads.bindPrompt(agent, admission.receiptIds, request.requestId)
+        using binding = this.ctx.fileUploads.bindPrompt(agent, admission?.receiptIds ?? [], request.requestId)
+        if (scoped !== undefined) this.ctx.agents.admitStrictAttachmentInput(agent, scoped.authority, message)
         if (request.mode === 'steer') agent.steer(message)
         else agent.followup(message)
         binding.commit()
       } catch (error) {
         if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
         if (remoteErrorOf(error) !== undefined) throw error
+        if (error instanceof WorkspaceIsolationUnavailableError || scoped?.authority.signal.aborted === true) {
+          throw new RemoteError('session/isolation-unavailable', 'The Session placement is no longer verified.', {})
+        }
         if (error instanceof AttachmentError) {
           throw new RemoteError('session/attachment-invalid', error.message, { reason: error.code })
         }
@@ -420,22 +493,52 @@ export class SessionCommandController {
   }
 
   /**
-   * Read one durable image using the supplied reference without consulting Session history.
-   * @param request - image reference and gateway permission scope; Session existence is not checked.
+   * Read one durable image. A strict Host requires a current grant and a reference committed in this Session.
+   * @param request - image reference and gateway permission scope.
+   * @param signal - caller cancellation.
    * @returns the durable attachment reference and base64-encoded bytes.
    */
-  async attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue> {
+  async attachment(request: SessionAttachmentRequest, signal?: AbortSignal): Promise<SessionAttachmentValue> {
+    const mode = await this.agents.modeForSession(request.sessionId)
+    const agent = mode === 'ordinary' ? undefined : await this.resolveAgent(request.sessionId)
+    const scoped = agent === undefined ? undefined : await this.projectAttachmentAccess(agent, signal)
     try {
-      const stored = await this.ctx.attachments.readImage(request.attachment)
+      // oxlint-disable-next-line typescript/no-deprecated -- Exact admitted user image references, independent of timeline compaction.
+      if (agent !== undefined && !agent.session.snapshotEvents().some(event => event.type === 'user/message'
+        && event.data.source.kind === 'user'
+        && event.data.content.some(part => part.type === 'image' && part.attachment.attachmentId === request.attachment.attachmentId))) {
+        throw new RemoteError('session/attachment-invalid', 'This image is unavailable in the Session.',
+          { reason: 'STRICT_PROJECT_IMAGE_UNAVAILABLE' })
+      }
+      const stored = await this.ctx.attachments.readImage(request.attachment, scoped?.signal ?? signal)
+      if (scoped !== undefined) await scoped.authority.verify(scoped.signal)
       return {
         attachment: stored.ref,
         data: Buffer.from(stored.data).toString('base64'),
       }
     } catch (error) {
+      if (remoteErrorOf(error) !== undefined) throw error
+      if (scoped?.authority.signal.aborted === true) {
+        throw new RemoteError('session/isolation-unavailable', 'The Session placement is no longer verified.', {})
+      }
       if (error instanceof AttachmentError) {
         throw new RemoteError('session/attachment-invalid', error.message, { reason: error.code })
       }
       throw new RemoteError('gateway/internal', 'Unable to read image attachment.', {})
+    }
+  }
+
+  private async projectAttachmentAccess(agent: Agent, signal?: AbortSignal): Promise<{
+    authority: SessionWorkspaceAuthority; signal: AbortSignal
+  }> {
+    try {
+      const authority = this.ctx.agents.strictAuthority(agent)
+      const active = signal === undefined ? authority.signal : AbortSignal.any([authority.signal, signal])
+      await authority.verify(active)
+      return { authority, signal: active }
+    } catch (error: unknown) {
+      signal?.throwIfAborted()
+      throw new RemoteError('session/isolation-unavailable', 'The Session placement is no longer verified.', {}, { cause: error })
     }
   }
 
@@ -494,6 +597,9 @@ export class SessionCommandController {
     }
     switch (request.action.kind) {
       case 'edit':
+        if (this.ctx.agents.isStrictSession(agent.session) && request.action.content.some(part => part.type !== 'text')) {
+          throw new RemoteError('session/attachment-invalid', 'This Session only accepts text.', { reason: 'STRICT_TEXT_ONLY' })
+        }
         agent.inbox.replace(request.itemId, freezeMessage<UserMessage>({
           ...message,
           content: [...request.action.content],
@@ -511,6 +617,15 @@ export class SessionCommandController {
         agent.inbox.remove(request.itemId)
         agent.steer(message)
         break
+      case 'reorder': {
+        const { anchorId, position } = request.action
+        if (target !== 'next-turn' || !agent.inbox.reorderNextTurn(request.itemId, anchorId, position)) {
+          throw new RemoteError('session/queue-reorder-unavailable', 'both queued items must still await a turn', {
+            itemId: request.itemId, anchorId,
+          })
+        }
+        break
+      }
       /* v8 ignore next 2 -- closed-union exhaustiveness guard */
       default:
         assertNever(request.action, 'queue action')
@@ -547,6 +662,10 @@ export class SessionCommandController {
 
   private rejectCreation(error: unknown): never {
     if (remoteErrorOf(error) !== undefined) throw error
+    if (error instanceof WorkspaceIsolationUnavailableError) {
+      throw new RemoteError('session/isolation-unavailable', error.message, {})
+    }
+    if (error instanceof SessionPlacementError || error instanceof WorkspaceScopeError) throw apiSessionPlacementError(error)
     if (error instanceof ApiSessionPresetConflict) {
       throw new RemoteError('agent-preset/conflict', error.message, {
         sessionId: error.sessionId,
@@ -586,6 +705,7 @@ function resolvePromptFileReceipts(
 ): { readonly content: AttachmentAdmissionPart[]; readonly receiptIds: readonly FileUploadReceiptId[] } {
   const receiptIds = new Set<FileUploadReceiptId>()
   const resolved = content.map((part): AttachmentAdmissionPart => {
+    if (part.type === 'project-image') throw new Error('Project image paths require the verified reader.')
     if (part.type !== 'file') return part
     const attachment = staged(part.receiptId)
     if (attachment === undefined) {

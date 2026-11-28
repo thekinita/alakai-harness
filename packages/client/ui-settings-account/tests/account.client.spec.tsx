@@ -10,7 +10,10 @@ import { createPlatformPages, type PlatformPages } from '../src/client/platform-
 import { AccountPlatformHost } from '../src/client/AccountPlatformHost.tsx'
 import { AccountSection, type AccountSectionInjected, type AccountSnapshot } from '../src/client/AccountSection.tsx'
 import type { BonusNotice } from '../src/client/bonus-notices.ts'
-import type { AccountMenuProps } from '../src/client/AccountMenu.tsx'
+import {
+  AccountSettingsBridge, HeaderAccountActions, HeaderAccountOverlay, HeaderAccountProfile,
+  type AccountMenuProps, type HeaderAccountSnapshot,
+} from '../src/client/AccountMenu.tsx'
 import type {} from '../src/client/index.ts'
 import { en, ru, type AccountKey } from '../src/client/locales.ts'
 import css from '../src/client/AccountSection.module.css'
@@ -199,6 +202,132 @@ it.each([en, ru])('offers settings, contact and sign-in from the signed-out acco
   fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   fireEvent.click(screen.getByRole('menuitem', { name: copy.contactUs }))
   expect(operations.contactUs).toHaveBeenCalledOnce()
+})
+
+it.each([en, ru])('shows only stream and profile facts in the Web menu summary', (copy) => {
+  const operations = operationsOf({ status: 'credential-stored', attempt: null })
+  const signedIn = operations.hooks.account.getSnapshot()
+  let snapshot: AccountSnapshot = { ...signedIn, view: undefined }
+  const summary = () => <HeaderAccountProfile {...({} as GlobalStandardProps)}
+    useAccount={select => select(snapshot)} dismiss={() => {}} t={key => copy[key as AccountKey]} />
+  const view = render(summary())
+  expect(screen.getByRole('status').textContent).toBe(copy.loading)
+  expect(screen.queryByText(copy.signedOut)).toBeNull()
+  expect(screen.queryByRole('menuitem')).toBeNull()
+
+  snapshot = { ...snapshot, failed: true }
+  view.rerender(summary())
+  expect(screen.getByRole('status').textContent).toBe(copy.accountStatusUnavailable)
+  expect(screen.queryByText(copy.signedIn)).toBeNull()
+
+  snapshot = { ...signedIn, details: { profile: { status: 'failed' } } }
+  view.rerender(summary())
+  expect(screen.getByRole('status').textContent).toBe(copy.profileUnavailable)
+
+  snapshot = { ...signedIn, details: { profile: {
+    status: 'ready', value: { id: null, name: 'Example user', contact: 'u***@example.test' },
+  } } }
+  view.rerender(summary())
+  expect(screen.getByText('Example user')).toBeTruthy()
+  expect(screen.getByText('u***@example.test')).toBeTruthy()
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('separator')).toBeTruthy()
+
+  snapshot = { ...snapshot, view: { ...signedIn.view!, status: 'signed-out' } }
+  view.rerender(summary())
+  expect(screen.getByText(copy.signedOut)).toBeTruthy()
+  expect(screen.queryByText('Example user')).toBeNull()
+  expect(screen.queryByText('u***@example.test')).toBeNull()
+})
+
+it('requests Web sign-out from a real menu item and keeps its confirmation outside the menu', async () => {
+  const operations = operationsOf({ status: 'credential-stored', attempt: null })
+  const dismiss = vi.fn()
+  const request = vi.fn(async () => {})
+  const closeSignOut = vi.fn()
+  let snapshot: HeaderAccountSnapshot = {
+    ...operations.hooks.account.getSnapshot(), signOutRequest: undefined, apiKeyEditorAvailable: false,
+  }
+  const props = {
+    ...({} as GlobalStandardProps), ...operations, dismiss, requestSignOut: request,
+    useAccount: <T,>(select: (value: HeaderAccountSnapshot) => T) => select(snapshot),
+    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(operations.hooks.theme.getSnapshot()),
+    t: (key: string) => en[key as AccountKey],
+  }
+  const menuAndOverlay = (menuOpen: boolean) => <>
+    {menuOpen && <HeaderAccountActions {...props} />}
+    <HeaderAccountOverlay {...props} closeSignOut={closeSignOut} openApiKeyEditor={() => {}} />
+  </>
+  const view = render(menuAndOverlay(true))
+  fireEvent.click(screen.getByRole('menuitem', { name: en.contactUs }))
+  expect(operations.contactUs).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.signOut }))
+  expect(request).toHaveBeenCalledOnce()
+  expect(dismiss).toHaveBeenCalledTimes(2)
+
+  snapshot = { ...snapshot, signOutRequest: { phase: 'checking' } }
+  view.rerender(menuAndOverlay(true))
+  const busy = screen.getByRole('menuitem', { name: en.signOut })
+  expect(busy.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(busy)
+  expect(request).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  snapshot = { ...snapshot, signOutRequest: { phase: 'confirmation', impact: 'unknown' } }
+  view.rerender(menuAndOverlay(false))
+  expect(screen.queryByRole('menuitem')).toBeNull()
+  expect(screen.getByRole('dialog').textContent).toContain(en.signOutUnknownDescription)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.signOut })) })
+  expect(operations.signOut).toHaveBeenCalledOnce()
+  expect(closeSignOut).toHaveBeenCalledOnce()
+})
+
+it('offers Web sign-in retry when the Settings-owned API key editor is unavailable', async () => {
+  const operations = operationsOf({ status: 'signed-out', attempt: null })
+  const retry = vi.fn(async () => {})
+  const openApiKeyEditor = vi.fn()
+  let snapshot: HeaderAccountSnapshot = {
+    ...operations.hooks.account.getSnapshot(), signOutRequest: undefined, apiKeyEditorAvailable: false, loginVisible: true, loginFailed: true,
+  }
+  const props = { ...({} as GlobalStandardProps), ...operations, openApiKeyEditor, closeSignOut: vi.fn(), requestSignOut: vi.fn(),
+    useAccount: <T,>(select: (value: HeaderAccountSnapshot) => T) => select(snapshot),
+    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(operations.hooks.theme.getSnapshot()),
+    start: retry, t: (key: string) => en[key as AccountKey] }
+  const view = render(<HeaderAccountOverlay {...props} />)
+  expect(screen.queryByRole('button', { name: en.addApiKey })).toBeNull()
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.retry })) })
+  expect(retry).toHaveBeenCalledOnce()
+  snapshot = { ...snapshot, apiKeyEditorAvailable: true }
+  view.rerender(<HeaderAccountOverlay {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en.addApiKey }))
+  expect(openApiKeyEditor).toHaveBeenCalledOnce()
+  expect(operations.showLogin).toHaveBeenLastCalledWith(false)
+})
+
+it('refreshes on Web Settings entries and withdraws the credential editor callback on unmount', () => {
+  const refreshAccount = vi.fn(async () => {})
+  const unbind = vi.fn()
+  const bindApiKeyEditor = vi.fn((_open: () => void) => unbind)
+  const firstEditor = vi.fn()
+  const latestEditor = vi.fn()
+  const bridge = render(<AccountSettingsBridge settingsOpen={false} openOnboarding={firstEditor}
+    refreshAccount={refreshAccount} bindApiKeyEditor={bindApiKeyEditor} />)
+  expect(bridge.container.textContent).toBe('')
+  expect(refreshAccount).not.toHaveBeenCalled()
+  bridge.rerender(<AccountSettingsBridge settingsOpen openOnboarding={latestEditor}
+    refreshAccount={refreshAccount} bindApiKeyEditor={bindApiKeyEditor} />)
+  expect(refreshAccount).toHaveBeenCalledOnce()
+  expect(bindApiKeyEditor).toHaveBeenCalledOnce()
+  bindApiKeyEditor.mock.calls[0]![0]()
+  expect(latestEditor).toHaveBeenCalledExactlyOnceWith('deepseek-official')
+  expect(firstEditor).not.toHaveBeenCalled()
+  bridge.rerender(<AccountSettingsBridge settingsOpen={false} openOnboarding={latestEditor}
+    refreshAccount={refreshAccount} bindApiKeyEditor={bindApiKeyEditor} />)
+  bridge.rerender(<AccountSettingsBridge settingsOpen openOnboarding={latestEditor}
+    refreshAccount={refreshAccount} bindApiKeyEditor={bindApiKeyEditor} />)
+  expect(refreshAccount).toHaveBeenCalledTimes(2)
+  bridge.unmount()
+  expect(unbind).toHaveBeenCalledOnce()
 })
 
 it.each([true, false])('keeps the account inset local through sign-in changes with wide=%s', async (wide) => {

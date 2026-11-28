@@ -40,6 +40,7 @@ it('keeps a reference open while a clear operation is pending', async () => {
   f.edit.mockReturnValueOnce(pending.promise)
   fireEvent.click(screen.getByRole('button', { name: 'Edit shortcut for Open settings' }))
   fireEvent.click(screen.getByRole('button', { name: en.clear }))
+  expect(screen.getByRole('button', { name: en['cancel-recording'] }).hasAttribute('disabled')).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: en.close }))
   fireEvent.pointerDown(screen.getByRole('heading', { name: en.title }))
   fireEvent.click(screen.getByRole('dialog').previousElementSibling!)
@@ -150,6 +151,7 @@ it('saves individual edits and disables changes when configuration cannot be rea
   expect(screen.getByRole('alert').textContent).toContain('Upgrade Harness and try again.')
   expect(screen.getByRole('alert').textContent).toContain(en['using-accepted'])
   expect(screen.getByRole('dialog').contains(screen.getByRole('alert'))).toBe(false)
+  expect(screen.getByRole('dialog').textContent).toContain(en['using-accepted'])
   expect(screen.getByRole('button', { name: en['reset-all'] }).hasAttribute('disabled')).toBe(true)
   expect(screen.getByRole('button', { name: 'Edit shortcut for Open shortcuts' }).hasAttribute('disabled')).toBe(true)
 })
@@ -542,6 +544,34 @@ it('clears a search and returns focus to the search field', () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
   expect(document.activeElement).toBe(search)
   expect(screen.queryByRole('button', { name: en['clear-search'] })).toBeNull()
+})
+
+it('announces loading and empty results separately', () => {
+  const f = referenceFixture()
+  act(() => { f.catalog.set([]); f.config.set(initialShortcutConfig()) })
+  expect(screen.getByRole('status').textContent).toBe(en.loading)
+  act(() => { f.config.set({ ...f.config.getSnapshot(), status: 'ready' }) })
+  expect(screen.getByRole('status').textContent).toBe(en.empty)
+})
+
+it('cancels recording from the localized action without saving a held key', () => {
+  const f = referenceFixture({ dictionary: ru })
+  const label = 'Открыть расширенные настройки встроенной рабочей области'
+  act(() => { f.catalog.set(f.catalog.getSnapshot().map(row => ({ ...row, label }))) })
+  const edit = screen.getByRole('button', { name: makeTranslate(ru)('edit-label', { command: label }) })
+  edit.focus()
+  fireEvent.click(edit)
+  const editor = screen.getByRole('group', { name: label })
+  const recorder = within(editor).getByRole('button', { name: ru.record })
+  expect(document.activeElement).toBe(recorder)
+  fireEvent.keyDown(recorder, { key: '.', code: 'Period', metaKey: true, shiftKey: true })
+  fireEvent.click(within(editor).getByRole('button', { name: ru['cancel-recording'] }))
+  const dialog = screen.getByRole('dialog', { name: ru.title })
+  expect(document.activeElement).toBe(dialog)
+  fireEvent.keyUp(dialog, { key: '.', code: 'Period' })
+  expect(f.edit).not.toHaveBeenCalled()
+  expect(screen.queryByRole('group', { name: label })).toBeNull()
+  expect(screen.getByText(label)).toBeTruthy()
 })
 
 it('closes the editor and drops a pending recording when blank space is clicked', async () => {

@@ -21,7 +21,7 @@ import clsx from 'clsx'
 import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@alakai-harness/alakai-client-ui-slots'
 import {
-  FileTypeIcon, IconNowrapFillRegular, IconPauseOutlineRegular, IconPlayOutlineRegular,
+  Button, FileTypeIcon, IconChevronDownOutlineRegular, IconNowrapFillRegular, IconPauseOutlineRegular, IconPlayOutlineRegular,
   IconRefreshOutlineRegular, IconWrapFillRegular, Menu, Tooltip, classifyFileType,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import { pathPartsOf } from '@alakai-harness/alakai-util-workspace-path'
@@ -246,7 +246,7 @@ export function TextPreview({
       <PreviewFrame {...frame} handoff={handoff} data-textpreview-state="loading">
         <div className={css.status}>
           {meta.status === 'none'
-            ? <p className={css.statusLine}>{t('resourceUnavailable')}</p>
+            ? <p className={css.statusLine} role="alert">{t('resourceUnavailable')}</p>
             : <LoadingIndicator label={t('loading')} />}
         </div>
       </PreviewFrame>
@@ -270,29 +270,29 @@ export function TextPreview({
           // outranks a pending change; the pages already read stay under it.
           // With nothing read the body's own failure already says it, so the
           // bar would only repeat the same line.
-          <p className={css.changed} data-textpreview-meta-failed={meta.failure.code}>
+          <p className={css.changed} role="alert" data-textpreview-meta-failed={meta.failure.code}>
             <span>{failureLine(t, meta.failure)}</span>
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               className={css.action}
               data-textpreview-reload-now
               onClick={reload}
             >
               {t('reloadNow')}
-            </button>
+            </Button>
           </p>
         )
         : changed && (
           <p className={css.changed} data-textpreview-changed>
             <span>{t('changed')}</span>
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               className={css.action}
               data-textpreview-reload-now
               onClick={reload}
             >
               {t('reloadNow')}
-            </button>
+            </Button>
           </p>
         )}
       tools={(
@@ -301,10 +301,14 @@ export function TextPreview({
             && (
               <Menu
                 open={menuOpen}
+                className={css.viewerMenu}
                 anchor={(
-                  <button type="button" className={clsx(css.tool, css.viewerTool)} aria-label={t('openWith')} title={selected.title()} data-document-viewer-menu onClick={() => { setMenuOpen(value => !value) }}>
-                    {selected.title()}
-                  </button>
+                  <Button size="sm" className={clsx(css.tool, css.viewerTool)} aria-label={t('openWith')}
+                    aria-haspopup="menu" aria-expanded={menuOpen} data-document-viewer-menu
+                    onClick={() => { setMenuOpen(value => !value) }}>
+                    <span className={css.viewerLabel}>{selected.title()}</span>
+                    <IconChevronDownOutlineRegular size={12} />
+                  </Button>
                 )}
                 items={candidates.map(candidate => ({ id: candidate.id, label: candidate.title() }))}
                 selectedId={selected.id}
@@ -319,7 +323,7 @@ export function TextPreview({
             // The tooltip names the action while the stable aria name and
             // `aria-pressed` expose the control and its current state.
             <Tooltip label={t(state.wrap ? 'wrap.disable' : 'wrap.enable')} side="bottom" delayMs={500}>
-              <button
+              <Button size="sm"
                 type="button"
                 className={css.tool}
                 aria-pressed={state.wrap}
@@ -334,23 +338,23 @@ export function TextPreview({
                 }}
               >
                 {state.wrap ? <IconNowrapFillRegular /> : <IconWrapFillRegular />}
-              </button>
+              </Button>
             </Tooltip>
           )}
           {content !== undefined && renderSlot('sidebar.right.tab.document.action', { content }, { entryKey: selected.id, hookContext: useTabInfo })}
           <span hidden>
             <Tooltip label={t(state.autoRefresh ? 'autoRefresh.disable' : 'autoRefresh.enable')} side="bottom" delayMs={500}>
-              <button type="button" className={css.tool} aria-label={t('autoRefresh')}
+              <Button size="sm" className={css.tool} aria-label={t('autoRefresh')}
                 aria-pressed={state.autoRefresh} data-textpreview-tool="auto-refresh"
                 onClick={() => { actions.toggledAutoRefresh(tab.id) }}>
                 {state.autoRefresh ? <IconPauseOutlineRegular /> : <IconPlayOutlineRegular />}
-              </button>
+              </Button>
             </Tooltip>
           </span>
           {/* Preview and file-tree refresh controls own different reload lifecycles and locale namespaces. */}
           {/* jscpd:ignore-start */}
           <Tooltip label={t('reload')} shortcutKeys={tab.refreshShortcut?.keys} side="bottom" delayMs={500}>
-            <button
+            <Button size="sm"
               type="button"
               className={css.tool}
               aria-label={t('reload')}
@@ -359,7 +363,7 @@ export function TextPreview({
               onClick={reload}
             >
               <IconRefreshOutlineRegular />
-            </button>
+            </Button>
           </Tooltip>
           {/* jscpd:ignore-end */}
         </>
@@ -393,20 +397,20 @@ export function TextPreview({
           addResource: add, setResources: set,
         }, {
           entryKey: selected.id, hookContext: useTabInfo,
-          fallback: <p className={css.statusLine}>{t('rendererUnavailable', { name: selected.title() })}</p>,
+          fallback: <p className={css.statusLine} role="alert">{t('rendererUnavailable', { name: selected.title() })}</p>,
         })}
         {current?.failure !== undefined && (hasContent
           ? (
-            <p className={css.statusLine} data-textpreview-failed={current.failure.code}>
+            <p className={css.statusLine} role="alert" data-textpreview-failed={current.failure.code}>
               <span>{failureLine(t, current.failure)}</span>
-              <button
+              <Button size="sm" variant="outline"
                 type="button"
                 className={css.action}
                 data-textpreview-retry
                 onClick={loadNext}
               >
                 {t('retry')}
-              </button>
+              </Button>
             </p>
           )
           : (
@@ -415,13 +419,13 @@ export function TextPreview({
             // a file this preview cannot render to the unpreviewable
             // contributions, and offer nothing for a path with nothing to show.
             // Metadata observation remains owned by the resource provider.
-            <div className={css.empty} data-textpreview-failed={current.failure.code}>
+            <div className={css.empty} role="alert" data-textpreview-failed={current.failure.code}>
               <FileTypeIcon kind={classifyFileType(name)} size={36} className={css.emptyIcon} />
               <p className={css.emptyLine}>{failureLine(t, current.failure)}</p>
               {emptyFailureRecourse(current.failure) === 'open' && fileOwner !== undefined
                 && renderSlot('sidebar.right.tab.document.unpreviewable', fileOwner)}
               {emptyFailureRecourse(current.failure) === 'retry' && (
-                <button
+                <Button size="sm" variant="outline"
                   type="button"
                   className={css.retry}
                   data-textpreview-retry
@@ -429,20 +433,22 @@ export function TextPreview({
                 >
                   <IconRefreshOutlineRegular size={14} />
                   {t('retry')}
-                </button>
+                </Button>
               )}
             </div>
           ))}
         {mode === 'text-pages' && current !== undefined && loaded.length > 0 && !current.eof && current.failure === undefined && (
-          <button
+          <Button size="sm" variant="outline"
             type="button"
             className={css.more}
             disabled={current.loading}
+            aria-busy={current.loading}
+            aria-label={current.loading ? t('loadMore') : undefined}
             data-textpreview-more
             onClick={loadNext}
           >
             {current.loading ? <LoadingIndicator inline label={t('loading')} /> : t('loadMore')}
-          </button>
+          </Button>
         )}
       </div>
     </PreviewFrame>

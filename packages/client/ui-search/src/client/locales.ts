@@ -16,6 +16,7 @@ export const en = {
   unselected: 'Select a workspace to search', loading: 'Loading workspace…', error: 'Workspace unavailable',
   denied: 'Access denied', disconnected: 'Disconnected', pending: 'Searching…', sourceError: 'Search failed',
   openError: 'Could not open result', empty: 'No results', noSources: 'No search sources available', more: 'More results available',
+  partial: 'Chat content is unavailable. Showing matches from chat details.', retry: 'Retry',
 }
 /** Russian messages. */
 export const ru: Record<keyof typeof en, string> = {
@@ -23,4 +24,5 @@ export const ru: Record<keyof typeof en, string> = {
   unselected: 'Выберите рабочую область для поиска', loading: 'Загрузка рабочей области…', error: 'Рабочая область недоступна',
   denied: 'Нет доступа', disconnected: 'Нет соединения', pending: 'Поиск…', sourceError: 'Ошибка поиска',
   openError: 'Не удалось открыть результат', empty: 'Ничего не найдено', noSources: 'Нет доступных источников поиска', more: 'Есть другие результаты',
+  partial: 'Содержимое чатов недоступно. Показаны совпадения по данным чатов.', retry: 'Повторить',
 }

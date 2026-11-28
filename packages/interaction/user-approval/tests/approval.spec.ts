@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@alakai-harness/alakai-agent'
+import AgentRegistry, { type Agent } from '@alakai-harness/alakai-agent'
 import { ToolCallId, createUserMessage } from '@alakai-harness/alakai-llm'
 import { carrierKeyOf, createScope } from '@alakai-harness/alakai-scope'
 import type { Scope } from '@alakai-harness/alakai-scope'
@@ -479,6 +479,19 @@ describe('approval policy (the approval/policy fold)', () => {
         text: 'The user changed the approval policy from "never ask the user for approval" to "ask the user for approval".',
       }],
     })
+  })
+
+  it('records a strict Session policy switch without queuing a model message', async () => {
+    const ctx = await mounted()
+    await ctx.plugin(AgentRegistry)
+    const { agent, session } = sessionAgent(ctx, 'strict-policy')
+    ctx.agents.markStrictSession(session)
+    const inject = vi.fn<Agent['inject']>()
+
+    ctx.approval.setPolicy({ ...agent, inject }, 'never')
+
+    expect(ctx.approval.overrideOf(session)).toBe('never')
+    expect(inject).not.toHaveBeenCalled()
   })
 
   it('contributes the complete current ask or never policy as cache-safe context', async () => {

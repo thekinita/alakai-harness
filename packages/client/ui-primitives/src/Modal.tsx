@@ -1,10 +1,22 @@
-import { useId, useRef } from 'react'
+import { createContext, useContext, useId, useRef } from 'react'
 import type { KeyboardEventHandler, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
 import css from './Modal.module.css'
+
+const ModalVisibility = createContext(true)
+
+/**
+ * Suppress portal and focus effects inside a hidden retained page or section.
+ * @param props - visibility relative to the surrounding navigation and the retained subtree.
+ * @returns the subtree with its effective modal visibility applied.
+ */
+export function ModalVisibilityProvider({ visible, children }: { visible: boolean; children: ReactNode }) {
+  const ancestorVisible = useContext(ModalVisibility)
+  return <ModalVisibility.Provider value={visible && ancestorVisible}>{children}</ModalVisibility.Provider>
+}
 
 interface ModalBaseProps {
   open: boolean
@@ -54,9 +66,10 @@ export function Modal({
   const dialog = useRef<HTMLDivElement>(null)
   const descriptionId = useId()
   const described = !headless && description !== undefined && description !== ''
-  useModalLayer(dialog, open, onClose)
+  const visible = useContext(ModalVisibility)
+  useModalLayer(dialog, open && visible, onClose)
 
-  if (!open) return null
+  if (!open || !visible) return null
 
   return createPortal((
     <div className={css.root} role="presentation" onKeyDownCapture={onKeyDownCapture}>

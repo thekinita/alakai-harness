@@ -3,7 +3,7 @@
  * workspace and the real dock, across docked and floating panes and a
  * phone-width viewport. The package README owns the behavior asserted here.
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Locator, type Page } from 'playwright'
@@ -46,9 +46,13 @@ async function resizeFloat(page: Page, panel: Locator, width: number, height: nu
 async function openWorkspace(
   shot: string,
   openInAppEnvironment?: LaunchEnvironmentSnapshot,
-): Promise<{ page: Page; input: Locator; errors: ReturnType<typeof watchConsole> }> {
+): Promise<{ page: Page; input: Locator; cwd: string; errors: ReturnType<typeof watchConsole> }> {
   const scaffold = await launchWebScaffold({
-    replayFixture: fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v3.jsonl', import.meta.url)),
+    replayFixture: fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v4.jsonl', import.meta.url)),
+    extraOverlayPath: [
+      fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      ...openInAppEnvironment === undefined ? [] : [fileURLToPath(new URL('./context-menus.overlay.yml', import.meta.url))],
+    ],
     paceMs: 5, compareReplaySession: false, ...openInAppEnvironment === undefined ? {} : { openInAppEnvironment },
   })
   onTestFinished(() => scaffold.close())
@@ -68,6 +72,7 @@ async function openWorkspace(
   const cwd = scaffold.ctx.agents.get(session)?.session.header.cwd
   if (cwd === undefined) throw new Error('Session has no workspace')
   await mkdir(join(cwd, 'src'))
+  await mkdir(join(cwd, 'src', 'watch fixture'))
   const lines = (name: string): string => Array.from({ length: 300 }, (_, index) => `${name} line ${index}\n`).join('')
   await writeFile(join(cwd, 'src', 'a.txt'), lines('a'))
   await writeFile(join(cwd, 'src', 'b.txt'), lines('b'))
@@ -75,11 +80,11 @@ async function openWorkspace(
   await writeFile(join(cwd, 'README.md'), '# Readme\n')
   await writeFile(join(cwd, 'focus.html'), '<!doctype html><button>Preview focus</button>')
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
-  return { page, input, errors }
+  return { page, input, cwd, errors }
 }
 
 it('browses workspace files in tabs that share one pane tree', async () => {
-  const { page, input, errors } = await openWorkspace('web-e2e-file-browser')
+  const { page, input, cwd, errors } = await openWorkspace('web-e2e-file-browser')
   await page.locator('[data-sidebar-right-expand]').click()
   const column = page.locator('[data-rightbar-col]')
   const layout = await page.addStyleTag({ content: '[data-sidebar-right-panel] { width: 960px !important; }' })
@@ -107,6 +112,17 @@ it('browses workspace files in tabs that share one pane tree', async () => {
 
   // The page stays and opens the first file in a new tab after it in its pane, where the file's tree starts hidden.
   await navigator.getByRole('button', { name: 'src', exact: true }).click()
+  const watchedFolder = navigator.getByRole('button', { name: 'watch fixture', exact: true })
+  await watchedFolder.click()
+  await navigator.getByText('Empty directory', { exact: true }).waitFor()
+  const watchedName = 'a long report name with a suffix to preserve.md'
+  const watchedPath = join(cwd, 'src', 'watch fixture', watchedName)
+  await writeFile(watchedPath, '# Detected by the workspace watcher\n')
+  const watchedFile = navigator.getByRole('button', { name: watchedName, exact: true })
+  await watchedFile.waitFor({ timeout: 10_000 })
+  await unlink(watchedPath)
+  await watchedFile.waitFor({ state: 'detached', timeout: 10_000 })
+  await watchedFolder.click()
   await navigator.getByRole('button', { name: 'a.txt', exact: true }).click()
   await expect.poll(() => path.textContent()).toContain('a.txt')
   expect(await tabs.count()).toBe(tabCount + 1)
@@ -166,18 +182,33 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   expect(await toggle.getAttribute('aria-expanded')).toBe('true')
 
   await toggle.focus()
-  // In dark mode the card takes the filled tree's background, with a soft white shadow.
+  // The raised navigator uses the dark overlap surface and its themed stroke.
   const theme = await page.locator('body').getAttribute('data-ds-dark-theme')
   try {
     await page.evaluate(() => { document.body.setAttribute('data-ds-dark-theme', '') })
-    const cardPaint = await navigator.evaluate(node => ({
-      background: getComputedStyle(node).backgroundColor,
-      shadow: getComputedStyle(node).boxShadow,
-    }))
-    expect(cardPaint.shadow).toContain('color(srgb 1 1 1 / 0.08)')
+    const cardPaint = await navigator.evaluate(node => {
+      const sample = node.ownerDocument.createElement('span')
+      sample.style.cssText = 'display: none; color: var(--dsw-alias-border-l2)'
+      node.append(sample)
+      try {
+        const paint = getComputedStyle(node)
+        const shadow = paint.boxShadow
+        const background = paint.backgroundColor
+        const stroke = getComputedStyle(sample).color
+        sample.style.color = 'var(--gl-background-color-overlap)'
+        const overlap = getComputedStyle(sample).color
+        sample.style.color = 'var(--gl-background-color-default)'
+        return { background, shadow, stroke, overlap, fill: getComputedStyle(sample).color }
+      } finally {
+        sample.remove()
+      }
+    })
+    expect(cardPaint.stroke).not.toBe('')
+    expect(cardPaint.shadow).toContain(cardPaint.stroke)
+    expect(cardPaint.background).toBe(cardPaint.overlap)
     await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
     await column.locator('[data-files-navigator-mode="fill"]:visible').waitFor()
-    expect(await navigator.evaluate(node => getComputedStyle(node).backgroundColor)).toBe(cardPaint.background)
+    expect(await navigator.evaluate(node => getComputedStyle(node).backgroundColor)).toBe(cardPaint.fill)
     await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
     await navigator.getByRole('separator').waitFor()
   } finally {
@@ -497,6 +528,7 @@ it('moves a file between the docked column and a floating panel from the file me
     await menu.waitFor({ state: 'detached' })
   }
   await row.click({ button: 'right' })
+  await menu.waitFor()
   await menu.getByRole('menuitem', { name: 'Open in floating panel', exact: true }).waitFor()
   expect(await menu.getByRole('menuitem', { name: 'Open in sidebar', exact: true }).count()).toBe(1)
   await page.keyboard.press('Escape')

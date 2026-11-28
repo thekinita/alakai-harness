@@ -238,7 +238,7 @@ describe('formatScheduleAbsolute', () => {
   /** Independent absolute rendering of one instant in the device zone. */
   const expected = (locale: string, namesYear: boolean): string => new Intl.DateTimeFormat(locale, {
     month: 'short', day: 'numeric', ...(namesYear ? { year: 'numeric' as const } : {}),
-    hour: '2-digit', minute: '2-digit', hour12: false,
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'shortOffset',
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }).format(Date.parse(INSTANT))
 
@@ -267,20 +267,22 @@ describe('formatScheduleAbsolute', () => {
 })
 
 describe('formatAvailableAt', () => {
-  // Device-local wall-clock instants, so the same-day comparison holds in any runner zone.
   const now = new Date(2026, 9, 19, 12, 0, 0).getTime()
+  const offsetAt = (at: number, locale: string): string => new Intl.DateTimeFormat(locale, {
+    timeZoneName: 'shortOffset',
+  }).formatToParts(at).find(part => part.type === 'timeZoneName')!.value
 
-  it('reads the clock to the second today and adds the month and day for another day', () => {
+  it.each(['en', 'ru-RU'])('names the device offset with today and another day in %s', (locale) => {
     const today = new Date(2026, 9, 19, 15, 51, 37).getTime()
     const tomorrow = new Date(2026, 9, 20, 15, 51, 37).getTime()
-    expect(formatAvailableAt(today, 'en', now)).toBe('15:51:37')
-    expect(formatAvailableAt(today, 'ru-RU', now)).toBe('15:51:37')
-    expect(formatAvailableAt(tomorrow, 'en', now)).toBe('Oct 20, 15:51:37')
-    expect(formatAvailableAt(tomorrow, 'ru-RU', now)).toBe('20 окт., 15:51:37')
+    expect(formatAvailableAt(today, locale, now)).toBe(`15:51:37 ${offsetAt(today, locale)}`)
+    expect(formatAvailableAt(tomorrow, locale, now)).toContain(`15:51:37 ${offsetAt(tomorrow, locale)}`)
+    expect(formatAvailableAt(tomorrow, locale, now)).toContain('20')
   })
 
   it('reads the first hour of the day as 00, not 24', () => {
-    expect(formatAvailableAt(new Date(2026, 9, 20, 0, 0, 5).getTime(), 'en', now)).toBe('Oct 20, 00:00:05')
+    const at = new Date(2026, 9, 20, 0, 0, 5).getTime()
+    expect(formatAvailableAt(at, 'en', now)).toBe(`Oct 20, 00:00:05 ${offsetAt(at, 'en')}`)
   })
 })
 
@@ -293,21 +295,21 @@ describe('formatScheduleNextRun', () => {
   // `Oct 1, 3:00 PM` and ru-RU writes `1 окт., 23:00`. Neither locale can emit
   // the retired zero-padded `MM-DD` pair.
   it('names the month and the clock field pair in each locale, in the given zone', () => {
-    expect(formatScheduleNextRun(`${yearIn('UTC')}-10-01T15:00:00.000Z`, 'en', 'UTC')).toBe('Oct 1, 3:00 PM')
-    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-10-01T15:00:00.000Z`, 'en', 'Asia/Shanghai')).toBe('Oct 1, 11:00 PM')
-    expect(formatScheduleNextRun(`${yearIn('UTC')}-12-31T15:00:00.000Z`, 'ru-RU', 'UTC')).toBe('31 дек., 15:00')
-    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-12-31T15:00:00.000Z`, 'ru-RU', 'Asia/Shanghai')).toBe('31 дек., 23:00')
+    expect(formatScheduleNextRun(`${yearIn('UTC')}-10-01T15:00:00.000Z`, 'en', 'UTC')).toMatch(/^Oct 1, 3:00 PM GMT(?:\+0)?$/)
+    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-10-01T15:00:00.000Z`, 'en', 'Asia/Shanghai')).toBe('Oct 1, 11:00 PM GMT+8')
+    expect(formatScheduleNextRun(`${yearIn('UTC')}-12-31T15:00:00.000Z`, 'ru-RU', 'UTC')).toMatch(/^31 дек\., 15:00 GMT(?:\+0)?$/)
+    expect(formatScheduleNextRun(`${yearIn('Asia/Shanghai')}-12-31T15:00:00.000Z`, 'ru-RU', 'Asia/Shanghai')).toBe('31 дек., 23:00 GMT+8')
   })
 
   it('adds the year when the instant falls outside the display zone\'s current year', () => {
-    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'en', 'UTC')).toBe('Oct 1, 2001, 3:00 PM')
-    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'ru-RU', 'Asia/Shanghai')).toBe('1 окт. 2001 г., 23:00')
+    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'en', 'UTC')).toMatch(/^Oct 1, 2001, 3:00 PM GMT(?:\+0)?$/)
+    expect(formatScheduleNextRun('2001-10-01T15:00:00.000Z', 'ru-RU', 'Asia/Shanghai')).toBe('1 окт. 2001 г., 23:00 GMT+8')
   })
 
   it('matches the universal card field pair and never emits a padded month-day pair', () => {
     const at = `${yearIn('UTC')}-10-01T15:00:00.000Z`
     const expected = (locale: string, timeZone: string): string => new Intl.DateTimeFormat(locale, {
-      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'shortOffset',
     }).format(Date.parse(at))
     for (const [locale, timeZone] of [['en', 'UTC'], ['ru-RU', 'UTC']] as const) {
       const shown = formatScheduleNextRun(at, locale, timeZone)
@@ -319,6 +321,14 @@ describe('formatScheduleNextRun', () => {
       expect(shown).toMatch(locale === 'ru-RU' ? /[А-Яа-яЁё]{3}/ : /[A-Za-z]{3}/)
       expect(shown).toMatch(/\d{1,2}:\d{2}/)
     }
+  })
+
+  it('distinguishes repeated daylight-saving times in the task zone', () => {
+    const first = formatScheduleNextRun('2026-11-01T05:30:00.000Z', 'en', 'America/New_York')
+    const second = formatScheduleNextRun('2026-11-01T06:30:00.000Z', 'en', 'America/New_York')
+    expect(first).toContain('1:30 AM GMT-4')
+    expect(second).toContain('1:30 AM GMT-5')
+    expect(first).not.toBe(second)
   })
 
   it('returns the stored value when it is not a parseable instant', () => {

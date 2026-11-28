@@ -2038,6 +2038,22 @@ describe('strips and variants', () => {
     expect(send.view.getByRole('alert').textContent).toBe(dictionary['error.sessionInUse'])
   })
 
+  it.each([ru, en])('shows localized recovery for Session scope refusals', (dictionary) => {
+    const isolation = bench({
+      promptError: { op: 'send', error: new RemoteError('session/isolation-unavailable', 'Host diagnostic', {}) },
+      t: makeTranslate(dictionary, commonRu),
+    })
+    expect(isolation.view.getByRole('alert').textContent).toBe(dictionary['error.sessionIsolationUnavailable'])
+    isolation.view.unmount()
+    const placement = bench({
+      promptError: {
+        op: 'send', error: new RemoteError('session/placement-unavailable', 'Host diagnostic', { reason: 'identity-changed' }),
+      },
+      t: makeTranslate(dictionary, commonRu),
+    })
+    expect(placement.view.getByRole('alert').textContent).toBe(dictionary['error.sessionPlacementUnavailable'])
+  })
+
   it('announces promptError as a fading toast (ordinary failure — no transaction UI, no Retry)', () => {
     vi.useFakeTimers()
     try {

@@ -4,12 +4,12 @@ import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@alakai-harness/alakai-agent-preset-registry'
-import type { ImageAttachmentLimits } from '@alakai-harness/alakai-attachment'
 import type { Session, SessionEvent, SessionHeader, SessionId } from '@alakai-harness/alakai-session'
 import type { ProjectionHandle, ProjectionSnapshot } from '@alakai-harness/alakai-session-projection'
 import type {} from '@alakai-harness/alakai-session-projection-cache'
 import { SessionQueryError, type SessionRecord, type SessionSearchCursor } from '@alakai-harness/alakai-session-query'
-import { RemoteError } from '@alakai-harness/alakai-typert-protocol'
+import { RemoteError, type RemoteAccessResource } from '@alakai-harness/alakai-typert-protocol'
+import type {} from '@alakai-harness/alakai-workspace'
 import { z } from 'zod'
 import {
   SESSION_SEARCH_RESULT_LIMIT,
@@ -17,7 +17,8 @@ import {
 } from './types.ts'
 import type {
   SessionListMetadata, SessionProjectionHints, SessionSearchItem,
-  SessionSearchValue, SessionSummary,
+  SessionSearchValue, SessionSummary, WorkspaceSessionSearchItem,
+  WorkspaceSessionSearchRequest, WorkspaceSessionSearchValue,
 } from './types.ts'
 
 const SEARCH_PROVIDER_CALL_LIMIT = 100
@@ -25,6 +26,7 @@ const SESSION_SEARCH_QUERY_MAX_CHARS = 500
 const MESSAGE_TYPES = new Set(['user/message', 'assistant/message'])
 
 const sessionListMetadataSchema: z.ZodType<SessionListMetadata> = z.object({
+  executionMode: z.enum(['ordinary', 'strict']).optional(),
   blank: z.boolean(),
   lastPromptAt: z.number().nullable(),
 })
@@ -35,8 +37,9 @@ const imageLimitsSchema = z.object({
   maxMessageImageBytes: z.number().int().positive(),
   maxImagePixels: z.number().int().positive(),
   maxImageDimension: z.number().int().positive(),
-  mediaTypes: z.array(z.string()),
-}) as unknown as z.ZodType<ImageAttachmentLimits>
+  mediaTypes: z.array(z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])).readonly(),
+  projectImagesOnly: z.literal(true).optional(),
+})
 
 /**
  * Advance the Session-list metadata projection by one committed event.
@@ -48,13 +51,16 @@ export function applySessionListMetadata(
   state: SessionListMetadata,
   event: SessionEvent,
 ): SessionListMetadata {
+  if (event.seq === 0 && event.type === 'session/execution-mode') {
+    return { ...state, executionMode: event.data.mode }
+  }
   const blank = state.blank && event.type !== 'turn/start'
   const lastPromptAt = event.type === 'user/message' && event.data.source.kind === 'user'
     ? event.time
     : state.lastPromptAt
   return blank === state.blank && lastPromptAt === state.lastPromptAt
     ? state
-    : { blank, lastPromptAt }
+    : { ...state, blank, lastPromptAt }
 }
 
 /**
@@ -104,7 +110,10 @@ export class ApiSessionList {
       apply: state => state,
       wire: {
         viewSchema: imageLimitsSchema,
-        view: () => this.ctx.attachments.imageLimits,
+        view: () => ({
+          ...this.ctx.attachments.imageLimits,
+          ...this.ctx.agents.strictWorkspaceIsolation ? { projectImagesOnly: true as const } : {},
+        }),
         summary: false,
       },
       stateVersion: 1,
@@ -132,6 +141,8 @@ export class ApiSessionList {
       formatStatus: 'current',
       running: this.ctx.agents.get(session.id)?.status === 'running',
       blank: metadata.blank,
+      ...this.ctx.agents.isStrictSession(session) ? { executionMode: 'strict' as const }
+        : metadata.executionMode === undefined ? {} : { executionMode: metadata.executionMode },
       ...listFields(session.header),
       ...(projections === undefined ? {} : { projections }),
     }
@@ -165,7 +176,11 @@ export class ApiSessionList {
     }
     for (const record of cold) {
       signal?.throwIfAborted()
-      items.push(this.summarizeCold(record))
+      const summary = this.summarizeCold(record)
+      const executionMode = this.ctx.agents.strictWorkspaceIsolation || this.ctx.get('strictWorkspaceHistory') !== undefined
+        ? await this.ctx.agents.sessionExecutionMode(record.header.id, summary.projections?.values.sessionListMetadata?.executionMode)
+        : summary.projections?.values.sessionListMetadata?.executionMode
+      items.push(executionMode === undefined ? summary : { ...summary, executionMode })
       if (performance.now() >= yieldDeadline) {
         await scheduler.yield()
         signal?.throwIfAborted()
@@ -301,6 +316,210 @@ export class ApiSessionList {
     }
   }
 
+  /**
+   * Search one Workspace's authorized titles, IDs, and current message content without activating Sessions.
+   * @param request - Workspace, literal query, archive filter, and integral result limit from 1 through 20.
+   * @param signal - cancellation for visibility reads, projections, and content-provider work.
+   * @param allows - current Remote invocation's resource checks, retained for every asynchronous recheck.
+   * @returns ranked, deduplicated matches; content failure retains metadata matches without claiming completeness.
+   * @throws RemoteError for invalid input, unavailable visibility, denied Workspace access, or a changed search generation.
+   */
+  async searchWorkspace(
+    request: WorkspaceSessionSearchRequest,
+    signal: AbortSignal,
+    allows: (resource: RemoteAccessResource) => boolean,
+  ): Promise<WorkspaceSessionSearchValue> {
+    signal.throwIfAborted()
+    const query = normalizeSearchQuery(request.query)
+    if (!Number.isSafeInteger(request.limit) || request.limit < 1 || request.limit > SESSION_SEARCH_RESULT_LIMIT) {
+      throw new RemoteError('gateway/bad-request', 'workspace session search limit must be an integer from 1 through 20', {})
+    }
+    const members = this.workspaceSearchMembers(request, allows)
+    const provider = this.ctx.get('sessionQuery')
+    if (provider === undefined) {
+      throw new RemoteError('gateway/internal', 'workspace session listing is unavailable; retry search after reconnecting', {})
+    }
+    const readRecords = async (): Promise<SessionRecord[]> => {
+      try {
+        const records = await provider.listSessions(signal)
+        signal.throwIfAborted()
+        return records
+      } catch (error: unknown) {
+        signal.throwIfAborted()
+        if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_ABORTED') {
+          throw new RemoteError('gateway/cancelled', 'workspace session search was aborted', {})
+        }
+        this.ctx.logger.warn(`api-session.searchWorkspace: Session listing failed: ${String(error)}`)
+        throw new RemoteError('gateway/internal', 'workspace session listing is unavailable; retry search after reconnecting', {})
+      }
+    }
+    const assertMembers = (): void => {
+      signal.throwIfAborted()
+      if (this.ctx.get('sessionQuery') === undefined) {
+        throw new RemoteError('gateway/cancelled', 'workspace session search provider was withdrawn', {})
+      }
+      const current = this.workspaceSearchMembers(request, allows)
+      if (current.size !== members.size || [...current].some(id => !members.has(id))) {
+        throw new RemoteError('gateway/cancelled', 'workspace session search membership or access changed', {})
+      }
+    }
+    const initial = await this.workspaceSearchMetadata(await readRecords(), members, signal)
+    assertMembers()
+    const foldedQuery = query.toLowerCase()
+    const metadata = new Map([...initial].filter(([, item]) => workspaceMetadataRank(item, foldedQuery) < 3))
+    const content = new Map<SessionId, string>()
+    // Recency-ordered batches let an authorized lookahead settle hasMore without
+    // allowing unseen content to outrank the selected content. Each ID filter
+    // also stays below SQLite's portable parameter limit.
+    const visibleMetadata = new Set([...metadata.values()].sort((left, right) =>
+      workspaceMetadataRank(left, foldedQuery) - workspaceMetadataRank(right, foldedQuery)
+      || compareWorkspaceSearchRecency(left, right)).slice(0, request.limit).map(item => item.sessionId))
+    const candidates = [...visibleMetadata, ...[...initial.values()].sort(compareWorkspaceSearchRecency)
+      .filter(item => !visibleMetadata.has(item.sessionId)).map(item => item.sessionId)]
+    let calls = 0
+    let complete = true
+    let pageLimit = SESSION_SEARCH_RESULT_LIMIT
+    try {
+      for (let offset = 0; offset < candidates.length; offset += SESSION_SEARCH_RESULT_LIMIT) {
+        const batch = candidates.slice(offset, offset + SESSION_SEARCH_RESULT_LIMIT)
+        const batchIds = new Set(batch)
+        const seenCursors = new Set<SessionSearchCursor>()
+        const batchContent = new Map<SessionId, string>()
+        let cursor: SessionSearchCursor | undefined
+        while (true) {
+          assertMembers()
+          if (calls >= SEARCH_PROVIDER_CALL_LIMIT) throw new Error('workspace session search exceeded its provider-call budget')
+          calls++
+          const requestedCursor = cursor
+          let page
+          try {
+            page = await provider.searchSessions({
+              query,
+              sessionFilters: [{ kind: 'id', values: batch }],
+              eventFilters: [
+                { kind: 'type', values: ['user/message', 'assistant/message'] },
+                { kind: 'surface', values: ['current'] },
+              ],
+              limit: pageLimit,
+              ...(requestedCursor === undefined ? {} : { cursor: requestedCursor }),
+            }, { signal })
+            signal.throwIfAborted()
+          } catch (error: unknown) {
+            signal.throwIfAborted()
+            if (requestedCursor === undefined && error instanceof SessionQueryError
+              && error.code === 'SESSION_QUERY_INVALID_LIMIT' && pageLimit > 1) {
+              pageLimit = Math.max(1, Math.floor(pageLimit / 2))
+              continue
+            }
+            if (requestedCursor !== undefined && error instanceof SessionQueryError
+              && error.code === 'SESSION_QUERY_STALE_CURSOR') {
+              batchContent.clear()
+              seenCursors.clear()
+              cursor = undefined
+              continue
+            }
+            throw error
+          }
+          if (page.items.length > pageLimit) throw new Error('workspace session search provider returned an oversized page')
+          for (const hit of page.items) {
+            if (!batchIds.has(hit.header.id) || hit.bestMatch.sessionId !== hit.header.id
+              || hit.bestMatch.surface !== 'current' || !MESSAGE_TYPES.has(hit.bestMatch.type)
+              || batchContent.has(hit.header.id)) continue
+            batchContent.set(hit.header.id,
+              truncateUnicodeCodePoints(hit.bestMatch.snippet, SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS))
+          }
+          if (page.nextCursor === undefined) break
+          if (seenCursors.has(page.nextCursor)) throw new Error('workspace session search provider repeated a continuation cursor')
+          seenCursors.add(page.nextCursor)
+          cursor = page.nextCursor
+        }
+        for (const [id, snippet] of batchContent) content.set(id, snippet)
+        if (new Set([...metadata.keys(), ...content.keys()]).size > request.limit) break
+      }
+    } catch (error: unknown) {
+      signal.throwIfAborted()
+      if (error instanceof RemoteError) throw error
+      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_ABORTED') {
+        throw new RemoteError('gateway/cancelled', 'workspace session search was aborted', {})
+      }
+      this.ctx.logger.warn(`api-session.searchWorkspace: message content is unavailable; retaining metadata matches: ${String(error)}`)
+      complete = false
+    }
+    assertMembers()
+    const current = await this.workspaceSearchMetadata(await readRecords(), members, signal)
+    assertMembers()
+    if (current.size !== initial.size || [...current].some(([id, item]) => {
+      const previous = initial.get(id)
+      return previous === undefined || previous.title !== item.title || previous.updatedAt !== item.updatedAt
+    })) {
+      throw new RemoteError('gateway/cancelled', 'workspace session search metadata changed', {})
+    }
+    const matches = [...current.values()]
+      .filter(item => metadata.has(item.sessionId) || (complete && content.has(item.sessionId)))
+      .map(item => {
+        const snippet = complete ? content.get(item.sessionId) : undefined
+        return snippet === undefined ? item : { ...item, snippet }
+      })
+      .sort((left, right) => workspaceMetadataRank(left, foldedQuery) - workspaceMetadataRank(right, foldedQuery)
+        || compareWorkspaceSearchRecency(left, right))
+    signal.throwIfAborted()
+    const items = matches.slice(0, request.limit)
+    return complete
+      ? { status: 'complete', items, hasMore: matches.length > request.limit }
+      : { status: 'partial', items, error: 'content-unavailable' }
+  }
+
+  private workspaceSearchMembers(
+    request: WorkspaceSessionSearchRequest,
+    allows: (resource: RemoteAccessResource) => boolean,
+  ): Set<SessionId> {
+    if (!allows({ kind: 'workspace', id: request.workspaceId })) {
+      throw new RemoteError('remote-access/denied', 'Access to the Session workspace is unavailable.', {
+        action: 'session/searchWorkspace', reason: 'no-allow',
+      })
+    }
+    const workspace = this.ctx.workspaceRegistry.get(request.workspaceId)
+    if (workspace === undefined) {
+      throw new RemoteError('gateway/bad-request', 'workspace session search requires a registered Workspace', {})
+    }
+    const archived = new Set(this.ctx.workspaceRegistry.archivedSessionIds)
+    return new Set(workspace.sessionIds.filter(id => (request.archivedOnly === true
+      ? archived.has(id)
+      : request.includeArchived === true || !archived.has(id))
+      && allows({ kind: 'session', id })))
+  }
+
+  private async workspaceSearchMetadata(
+    records: readonly SessionRecord[],
+    members: ReadonlySet<SessionId>,
+    signal: AbortSignal,
+  ): Promise<Map<SessionId, WorkspaceSessionSearchItem>> {
+    const items = new Map<SessionId, WorkspaceSessionSearchItem>()
+    const archived = new Set(this.ctx.workspaceRegistry.archivedSessionIds)
+    const pinned = new Set(this.ctx.workspaceRegistry.pinnedSessionIds)
+    let yieldDeadline = performance.now() + this.workSliceMs
+    for (const record of records) {
+      signal.throwIfAborted()
+      if (record.header.cwd !== undefined && members.has(record.header.id)) {
+        const live = this.ctx.sessions.get(record.header.id)
+        const summary = live === undefined ? this.summarizeCold(record) : this.summaryFor(live)
+        items.set(summary.sessionId, {
+          sessionId: summary.sessionId,
+          title: summary.projections?.values.title ?? '',
+          updatedAt: summary.updatedAt,
+          pinned: pinned.has(summary.sessionId),
+          archived: archived.has(summary.sessionId),
+        })
+      }
+      if (performance.now() >= yieldDeadline) {
+        await scheduler.yield()
+        signal.throwIfAborted()
+        yieldDeadline = performance.now() + this.workSliceMs
+      }
+    }
+    return items
+  }
+
   private projectionsFor(
     header: SessionHeader,
     session: Session | undefined,
@@ -363,6 +582,22 @@ function normalizeSearchQuery(query: string): string {
     throw new RemoteError('gateway/bad-request', 'session search query must not contain NUL', {})
   }
   return normalized
+}
+
+function workspaceMetadataRank(item: WorkspaceSessionSearchItem, query: string): number {
+  let rank = 3
+  for (const value of [item.title, item.sessionId]) {
+    const folded = value.toLowerCase()
+    if (folded === query) return 0
+    if (folded.startsWith(query)) rank = Math.min(rank, 1)
+    else if (folded.includes(query)) rank = Math.min(rank, 2)
+  }
+  return rank
+}
+
+function compareWorkspaceSearchRecency(left: WorkspaceSessionSearchItem, right: WorkspaceSessionSearchItem): number {
+  return right.updatedAt - left.updatedAt
+    || (left.sessionId < right.sessionId ? -1 : left.sessionId > right.sessionId ? 1 : 0)
 }
 
 function updatedAt(header: SessionHeader, metadata: SessionListMetadata | undefined): number {

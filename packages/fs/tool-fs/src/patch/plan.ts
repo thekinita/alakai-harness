@@ -1,7 +1,7 @@
 /** Patch parsing and target identity shared by preflight and sequential commits. */
 import type { Context } from '@deepseek-ai/cordis'
 import { FsError } from '@alakai-harness/alakai-fs'
-import type { FsTarget, FsTargetKey, FsVersion, FsWriteIntent } from '@alakai-harness/alakai-fs'
+import type { FsTarget, FsTargetKey, FsVersion, FsWriteIntent, SessionFileReader } from '@alakai-harness/alakai-fs'
 import { parsePatch } from '@alakai-harness/alakai-fs-patch'
 import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
 import type { ToolExecution } from '@alakai-harness/alakai-tools'
@@ -14,18 +14,20 @@ import type { PatchExecutionRequest, PatchFailure, PatchOperationRecord, PatchPl
 /**
  * Resolve every operation without dropping repeated aliases or splitting moves.
  * @param ctx - filesystem service owner.
+ * @param filesystem - provider selected for this patch.
  * @param sandbox - filesystem diagnostic mapper.
  * @param exec - session cwd and execution signal.
  * @param request - raw patch and resolved per-call policy.
  * @returns resolved operations sharing one target per canonical key, plus resolution refusals.
  */
 export async function planPatch(
-  ctx: Context, sandbox: FsSandboxController, exec: ToolExecution, request: PatchExecutionRequest,
+  ctx: Context, filesystem: SessionFileReader, sandbox: FsSandboxController | undefined, exec: ToolExecution, request: PatchExecutionRequest,
 ): Promise<PatchPlan> {
   const parsed = parsePatch(request.patch)
   const targets = new Map<FsTargetKey, FsTarget>()
   const resolve = async (path: string): Promise<FsTarget> => {
-    const target = await ctx.fs.resolve(path, await sessionResolveOptions(ctx, exec))
+    const options = sandbox === undefined ? { signal: exec.signal } : await sessionResolveOptions(ctx, exec)
+    const target = await filesystem.resolve(path, options)
     const prior = targets.get(target.targetKey)
     if (prior) return prior
     targets.set(target.targetKey, target)
@@ -101,9 +103,9 @@ export function destinationIntent(ctx: Context, exec: ToolExecution, target: FsT
  * @returns the remediated code and message; unexpected mapper defects reject.
  */
 export function patchFailure(
-  sandbox: FsSandboxController, policy: SandboxExecutionPolicy | undefined, error: FsError, path: string,
+  sandbox: FsSandboxController | undefined, policy: SandboxExecutionPolicy | undefined, error: FsError, path: string,
 ): PatchFailure {
-  const mapped = remediateFsError(sandbox.mapError(error, policy), path)
+  const mapped = remediateFsError(sandbox === undefined ? error : sandbox.mapError(error, policy), path)
   return { code: mapped.code, message: mapped.message }
 }
 

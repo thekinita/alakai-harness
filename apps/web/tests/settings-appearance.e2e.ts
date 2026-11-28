@@ -57,7 +57,7 @@ it('stacks font fields at narrow widths while keeping font-size controls on the 
       const page = await context.newPage()
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await openSettings(page, 'ru')
-      const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+      const dialog = page.getByRole('region', { name: 'Настройки', exact: true })
       await dialog.getByRole('button', { name: 'Дополнительные настройки шрифта', exact: true }).click()
       await page.evaluate((platform) => {
         document.documentElement.toggleAttribute('data-windows-titlebar', platform === 'win32')
@@ -112,7 +112,7 @@ it('uses 16px text for coarse-pointer font fields and preserves compact fine-poi
       const page = await context.newPage()
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await openSettings(page, 'ru')
-      const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+      const dialog = page.getByRole('region', { name: 'Настройки', exact: true })
       await dialog.getByRole('button', { name: 'Дополнительные настройки шрифта', exact: true }).click()
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(hasTouch)
       for (const name of ['Текстовый шрифт', 'Шрифт кода', 'Шрифт терминала']) {
@@ -160,7 +160,7 @@ it('shares settings card materials and control sizes in both palettes', async ()
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: RU_BROWSER_LOCALE })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await openSettings(page, 'ru')
-  const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+  const dialog = page.getByRole('region', { name: 'Настройки', exact: true })
 
   for (const [palette, label] of [['light', 'Светлая'], ['dark', 'Тёмная']] as const) {
     await dialog.getByRole('button', { name: 'Общие', exact: true }).click()
@@ -168,7 +168,7 @@ it('shares settings card materials and control sizes in both palettes', async ()
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(palette === 'dark')
     const selector = await appearance(dialog.getByRole('button', { name: 'Запись в рабочей области', exact: true }))
     expect(selector.radius).toBe('12px')
-    expect((await appearance(dialog)).radius).toBe('28px')
+    expect((await appearance(dialog)).radius).toBe('0px')
 
     await dialog.getByRole('button', { name: 'Аккаунт', exact: true }).click()
     const section = dialog.getByRole('region', { name: 'Аккаунт', exact: true })
@@ -189,13 +189,16 @@ it('shares settings card materials and control sizes in both palettes', async ()
       await captureStableAria(page, 'section[aria-label="Аккаунт"]', scaffold.workspaceCwd), webSnapshotMode())
 
     await dialog.getByRole('button', { name: 'Встроенные плагины', exact: true }).click()
-    await dialog.getByRole('button', { name: 'Глобальные плагины', exact: true }).click()
+    const globalPlugins = dialog.getByRole('button', { name: 'Глобальные плагины', exact: true })
+    if (await globalPlugins.getAttribute('aria-expanded') === 'false') {
+      await globalPlugins.click()
+    }
     const plugin = dialog.locator('[data-plugin-scope="global"] [data-plugin-entry]').first()
     await plugin.waitFor()
     expect(await appearance(plugin)).toMatchObject(material)
 
     await dialog.getByRole('button', { name: 'Настройки агента', exact: true }).click()
-    const preset = dialog.locator('li').first()
+    const preset = dialog.locator('[data-agent-preset-id]').first()
     await preset.waitFor()
     expect((await appearance(preset)).radius).toBe('20px')
 

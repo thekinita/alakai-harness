@@ -16,12 +16,13 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vit
 import type { SessionEvent } from '@alakai-harness/alakai-session'
 import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, parseSeedFixture, readPersistedEvents, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/file-upload-round', import.meta.url))
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/session.v4.jsonl', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const UI_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/ui.expected.md', import.meta.url))
 const TRAJECTORY_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/trajectory.expected.md', import.meta.url))
 const TRAJECTORY_STATUS_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/trajectory-status.expected.md', import.meta.url))
@@ -108,6 +109,8 @@ describe('web e2e: generic file upload through the real assembly', () => {
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
+  let historyUrl: string
+  let replayedSession: Awaited<ReturnType<WebScaffold['whenTurnSettled']>>
   const sessionEvents: SessionEvent[] = []
   let liveTrajectory: string | undefined
 
@@ -199,7 +202,9 @@ describe('web e2e: generic file upload through the real assembly', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
-      compareReplaySession: true,
+      // The Windows Host logs additional context. Compare the submitted attachment blocks below.
+      compareReplaySession: process.platform === 'win32' ? false : 'read-only',
+      extraOverlayPath: picker,
       // The override rescripts the recorded read arguments with a
       // `{{fromRequest:…}}` placeholder: the saved-copy path differs per run,
       // and the live handle line in the request carries the current one.
@@ -208,11 +213,11 @@ describe('web e2e: generic file upload through the real assembly', () => {
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
-    await page.setViewportSize({ width: 900, height: 900 })
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    await page.setViewportSize({ width: 900, height: 900 })
   }, 120_000)
 
   afterAll(async () => {
@@ -235,13 +240,30 @@ describe('web e2e: generic file upload through the real assembly', () => {
     await expect.poll(() => modelTrigger.getAttribute('aria-label'), { timeout: 10_000 })
       .toContain('DeepSeek-V4-Flash-Vision-Exp')
     const imageBytes = await readFile(IMAGE_FIXTURE)
-    // Pick through the composer's hidden file input: the upload RPC runs
-    // immediately and the pending card appears before any prompt is typed.
-    await page.locator('input[type="file"]').setInputFiles([
-      { name: FILE_NAME, mimeType: 'text/plain', buffer: Buffer.from(FILE_TEXT) },
-      ...IMAGE_NAMES.map(name => ({ name, mimeType: 'image/png', buffer: imageBytes })),
-    ])
-    await page.getByTitle(FILE_NAME).waitFor({ timeout: 10_000 })
+    const releaseReceipt = Promise.withResolvers<void>()
+    const saveFile = scaffold.ctx.attachments.saveFileStream.bind(scaffold.ctx.attachments)
+    const fileUpload = vi.spyOn(scaffold.ctx.attachments, 'saveFileStream').mockImplementation(async request => {
+      const stored = await saveFile(request)
+      await releaseReceipt.promise
+      return stored
+    })
+    const send = page.getByRole('button', { name: 'Send message' })
+    try {
+      await page.locator('input[type="file"]').setInputFiles([
+        { name: FILE_NAME, mimeType: 'text/plain', buffer: Buffer.from(FILE_TEXT) },
+        ...IMAGE_NAMES.map(name => ({ name, mimeType: 'image/png', buffer: imageBytes })),
+      ])
+      await page.getByTitle(FILE_NAME).waitFor({ timeout: 10_000 })
+      await expect.poll(() => fileUpload.mock.calls.length, { timeout: 10_000 }).toBe(1)
+      await input.fill(PROMPT)
+      await send.waitFor({ state: 'visible' })
+      expect(await send.isEnabled()).toBe(false)
+      expect(sessionEvents.filter(event => event.type === 'user/message' && event.data.source.kind === 'user')).toEqual([])
+      await input.fill('')
+    } finally {
+      releaseReceipt.resolve()
+      fileUpload.mockRestore()
+    }
     const rail = page.getByRole('group', { name: 'Pending attachments' })
     await expect.poll(() => rail.locator(':scope > *').count(), { timeout: 10_000 })
       .toBe(IMAGE_NAMES.length + 1)
@@ -274,7 +296,6 @@ describe('web e2e: generic file upload through the real assembly', () => {
     await expect.poll(() => rail.locator(':scope > *').count(), { timeout: 10_000 }).toBe(2)
     await input.fill(PROMPT)
     // Send unlocks only after the upload receipt lands (the staged file gate).
-    const send = page.getByRole('button', { name: 'Send message' })
     await send.waitFor({ state: 'visible', timeout: 15_000 })
     await expect.poll(() => send.isEnabled(), { timeout: 15_000 }).toBe(true)
     const settled = scaffold.whenTurnSettled()
@@ -291,10 +312,20 @@ describe('web e2e: generic file upload through the real assembly', () => {
       throw new Error(`the Host did not accept the submission; ${String(retainedCards)} draft cards remain; feedback=${JSON.stringify(feedback)}; events=${sessionEvents.map(event => event.type).join(',')}`)
     }
     const sessionId = await settled
+    replayedSession = sessionId
+    const url = new URL(scaffold.authenticatedUrl)
+    url.searchParams.set('session', sessionId)
+    historyUrl = url.href
     if (MODE === 'record') await recordFixture(scaffold, sessionId, FIXTURE)
   }, 200_000)
 
-  it.skipIf(MODE === 'record')('persists the file block and reads the stored copy with the real read tool', () => {
+  it.skipIf(MODE === 'record')('persists the file block and reads the stored copy with the real read tool', async () => {
+    const expected = parseSeedFixture(await readFile(FIXTURE, 'utf8')).events.flatMap(event =>
+      event.type === 'user/message' && event.data.source.kind === 'user' ? [event.data.content] : [])
+    const persisted = (await readPersistedEvents(scaffold, replayedSession)).flatMap(event =>
+      event.type === 'user/message' && event.data.source.kind === 'user' ? [event.data.content] : [])
+    expect(expected).toHaveLength(1)
+    expect(persisted).toEqual(expected)
     const userMessage = sessionEvents.find(
       (event): event is Extract<SessionEvent, { type: 'user/message' }> =>
         event.type === 'user/message' && event.data.source.kind === 'user',
@@ -380,7 +411,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-file-upload-trajectory-reload'))
     expect(liveTrajectory).toBeDefined()
     const warningStart = tripwire.warnings.length
-    await page.reload({ waitUntil: 'load' })
+    await page.goto(historyUrl, { waitUntil: 'load' })
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     expect(await inspectTrajectoryAttachments()).toBe(liveTrajectory)
   })
@@ -395,7 +426,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
     try {
       // Reload clears the browser image cache so the real image slot observes the delayed read.
       const warningStart = tripwire.warnings.length
-      await page.reload({ waitUntil: 'load' })
+      await page.goto(historyUrl, { waitUntil: 'load' })
       acknowledgeReloadConnectionLoss(tripwire, warningStart)
       await page.getByRole('tab', { name: 'Trajectory', exact: true }).click()
       await page.getByRole('row', { name: `USER, Images ×1 · Files ×1 · ${PROMPT}`, exact: true }).click()

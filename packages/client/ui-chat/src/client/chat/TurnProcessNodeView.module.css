@@ -4,14 +4,14 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  height: calc(33px + var(--alakai-content-font-delta, 0px));
+  min-height: calc(33px + var(--alakai-content-font-delta, 0px));
   padding: 0 0 8px;
   border: none;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
   background: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: var(--alakai-content-font-size, 14px);
+  font-size: var(--alakai-content-font-size-secondary, 13px);
   cursor: pointer;
   text-align: left;
   transition: color 100ms ease;
@@ -21,16 +21,21 @@
   cursor: default;
 }
 
+.root:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
 @media (hover: hover) {
   .root:hover:not(:disabled) {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--dsw-alias-label-primary);
   }
 }
 
 .chevron {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: calc(14px + var(--alakai-content-font-delta, 0px));
+  height: calc(14px + var(--alakai-content-font-delta, 0px));
   margin-left: 4px;
   color: inherit;
   transition: transform 100ms ease;
@@ -42,11 +47,9 @@
 
 .label {
   min-width: 0;
-  overflow: hidden;
   font-size: inherit;
   line-height: calc(24px + var(--alakai-content-font-delta, 0px));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .durationNumber {

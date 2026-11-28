@@ -7,7 +7,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@alakai-harness/alakai-tools'
-import type { DiffCallView, DiffResultView, ToolResult } from '@alakai-harness/alakai-tools'
+import type { DiffCallView, DiffResultView, ToolDefinition, ToolResult } from '@alakai-harness/alakai-tools'
 import type {} from '@alakai-harness/alakai-fs'
 import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
@@ -72,8 +72,9 @@ export function formatEditOutput(displayPath: string, replaceAll: boolean): stri
  * Register the `edit` tool and its scope-aware system-prompt guidance.
  * @param ctx - the plugin context; registrations are effects scoped to it, and execution uses its `fs` service.
  * @param sandbox - the shared sandbox-escalation API (advertisement, mode stamping, denial mapping).
+ * @returns the exact registered definition.
  */
-export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void {
+export function applyEditTool(ctx: Context, sandbox: FsSandboxController): ToolDefinition {
   ctx.systemPrompt.section({
     name: 'tool:edit',
     order: ctx.systemPrompt.getSectionOrder('TOOL_EDIT'),
@@ -82,7 +83,7 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       : 'Read a file before editing it unless you just created or edited it in this session.',
   })
 
-  ctx.tools.register(defineTool({
+  const definition = defineTool({
     name: 'edit',
     description: 'Edit an existing UTF-8 text file by replacing literal text.',
     parameters: {
@@ -121,7 +122,10 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       // Resolve the per-call sandbox policy (approved mode > session override
       // > backend default, plus the session cwd root) BEFORE anything executes.
       const sandboxPolicy = await sandbox.resolvePolicy('edit', args, exec)
-      const target = await ctx.fs.resolve(input.filePath, await sessionResolveOptions(ctx, exec))
+      const scoped = exec.agent === undefined ? undefined : ctx.fs.sessionReader(exec.agent)
+      const filesystem = scoped ?? ctx.fs
+      const options = scoped === undefined ? await sessionResolveOptions(ctx, exec) : { signal: exec.signal }
+      const target = await filesystem.resolve(input.filePath, options)
       // Single-slot decision: the policy plugin returns { version: vObserved } or
       // throws FS_NOT_OBSERVED; the bare default is undefined (unconditional edit).
       // No stat — the bare default never manufactures a version basis. The intent
@@ -131,7 +135,7 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       let outcome
       try {
         const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
-        outcome = await ctx.fs.editText(
+        outcome = await filesystem.editText(
           target,
           { oldString: input.oldString, newString: input.newString, replaceAll: input.replaceAll },
           intent,
@@ -142,9 +146,9 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
         // A sandbox denial becomes the shared [sandbox: …] marker (the model
         // recognizes it from bash); guarded mutation failures receive their
         // stable model-facing diagnostic; anything else passes through.
-        throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
+        throw remediateFsError(scoped === undefined ? sandbox.mapError(error, sandboxPolicy) : error, target.displayPath)
       }
-      return mutationResult(ctx, target, outcome, exec)
+      return mutationResult(ctx, target, outcome, exec, filesystem)
     },
     // Pure display: a diff card of the literal replacement (old_string → new_string), derived
     // from the call args. `oldText: old_string || null` matches claude-agent-acp's Edit arm;
@@ -165,5 +169,7 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       if (diffs === undefined) return undefined
       return { card: 'diff', title: `Edit ${args.file_path}`, diffs }
     },
-  }))
+  })
+  ctx.tools.register(definition)
+  return definition
 }

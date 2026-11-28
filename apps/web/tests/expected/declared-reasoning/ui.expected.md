@@ -1,5 +1,12 @@
-- menu "模型与推理等级":
-  - menuitemradio "Default" [checked]
-  - menuitemradio "Off"
-  - menuitemradio "High"
-  - menuitemradio "Max"
+- menu "Модель и рассуждения":
+  - text: High
+  - menuitem "Сбросить усилие к значению модели по умолчанию"
+  - group "Усилие":
+    - menuitemradio "Off"
+    - menuitemradio "High" [checked]
+    - menuitemradio "Max"
+  - text: "По умолчанию: High"
+  - menuitem "Модель Acme Think"
+  - text: Включить совместную работу агентов
+  - button "О совместной работе агентов"
+  - switch "Включить совместную работу агентов"

@@ -48,6 +48,23 @@ export type Config = z.infer<typeof Config>
 ```
 <!-- END GENERATED config-catalog:@alakai-harness/alakai-action-cards -->
 
+<!-- BEGIN GENERATED config-catalog:@alakai-harness/alakai-agent -->
+<a id="alakai-harnessalakai-agent"></a>
+
+## `@alakai-harness/alakai-agent`
+
+- `inject`: `sessionProjections`
+- `source`: [`packages/core/agent/src/index.ts:46`](../packages/core/agent/src/index.ts)
+
+```ts config-catalog
+/** Deployment policy for Agent activation. */
+export interface Config {
+  /** Require verified workspace isolation before activating an Agent. */
+  readonly strictWorkspaceIsolation?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@alakai-harness/alakai-agent -->
+
 <!-- BEGIN GENERATED config-catalog:@alakai-harness/alakai-agent-default-model -->
 <a id="alakai-harnessalakai-agent-default-model"></a>
 
@@ -262,7 +279,7 @@ export interface Config {
 ## `@alakai-harness/alakai-api-session-controller`
 
 - `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `fs` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
-- `source`: [`packages/api/session-controller/src/index.ts:110`](../packages/api/session-controller/src/index.ts)
+- `source`: [`packages/api/session-controller/src/index.ts:112`](../packages/api/session-controller/src/index.ts)
 
 ```ts config-catalog
 /** Session Controller deployment policy. */
@@ -362,7 +379,7 @@ export interface Config {
 ## `@alakai-harness/alakai-api-workspace-files`
 
 - `inject`: `fs` · `sandboxPolicy` · `sessions` · `typert`
-- `source`: [`packages/api/workspace-files/src/index.ts:70`](../packages/api/workspace-files/src/index.ts)
+- `source`: [`packages/api/workspace-files/src/index.ts:73`](../packages/api/workspace-files/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps on one page or one listing. */
@@ -1599,7 +1616,7 @@ export interface Config {
 
 - `inject`: `sandboxPolicy`
 - `refs`: [`LocalConfig`](#alakai-harnessalakai-fs-local)
-- `source`: [`packages/fs/fs-sandbox/src/index.ts:45`](../packages/fs/fs-sandbox/src/index.ts)
+- `source`: [`packages/fs/fs-sandbox/src/index.ts:47`](../packages/fs/fs-sandbox/src/index.ts)
 
 ```ts config-catalog
 /**
@@ -2946,7 +2963,7 @@ export interface Config {
 
 ## `@alakai-harness/alakai-sandbox-local`
 
-- `source`: [`packages/sandbox/sandbox-local/src/index.ts:45`](../packages/sandbox/sandbox-local/src/index.ts)
+- `source`: [`packages/sandbox/sandbox-local/src/index.ts:47`](../packages/sandbox/sandbox-local/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config. All optional — `static Config` supplies the defaults. */
@@ -4112,7 +4129,7 @@ export interface Config {
 ## `@alakai-harness/alakai-tool-fs`
 
 - `inject`: `tools` · `fs` · `systemPrompt` · `workingDirectory`
-- `source`: [`packages/fs/tool-fs/src/index.ts:27`](../packages/fs/tool-fs/src/index.ts)
+- `source`: [`packages/fs/tool-fs/src/index.ts:28`](../packages/fs/tool-fs/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config (all optional — `Config` supplies the defaults). */
@@ -4145,7 +4162,7 @@ export interface Config {
 ## `@alakai-harness/alakai-tool-fs-search`
 
 - `inject`: `tools` · `systemPrompt` · `subprocess` · `workingDirectory`
-- `source`: [`packages/fs/tool-fs-search/src/index.ts:74`](../packages/fs/tool-fs-search/src/index.ts)
+- `source`: [`packages/fs/tool-fs-search/src/index.ts:75`](../packages/fs/tool-fs-search/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config; over-cap glob sampling is an explicit deployment choice and the remaining fields have defaults. */
@@ -4686,7 +4703,7 @@ export interface WebRuntimeConfig {
 ## `@alakai-harness/alakai-web-app`
 
 - `inject`: `webServer`
-- `source`: [`packages/bundle/web-app/src/index.ts:55`](../packages/bundle/web-app/src/index.ts)
+- `source`: [`packages/bundle/web-app/src/index.ts:59`](../packages/bundle/web-app/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: composed deployment settings plus per-invocation command-line values. */
@@ -4708,6 +4725,93 @@ export interface Config {
    * Absent or YAML `null` advertises the bind-address URL.
    */
   publicUrl?: string
+  /** Enable native Windows Session text tools and optional PowerShell commands with a verified Host runtime inventory. */
+  windowsMxcText?: WindowsMxcTextConfig | null
+}
+
+/** Host-owned runtime files and limits for the fixed MXC text reader. */
+export interface WindowsMxcTextConfig {
+  /** Absolute path to the trusted Node executable used by the fixed worker. */
+  nodeExecutable: string
+  /** Absolute paths outside the Session to the regular library and data files the worker can read. */
+  runtimeFiles: string[]
+  /** Drive roots that MXC denies by default. Include the Session and runtime drives. */
+  deniedVolumes: string[]
+  /** Native reader timeout in milliseconds. */
+  timeoutMs: number
+  /** Total byte limit for native stdout and stderr. */
+  maxReadBytes: number
+  /** Opt-in PowerShell runtime and limits for Session commands. */
+  powerShell?: WindowsMxcPowerShellConfig | null
+  /** Opt-in TypeScript language server running inside MXC for each Session query. */
+  typeScriptLsp?: WindowsTypeScriptLspConfig | null
+  /** Enable fresh Node programs and local child Agents using strictly scoped tool admission. */
+  ptc?: boolean
+  /** Admit the native local workflow engine in root Sessions that enable PTC. */
+  workflows?: boolean
+  /** Admit owned jobs for enabled workflow and PowerShell providers. */
+  backgroundJobs?: boolean
+  /** Admit the built-in read-only MCP file provider over stdio and loopback HTTP. */
+  mcp?: boolean
+  /** Admit the approved external Filesystem MCP text reader over native stdio or Streamable HTTP. */
+  externalFilesystemMcp?: ExternalFilesystemMcpConfig | null
+  /** Admit a pinned stateless HTTPS MCP mirror for one canonical Session root. */
+  remoteFilesystemMcp?: StrictRemoteMcpConfig | null
+}
+
+/** Host-owned PowerShell runtime and execution limits for a strict Session. */
+export interface WindowsMxcPowerShellConfig {
+  /** Directory of a dedicated trusted PowerShell 7 distribution. */
+  runtimeDirectory: string
+  /** System directories that PowerShell may enumerate without reading their files. */
+  enumeratePaths: string[]
+  /** Default and maximum foreground lifetime in milliseconds. */
+  timeoutMs: number
+  /** Combined stdout and stderr byte limit. */
+  maxOutputBytes: number
+  /** Keep a process between commands until its authority or limits expire. */
+  persistent?: RetainedPowerShellConfig | null
+}
+
+/** Administrator-installed TypeScript language server and its private execution limits. */
+export interface WindowsTypeScriptLspConfig {
+  /** Absolute directory containing the trusted native TypeScript distribution. */
+  runtimeDirectory: string
+  /** Absolute TypeScript executable inside runtimeDirectory, supporting --lsp --stdio. */
+  executable: string
+  /** Maximum native workload lifetime in milliseconds. */
+  timeoutMs: number
+  /** Maximum captured bytes across both native output pipes per workload. */
+  maxOutputBytes: number
+}
+
+/** Approved, self-contained external MCP runtime files supplied by the Host operator. */
+export interface ExternalFilesystemMcpConfig {
+  /** Absolute path to the bundled Filesystem MCP entry point, with a .mjs extension. */
+  entryPoint: string
+  /** Hexadecimal SHA-256 of the approved entry point. */
+  sha256: string
+  /** Hexadecimal SHA-256 of the upstream package.json next to the entry point. */
+  manifestSha256: string
+  /** Streamable HTTP on an MXC-local pipe, or stdio when omitted. */
+  transport?: 'stdio' | 'http'
+}
+
+/** Host operator binding from one canonical root to one stateless read-only mirror. */
+export interface StrictRemoteMcpConfig {
+  /** Exact canonical Windows Project or Workspace root. */
+  root: string
+  /** HTTPS Streamable HTTP MCP endpoint for this mirror. */
+  endpoint: string
+  /** PEM leaf certificate expected at the configured endpoint. */
+  certificate: string
+}
+
+interface RetainedPowerShellConfig {
+  /** Maximum lifetime of one native job, including time between commands. */
+  lifetimeMs: number
+  /** Total byte limit across all commands in one native job. */
+  maxOutputBytes: number
 }
 ```
 <!-- END GENERATED config-catalog:@alakai-harness/alakai-web-app -->
@@ -4841,7 +4945,7 @@ export interface Config {
 ## `@alakai-harness/alakai-workflow-ptc`
 
 - `inject`: `subagents` · `ptcRuntime` · `sandboxPolicy` · `workingDirectory`
-- `source`: [`packages/workflow/workflow-ptc/src/index.ts:33`](../packages/workflow/workflow-ptc/src/index.ts)
+- `source`: [`packages/workflow/workflow-ptc/src/index.ts:34`](../packages/workflow/workflow-ptc/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config (all optional — `static Config` supplies the defaults). */
@@ -4913,7 +5017,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `package` | `inject` | `source` |
 | --- | --- | --- |
 | `@alakai-harness/alakai-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |
-| `@alakai-harness/alakai-agent` | `sessionProjections` | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
 | `@alakai-harness/alakai-api-account-controller` | `deepseekAccount` · `agents` | [`packages/api/account-controller/src/index.ts`](../packages/api/account-controller/src/index.ts) |
 | `@alakai-harness/alakai-api-remote-access` | — | [`packages/api/remote-access/src/index.ts`](../packages/api/remote-access/src/index.ts) |
 | `@alakai-harness/alakai-api-remotes` | `typertGateway` | [`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts) |

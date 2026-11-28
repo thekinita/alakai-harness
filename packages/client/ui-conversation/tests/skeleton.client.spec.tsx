@@ -147,6 +147,8 @@ function mount(
     entryActions?: boolean
     /** Isolate header capability checks from the composer's required layout observers. */
     headerOnly?: boolean
+    /** Sessionless startup facts published by Workspace navigation. */
+    webStartup?: Parameters<Parameters<ConversationContentProps['useWebStartup']>[0]>[0]
   } = {},
 ) {
   const sessionId = 'sessionId' in options ? options.sessionId : SID
@@ -210,6 +212,7 @@ function mount(
       seatOwners.push({ key, owner })
     }
     if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
+    if (key === 'conversation.hero.scope') return opts?.fallback ?? null
     if (key === 'conversation.hero.frame') {
       // A hoc slot with no layers renders its content unchanged.
       frameOwners.push(owner as HeroFrameOwnerProps)
@@ -224,7 +227,7 @@ function mount(
       return opts?.fallback ?? null
     }
     if (key === 'conversation.header') {
-      return <ConversationHeader {...runtimeProps} renderSlot={renderSlot as never} />
+      return <ConversationHeader {...runtimeProps} useWebStartup={select => select(options.webStartup ?? {})} renderSlot={renderSlot as never} />
     }
     if (key === 'conversation.session.header') {
       return (
@@ -370,12 +373,14 @@ function mount(
       ...allowAllAccess,
       useProjection: (() => undefined),
       useComposerBlock: select => select(options.composerBlock),
+      useWebStartup: select => select(options.webStartup ?? {}),
       useInput,
       inputActions,
       renderSlot,
       renderSlotChain,
       renderFactorySlot,
       selectWorkspace: retargetWorkspace,
+      startWorkspaceDraft: retargetWorkspace,
       t,
     }
     const useFactorySlot = ((name: string, fallback: (props: never) => ReactNode) => (
@@ -438,6 +443,30 @@ describe('Hero chrome', () => {
 })
 
 describe('ConversationRoot resident composer', () => {
+  it('shows the confirmed Workspace and preserves the Hawaiian heading and composer when startup state changes', () => {
+    const workspaceRow = workspace('saved')
+    const options: NonNullable<Parameters<typeof mount>[3]> = { sessionId: undefined, webStartup: { enabled: true } }
+    const b = mount(sessionSnapshotOf(), [workspaceRow], undefined, options)
+    const heading = b.view.getByRole('heading', { level: 1 })
+    const composer = b.view.container.querySelector('[data-composer-input]')
+    const phrase = heading.textContent
+    expect(heading.getAttribute('lang')).toBe('haw')
+    expect(phrase).not.toBe('В неизвестность')
+
+    options.webStartup = { enabled: true, workspaceId: workspaceRow.workspaceId }
+    b.rerender()
+    expect(b.view.getByText(workspaceRow.title)).toBeTruthy()
+    expect(b.slotCalls).toContain('conversation.hero.scope')
+    expect(b.view.getByRole('heading', { level: 1 })).toBe(heading)
+    expect(heading.textContent).toBe(phrase)
+    expect(composer).not.toBeNull()
+    expect(b.view.container.querySelector('[data-composer-input]')).toBe(composer)
+
+    options.webStartup = { ...options.webStartup, problem: 'sessionLinkUnavailable' }
+    b.rerender()
+    expect(b.view.getByRole('alert').textContent).toContain('Эта ссылка на чат недоступна')
+  })
+
   it('keeps global header navigation without selecting a Session', () => {
     const b = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined })
     expect(b.view.container.querySelector('header')).not.toBeNull()
@@ -445,6 +474,14 @@ describe('ConversationRoot resident composer', () => {
     expect(b.slotCalls).not.toContain('conversation.session.header')
     expect(b.view.queryByRole('tablist')).toBeNull()
     expect(b.view.queryByTestId('view-conversation.session.header.corner')).toBeNull()
+  })
+
+  it('opens recovered history without resolving the composer or its input dock', () => {
+    const b = mount(sessionSnapshotOf(), [], undefined, { webStartup: { enabled: true, recoverySessionId: SID } })
+    expect(b.view.getByText('Восстановленная история доступна только для чтения')).toBeTruthy()
+    expect(b.view.container.querySelector('[data-composer-input]')).toBeNull()
+    expect(b.slotCalls).not.toContain('conversation.composer.bar')
+    expect(b.slotCalls).not.toContain('conversation.input.dock')
   })
 
   it('does not redispatch composer child slots for an unrelated Session publication', () => {
@@ -605,7 +642,7 @@ describe('ConversationRoot resident composer', () => {
     expect(b.store.store.getSnapshot().draft).toEqual({ text: 'draft in hero', references: [] })
     // Picker: open through the chip; a pick switches to the other
     // workspace's blank session (draft carry is apply-layer wiring).
-    fireEvent.click(b.view.getByRole('button', { name: 'Выберите рабочее пространство' }))
+    fireEvent.click(b.view.getByRole('button', { name: 'Выберите рабочее пространство · one' }))
     const owner = b.pickerOwner() as { open: boolean; onPick(id: WorkspaceId): void }
     expect(owner.open).toBe(true)
     act(() => { owner.onPick(wid('second')) })
@@ -899,7 +936,7 @@ describe('ConversationRoot resident composer', () => {
       ],
       selectWorkspace,
     )
-    fireEvent.click(b.view.getByRole('button', { name: 'Выберите рабочее пространство' }))
+    fireEvent.click(b.view.getByRole('button', { name: 'Выберите рабочее пространство · one' }))
     const owner = b.pickerOwner() as { onPick(id: WorkspaceId): void }
     await act(async () => { owner.onPick(wid('second')); await Promise.resolve() })
     expect(selectWorkspace).toHaveBeenCalledWith(wid('second'))
@@ -909,7 +946,8 @@ describe('ConversationRoot resident composer', () => {
 
   it('blank session keeps the interactive picker chip (workspace switchable until the first message)', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
-    const chip = b.view.getByRole('button', { name: 'Выберите рабочее пространство' })
+    const chip = b.view.getByRole('button', { name: 'Выберите рабочее пространство · one' })
+    expect(chip.getAttribute('title')).toBe('one')
     expect((chip as HTMLButtonElement).disabled).toBe(false)
     expect(b.slotCalls).toContain('conversation.hero.workspace')
     // The agent-preset chip sits in the same row, for the same reason: both

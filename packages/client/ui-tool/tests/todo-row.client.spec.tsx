@@ -145,6 +145,15 @@ describe('TodoRow', () => {
     expect(screen.queryByText('IN')).toBeNull()
   })
 
+  it('keeps the first and last items in a long recorded checklist', () => {
+    const todos = Array.from({ length: 40 }, (_, index) => ({ content: `Recorded task ${index + 1}`, status: 'pending' }))
+    render(<TodoRow {...rowProps(resultNode(JSON.stringify({ todos })))} />)
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(todos.length)
+    expect(screen.getByText('Recorded task 1')).toBeTruthy()
+    expect(screen.getByText('Recorded task 40')).toBeTruthy()
+  })
+
   it.each([
     { label: 'null root', argsRaw: 'null' },
     { label: 'non-object root', argsRaw: '42' },

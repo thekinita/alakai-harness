@@ -98,3 +98,21 @@ it('ignores an unsupported desktop protocol and removes feedback with the plugin
   await owner.dispose()
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+it.each([
+  ['ru', 'Перетащить не удалось. Попробуйте еще раз.'],
+  ['en', 'Drag failed. Try again.'],
+] as const)('reports a browser-refused transfer through the application feedback in %s', async (language, message) => {
+  const { service, owner } = await bench(language)
+  const file = new File([], 'empty.txt', { type: 'text/plain' })
+  const prepared = await service.actions.prepare({ kind: 'blob', blob: file, name: file.name, mediaType: file.type }, new AbortController().signal)
+  const data = transfer()
+  data.setData = () => { throw new Error('Read-only transfer') }
+  act(() => { expect(prepared.start(data, document.createElement('div'))).toBe(false) })
+  expect(service.read(data)).toBeUndefined()
+  expect(screen.getByRole('alert').textContent).toBe(message)
+  prepared.release()
+  expect(revokeUrl).toHaveBeenCalledOnce()
+  await owner.dispose()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

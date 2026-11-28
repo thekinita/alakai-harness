@@ -38,6 +38,7 @@ describe('FilesBody', () => {
   it('says so when the session has no workspace directory, and asks for nothing', () => {
     const { view, script } = mountBody(null)
     expect(view.container.querySelector('[data-files-state="no-workspace"]')?.textContent).toBe(ru.noWorkspace)
+    expect(view.getByRole('status').textContent).toBe(ru.noWorkspace)
     expect(script.list).not.toHaveBeenCalled()
   })
 
@@ -76,7 +77,7 @@ describe('FilesBody', () => {
     expect(script.list).not.toHaveBeenCalled()
     await act(() => script.watches.ready(ROOT))
     expect(script.list).toHaveBeenCalledWith(SESSION, ROOT, expect.any(AbortSignal))
-    expect(view.container.querySelector('[data-files-row="loading"]')).not.toBeNull()
+    expect(view.getByRole('status', { name: ru.loading }).getAttribute('aria-busy')).toBe('true')
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
     expect(view.container.querySelector('[data-files-state="tree"]')?.getAttribute('data-files-root')).toBe(ROOT)
     const path = view.container.querySelector('[data-files-path]')
@@ -212,6 +213,7 @@ describe('FilesBody', () => {
       error: new RemoteError('workspace-file/not-found', 'gone', { path: ROOT }),
     }))
     expect(view.container.querySelector('[data-files-row="failed"]')?.textContent).toBe(ru['error.notFound'])
+    expect(view.getByRole('alert').textContent).toBe(ru['error.notFound'])
     expect(view.container.querySelector('[data-files-row="empty"]')).toBeNull()
   })
 

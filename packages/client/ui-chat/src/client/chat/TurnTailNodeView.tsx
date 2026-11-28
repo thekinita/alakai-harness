@@ -1,5 +1,7 @@
 import { memo } from 'react'
 import type { InjectFace, PropsRenderSlots } from '@alakai-harness/alakai-client-ui-slots'
+import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
+import type { WebStartupState } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type { ChatNodeViewProps, PerformanceUsageInjected, TurnTailOwnerProps } from '../contract/slots.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
 import { TurnUsagePanel } from './TurnUsagePanel.tsx'
@@ -11,7 +13,7 @@ import css from './TurnTailNodeView.module.css'
 
 type TurnTailNodeViewProps = ChatNodeViewProps<'turn-tail'>
   & PropsRenderSlots<'conversation.chat.turnTail' | 'conversation.chat.assistant-actions'>
-  & InjectFace<PerformanceUsageInjected>
+  & InjectFace<PerformanceUsageInjected & { hooks: { webStartup: ObservableSnapshot<WebStartupState> } }>
 
 function lastContent(snapshot: ChatSnapshot, turn: number, skipWarning: boolean): ChatNode | undefined {
   const keys = snapshot.locations.getTurn(turn)
@@ -26,10 +28,11 @@ function lastContent(snapshot: ChatSnapshot, turn: number, skipWarning: boolean)
 
 /** Turn-local actions and feature tail over the Location index, independent of Assistant placement. */
 export const TurnTailNodeView = memo(function TurnTailNodeView({
-  node, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage,
+  node, sessionId, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage, useWebStartup,
 }: TurnTailNodeViewProps) {
   const detailed = usePerformanceUsage(mode => mode) === 'detailed'
   const forkAllowed = useAccess('session/fork')
+  const recovering = useWebStartup(startup => startup.recoverySessionId === sessionId)
   const data = node.data
   const hasLaterChatNode = useChat(snapshot =>
     (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))
@@ -51,7 +54,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
   // Interruption-frozen partials carry no messageId, so they address no
   // durable message and contribute no per-message actions.
   const messageId = closing.finalNode.messageId
-  const assistantActions = messageId === undefined
+  const assistantActions = messageId === undefined || recovering
     ? null
     : renderSlot('conversation.chat.assistant-actions', { messageId })
   return (
@@ -67,7 +70,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
         clock="end"
         // The branch action owns boundary resolution: it sends the real
         // turn/end seq it already has, and the Host cuts exactly there.
-        onBranch={forkAllowed ? () => { forkAt(data.seq) } : undefined}
+        onBranch={forkAllowed && !recovering ? () => { forkAt(data.seq) } : undefined}
         branchUnavailable={data.branchUnavailable || hasLaterChatNode}
         className={css.actions}
         extraActions={assistantActions}

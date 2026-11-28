@@ -38,8 +38,9 @@ afterEach(async () => {
 function persistSelection(selection: {
   readonly sessionId?: SessionId
   readonly subagentAddress?: SubagentAddress
-}): Map<string, string> {
+}, workspaceId?: WorkspaceId): Map<string, string> {
   const backing = new Map([['alakai.sessions.current', JSON.stringify(selection)]])
+  if (workspaceId !== undefined) backing.set('alakai.workspace.current', JSON.stringify({ workspaceId }))
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => backing.get(key) ?? null,
     setItem: (key: string, value: string) => { backing.set(key, value) },
@@ -144,7 +145,7 @@ class FakeSessions implements ISessions {
   readonly retain = vi.fn<ISessions['retain']>((target) => {
     const release = vi.fn<() => void>()
     const sessionId = typeof target === 'string' ? target : target.childSessionId
-    const binding = { sessionId } as SessionReference['binding']
+    const binding = { sessionId, session: { getSnapshot: () => ({ openState: 'open' }) } } as SessionReference['binding']
     const reference: SessionReference = {
       sessionId,
       binding,
@@ -276,11 +277,28 @@ interface BenchOptions {
   readonly workspaces?: WorkspaceSnapshot
   readonly sessions?: SessionListState
   readonly configureSessions?: (sessions: FakeSessions) => void
+  readonly web?: { readonly link?: string; readonly allowFollow?: boolean }
+  readonly inspectWorkspace?: (id: WorkspaceId) => Promise<boolean>
 }
 
 function bench(options: BenchOptions = {}) {
   const ctx = new Context()
   contexts.push(ctx)
+  const frames = new Set<() => void>()
+  if (options.web !== undefined) {
+    ctx.provide('webLaunch', {
+      requestedSession: options.web.link ?? null,
+      afterPaint: (callback: () => void) => {
+        frames.add(callback)
+        return () => { frames.delete(callback) }
+      },
+    } satisfies Context['webLaunch'])
+    ctx.provide('uiSession', {
+      whenAccess: (_sessionId: SessionId, _action: string, onAllowed: () => () => void) => (
+        options.web?.allowFollow === false ? () => {} : onAllowed()
+      ),
+    })
+  }
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('en')
   ctx.effect(() => locale.register('workspace', { en, ru }))
@@ -302,6 +320,7 @@ function bench(options: BenchOptions = {}) {
   options.configureSessions?.(sessions)
   const view = createWorkspaceViewStore().create()
   const notify = vi.fn<(toast: RowToast) => void>()
+  const inspectWorkspace = vi.fn(options.inspectWorkspace ?? (() => Promise.resolve(true)))
   const uiWorkspace = new UiWorkspaceService(
     ctx,
     directoryPicker.remote,
@@ -309,8 +328,18 @@ function bench(options: BenchOptions = {}) {
     sessions,
     view.actions,
     notify,
+    inspectWorkspace,
   )
-  return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, view, notify, requestDraftInitialization }
+  const paint = (): void => {
+    for (const callback of frames) {
+      frames.delete(callback)
+      callback()
+    }
+  }
+  return {
+    ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, view, notify,
+    requestDraftInitialization, inspectWorkspace, paint,
+  }
 }
 
 function lastOpening(open: MockInstance<UiWorkspaceService['openWorkspace']>): Promise<void> {
@@ -320,6 +349,135 @@ function lastOpening(open: MockInstance<UiWorkspaceService['openWorkspace']>): P
 }
 
 describe('UiWorkspaceService', () => {
+  it('restores only the Workspace from a prior Web chat and leaves the history reopenable', async () => {
+    const previous = sid('history')
+    const preferences = persistSelection({ sessionId: previous }, wid('saved'))
+    const b = bench({ web: {}, workspaces: workspaceState([workspace('saved', [previous])]), sessions: sessionState([summary(previous)]) })
+
+    await vi.waitFor(() => {
+      expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true, workspaceId: wid('saved') })
+    })
+    expect(b.inspectWorkspace).toHaveBeenCalledExactlyOnceWith(wid('saved'))
+    expect(b.sessions.create).not.toHaveBeenCalled()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    expect(preferences.get('alakai.sessions.current')).toBe(JSON.stringify({ sessionId: previous }))
+
+    b.uiWorkspace.openSession(previous)
+    expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(previous, { source: 'mainView' })
+  })
+
+  it('leaves a fresh Web launch unselected even when other Workspaces exist', () => {
+    const b = bench({ web: {}, workspaces: workspaceState([workspace('available')]), sessions: sessionState() })
+
+    expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true })
+    expect(b.inspectWorkspace).not.toHaveBeenCalled()
+    expect(b.workspaces.initializeDefault).not.toHaveBeenCalled()
+    expect(b.sessions.create).not.toHaveBeenCalled()
+  })
+
+  it('switches between confirmed Workspaces and presents New chat again without creating a Session', async () => {
+    const previous = sid('history')
+    const preferences = persistSelection({}, wid('a'))
+    const b = bench({ web: {}, workspaces: workspaceState([workspace('a', [previous]), workspace('b')]), sessions: sessionState([summary(previous)]) })
+    await vi.waitFor(() => { expect(b.uiWorkspace.webStartup.getSnapshot().workspaceId).toBe(wid('a')) })
+    b.uiWorkspace.openSession(previous)
+
+    await b.uiWorkspace.selectWorkspace(wid('b'))
+    expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true, workspaceId: wid('b'), heroPresentation: 1 })
+    expect(preferences.get('alakai.workspace.current.v1')).toBe(JSON.stringify({ workspaceId: wid('b') }))
+    await expect(b.uiWorkspace.openWorkspaceMember(wid('a'), previous)).resolves.toBe(false)
+    b.uiWorkspace.startSession()
+    expect(b.uiWorkspace.webStartup.getSnapshot().heroPresentation).toBe(2)
+    await b.uiWorkspace.selectWorkspace(wid('a'))
+    await expect(b.uiWorkspace.openWorkspaceMember(wid('a'), previous)).resolves.toBe(true)
+    expect(b.sessions.create).not.toHaveBeenCalled()
+    expect(b.sessions.list.getSnapshot().ids).toContain(previous)
+  })
+
+  it('preserves the former selection on a refused, cancelled, removed, or superseded Workspace', async () => {
+    const old = sid('history')
+    const available = [workspace('a', [old]), workspace('b'), workspace('c')]
+    const pending = Promise.withResolvers<boolean>()
+    persistSelection({}, wid('a'))
+    const b = bench({ web: {}, workspaces: workspaceState(available), sessions: sessionState([summary(old)]),
+      inspectWorkspace: id => id === wid('b') ? pending.promise : Promise.resolve(id === wid('a')) })
+    await vi.waitFor(() => { expect(b.uiWorkspace.webStartup.getSnapshot().workspaceId).toBe(wid('a')) })
+    b.uiWorkspace.openSession(old)
+
+    await expect(b.uiWorkspace.selectWorkspace(wid('c'))).rejects.toThrow('Could not verify')
+    const cancel = new AbortController()
+    const withdrawn = b.uiWorkspace.selectWorkspace(wid('b'), cancel.signal)
+    cancel.abort()
+    const stale = b.uiWorkspace.selectWorkspace(wid('b'))
+    b.uiWorkspace.openSession(old)
+    const removed = b.uiWorkspace.selectWorkspace(wid('b'))
+    b.workspaces.list.update(() => workspaceState(available.filter(item => item.workspaceId !== wid('b'))))
+    pending.resolve(true)
+    await withdrawn
+    await stale
+    await expect(removed).rejects.toThrow('Could not verify')
+    expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true, workspaceId: wid('a') })
+    expect(b.sessions.create).not.toHaveBeenCalled()
+  })
+
+  it('does not substitute a different Workspace when the saved root is no longer verified', async () => {
+    persistSelection({}, wid('saved'))
+    const b = bench({
+      web: {}, workspaces: workspaceState([workspace('saved'), workspace('available')]), sessions: sessionState(),
+      inspectWorkspace: async id => id === wid('available'),
+    })
+
+    await vi.waitFor(() => {
+      expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true, problem: 'workspaceUnavailable' })
+    })
+    expect(b.inspectWorkspace).toHaveBeenCalledExactlyOnceWith(wid('saved'))
+    expect(b.sessions.create).not.toHaveBeenCalled()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+  })
+
+  it('follows an authorized cold link only after the selected Workspace and first frame are ready', async () => {
+    const linked = sid('linked')
+    persistSelection({}, wid('saved'))
+    const b = bench({
+      web: { link: linked }, workspaces: workspaceState([workspace('saved', [linked])]),
+      sessions: sessionState([summary(linked)]),
+    })
+
+    await vi.waitFor(() => { expect(b.uiWorkspace.webStartup.getSnapshot().workspaceId).toBe(wid('saved')) })
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    b.ctx.emit('ui-renderer/mounted')
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    b.paint()
+    await vi.waitFor(() => {
+      expect(b.sessions.retain.mock.calls).toEqual([
+        [linked, { source: 'workspaceOperation', signal: expect.any(AbortSignal) }],
+        [linked, { source: 'mainView' }],
+      ])
+    })
+    expect(b.sessions.create).not.toHaveBeenCalled()
+  })
+
+  it.each(['membership', 'access', 'archive'] as const)('keeps New Chat visible when the direct link lacks %s eligibility', async (refusal) => {
+    const linked = sid('linked')
+    persistSelection({}, wid('saved'))
+    const b = bench({
+      web: { link: linked, allowFollow: refusal !== 'access' },
+      workspaces: workspaceState([
+        workspace('saved', refusal === 'membership' ? [] : [linked]),
+        workspace('other', refusal === 'membership' ? [linked] : []),
+      ], refusal === 'archive' ? [linked] : []),
+      sessions: sessionState([summary(linked)]),
+    })
+    b.ctx.emit('ui-renderer/mounted')
+    await vi.waitFor(() => { expect(b.uiWorkspace.webStartup.getSnapshot().workspaceId).toBe(wid('saved')) })
+
+    b.paint()
+
+    expect(b.uiWorkspace.webStartup.getSnapshot()).toEqual({ enabled: true, workspaceId: wid('saved'), problem: 'sessionLinkUnavailable' })
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    expect(b.sessions.create).not.toHaveBeenCalled()
+  })
+
   it('prepares and selects the default Workspace after both startup baselines', async () => {
     const b = bench({ configureWorkspaces: (workspaces) => {
       workspaces.initializeDefault.mockImplementation(async () => {

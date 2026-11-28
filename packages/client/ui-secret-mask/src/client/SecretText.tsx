@@ -1,5 +1,5 @@
 /** Masked credential presentation with a per-value reveal control in interactive text. */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { UserTextNodeProps } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import type { NS } from './locales.ts'
@@ -40,23 +40,28 @@ function MaskedText({ masked }: { readonly masked: string }) {
 type SecretTextProps = UserTextNodeProps<'secret'> & PropsLocale<typeof NS>
 
 /**
- * Draw one credential masked; interactive text adds a control that reveals or hides this value.
- * Every mount, and every different original value at the same position, starts masked.
+ * Draw one credential masked. In interactive text, a keyboard-focusable button
+ * reveals or hides only that value. Replacing the credential or switching to
+ * non-interactive text clears its reveal state.
  * @param props - masked node, original spelling, interaction mode, and locale seat.
  * @returns an inline masked run with an optional reveal control.
  */
 export function SecretText({ node, raw, interactive, t }: SecretTextProps) {
-  // Holding the revealed value instead of a flag re-masks a different credential that reuses this element.
+  const valueId = useId()
   const [revealedRaw, setRevealedRaw] = useState<string | undefined>()
   const revealed = interactive && revealedRaw === raw
+  if (revealedRaw !== undefined && !revealed) setRevealedRaw(undefined)
   return (
     <span className={css.secret} data-secret="">
-      <span className={css.value}>{revealed ? raw : <MaskedText masked={node.data.masked} />}</span>
+      <span id={interactive ? valueId : undefined} className={css.value}>
+        {revealed ? raw : <MaskedText masked={node.data.masked} />}
+      </span>
       {interactive && (
         <button
           type="button"
           className={css.toggle}
-          aria-pressed={revealed}
+          aria-controls={valueId}
+          aria-expanded={revealed}
           aria-label={t(revealed ? 'secret.hide' : 'secret.reveal')}
           onClick={() => { setRevealedRaw(revealed ? undefined : raw) }}
         >

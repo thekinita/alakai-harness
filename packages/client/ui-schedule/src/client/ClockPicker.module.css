@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   min-height: 32px;
-  border-radius: 10px;
+  border-radius: var(--dsw-radius-md);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -54,6 +54,6 @@
 /* The value the row shows, marked the way the card's active chips are. */
 .selected {
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-button-ghost-active-fill);
-  box-shadow: inset 0 0 0 1px var(--dsw-alias-button-ghost-active-border);
+  background: var(--gl-dropdown-option-background-color-selected-default);
+  box-shadow: inset 0 0 0 1px var(--gl-action-selected-border-color-default);
 }

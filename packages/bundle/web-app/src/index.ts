@@ -26,6 +26,10 @@ import { scrubbedParentEnv } from '@alakai-harness/alakai-subprocess'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type {} from '@alakai-harness/alakai-shell-env'
 import { parsePublicUrl } from './public-url.ts'
+import { installWindowsMxcTextActivation, windowsMxcTextConfig } from './strict-workspace.ts'
+import type { WindowsMxcTextConfig } from './strict-workspace.ts'
+import { resolveAlakaiHome } from '@alakai-harness/alakai-home-paths'
+import { WindowsStrictSessionJournal } from './strict-session-journal.ts'
 
 /** The Web GUI this process serves, provided by the `web-runtime` row. */
 export interface WebApp {
@@ -70,6 +74,8 @@ export interface Config {
    * Absent or YAML `null` advertises the bind-address URL.
    */
   publicUrl?: string
+  /** Enable native Windows Session text tools and optional PowerShell commands with a verified Host runtime inventory. */
+  windowsMxcText?: WindowsMxcTextConfig | null
 }
 
 export const Config: z<Config> = z.object({
@@ -77,6 +83,7 @@ export const Config: z<Config> = z.object({
   printUrl: z.boolean().default(true),
   surfaceContext: z.boolean().default(true),
   publicUrl: z.transform(z.string(), value => parsePublicUrl(value).href),
+  windowsMxcText: z.union([windowsMxcTextConfig, z.const(null)]).default(null),
 })
 
 /** Environment variable naming the advertised URL of this Web GUI. */
@@ -203,6 +210,8 @@ export function apply(ctx: Context, config: Config): void {
   /** The advertised root: the canonical `publicUrl`, or the listener's own origin. */
   const appRootUrl = (): string => publicUrl ?? ctx.webServer.getOrigin()
   ctx.provide('webApp', { getAdvertisedUrl: appRootUrl } satisfies WebApp)
+  if (process.platform === 'win32') ctx.provide('strictWorkspaceHistory', new WindowsStrictSessionJournal(resolveAlakaiHome()))
+  if (config.windowsMxcText != null) installWindowsMxcTextActivation(ctx, config.windowsMxcText)
   ctx.plugin(FrontendStatic, { distIndex: internals.resolveDistIndex() })
   if (config.surfaceContext) {
     ctx.inject(['shellEnv'], (runtimeCtx) => {

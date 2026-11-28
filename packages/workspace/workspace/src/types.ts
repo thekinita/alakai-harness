@@ -62,6 +62,21 @@ export type VerifiedWorkspaceScope = WorkspaceScopeRequest & {
   readonly identity: WorkspaceDirectoryIdentity
 }
 
+/** Why a Session cannot enter or keep a verified placement. */
+export type SessionPlacementRefusal = WorkspaceScopeRefusal | 'already-reserved' | 'attach-failed' | 'not-attached'
+
+/** A placement reserved for a fresh Session before its log is created. */
+export interface PreparedSessionPlacement {
+  /** Immutable Host observation. It grants no filesystem or execution access. */
+  readonly scope: VerifiedWorkspaceScope
+  /**
+   * Commit placement by adding the new Session to its Workspace account.
+   * @param signal - Cancellation before the durable account write starts.
+   * @returns after membership is durable. A failed write leaves the reservation unavailable for activation.
+   */
+  attach(signal?: AbortSignal): Promise<void>
+}
+
 declare module '@alakai-harness/alakai-typert-protocol' {
   interface TypertResourceMap {
     /** One Workspace; the Workspace Controller registers its default `workspaceId` wire field. */
@@ -108,10 +123,8 @@ export interface SessionActivity {
 
 /**
  * One workspace: a stable id over an existing directory, a display title, and
- * an ordered candidate account of sessions. Membership validates header cwd
- * against the workspace path, but preserves an existing account when its
- * fully qualified cwd is missing. Consumers only see this interface; the
- * implementation stays private.
+ * an ordered candidate account of Sessions. Membership uses a Session's
+ * reservation when present and the original working directory for legacy Sessions.
  */
 export interface Workspace {
   /** Stable record id (generated uuid). */
@@ -134,11 +147,11 @@ export interface Workspace {
   readonly updatedAt: string
 
   /**
-   * Header-validated sessions in manually owned order: a new session is
+   * Accounted Sessions in manually owned order: a new Session is
    * prepended at attach, explicit reordering goes through
    * `insertSessionBefore`, and activity never reorders. The durable candidate
-   * account is filtered synchronously: missing headers, invalid cwd values,
-   * and canonical cwd mismatches are never returned. A fully qualified cwd
+   * account is filtered synchronously: missing headers, mismatched reservations,
+   * and invalid or mismatched legacy cwd values are never returned. A legacy cwd
    * whose realpath or directory stat fails with ENOENT preserves an existing
    * candidate, including a dangling symlink; other filesystem failures do not.
    * A subsequent mutation prunes filtered candidates, not missing-directory
@@ -154,7 +167,7 @@ export interface Workspace {
   setTitle(title: string): Promise<void>
 
   /**
-   * Prepend a session to this workspace's candidate account. An already
+   * Prepend an unreserved Session to this Workspace's candidate account. An already
    * accounted id resolves without writing, aside from the durable
    * filtered-candidate prune every accepted mutation performs. A new id's
    * live or persisted

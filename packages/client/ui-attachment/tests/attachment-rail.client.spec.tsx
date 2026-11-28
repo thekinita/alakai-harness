@@ -54,6 +54,25 @@ function stubGeometry(rail: HTMLElement, { scrollWidth, clientWidth }: { scrollW
 }
 
 describe('AttachmentRail', () => {
+  it('pages a focused overflowing rail with keyboard controls without consuming attachment keys', () => {
+    const view = render(<AttachmentRail items={[item('a'), item('b')]} labels={labels}
+      renderItem={entry => <button type="button">{entry.id}</button>} />)
+    const rail = view.getByRole('group', { name: labels.group })
+    const { scrollBy } = stubGeometry(rail, { scrollWidth: 600, clientWidth: 200 })
+    expect(rail.tabIndex).toBe(0)
+    act(() => { rail.focus() })
+    expect(fireEvent.keyDown(rail, { key: 'ArrowRight' })).toBe(false)
+    expect(scrollBy).toHaveBeenCalledWith({ left: 200, behavior: 'smooth' })
+    expect(fireEvent.keyDown(rail, { key: 'End' })).toBe(false)
+    expect(rail.scrollLeft).toBe(400)
+    expect(fireEvent.keyDown(rail, { key: 'Home' })).toBe(false)
+    expect(rail.scrollLeft).toBe(0)
+    expect(fireEvent.keyDown(rail, { key: 'ArrowLeft' })).toBe(false)
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -200, behavior: 'smooth' })
+    expect(fireEvent.keyDown(view.getByRole('button', { name: 'a' }), { key: 'ArrowRight' })).toBe(true)
+    expect(fireEvent.keyDown(rail, { key: 'ArrowRight', ctrlKey: true })).toBe(true)
+    expect(scrollBy).toHaveBeenCalledTimes(2)
+  })
   it('renders owner-provided attachment cards in order', () => {
     const items = [item('a'), item('b')]
     const view = render(<AttachmentRail items={items} labels={labels} renderItem={renderItem} />)

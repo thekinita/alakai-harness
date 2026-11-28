@@ -1,7 +1,14 @@
-/* The pane body is a scroller of its own; the notice sits where the tab's content starts. */
 .unavailable {
-  margin: 0;
-  padding: 12px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: var(--alakai-content-font-size-secondary, 13px);
+  margin: 16px;
+  padding: 16px;
+  border: 1px solid var(--gl-alert-neutral-border-color);
+  border-radius: var(--gl-alert-border-radius);
+  background: var(--gl-alert-neutral-background-color);
+  color: var(--gl-text-color-default);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
+
+.title { margin: 0 0 4px; font-size: inherit; font-weight: 500; }
+.description { margin: 0; color: var(--gl-text-color-subtle); }

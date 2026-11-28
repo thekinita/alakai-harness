@@ -13,6 +13,7 @@
 - button "Forward" [disabled]
 - button "Reload" [disabled]
 - textbox "Enter an HTTP(S) address"
+- button "Go"
 - button "Open in system browser" [disabled]
 - button "Disable sandbox restrictions"
 - text: Enter an HTTP(S) address to start browsing

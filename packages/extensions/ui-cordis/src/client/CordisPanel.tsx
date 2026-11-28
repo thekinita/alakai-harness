@@ -1,6 +1,6 @@
 /** Frame-wide dynamic Plugin inventory, approvals, versions, and lifecycle actions. */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import {
   IconCheckOutlineRegular, IconCloseOutlineRegular, IconCordisPluginOutlineRegular, IconPlayOutlineRegular,
@@ -115,7 +115,11 @@ function DoubleCheckIcon() {
 }
 
 /** Render the inventory panel and its unified footer action. */
-export function CordisPanel({
+export function CordisPanel(props: CordisPanelProps) {
+  return props.useRemoteAccess('dynamicCordisRunner/inventory') ? <CordisPanelContent {...props} /> : null
+}
+
+function CordisPanelContent({
   wide,
   useSessions, useInventory, useActiveRuns, useRunErrors, useLoaded, useRenderFailures,
   onApprove, onDecline, onRun, onStop, onRemove, onRefresh, t,
@@ -133,7 +137,16 @@ export function CordisPanel({
   const [actionErrors, setActionErrors] = useState<ReadonlyMap<CordisDynamicPluginId, string>>(new Map())
   const visibleRequests = useRef<Set<ApprovalRequestId>>(new Set())
   const rootRef = useRef<HTMLDivElement>(null)
-  const [anchor, setAnchor] = useState<{ left: number; bottom: number }>()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const focusPanel = useRef(false)
+  const panelId = useId()
+  const [anchor, setAnchor] = useState<{ left: number; bottom: number; maxHeight: number }>()
+
+  const closePanel = (): void => {
+    if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
+    setOpen(false)
+  }
 
   // The panel is position: fixed (the sidebar clips overflow), so it hugs the
   // trigger through a measured offset instead of document flow.
@@ -142,13 +155,26 @@ export function CordisPanel({
     const place = (): void => {
       const rect = rootRef.current?.getBoundingClientRect()
       if (rect !== undefined) {
-        setAnchor({ left: rect.left, bottom: window.innerHeight - rect.top + 8 })
+        const width = Math.min(420, window.innerWidth - 24)
+        const bottom = Math.max(12, Math.min(window.innerHeight - rect.top + 8, window.innerHeight - 160))
+        setAnchor({
+          left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+          bottom,
+          maxHeight: Math.max(0, Math.min(window.innerHeight * 0.6, window.innerHeight - bottom - 12)),
+        })
       }
     }
     place()
     window.addEventListener('resize', place)
     return () => { window.removeEventListener('resize', place) }
-  }, [open])
+  }, [open, wide])
+
+  useLayoutEffect(() => {
+    if (open && anchor !== undefined && focusPanel.current) {
+      focusPanel.current = false
+      closeRef.current?.focus()
+    }
+  }, [anchor, open])
 
   useDismissOnOutsidePointer(rootRef, open, setOpen)
 
@@ -189,10 +215,15 @@ export function CordisPanel({
     loaded,
   ) === 'running').length
 
-  if (all.length === 0) return null
+  if (all.length === 0 && !open && inventory.error === undefined) return null
 
   const runAction = async (pluginId: CordisDynamicPluginId, action: () => Promise<void | { ok: boolean; message?: string }>) => {
     if (pending.has(pluginId)) return
+    const focused = document.activeElement
+    if (focused instanceof HTMLButtonElement
+      && focused.closest<HTMLElement>('[data-cordis-row]')?.dataset.cordisRow === pluginId) {
+      closeRef.current?.focus()
+    }
     setPending(currentPending => new Set(currentPending).add(pluginId))
     setActionErrors((currentErrors) => {
       const next = new Map(currentErrors)
@@ -202,7 +233,7 @@ export function CordisPanel({
     try {
       const result = await action()
       if (result !== undefined && !result.ok) {
-        setActionErrors(currentErrors => new Map(currentErrors).set(pluginId, result.message ?? 'operation failed'))
+        setActionErrors(currentErrors => new Map(currentErrors).set(pluginId, result.message ?? t('action.failed')))
       }
     } catch (error) {
       setActionErrors(currentErrors => new Map(currentErrors).set(
@@ -255,13 +286,14 @@ export function CordisPanel({
         data-cordis-row={pluginId}
         data-cordis-status={status}
         data-cordis-awaiting={awaiting !== undefined || undefined}
+        aria-busy={busy}
       >
         <div className={css.rowHead}>
           <span className={css.rowId}>{pluginId}</span>
           <span className={css.rowName}>{name}</span>
           <span className={css.rowStatus}>
             <StateDot state={panelDotState(status, busy)} />
-            <span>{t(STATUS_LABELS[status])}</span>
+            <span>{t(busy ? 'status.working' : STATUS_LABELS[status])}</span>
           </span>
         </div>
         {listed !== undefined && listed.packages.length > 1 && selectedPackageId !== undefined && (
@@ -294,7 +326,7 @@ export function CordisPanel({
                   disabled={busy}
                   onClick={() => { void runAction(pluginId, async () => {
                     await onApprove(awaiting, false)
-                    setOpen(false)
+                    closePanel()
                   }) }}
                 >
                   <IconCheckOutlineRegular size={14} />
@@ -305,7 +337,7 @@ export function CordisPanel({
                   disabled={busy}
                   onClick={() => { void runAction(pluginId, async () => {
                     await onApprove(awaiting, true)
-                    setOpen(false)
+                    closePanel()
                   }) }}
                 >
                   <DoubleCheckIcon />
@@ -316,7 +348,7 @@ export function CordisPanel({
                   disabled={busy}
                   onClick={() => { void runAction(pluginId, async () => {
                     await onDecline(awaiting)
-                    setOpen(false)
+                    closePanel()
                   }) }}
                 >
                   <IconCloseOutlineRegular size={14} />
@@ -455,15 +487,28 @@ export function CordisPanel({
   }
 
   return (
-    <div ref={rootRef} className={wide ? css.layer : `${css.layer} ${css.rail}`}>
+    <div ref={rootRef} className={wide ? css.layer : `${css.layer} ${css.rail}`}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation()
+          closePanel()
+        }
+      }}>
       {open && anchor !== undefined && (
-        <section className={css.panel} style={anchor} data-cordis-panel aria-label={t('panel.title')}>
+        <section id={panelId} className={css.panel} style={anchor} data-cordis-panel aria-label={t('panel.title')}>
           <header className={css.header}>
             <span className={css.title}>{t('panel.title')}</span>
+            <button ref={closeRef} type="button" className={css.actionButton}
+              aria-label={t('action.close')} onClick={closePanel}>
+              <IconCloseOutlineRegular size={14} />
+            </button>
           </header>
           <div className={css.body}>
             {inventory.error !== undefined && (
-              <p className={css.readError} role="alert">{t('panel.readFailed', { message: inventory.error })}</p>
+              <div className={css.readFailure}>
+                <p className={css.readError} role="alert">{t('panel.readFailed', { message: inventory.error })}</p>
+                <button type="button" className={css.retryButton} onClick={onRefresh}>{t('action.retry')}</button>
+              </div>
             )}
             {!inventory.read && inventory.error === undefined && <p className={css.note}>{t('panel.loading')}</p>}
             {inventory.read && all.length === 0 && <p className={css.note}>{t('panel.empty')}</p>}
@@ -484,6 +529,7 @@ export function CordisPanel({
       )}
       <div className={css.footerButtons}>
         <button
+          ref={triggerRef}
           type="button"
           className={css.badge}
           data-cordis-badge={all.length}
@@ -491,7 +537,11 @@ export function CordisPanel({
           data-active={approvals > 0 || undefined}
           aria-label={t('panel.plugins.aria')}
           aria-expanded={open}
-          onClick={() => { setOpen(value => !value) }}
+          aria-controls={open ? panelId : undefined}
+          onClick={() => {
+            focusPanel.current = !open
+            setOpen(value => !value)
+          }}
         >
           <IconCordisPluginOutlineRegular size={wide ? 16 : 18} />
           {wide && (

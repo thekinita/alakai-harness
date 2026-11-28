@@ -12,6 +12,40 @@ export type PermissionPresetLabelKey =
   | 'preset.workspaceWrite'
   | 'preset.fullAccess'
 
+/** Built-in permission descriptions owned by the client locale. */
+export type PermissionPresetDescriptionKey =
+  | 'preset.readOnly.description'
+  | 'preset.workspaceWrite.description'
+  | 'preset.fullAccess.description'
+  | 'auto.description'
+
+const PRESET_DESCRIPTION_KEYS = new Map<string, PermissionPresetDescriptionKey>([
+  ['read-only', 'preset.readOnly.description'],
+  ['workspace-write', 'preset.workspaceWrite.description'],
+  [FULL_ACCESS_PRESET, 'preset.fullAccess.description'],
+  [AUTO_REVIEW_PRESET, 'auto.description'],
+])
+
+/** Resolve localized built-in descriptions, retaining custom Host descriptions.
+ * @param value - advertised preset value.
+ * @param name - Host label; explicit custom labels retain their descriptions.
+ * @param description - optional Host description for a custom preset.
+ * @param t - locale lookup for the built-in descriptions.
+ * @returns the localized description or the custom Host description.
+ */
+export function permissionPresetDescription(
+  value: string,
+  name: string,
+  description: string | undefined,
+  t: (key: PermissionPresetDescriptionKey) => string,
+): string | undefined {
+  const key = PRESET_DESCRIPTION_KEYS.get(value)
+  const labelKey = PRESET_LABEL_KEYS.get(value)
+  const builtInName = name === value
+    || (labelKey !== undefined && name === DEFAULT_PRESET_LABELS[labelKey])
+  return key === undefined || (value !== AUTO_REVIEW_PRESET && !builtInName) ? description : t(key)
+}
+
 const PRESET_LABEL_KEYS = new Map<string, PermissionPresetLabelKey>([
   ['read-only', 'preset.readOnly'],
   ['workspace-write', 'preset.workspaceWrite'],

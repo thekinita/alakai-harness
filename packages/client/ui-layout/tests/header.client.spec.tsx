@@ -15,7 +15,10 @@ function Contribution({ placement }: { placement: string }) {
 const renderSlot: AppFrameProps['renderSlot'] = (key, owner) => {
   if (key === 'shell.header.search') return <input aria-label="Search" />
   if (key === 'shell.header.account') return <span>A</span>
-  if (key === 'shell.header.accountActions') return <button role="menuitem">Account details</button>
+  if (key === 'shell.header.accountActions' && 'dismiss' in owner && typeof owner.dismiss === 'function') {
+    const dismiss = owner.dismiss
+    return <button role="menuitem" onClick={() => { dismiss() }}>Account details</button>
+  }
   if (key === 'shell.header.contributions' && 'placement' in owner && typeof owner.placement === 'string') {
     return <Contribution placement={owner.placement} />
   }
@@ -27,6 +30,15 @@ function view(narrow: boolean) {
 }
 
 describe('header placements', () => {
+  it.each([false, true])('returns focus to the avatar after an account action (narrow=%s)', (narrow) => {
+    render(view(narrow))
+    const trigger = screen.getByRole('button', { name: 'Header actions' })
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Account details' }))
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('retains the search and contribution state while changing placement', () => {
     const { rerender } = render(view(false))
     const search = screen.getByRole('textbox', { name: 'Search' })
@@ -39,7 +51,9 @@ describe('header placements', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'menu: 1' }))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Header actions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Header actions' }))
     rerender(view(false))
-    expect(screen.getByRole('button', { name: 'desktop: 1' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'desktop: 1' }))
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

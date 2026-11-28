@@ -135,10 +135,12 @@ button.leading:focus-visible .chevronHover {
 }
 
 @media (hover: none) {
+  .row[data-expandable] .iconIdle,
   button.leading .iconIdle {
     opacity: 0;
   }
 
+  .row[data-expandable] .chevronHover,
   button.leading .chevronHover {
     opacity: 1;
   }

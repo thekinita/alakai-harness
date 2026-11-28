@@ -6,7 +6,7 @@ import type {
 } from '@alakai-harness/alakai-client-ui-conversation/client'
 
 /** Outcome of one older-history request. */
-export type LoadOlderResult = 'grew' | 'exhausted' | 'retry'
+export type LoadOlderResult = 'grew' | 'exhausted' | 'retry' | 'failed'
 
 /** Token usage counts one assistant message reported. */
 export interface StatsUsage {

@@ -360,6 +360,15 @@ export class UiSession extends Service {
     return this.sourceFor(owner)
   }
 
+  /** Check the current access snapshot without installing effects or opening the Session.
+   * @param sessionId - the addressed Session resource.
+   * @param action - requested Remote action.
+   * @returns whether the current Peer may call the action on the Session.
+   */
+  canAccess(sessionId: SessionId, action: RemoteEndpoint): boolean {
+    return this.ctx.get('remoteAccess')?.source('session', sessionId, action).getSnapshot() ?? false
+  }
+
   /**
    * Keep `callback`'s effects installed while the current Peer may call
    * `action` on one Session resource, with the semantics of

@@ -1,7 +1,7 @@
 /** Chrome-Network-style overview timeline for focusing the trajectory ledger. */
 
 import {
-  memo, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent,
+  memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent,
   type PointerEvent,
 } from 'react'
 import { Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
@@ -69,12 +69,13 @@ function assistantTimingDetail(
 }
 
 function timelineRecordDetail(cell: TrajectoryCellProps): TimelineRecordDetail {
-  const durationMs = cell.timeSeconds === null || !Number.isFinite(cell.timeSeconds)
-    ? undefined
-    : Math.max(0, cell.timeSeconds * 1_000)
   const startedAt = cell.startedAt === null || !Number.isFinite(cell.startedAt)
     ? undefined
     : cell.startedAt
+  const durationMs = startedAt === undefined
+    || cell.timeSeconds === null || !Number.isFinite(cell.timeSeconds)
+    ? undefined
+    : Math.max(0, cell.timeSeconds * 1_000)
   return {
     ...(durationMs === undefined ? {} : { durationMs }),
     ...(startedAt === undefined ? {} : { startedAt }),
@@ -237,7 +238,7 @@ function EarlierHistoryBoundary({
   )
 }
 
-/** Overview renderer with drag ranges, click-sized focus, and Escape reset. */
+/** Overview renderer with pointer and keyboard interval navigation. */
 export const TrajectoryTimeline = memo(function TrajectoryTimeline({
   t,
   turns,
@@ -272,9 +273,12 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
   const [draft, setDraft] = useState<TrajectoryTimeRange | null>(null)
   const [hover, setHover] = useState<HoverPoint | null>(null)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
+  const [earlierFailed, setEarlierFailed] = useState(false)
   const [panning, setPanning] = useState(false)
   const [viewport, setViewport] = useState<TrajectoryTimeRange | null>(null)
   const [animateViewport, setAnimateViewport] = useState(false)
+  const [keyboardIndex, setKeyboardIndex] = useState<number | null>(null)
+  const instructionsId = useId()
   useEffect(() => {
     if (
       model !== null
@@ -335,8 +339,12 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
     ? undefined
     : () => {
       setLoadingEarlier(true)
-      void onLoadEarlier().finally(() => { setLoadingEarlier(false) })
+      void Promise.resolve().then(onLoadEarlier).then(
+        loaded => { setEarlierFailed(!loaded) },
+        () => { setEarlierFailed(true) },
+      ).finally(() => { setLoadingEarlier(false) })
     }
+  const earlierError = earlierFailed && <p className={css.historyError} role="alert">{t('history.loadFailed')}</p>
   const projectedDomainStyle = model === null
     ? undefined
     : {
@@ -388,6 +396,7 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
   if (model === null) {
     return (
       <section ref={rootRef} className={css.root} aria-label={t('timeline.aria')}>
+        {earlierError}
         <div className={css.plot}>
           <LaneLabels t={t} />
           <div className={css.track}>
@@ -569,9 +578,63 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape' || range === null) return
-    event.preventDefault()
-    onRangeChange(null)
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onRangeChange(null)
+      return
+    }
+    if (event.key === '+' || event.key === '=' || event.key === '-') {
+      event.preventDefault()
+      const factor = event.key === '-' ? 2 : 0.5
+      const minimum = Math.min(mode === 'sequence' ? MINIMUM_ZOOM_OPERATIONS : 20, fullDuration)
+      const nextDuration = Math.min(fullDuration, Math.max(minimum, domainDuration * factor))
+      setAnimateViewport(false)
+      setViewport(nextDuration >= fullDuration ? null : centeredRange(
+        domainStart + domainDuration / 2, nextDuration, model.start, model.end,
+      ))
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      const direction = event.key === 'ArrowLeft' ? -1 : 1
+      if (event.altKey) {
+        const nextStart = Math.min(
+          Math.max(domainStart + direction * domainDuration * 0.25, model.start),
+          model.end - domainDuration,
+        )
+        setAnimateViewport(false)
+        if (viewport !== null) setViewport({ start: nextStart, end: nextStart + domainDuration })
+        return
+      }
+      const position = model.spans.findIndex(span => span.index === keyboardIndex)
+      const nextPosition = position < 0
+        ? direction > 0 ? 0 : model.spans.length - 1
+        : Math.min(model.spans.length - 1, Math.max(0, position + direction))
+      const span = model.spans[nextPosition]
+      if (span === undefined) return
+      setKeyboardIndex(span.index)
+      const next = centeredRange(
+        (span.start + span.end) / 2,
+        Math.max(minimumSelectionDuration, span.end - span.start),
+        model.start,
+        model.end,
+      )
+      onRangeChange(event.shiftKey && range !== null
+        ? { start: Math.min(range.start, next.start), end: Math.max(range.end, next.end) }
+        : next)
+      onRecordFocus?.(span.index)
+      if (span.start < domainStart || span.end > domainStart + domainDuration) {
+        setAnimateViewport(false)
+        setViewport(centeredRange((span.start + span.end) / 2, domainDuration, model.start, model.end))
+      }
+      return
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && keyboardIndex !== null) {
+      event.preventDefault()
+      onRangeChange(null)
+      onRecordSelect?.(keyboardIndex)
+    }
   }
 
   const onPointerCancel = () => {
@@ -584,6 +647,7 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
 
   return (
     <section ref={rootRef} className={css.root} aria-label={t('timeline.aria')}>
+      {earlierError}
       <div className={css.plot}>
         <LaneLabels t={t} />
         <div
@@ -591,6 +655,7 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
           className={css.track}
           data-panning={panning || undefined}
           aria-label={t('timeline.overviewAria')}
+          aria-describedby={instructionsId}
           tabIndex={0}
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
@@ -608,6 +673,15 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
             event.preventDefault()
           }}
         >
+          <span id={instructionsId} className={css.screenReaderOnly}>
+            {t('timeline.keyboardInstructions')}
+          </span>
+          <span className={css.screenReaderOnly} aria-live="polite">
+            {keyboardIndex === null ? '' : (() => {
+              const span = model.spans.find(item => item.index === keyboardIndex)
+              return span === undefined ? '' : `${timelineKindLabel(span.kind, t)}: ${span.label}`
+            })()}
+          </span>
           {showsEarlierBoundary && (
             <EarlierHistoryBoundary
               loading={loadingEarlier}
@@ -708,7 +782,7 @@ export const TrajectoryTimeline = memo(function TrajectoryTimeline({
                       data-assistant-timing={ttftFraction === null ? undefined : 'true'}
                       data-error={span.isError || undefined}
                       data-equal-duration={mode === 'time' || undefined}
-                      data-current={span.index === selectedIndex || undefined}
+                      data-current={span.index === selectedIndex || span.index === keyboardIndex || undefined}
                       data-hovered={hover?.recordIndex === span.index || undefined}
                       data-search-match={searchMatchIndexes === null
                         ? undefined

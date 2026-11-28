@@ -9,6 +9,7 @@ import { tmpdir, release } from 'node:os'
 import { createLaunchEnvironmentSnapshot } from '@alakai-harness/alakai-launch-environment'
 import type { SessionEvent, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-tool-present/types'
+import { captureP11 } from './p11-evidence.ts'
 import {
   acknowledgeReloadConnectionLoss, assertFinalWorkspaceSnapshot, captureExpandedTurnProcessAria,
   compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, recordFixture,
@@ -55,8 +56,9 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     await mkdir(DIR, { recursive: true })
     scaffold = await launchWebScaffold({
       openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } }]),
-      extraOverlayPath: fileURLToPath(new URL('./present.overlay.yml', import.meta.url)),
-      agentPresets: { default: 'ptc' }, compareReplaySession: true,
+      extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+        fileURLToPath(new URL('./present.overlay.yml', import.meta.url))],
+      agentPresets: { default: 'ptc' }, compareReplaySession: 'read-only',
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
     })
     // File associations belong to the desktop rather than the recorded Session.
@@ -198,6 +200,7 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     if (MODE !== 'record') {
       await expect.poll(() => page.locator('[data-presented-file] [role="status"]').count(), { timeout: 10_000 }).toBe(0)
       const aria = await captureExpandedTurnProcessAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
+      await captureP11(page, 'deliverables-en-wide-light.png')
       await compareOrRefreshGolden(join(DIR, 'ui.expected.md'), aria, MODE)
       await expandTurnProcesses(page)
       const failed = page.locator('[data-tool="present"][data-state="error"]')
@@ -291,7 +294,7 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     await page.locator('[data-presented-file]').filter({ hasText: 'report.txt' })
       .getByRole('button', { name: 'Open in Test Editor', exact: true }).click()
     expect((await missing).status()).toBe(404)
-    await page.getByText('Could not open. Click to retry.', { exact: true }).waitFor()
+    await page.getByText('Could not open. Try the file actions again.', { exact: true }).waitFor()
     expect(await opened()).toHaveLength(beforeDelete)
     expect(downloads).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
@@ -347,7 +350,7 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       const failure = phone.getByRole('alert').filter({ hasText: 'Could not open. Try again.' })
       await failure.waitFor()
       notices.push(`## Missing file\n\n${await failure.ariaSnapshot()}`)
-      await card.getByText('Could not open. Click to retry.', { exact: true }).waitFor()
+      await card.getByText('Could not open. Try the file actions again.', { exact: true }).waitFor()
       expect(await opened()).toHaveLength(beforeOpen + 2)
       expect(phoneDownloads).toEqual([])
       await compareOrRefreshGolden(join(DIR, 'mobile-open.expected.md'), notices.join('\n\n'), MODE)

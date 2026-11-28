@@ -31,7 +31,7 @@
 }
 
 .thumbnailFailed {
-  border-color: var(--dsw-alias-state-error-primary, #d54941);
+  border-color: var(--dsw-alias-state-error-primary);
   cursor: pointer;
 }
 
@@ -48,7 +48,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--dsw-alias-state-error-primary, #d54941);
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .progressTrack {
@@ -59,7 +59,7 @@
   overflow: hidden;
   height: 2px;
   border-radius: 1px;
-  background: var(--dsw-alias-fill-tertiary, rgba(0, 0, 0, 0.08));
+  background: var(--dsw-alias-interactive-bg-hover);
   pointer-events: none;
 }
 
@@ -68,7 +68,7 @@
   width: 35%;
   height: 100%;
   border-radius: inherit;
-  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--dsw-alias-state-business-primary);
   animation: image-upload-progress 1.2s ease-in-out infinite alternate;
 }
 
@@ -105,6 +105,12 @@
   opacity: 1;
 }
 
+.remove:focus-visible,
+.thumbnail:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
 @media (hover: hover) {
   .imageItem:hover .remove {
     opacity: 1;
@@ -114,6 +120,13 @@
 @media (hover: none), (pointer: coarse) {
   .remove {
     opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .remove {
+    width: 28px;
+    height: 28px;
   }
 }
 

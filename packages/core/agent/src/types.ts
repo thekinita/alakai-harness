@@ -112,6 +112,7 @@ declare module '@alakai-harness/alakai-session/types' {
       start: number
       removedCount?: number
       inserted: UserMessage[]
+      /** A replacement or cancellation that takes no input into a running step. */
       outcome?: 'canceled'
     }
     /**

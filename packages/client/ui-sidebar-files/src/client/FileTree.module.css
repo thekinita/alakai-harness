@@ -20,7 +20,7 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--gl-border-radius-md);
 }
 
 .action {
@@ -37,7 +37,7 @@
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--gl-border-radius-md);
   cursor: pointer;
 }
 
@@ -55,23 +55,28 @@
 
 @media (hover: hover) {
   .row:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-action-neutral-background-color-hover);
   }
 
   .current:hover {
-    background: var(--dsw-alias-interactive-bg-active);
+    background: var(--gl-dropdown-option-background-color-selected-hover);
   }
 }
 
 /* The caller's current file; hovering keeps its fill. */
 .current {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--gl-dropdown-option-background-color-selected-default);
 }
 
-/* The folder glyph rides the tertiary ink, as the workspace tree's does (ui-workspace Rows `.slot`). */
+.action:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: -2px;
+}
+
+/* Folder glyphs share the workspace navigation's subdued ink. */
 .icon {
   flex: 0 0 auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-icon-color-subtle);
 }
 
 /* The type's coloured sheet at the folder glyph's 16px; its colour is its own. */
@@ -89,13 +94,13 @@
 /* An entry the caller marks hidden: subdued, with the secondary ink that stays
    readable in both themes. */
 .hidden {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 /* Neither an openable file nor a directory: shown so the directory is
    reported whole, greyed so nobody tries to open it. */
 .other {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   cursor: default;
 }
 
@@ -108,6 +113,43 @@
 .note {
   margin: 0;
   padding: 3px 10px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-100);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  margin: 4px 0;
+  padding: 8px 10px;
+  color: var(--gl-feedback-danger-text-color);
+  background: var(--gl-feedback-danger-background-color);
+  border-left: 2px solid var(--gl-feedback-danger-border-color);
+  border-radius: var(--gl-border-radius-sm);
+}
+
+.loading {
+  position: relative;
+  margin: 0;
+  padding: 10px;
+}
+
+/* Three static placeholder rows avoid motion during concurrent directory reads. */
+.loading::before {
+  display: block;
+  width: min(200px, 75%);
+  height: 68px;
+  content: '';
+  background: repeating-linear-gradient(180deg,
+    var(--gl-skeleton-loader-background-color) 0 12px, transparent 12px 28px);
+}
+
+.loadingLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }

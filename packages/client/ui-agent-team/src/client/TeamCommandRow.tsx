@@ -30,7 +30,7 @@ function commandSummary(node: TeamCommandRowProps['node'], t: TeamCommandRowProp
 /**
  * Render the recorded Team command with the shared agent glyph and disclosure.
  * @param props - command record and localized Team text.
- * @returns an outcome row; recorded failures and multiline output remain expandable.
+ * @returns an outcome row; nonempty recorded output remains expandable.
  */
 export function TeamCommandRow({ node, t }: Pick<TeamCommandRowProps, 'node' | 't'>) {
   const [expanded, setExpanded] = useState(false)
@@ -38,7 +38,7 @@ export function TeamCommandRow({ node, t }: Pick<TeamCommandRowProps, 'node' | '
   const failed = node.outcome?.kind === 'error'
   const summary = commandSummary(node, t)
   const body = node.outcome?.text
-  const expandable = body !== undefined && body !== '' && (failed || body.includes('\n'))
+  const expandable = body !== undefined && body !== ''
   return (
     <div className={css.root} data-team-command data-state={running ? 'running' : failed ? 'error' : 'ok'} aria-busy={running || undefined}>
       <DisclosureRow

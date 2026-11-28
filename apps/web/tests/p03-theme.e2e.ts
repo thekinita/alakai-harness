@@ -1,6 +1,7 @@
 /** Built Web theme, font, and viewport review scenes. */
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold } from './scaffold.ts'
@@ -8,10 +9,11 @@ import { connectFreshWorkspace, connectFreshWorkspaceRu, openSettings, RU_BROWSE
 
 const labels = {
   en: { dialog: 'Settings', light: 'Light', dark: 'Dark', system: 'System', more: 'More font settings',
-    font: 'Text font', increase: 'Increase font size', collapse: 'Collapse sidebar' },
+    font: 'Text font', increase: 'Increase font size', collapse: 'Collapse sidebar', back: 'Back to chat' },
   ru: { dialog: 'Настройки', light: 'Светлая', dark: 'Тёмная', system: 'Система', more: 'Дополнительные настройки шрифта',
-    font: 'Текстовый шрифт', increase: 'Увеличить размер шрифта', collapse: 'Свернуть боковую панель' },
+    font: 'Текстовый шрифт', increase: 'Увеличить размер шрифта', collapse: 'Свернуть боковую панель', back: 'Вернуться в чат' },
 } as const
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 
 it('renders Web theme and font settings in both languages and viewport sizes', async () => {
   const browser = await chromium.launch()
@@ -20,7 +22,7 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
   if (captureDir !== undefined && captureDir !== '') await mkdir(captureDir, { recursive: true })
 
   for (const locale of ['en', 'ru'] as const) {
-    const scaffold = await launchWebScaffold({ developerTools: false })
+    const scaffold = await launchWebScaffold({ developerTools: false, extraOverlayPath: picker })
     try {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 },
         locale: locale === 'ru' ? RU_BROWSER_LOCALE : 'en-US', colorScheme: 'light' })
@@ -39,7 +41,8 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
         })
         expect(fonts).toEqual({ sans: true, mono: true })
         await openSettings(page, locale)
-        const dialog = page.getByRole('dialog', { name: labels[locale].dialog, exact: true })
+        const dialog = page.getByRole('region', { name: labels[locale].dialog, exact: true })
+        const back = dialog.getByRole('button', { name: labels[locale].back, exact: true })
         await dialog.waitFor()
         for (const width of [1440, 390]) {
           await page.setViewportSize({ width, height: 900 })
@@ -61,7 +64,7 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
             expect(bounds.documentWidth).toBeLessThanOrEqual(width)
             if (captureDir !== undefined && captureDir !== '') {
               await page.screenshot({ path: join(captureDir, `p03-${locale}-${width}-${theme}.png`), animations: 'disabled' })
-              await page.keyboard.press('Escape')
+              await back.click()
               await dialog.waitFor({ state: 'hidden' })
               if (width === 390) {
                 const collapse = page.getByRole('button', { name: labels[locale].collapse, exact: true })
@@ -81,8 +84,10 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
         expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true)
         await page.emulateMedia({ colorScheme: 'dark' })
         await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(true)
+        if (captureDir) await page.screenshot({ path: join(captureDir, `p03-${locale}-390-system-dark.png`), animations: 'disabled' })
         await page.emulateMedia({ colorScheme: 'light' })
         await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
+        if (captureDir) await page.screenshot({ path: join(captureDir, `p03-${locale}-390-system-light.png`), animations: 'disabled' })
 
         await dialog.getByRole('button', { name: labels[locale].more, exact: true }).click()
         const font = dialog.getByRole('textbox', { name: labels[locale].font, exact: true })
@@ -94,7 +99,7 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
         await increase.focus()
         await page.keyboard.press('Enter')
         await expect.poll(() => readFile(patchFile, 'utf8'), { timeout: 10_000 }).toContain('fontSize: 15')
-        await page.keyboard.press('Escape')
+        await back.click()
         await dialog.waitFor({ state: 'hidden' })
         await page.reload({ waitUntil: 'load' })
         await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })

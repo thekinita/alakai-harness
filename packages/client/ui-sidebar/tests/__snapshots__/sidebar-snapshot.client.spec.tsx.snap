@@ -117,29 +117,24 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
         type="button"
       >
         <span
-          aria-hidden="true"
           class="brandIdentity"
         >
           <span
+            aria-hidden="true"
             class="brandMark"
           >
             <div
               data-slot="sidebar.brand.mark"
               style="display: contents;"
             >
-              <span
-                class="copyVersion"
-                data-copy-version="true"
-              >
-                <svg
-                  aria-hidden="true"
-                  data-content="621fac11"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
-                  width="24"
-                />
-              </span>
+              <svg
+                aria-hidden="true"
+                data-content="621fac11"
+                fill="none"
+                height="17.6580310880829"
+                viewBox="0 0 23.16 17.04"
+                width="24"
+              />
             </div>
           </span>
           <span
@@ -150,19 +145,9 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
               style="display: contents;"
             >
               <span
-                class="localBuildBrand copyVersion"
-                data-copy-version="true"
+                class="fallbackBrandName"
               >
-                <span
-                  class="localBuildTitle"
-                >
-                  Alakaʻi Local Build
-                </span>
-                <span
-                  class="buildVersion"
-                >
-                  1.2.3-rc.4-abc1234-dirty
-                </span>
+                Alakaʻi Harness
               </span>
             </div>
           </span>
@@ -183,6 +168,14 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
           width="16"
         />
       </button>
+    </div>
+    <div
+      class="workspaceSelector"
+    >
+      <div
+        data-slot="sidebar.workspace.selector"
+        style="display: contents;"
+      />
     </div>
     <button
       aria-label="New session"
@@ -261,7 +254,7 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
   style="display: contents;"
 >
   <div
-    class="root collapsed railIn quietBars"
+    class="root web collapsed railIn quietBars"
     style=""
   >
     <div
@@ -274,24 +267,6 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
         data-sidebar-toggle="true"
         type="button"
       >
-        <span
-          aria-hidden="true"
-          class="railMark"
-        >
-          <div
-            data-slot="sidebar.brand.mark"
-            style="display: contents;"
-          >
-            <svg
-              aria-hidden="true"
-              data-content="621fac11"
-              fill="none"
-              height="17.6580310880829"
-              viewBox="0 0 23.16 17.04"
-              width="24"
-            />
-          </div>
-        </span>
         <svg
           aria-hidden="true"
           class="panelIcon"
@@ -377,42 +352,35 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
   style="display: contents;"
 >
   <div
-    class="root quietBars"
+    class="root web quietBars"
     style="width: 300px;"
   >
     <div
       class="logoRow"
       data-window-drag="true"
     >
-      <button
-        aria-label="New session"
+      <span
         class="brand wide"
-        type="button"
       >
         <span
-          aria-hidden="true"
           class="brandIdentity"
         >
           <span
+            aria-hidden="true"
             class="brandMark"
           >
             <div
               data-slot="sidebar.brand.mark"
               style="display: contents;"
             >
-              <span
-                class="copyVersion"
-                data-copy-version="true"
-              >
-                <svg
-                  aria-hidden="true"
-                  data-content="621fac11"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
-                  width="24"
-                />
-              </span>
+              <svg
+                aria-hidden="true"
+                data-content="621fac11"
+                fill="none"
+                height="17.6580310880829"
+                viewBox="0 0 23.16 17.04"
+                width="24"
+              />
             </div>
           </span>
           <span
@@ -423,39 +391,22 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
               style="display: contents;"
             >
               <span
-                class="localBuildBrand copyVersion"
-                data-copy-version="true"
+                class="fallbackBrandName"
               >
-                <span
-                  class="localBuildTitle"
-                >
-                  Alakaʻi Local Build
-                </span>
-                <span
-                  class="buildVersion"
-                >
-                  1.2.3-rc.4-abc1234-dirty
-                </span>
+                Alakaʻi Harness
               </span>
             </div>
           </span>
         </span>
-      </button>
-      <button
-        aria-label="Collapse sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-      </button>
+      </span>
+    </div>
+    <div
+      class="workspaceSelector"
+    >
+      <div
+        data-slot="sidebar.workspace.selector"
+        style="display: contents;"
+      />
     </div>
     <button
       aria-label="New session"
@@ -523,6 +474,23 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
           style="display: contents;"
         />
       </div>
+      <button
+        class="panelRow footerToggle"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          data-content="d95b7908"
+          data-icon="dsw-icon-panel-left-outline-regular"
+          height="16"
+          width="16"
+        />
+        <span
+          class="panelTitle"
+        >
+          Collapse sidebar
+        </span>
+      </button>
     </div>
   </div>
 </div>
@@ -534,42 +502,35 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
   style="display: contents;"
 >
   <div
-    class="root quietBars"
+    class="root web quietBars"
     style="width: 300px;"
   >
     <div
       class="logoRow"
       data-window-drag="true"
     >
-      <button
-        aria-label="Новая сессия"
+      <span
         class="brand wide"
-        type="button"
       >
         <span
-          aria-hidden="true"
           class="brandIdentity"
         >
           <span
+            aria-hidden="true"
             class="brandMark"
           >
             <div
               data-slot="sidebar.brand.mark"
               style="display: contents;"
             >
-              <span
-                class="copyVersion"
-                data-copy-version="true"
-              >
-                <svg
-                  aria-hidden="true"
-                  data-content="621fac11"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
-                  width="24"
-                />
-              </span>
+              <svg
+                aria-hidden="true"
+                data-content="621fac11"
+                fill="none"
+                height="17.6580310880829"
+                viewBox="0 0 23.16 17.04"
+                width="24"
+              />
             </div>
           </span>
           <span
@@ -580,39 +541,22 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
               style="display: contents;"
             >
               <span
-                class="localBuildBrand copyVersion"
-                data-copy-version="true"
+                class="fallbackBrandName"
               >
-                <span
-                  class="localBuildTitle"
-                >
-                  Локальная сборка Alakaʻi
-                </span>
-                <span
-                  class="buildVersion"
-                >
-                  1.2.3-rc.4-abc1234-dirty
-                </span>
+                Alakaʻi Harness
               </span>
             </div>
           </span>
         </span>
-      </button>
-      <button
-        aria-label="Свернуть боковую панель"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-      </button>
+      </span>
+    </div>
+    <div
+      class="workspaceSelector"
+    >
+      <div
+        data-slot="sidebar.workspace.selector"
+        style="display: contents;"
+      />
     </div>
     <button
       aria-label="Новая сессия"
@@ -680,6 +624,23 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
           style="display: contents;"
         />
       </div>
+      <button
+        class="panelRow footerToggle"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          data-content="d95b7908"
+          data-icon="dsw-icon-panel-left-outline-regular"
+          height="16"
+          width="16"
+        />
+        <span
+          class="panelTitle"
+        >
+          Свернуть боковую панель
+        </span>
+      </button>
     </div>
   </div>
 </div>

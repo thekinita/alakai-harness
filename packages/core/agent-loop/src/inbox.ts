@@ -143,6 +143,25 @@ export class ReactLoopInbox implements InboxContract {
     return true
   }
 
+  /** @inheritdoc */
+  reorderNextTurn(messageId: MessageId, anchorId: MessageId, position: 'before' | 'after'): boolean {
+    const queue = this.nextTurn
+    const from = queue.findIndex(message => message.id === messageId)
+    const anchor = queue.findIndex(message => message.id === anchorId)
+    if (from < 0 || anchor < 0 || from === anchor) return false
+    const to = anchor + (position === 'after' ? 1 : 0) - (from < anchor ? 1 : 0)
+    if (from === to) return true
+    const start = Math.min(from, to)
+    const changed = queue.slice(start, Math.max(from, to) + 1)
+    const [message] = changed.splice(from - start, 1)
+    changed.splice(to - start, 0, message!)
+    // The replacement preserves pending identities and therefore emits no Inbox lifecycle notifications.
+    this.session.append('agent/inbox/spliced', {
+      target: 'next-turn', start, removedCount: changed.length, inserted: changed, outcome: 'canceled',
+    })
+    return true
+  }
+
   /**
    * Remove one pending message.
    * @param messageId - identity of the pending message to remove.

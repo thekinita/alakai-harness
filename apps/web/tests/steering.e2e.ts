@@ -21,7 +21,7 @@ import {
 import { openSettings, connectFreshWorkspace, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/steering', import.meta.url))
-const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+const FIXTURE = join(SNAPSHOT_DIR, 'session.v4.jsonl')
 // Two goldens pin the transient Host projection and its durable handoff: the
 // mid-turn state renders accepted steering from the Session control queue while the
 // question blocks admission, then the settled state renders the same message
@@ -86,7 +86,12 @@ describe('web e2e: mid-turn steering lands durably and visibly', () => {
     // Trajectory previews truncate before path normalization; pin the input length across hosts.
     scaffold = await launchWebScaffold({
       workspacePathLength: 112,
-      ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: REPLAY_PACE_MS, compareReplaySession: true }),
+      ...(MODE === 'record' ? {} : {
+        replayFixture: FIXTURE,
+        paceMs: REPLAY_PACE_MS,
+        compareReplaySession: 'read-only',
+        replayWithoutSkillCatalog: true,
+      }),
     })
     scaffold.ctx.on('session/event', (_session, event) => { sessionEvents.push(event) })
     browser = await chromium.launch()
@@ -222,9 +227,12 @@ describe('web e2e: mid-turn steering lands durably and visibly', () => {
     await compareOrRefreshGolden(SETTLED_EXPANDED_EXPECTED, expanded, MODE)
     await page.getByRole('tab', { name: 'Trajectory', exact: true }).click()
     await page.locator('[data-trajectory-row-key]').filter({ hasText: STEER }).waitFor({ timeout: 10_000 })
+    const quotedWorkspaceCwd = JSON.stringify(join(scaffold.workspaceCwd, 'workspace')).slice(1, -1)
     await compareOrRefreshGolden(
       TRAJECTORY_EXPECTED,
-      await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd),
+      await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd, {
+        replacements: [[quotedWorkspaceCwd, '{{cwd}}/workspace']],
+      }),
       MODE,
     )
     expect(tripwire.pageErrors).toEqual([])
@@ -233,7 +241,7 @@ describe('web e2e: mid-turn steering lands durably and visibly', () => {
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     await assertFixtureInventory(SNAPSHOT_DIR, [
-      'session.v3.jsonl', 'mid-steer.expected.md', 'settled.expected.md', 'settled-expanded.expected.md',
+      'session.v4.jsonl', 'mid-steer.expected.md', 'settled.expected.md', 'settled-expanded.expected.md',
       'trajectory.expected.md',
     ])
   })
@@ -514,7 +522,7 @@ describe('web e2e: composer shortcut follows the swapped busy behavior', () => {
   it.skipIf(MODE === 'record')('queues Cmd+Enter when plain Enter is configured to Steer', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-composer-swapped-shortcut'))
     await openSettings(page, 'en')
-    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    const dialog = page.getByRole('region', { name: 'Settings' })
     await dialog.getByRole('button', { name: 'Queue' }).click()
     await page.getByRole('menuitem', { name: 'Steer' }).click()
     await dialog.getByRole('button', { name: 'Steer' }).waitFor({ timeout: 10_000 })

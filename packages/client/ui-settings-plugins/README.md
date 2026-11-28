@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Use the **Built-in plugins** settings section to inspect the plugins this deployment ships. The section is a shell: it owns the navigation entry and the tab row, and every tab in it is registered by another plugin — the read-only inventory ships one. Configuring a built-in plugin happens on the sidebar's Plugins page, where each official plugin's own companion package registers its page.
+Use **Built-in plugins** in Settings to inspect the plugins this deployment ships. The section hosts the read-only inventory and other registered views. Open **Plugins** from the avatar menu to configure official plugins or manage installed plugins on the standalone [Plugin Manager](../ui-plugin-manager/README.md) page.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ Use the **Built-in plugins** settings section to inspect the plugins this deploy
 <a id="use-this-package"></a>
 ## Use this package
 
-Open **Built-in plugins** in Settings. [ui-settings-plugin-inventory](../ui-settings-plugin-inventory/README.md) contributes the inventory as the section's one tab, shown as the page itself; a second registered tab turns the row into tabs. A deployment whose composition contributes no tab shows the section's empty line.
+The [inventory plugin](../ui-settings-plugin-inventory/README.md) contributes the read-only **Plugin list**. A lone contribution appears directly below the section heading. With several contributions, use the tabs or press Left, Right, Home, and End to move focus and select a view. When the tab row overflows, moving focus to a tab scrolls it into view. A section without registered views shows an empty message.
 
 To contribute a tab, register into `settings.plugins.tab` with an `id`, an `order`, and a localized `label`; the section renders the entries in order and mounts a tab on its first selection. Feature copy stays in the registering plugin's dictionary.
 
@@ -35,7 +35,7 @@ To contribute a tab, register into `settings.plugins.tab` with an `id`, an `orde
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The section declares `settings.plugins.tab`, a root list slot whose labels become ordered tabs; a lone contribution renders as the page itself, and a tab stays mounted after its first selection so search and the inventory snapshot survive switching. The section's `inject` projects the slot's ledger into ordered rows whose labels follow the active locale, cached until the ledger version or the locale revision moves. The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for.
+The `settings.plugins.tab` projection caches ordered rows until the slot ledger or locale revision changes. Visited panels stay mounted while registered, including when the tab row appears or disappears. Inactive panels hide their content and suspend Modal portals. When a selected contribution unloads, selection moves to the first remaining contribution. If the update removes the focused element, focus moves to the selected tab or to the section heading when the tab row is absent. The Host entry supplies the Loader row for the browser plugin.
 
 </details>
 

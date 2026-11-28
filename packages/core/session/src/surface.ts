@@ -168,6 +168,10 @@ export function validateSessionEventData(
   subject: string,
 ): void {
   const data: unknown = event.data
+  if (event.type === 'session/execution-mode'
+    && (!isRecord(data) || (data['mode'] !== 'ordinary' && data['mode'] !== 'strict'))) {
+    throw new Error(`${subject} requires an ordinary or strict execution mode`)
+  }
   if (SURFACE_EVENT_TYPES.has(event.type) && isRecord(data)) {
     const message = event.type === 'user/message' ? data : data['message']
     if (isRecord(message)) {

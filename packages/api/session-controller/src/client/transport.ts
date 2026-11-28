@@ -145,11 +145,13 @@ export class SessionEventStream extends RemoteJournalStream<
    * @param remote - generated Session namespace and Gateway stream factory.
    * @param address - durable ordinary-Session or direct-subagent address.
    * @param options - Session event-window destinations.
+   * @param activateAgent - whether the opening should also request Agent activation.
    */
   constructor(
     private readonly remote: SessionRemotes,
     private readonly address: SessionAddress,
     options: SessionEventStreamOptions,
+    private activateAgent = true,
   ) {
     super(remote, {
       name: 'session event stream',
@@ -168,6 +170,16 @@ export class SessionEventStream extends RemoteJournalStream<
     })
   }
 
+  /**
+   * Change the Agent activation request for history follows.
+   * @param activate - whether current references need the Agent to be activated.
+   */
+  setActivation(activate: boolean): void {
+    if (this.activateAgent === activate) return
+    this.activateAgent = activate
+    if (activate) this.restart()
+  }
+
   /** @inheritdoc */
   protected override async * follow(
     request: ClientSessionPageRequest,
@@ -178,7 +190,7 @@ export class SessionEventStream extends RemoteJournalStream<
     let assistantRevision: number | undefined
     for await (const frame of this.remote.session.follow({
       address: this.address,
-      activate: true,
+      activate: this.activateAgent,
       assistantStream: true,
       ...this.repairRequest(request),
     }, signal)) {

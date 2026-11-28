@@ -16,10 +16,10 @@ import {
   assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expectTooltipOnTop, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, expectTooltipOnTop, newEnglishPage, openWebFixtureSessionRow, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/queue-actions', import.meta.url))
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v4.jsonl', import.meta.url))
 const COLLAPSED_EXPECTED = join(SNAPSHOT_DIR, 'collapsed.expected.md')
 const EDITING_EXPECTED = join(SNAPSHOT_DIR, 'editing.expected.md')
 const LAYOUT_EXPECTED = join(SNAPSHOT_DIR, 'layout.expected.md')
@@ -96,7 +96,9 @@ describe('web e2e: queue row actions', () => {
     await writeFile(overridePath, JSON.stringify(replay))
 
     const sessionEvents: SessionEvent[] = []
-    scaffold = await launchWebScaffold({ replayFixture: FIXTURE, replayOverride: overridePath, compareReplaySession: false })
+    scaffold = await launchWebScaffold({
+      replayFixture: FIXTURE, replayOverride: overridePath, compareReplaySession: false, replayWithoutSkillCatalog: true,
+    })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -111,6 +113,18 @@ describe('web e2e: queue row actions', () => {
     await input.fill(ACTIVE_PROMPT)
     await input.press('Enter')
     await expect.poll(() => existsSync(readyFile), { timeout: 15_000 }).toBe(true)
+
+    const runningCwd = join(scaffold.workspaceCwd, 'workspace')
+    const runningSession = (await scaffold.ctx.sessionPersistence.list())
+      .find(({ header }) => header.cwd === runningCwd)
+    if (runningSession === undefined) throw new Error('The running Workspace Session is missing')
+    await input.fill('Draft held while the first turn runs')
+    await page.keyboard.press('Control+Alt+n')
+    await page.getByRole('button', { name: /Choose working directory/ }).waitFor()
+    expect(sessionEvents.some(event => event.type === 'turn/end')).toBe(false)
+    await openWebFixtureSessionRow(page, 'workspace', runningSession.header.id)
+    await expect.poll(() => input.textContent()).toBe('Draft held while the first turn runs')
+    expect(sessionEvents.some(event => event.type === 'turn/end')).toBe(false)
 
     const admitted = page.waitForResponse('**/api/session/prompt')
     const received = Promise.withResolvers<undefined>()
@@ -285,6 +299,25 @@ describe('web e2e: queue row actions', () => {
       { timeout: 10_000 },
     ).toBe(2)
 
+    const rows = page.locator('[data-queue-dock] li')
+    const tail = rows.filter({ hasText: TAIL })
+    const moveUp = tail.getByRole('button', { name: 'Move queued message up' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await settleQueueAction(() => moveUp.press('Enter'), TAIL)
+    await expect.poll(() => rows.first().textContent()).toContain(TAIL)
+    expect(await moveUp.getAttribute('aria-disabled')).toBe('true')
+    expect(await moveUp.evaluate(node => document.activeElement === node)).toBe(true)
+    const moveDown = tail.getByRole('button', { name: 'Move queued message down' })
+    await settleQueueAction(() => moveDown.press('Enter'), TAIL)
+    await expect.poll(() => rows.last().textContent()).toContain(TAIL)
+    expect(await moveDown.evaluate(node => document.activeElement === node)).toBe(true)
+    await settleQueueAction(() => moveUp.press('Enter'), TAIL)
+    await expect.poll(() => rows.first().textContent()).toContain(TAIL)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    const evidence = process.env.ALAKAI_P09_CAPTURE_DIR
+    if (evidence) await page.screenshot({ path: join(evidence, 'composer-queue-reordered-en-390-light.png'), animations: 'disabled' })
+    await page.setViewportSize({ width: 1680, height: 1000 })
+
     const stopButton = page.getByRole('button', { name: 'Stop generating' })
     await stopButton.hover()
     await page.getByRole('tooltip', { name: 'Stop generating Esc Esc', exact: true }).waitFor()
@@ -311,6 +344,12 @@ describe('web e2e: queue row actions', () => {
     )
     await compareOrRefreshGolden(PRESERVED_EXPANDED_EXPECTED, expanded, MODE)
 
+    await page.reload()
+    await openWebFixtureSessionRow(page, 'workspace', runningSession.header.id)
+    const restoredQueue = page.getByRole('button', { name: '2 queued messages' })
+    if (await restoredQueue.getAttribute('aria-expanded') !== 'true') await restoredQueue.click()
+    await expect.poll(() => rows.first().textContent()).toContain(TAIL)
+
     const settled = scaffold.whenTurnSettled()
     await input.fill(WAKE)
     await input.press('Enter')
@@ -319,7 +358,7 @@ describe('web e2e: queue row actions', () => {
       .toEqual(['aborted', 'completed', 'completed', 'completed'])
     expect(sessionEvents.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'user'
       ? event.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
-      : [])).toEqual([ACTIVE_PROMPT, EDITED_CONTENT, TAIL, WAKE])
+      : [])).toEqual([ACTIVE_PROMPT, TAIL, EDITED_CONTENT, WAKE])
     await expect.poll(() => page.locator('[data-queue-dock]').count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

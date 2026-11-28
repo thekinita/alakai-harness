@@ -1,19 +1,19 @@
 - button "Вернуться к плагинам": Плагины
-- button "Удалить @fixture/bundle": Удалить
-- status
-- switch "Включить @fixture/bundle"
-- heading "@fixture/bundle" [level=3]
-- text: v0.0.1
+- heading "@fixture/bundle" [level=1]
+- text: v0.0.1 Установлен Выключен в профиле
 - paragraph:
   - code: "@fixture/bundle"
 - paragraph: Registry description for the fixture bundle.
+- button "Удалить @fixture/bundle": Удалить
+- status
+- switch "Включить @fixture/bundle"
 - region "Подробности":
   - heading "Fixture bundle" [level=1]
   - paragraph:
     - text: Registry fixture for the Web plugin-manager tests. It declares no
     - code: meta.detail
     - text: ", so its page shows this README."
-- heading "Компоненты" [level=4]
+- heading "Компоненты" [level=2]
 - text: 3 всего · 3 выкл.
 - list:
   - listitem:
@@ -30,7 +30,9 @@
     - code: fixture-review
     - code: "@fixture/bundle/review"
     - text: Выкл.
-- heading "Источник" [level=4]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Зависимость профиля
 - term: Источник кода
 - definition:
   - code: file:{{fixtures}}/fixture-bundle

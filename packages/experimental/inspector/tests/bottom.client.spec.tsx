@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Bottom Inspector lifetime and shortcuts through the production slot renderer. */
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { act } from '@testing-library/react'
 import { SlotTestRuntime } from '@alakai-harness/alakai-client-test-runtime'
 import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
@@ -15,6 +15,7 @@ const runtimes: SlotTestRuntime[] = []
 
 afterEach(async () => {
   for (const runtime of runtimes.splice(0)) await runtime.dispose()
+  vi.restoreAllMocks()
   localStorage.clear()
 })
 
@@ -66,6 +67,46 @@ it('opens on Mod+Shift+Period without a Session or Sidebar and retains the ifram
   expect(body.container.querySelector('section')?.hidden).toBe(false)
 })
 
+it('reports an iframe document failure and retries the same DevTools URL with keyboard focus in the panel', async () => {
+  const { body } = await setup()
+  press()
+  const frame = body.view.getByTitle<HTMLIFrameElement>('NodeJS inspector')
+  expect(body.view.getByRole('status', { name: 'Loading Chrome DevTools' })).toBeTruthy()
+  expect(frame.getAttribute('aria-hidden')).toBe('true')
+  expect(frame.tabIndex).toBe(-1)
+
+  const failure = document.implementation.createHTMLDocument('Not found')
+  vi.spyOn(frame, 'contentDocument', 'get').mockReturnValue(failure)
+  act(() => { frame.dispatchEvent(new Event('load')) })
+  expect(body.view.getByRole('alert').textContent).toBe('Chrome DevTools could not load.')
+  expect(body.view.queryByRole('status')).toBeNull()
+  press()
+  expect(body.view.queryByRole('alert')).toBeNull()
+  press()
+  expect(body.view.getByTitle('NodeJS inspector')).toBe(frame)
+
+  const retry = body.view.getByRole('button', { name: 'Retry' })
+  retry.focus()
+  act(() => { retry.click() })
+  const next = body.view.getByTitle<HTMLIFrameElement>('NodeJS inspector')
+  expect(frame.isConnected).toBe(false)
+  expect(next.getAttribute('src')).toBe(frame.getAttribute('src'))
+  expect(document.activeElement).toBe(body.view.getByRole('button', { name: 'Collapse' }))
+  expect(body.view.getByRole('status', { name: 'Loading Chrome DevTools' })).toBeTruthy()
+
+  const frontend = document.implementation.createHTMLDocument('DevTools')
+  const bootstrap = frontend.createElement('script')
+  bootstrap.type = 'module'
+  bootstrap.src = './connect.js'
+  frontend.head.append(bootstrap)
+  vi.spyOn(next, 'contentDocument', 'get').mockReturnValue(frontend)
+  act(() => { next.dispatchEvent(new Event('load')) })
+  expect(body.view.queryByRole('alert')).toBeNull()
+  expect(body.view.queryByRole('status')).toBeNull()
+  expect(next.hasAttribute('aria-hidden')).toBe(false)
+  expect(next.hasAttribute('tabindex')).toBe(false)
+})
+
 it('resizes with the owned pointer, bounds the height, and retains it across collapse', async () => {
   const { body } = await setup()
   press()
@@ -86,6 +127,7 @@ it('resizes with the owned pointer, bounds the height, and retains it across col
   pointer('pointermove', 400)
   expect(height()).toBe(45)
   pointer('pointerdown', 500)
+  expect(document.activeElement).toBe(divider)
   pointer('pointerdown', 200, 2)
   pointer('pointermove', 0, 2)
   pointer('pointerup', 0, 2)
@@ -127,6 +169,7 @@ it('resizes the horizontal divider with arrow keys and Home or End', async () =>
     expect(divider.getAttribute('aria-valuenow')).toBe(value)
   }
   expect(press(divider, { key: 'a', code: 'KeyA', ctrlKey: false, shiftKey: false }).defaultPrevented).toBe(false)
+  expect(press(divider, { key: 'ArrowDown', code: 'ArrowDown', shiftKey: false }).defaultPrevented).toBe(false)
   expect(divider.getAttribute('aria-valuenow')).toBe('80')
 })
 
@@ -168,10 +211,15 @@ it('keeps modal arbitration and updates locale without replacing the iframe', as
     expect(body.container.querySelector('iframe')).toBeNull()
   } finally { modal.remove() }
   press()
-  const frame = body.view.getByTitle('NodeJS inspector')
+  const frame = body.view.getByTitle<HTMLIFrameElement>('NodeJS inspector')
   act(() => { locale.setLocale('ru') })
   expect(body.view.getByTitle('NodeJS инспектор')).toBe(frame)
-  act(() => { body.view.getByRole('button', { name: '收起' }).click() })
+  expect(body.view.getByRole('status', { name: 'Загрузка Chrome DevTools' })).toBeTruthy()
+  vi.spyOn(frame, 'contentDocument', 'get').mockReturnValue(null)
+  act(() => { frame.dispatchEvent(new Event('load')) })
+  expect(body.view.getByRole('alert').textContent).toBe('Не удалось загрузить Chrome DevTools.')
+  expect(body.view.getByRole('button', { name: 'Повторить' })).toBeTruthy()
+  act(() => { body.view.getByRole('button', { name: 'Свернуть' }).click() })
   expect(body.container.querySelector('section')?.hidden).toBe(true)
 })
 
@@ -189,14 +237,14 @@ it('removes the command and frame on unload and starts a fresh closed panel on r
   expect(body.view.getByTitle('NodeJS inspector')).not.toBe(frame)
 })
 
-it('uses Japanese panel and shortcut labels through the production registration', async () => {
+it('uses the English dictionary for the panel and shortcut when the active language falls back to English', async () => {
   const { runtime, locale, body } = await setup()
   act(() => {
     locale.addLanguage({ id: 'ja', label: '日本語', fallback: 'en' })
     locale.setLocale('ja')
   })
   press()
-  expect(body.view.getByRole('button', { name: '折りたたむ' })).toBeTruthy()
+  expect(body.view.getByRole('button', { name: 'Collapse' })).toBeTruthy()
   expect(body.view.getByTitle('NodeJS inspector')).toBeTruthy()
   expect(body.container.querySelector('section')?.getAttribute('aria-label')).toBe('NodeJS inspector')
   expect(runtime.ctx.shortcuts.catalog.getSnapshot().find(row => row.id === ID)?.label).toBe('Toggle NodeJS inspector')

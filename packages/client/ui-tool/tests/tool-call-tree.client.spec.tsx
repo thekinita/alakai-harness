@@ -140,12 +140,31 @@ describe('ToolCallTree', () => {
   })
 
   it('owns the root marker and the generic fallback for a window-truncated call', () => {
-    const block = root('w1', null)
+    const block = { ...root('w1', null), content: [{ type: 'text' as const, text: 'Historical output' }] }
     const view = render(<ToolCallTree {...props(block)} />)
     const row = view.container.querySelector('[data-chat-call-id="w1"]')
     expect(row?.getAttribute('data-chat-anchor-key')).toBe('call:w1')
     expect(view.container.querySelector('[data-variant="others"]')).not.toBeNull()
     expect(view.getByText('w1')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { expanded: false }))
+    expect(view.getByText('Historical output')).toBeTruthy()
+  })
+
+  it('retains an expanded focused sibling as parallel calls update', () => {
+    const first = { ...root('first', { name: 'custom', argsRaw: '{"value":1}' }), content: [{ type: 'text' as const, text: 'First result' }] }
+    const second = root('second', { name: 'custom', argsRaw: '{"value":2}' })
+    const block = { ...root('parent', { name: 'custom', argsRaw: '{}' }), subCalls: [first, second] }
+    const initial = props(block)
+    const view = render(<ToolCallTree {...initial} />)
+    const firstRow = view.container.querySelector<HTMLElement>('[data-chat-call-id="first"] [data-expandable]')!
+    firstRow.focus()
+    fireEvent.keyDown(firstRow, { key: 'Enter' })
+    expect(view.getByText('First result')).toBeTruthy()
+    const next = { ...block, subCalls: [{ ...second, isError: true }, first] }
+    view.rerender(<ToolCallTree {...initial} node={{ ...initial.node, data: { root: next } }} />)
+    expect(document.activeElement).toBe(firstRow)
+    expect(firstRow.getAttribute('aria-expanded')).toBe('true')
+    expect(view.getByText('First result')).toBeTruthy()
   })
 
   it('renders a current-ID leaf under its historical-ID parent', () => {

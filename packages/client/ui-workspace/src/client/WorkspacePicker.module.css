@@ -1,23 +1,48 @@
-/* The adoption error dialog's footer and message styles; the dialog itself is
- * the shared Modal (same figma dialog family as the browser's own dialogs). */
+/* Workspace picker notices and management dialog fields use shared primitives. */
 .modalAction {
   min-width: 72px;
 }
 
 .modalError,
 .menuStatus {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
 }
 
 .modalError {
-  color: var(--dsw-alias-state-error-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gl-spacing-scale-2);
+  color: var(--gl-text-color-danger);
+}
+
+.modalError p {
+  margin: 0;
+}
+
+.menuStatus {
+  padding: var(--gl-spacing-scale-3);
 }
 
 .menuStatus,
 .pathSuffix {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
+}
+
+.managementTarget {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--gl-spacing-scale-2);
+  padding: var(--gl-spacing-scale-3);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.managementTarget small {
+  color: var(--gl-text-color-subtle);
+  font: inherit;
 }
 
 /* A same-titled Workspace row: the title shrinks first and the path suffix
@@ -38,4 +63,136 @@
 .pathSuffix {
   flex: none;
   max-width: 75%;
+}
+
+.dialogField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gl-spacing-scale-2);
+  min-inline-size: 0;
+  color: var(--gl-text-color-default);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+}
+
+.dialogInput {
+  inline-size: 100%;
+}
+
+.dialogFeedback {
+  min-block-size: var(--gl-line-height-20);
+  margin-block-start: var(--gl-spacing-scale-2);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.dialogError {
+  color: var(--gl-text-color-danger);
+}
+
+.dialogStatus {
+  color: var(--gl-text-color-subtle);
+}
+
+.deleteAction:not(:disabled) {
+  color: var(--gl-text-color-danger);
+}
+.sidebarSelector {
+  display: flex;
+  min-inline-size: 0;
+  gap: 4px;
+}
+
+.scopeTrigger {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.scopeTrigger > span:not(:first-child) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fixedScope {
+  max-inline-size: min(20ch, 28vw);
+  overflow: hidden;
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyList {
+  display: grid;
+  gap: var(--gl-spacing-scale-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyList button {
+  align-items: start;
+  flex-direction: column;
+  inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.selectorTrigger,
+.selectorAdd {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  border: 0;
+  border-radius: var(--alakai-radius-control, 6px);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.selectorTrigger {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 8px;
+  text-align: start;
+  font: inherit;
+}
+
+.selectorTrigger > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectorTrigger > svg {
+  flex: none;
+}
+
+.selectorAdd {
+  inline-size: 36px;
+  justify-content: center;
+}
+
+.selectorTrigger:hover,
+.selectorTrigger[aria-expanded='true'],
+.selectorAdd:hover:enabled {
+  background: var(--alakai-color-neutral-hover, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+.selectorTrigger:focus-visible,
+.selectorAdd:focus-visible {
+  outline: 2px solid var(--alakai-color-focus, currentColor);
+  outline-offset: -2px;
+}
+
+.selectorAdd:disabled {
+  cursor: default;
+  opacity: 0.55;
 }

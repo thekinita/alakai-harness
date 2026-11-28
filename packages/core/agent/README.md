@@ -29,6 +29,16 @@ Mount `alakai-agent` with `alakai-session-projection`: it provides `ctx.agents`,
 
 `ctx.agents.create()` builds a fresh agent and session under one identity; `ctx.agents.resume()` loads a persisted session and rebuilds the agent on it. Both delegate to the registered factory and return an `AgentHandle` — the only object that can tear that agent down. See [`AgentFactory`](src/index.ts) for publication and failure-cleanup timing. `get(id)` and `list()` find live agents. The [subagent service](../../subagent/subagent/README.md) owns delegated execution and runtime tree membership.
 
+On strict Hosts that enable local children, `createStrictChild()` attaches a fresh child to the initiating parent’s exact verified Workspace or Project. Child authority depends on both live placements. A persisted child journal is available to history after revocation.
+
+Set `strictWorkspaceIsolation: true` on the Agent registry to require verified Workspace isolation for the whole Host. In a mixed deployment, request `executionMode: 'strict'` during creation. Strict activation requires a reserved placement and a live `StrictWorkspaceActivation` provider. The factory attaches the placement, prepares the exact Agent, and verifies it before publication. A provider with `StrictWorkspaceHistory` can resume an exact previously admitted journal under the same placement. [Windows Web](../../bundle/web-app/README.md#windows-mxc-text-tools) owns the native provider and legacy checkpoint directory. Session history remains readable through Session Query.
+
+The Agent registry admits verified image input for the exact Agent and message. This admission expires on claim or removal and is held in memory. An image already committed to the model-visible journal is covered by strict journal verification. Still-pending image input must be submitted again after a Host restart.
+
+Trusted providers use `prepareSessionWorkspaceAuthority` to recover an attached Session's immutable root and verify that membership and physical identity remain current. A failed verification revokes the authority and cancels consumers of its signal.
+
+When the Workspace registry is mounted, the Agent factory revalidates explicit ordinary Session placement before publication. A reserved Session without a committed Workspace account cannot activate. See [Workspace Session placement](../../workspace/workspace/README.md#grouping-sessions-under-a-workspace).
+
 ```text
 const handle = await ctx.agents.create({
   sessionId,
@@ -96,6 +106,8 @@ The package is built on one separation: the public `Agent` surface and registry 
 `PreStepDecision` is either `{ kind: 'reject' }` or `{ kind: 'enter', messages, startsRequestSeries? }`. The enter branch contains the complete identified, frozen message batch. Acceptance does not commit it: after assembly and `step/start`, the deprecated `agent/request` hook adjusts controls without changing the step's model selection, and `prepareCall()` binds the adapter before the loop commits the system prompt and user batch. Cancellation during either async phase commits neither. `startsRequestSeries: true` declares a distinct model-message series; a wrapping listener preserves that declaration and the batch unless it intentionally replaces either one. Claiming removes offered messages from the inbox, while messages inserted after the claim remain pending for a later boundary.
 
 ### Durable inbox
+
+`agent.inbox.reorderNextTurn` moves a queued turn relative to another pending turn. Both messages must belong to the same next-turn queue. The driver preserves their content and claims messages in the resulting order.
 
 `Agent.inbox` exposes only the structural `Inbox` interface and the projection vocabulary stays in this package. alakai-agent-loop owns the package-internal `ReactLoopInbox` and the standard `inbox` projection; the loop service acquires one registration for the durable `agent/inbox/spliced` fold and gives each inbox a state-reading callback. The registry remains the sole owner of the live `{ 'next-turn', 'next-step' }` state. Reconstruction rejects unsafe or out-of-range splice coordinates and duplicate `MessageId` values across both pending lists and reports the offending event seq.
 

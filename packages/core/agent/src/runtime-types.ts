@@ -104,6 +104,15 @@ export interface Inbox {
   replace(messageId: MessageId, newMessage: UserMessage): boolean
 
   /**
+   * Move one queued turn relative to another still-pending turn without replacing either message.
+   * @param messageId - identity of the queued turn to move.
+   * @param anchorId - identity of a different queued turn in the same inbox.
+   * @param position - requested side of the anchor.
+   * @returns true when both turns are pending, including when the order already matches.
+   */
+  reorderNextTurn(messageId: MessageId, anchorId: MessageId, position: 'before' | 'after'): boolean
+
+  /**
    * Remove one pending message.
    * @param messageId - identity of the pending message to remove.
    * @returns whether the message was still pending.

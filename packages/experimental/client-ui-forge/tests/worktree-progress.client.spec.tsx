@@ -95,6 +95,7 @@ describe('WorktreeProgress running creation', () => {
     expect(region.getAttribute('aria-busy')).toBe('true')
     expect(within(region).getByText(en['creation.title'])).toBeTruthy()
     expect(within(region).getByText('alakai/0a1b2c3d')).toBeTruthy()
+    expect(within(region).getByText(en['creation.prepare']).closest('li')?.getAttribute('aria-current')).toBe('step')
     expect(steps(b.view)).toEqual([
       [en['creation.prepare'], 'running', 'spinner'],
       [en['creation.checkout'], 'waiting', 'ring'],
@@ -104,6 +105,7 @@ describe('WorktreeProgress running creation', () => {
 
     b.publish(requested('release', { creation: creation({ from: 'release', phase: 'checkout' }) }))
     expect(b.root()?.getAttribute('data-forge-creation')).toBe('checkout')
+    expect(within(region).getByText(en['creation.checkout']).closest('li')?.getAttribute('aria-current')).toBe('step')
     expect(steps(b.view)).toEqual([
       [en['creation.prepare'], 'done', 'check'],
       [en['creation.checkout'], 'running', 'spinner'],
@@ -128,6 +130,7 @@ describe('WorktreeProgress running creation', () => {
     expect(disclosure.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(disclosure)
     expect(disclosure.getAttribute('aria-expanded')).toBe('true')
+    expect(disclosure.getAttribute('aria-controls')).toBe(b.view.container.querySelector('dl')?.id)
     expect(details(b.view)).toEqual([
       [en['creation.branch'], 'alakai/0a1b2c3d'],
       [en['creation.base'], 'main'],
@@ -274,12 +277,13 @@ describe('WorktreeProgress removed worktree', () => {
     b.restore.mockResolvedValueOnce(reason)
     const restore = b.view.getByRole('button', { name: en['missing.restore'] })
     await act(async () => { fireEvent.click(restore) })
-    expect(b.view.container.querySelector(`.${css.error}`)?.textContent).toBe(reason)
-    expect(disabled(restore)).toBe(false)
+    expect(b.view.getByRole('alert').textContent).toBe(reason)
+    const restoreAgain = b.view.getByRole('button', { name: en['missing.restore'] })
+    expect(disabled(restoreAgain)).toBe(false)
 
     const retry = Promise.withResolvers<string | undefined>()
     b.restore.mockReturnValueOnce(retry.promise)
-    fireEvent.click(restore)
+    fireEvent.click(restoreAgain)
     expect(b.view.getByRole('region', { name: en['restoration.title'] })).toBeTruthy()
     await act(async () => { retry.resolve(undefined) })
     expect(b.restore).toHaveBeenCalledTimes(2)

@@ -22,7 +22,7 @@ import {
   fixtureUserPrompts, launchWebScaffold, seedSession, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, openWebFixtureSessionRow, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/pwsh-terminal', import.meta.url))
 const SEED = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -30,6 +30,7 @@ const TERMINAL_EXPECTED = join(SNAPSHOT_DIR, 'terminal-card.expected.md')
 const OVERLAY = fileURLToPath(new URL('./pwsh-terminal.overlay.yml', import.meta.url))
 const PROMPT = 'Run a PowerShell command that fails, then stop.'
 const SEED_ID = 'pwsh-terminal-web-e2e'
+const WORKSPACE = 'Recorded PowerShell fixture'
 const MODE = webSnapshotMode()
 
 // The overlay swaps the shipped bash executor for @alakai-harness/alakai-pwsh-local;
@@ -49,14 +50,18 @@ describe.skipIf(MODE === 'record' || !HAS_PWSH)('web e2e: pwsh calls use the bas
   let page: Page
 
   beforeAll(async () => {
-    const fixture = await readFile(SEED, 'utf8')
+    const fixture = (await readFile(SEED, 'utf8')).replace(
+      '"source":{"kind":"plugin","plugin":"@deepseek-ai/dsh-system-prompt"}',
+      '"source":{"kind":"plugin","plugin":"@alakai-harness/alakai-system-prompt"}',
+    )
     expect(fixtureUserPrompts(fixture), 'seed fixture must carry the single drive prompt').toEqual([PROMPT])
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
-    await seedSession(scaffold, fixture, SEED_ID)
+    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, compareReplaySession: false })
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, WORKSPACE)
+    await workspace.attachSession(await seedSession(scaffold, fixture, SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
+    await page.addInitScript(workspaceId => { localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId })) }, workspace.id)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await connectFreshWorkspace(page, scaffold.workspaceCwd)
   }, 120_000)
 
   afterAll(async () => {
@@ -66,24 +71,14 @@ describe.skipIf(MODE === 'record' || !HAS_PWSH)('web e2e: pwsh calls use the bas
 
   it('renders the seeded pwsh call as a terminal card with the parsed exit pill', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-pwsh-terminal'))
-    // Open the seeded session through content search: the sidebar groups
-    // sessions by workspace and its row order is world-dependent, while the
-    // search index covers the seeded log deterministically. Search is a
-    // collapsed header action; expand it so the input is actionable.
-    const searchButton = page.getByRole('button', { name: 'Search sessions' })
-    if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-    const search = page.getByPlaceholder('Search session names', { exact: false })
-    await search.fill('Run a PowerShell command')
-    const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
-    await expect.poll(() => result.count(), { timeout: 15_000 }).toBe(1)
-    await result.click()
+    await openWebFixtureSessionRow(page, WORKSPACE, SEED_ID)
     await page.getByRole('tab', { name: 'Chat', exact: true }).waitFor({ timeout: 15_000 })
     // The tool row is expand-gated: the settled row uses the bash layout and carries the
     // shell-family variant, and the terminal card lives in the expanded body.
     const row = page.locator('[data-tool="pwsh"]').first()
     await expandOwningTurnProcess(page, row)
     await row.waitFor({ timeout: 15_000 })
-    if (await row.getAttribute('aria-expanded') !== 'true') await row.click()
+    await row.getByRole('button', { expanded: false }).first().click()
     const card = page.locator('[data-terminal]').first()
     await card.waitFor({ timeout: 15_000 })
     // The parsed exit pill replaces the `[exit code: 1]` marker in the output

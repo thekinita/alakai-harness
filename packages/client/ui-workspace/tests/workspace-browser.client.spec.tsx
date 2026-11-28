@@ -122,6 +122,10 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useContextMenuTarget: selector => selector(null),
     useShortcuts: select => select([]),
     useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
+    useWorkspaceContext: select => select({}),
+    useAccessRevision: select => select(0),
+    mayInspectWorkspace: () => true,
+    mayReadSession: () => true,
     requestSearch: controls.search,
     requestAddWorkspace: controls.add,
     closeAddWorkspace: controls.closeAdd,
@@ -171,6 +175,32 @@ function rerender(b: ReturnType<typeof mount>, overrides: Partial<WorkspaceBrows
 }
 
 describe('WorkspaceBrowser', () => {
+  it('keeps the confirmed Workspace scope with a resource-specific inspection grant', () => {
+    const preferences = createWorkspaceViewStore().create()
+    preferences.actions.setGroupBy('flat')
+    mount({
+      useWorkspaceContext: hook({ enabled: true, workspaceId: wid('first') }),
+      useRemoteAccess: () => false,
+      mayInspectWorkspace: id => id === wid('first'),
+      useSessions: hook(sessionState([summary('first-session', 10), summary('second-session', 20)])),
+      useWorkspaces: hook(workspaceState([workspace('first', ['first-session']), workspace('second', ['second-session'])])),
+    })
+    expect(screen.getByText('first-session')).toBeTruthy()
+    expect(screen.queryByText('second-session')).toBeNull()
+  })
+
+  it('lists only readable Sessions when the Peer cannot inspect any Workspace', () => {
+    mount({
+      useWorkspaceContext: hook({ enabled: true }),
+      useRemoteAccess: () => false,
+      mayInspectWorkspace: () => false,
+      mayReadSession: id => id === sid('shared-session'),
+      useSessions: hook(sessionState([summary('shared-session', 10), summary('other-session', 20)])),
+    })
+    expect(screen.getByText('shared-session')).toBeTruthy()
+    expect(screen.queryByText('other-session')).toBeNull()
+  })
+
   it.each(['workspace', 'flat', 'ungrouped'] as const)('passes the standard menu factory through the %s list', (mode) => {
     const preferences = createWorkspaceViewStore().create()
     preferences.actions.setGroupBy(mode === 'flat' ? 'flat' : 'workspace')
@@ -2505,8 +2535,8 @@ describe('WorkspaceBrowser', () => {
     fireEvent.change(input, { target: { value: 'Gamma' } })
     fireEvent.click(screen.getByRole('button', { name: 'Переименовать' }))
     expect(renameWorkspace).toHaveBeenCalledWith(wid('alpha'), 'Gamma')
-    // While renaming: input disabled, close blocked, Enter ignored.
-    expect(input.disabled).toBe(true)
+    // While renaming: the input keeps focus and blocks edits.
+    expect(input.readOnly).toBe(true)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('dialog')).toBeTruthy()
     await act(async () => { resolveRename() })
@@ -2532,7 +2562,7 @@ describe('WorkspaceBrowser', () => {
     fireEvent.compositionEnd(input)
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(renameWorkspace).toHaveBeenCalledWith(wid('alpha'), 'Renamed')
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('rename conflict') })
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('rename conflict') })
     // The dialog stays for retry; typing clears the error; Cancel closes.
     fireEvent.change(input, { target: { value: 'Renamed2' } })
     expect(screen.queryByRole('alert')).toBeNull()
@@ -2549,7 +2579,7 @@ describe('WorkspaceBrowser', () => {
     browser.openDialog(wid('alpha'), 'Alpha', 'rename')
     fireEvent.change(screen.getByLabelText('Имя рабочей области'), { target: { value: 'Other' } })
     fireEvent.click(screen.getByRole('button', { name: 'Переименовать' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('denied') })
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('denied') })
   })
 
   it('confirms Workspace deletion, explains retention, and blocks duplicate submission', async () => {
@@ -2595,10 +2625,10 @@ describe('WorkspaceBrowser', () => {
     })
     browser.openDialog(wid('alpha'), 'Alpha', 'delete')
     fireEvent.click(screen.getByRole('button', { name: 'Удалить рабочую область' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('storage unavailable') })
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('storage unavailable') })
     expect(screen.getByRole('dialog', { name: 'Удалить рабочую область' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Удалить рабочую область' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('denied') })
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('denied') })
     fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
     expect(screen.queryByRole('dialog', { name: 'Удалить рабочую область' })).toBeNull()
   })

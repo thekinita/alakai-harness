@@ -23,6 +23,8 @@ Use `alakai-tool-fs-search` to give models `glob` file discovery and `grep` cont
 <a id="use-this-package"></a>
 ## Use this package
 
+An Agent with a bound Session filesystem searches only targets issued by that provider. `glob` traverses in-scope directories and matches file names or relative paths. `grep` searches literal text with an optional positive glob filter. Scoped searches use the configured raw-output limit as a combined traversal, input, and result budget.
+
 Searches use the Session's current working directory, including changes made with `working_directory`.
 
 Mount the tools after a `ctx.subprocess` backend; no host `rg` install is needed, and no filesystem provider is required. The model then gets modification-time-ordered file discovery and line-oriented content search, each bounded and timeout-guarded.

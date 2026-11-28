@@ -15,7 +15,8 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
   start: () => Promise<void>
   cancel: (id: SignInAttemptId) => Promise<void>
   close: () => void
-  useApiKey: () => void
+  /** Open the Settings-owned credential editor when it is available. */
+  useApiKey: (() => void) | undefined
   t: (key: AccountKey) => string
 }) {
   const [busy, setBusy] = useState(false)
@@ -74,12 +75,12 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
           {t(copyResult?.messageKey ?? 'copyLink')}
         </button>{t('browserDescription')}
       </p> : <p className={css.description}>
-        {error ? t(failureKey) : expired ? t('timeoutDescription') : t('loginDescription')}
+        {error ? t(failureKey) : expired ? t('timeoutDescription') : t(useApiKey === undefined ? 'signInDescription' : 'loginDescription')}
       </p>}
     </div>
     <div className={css.actions}>
-      <Button variant="outline" className={css.secondaryButton} disabled={committing || busy}
-        onClick={active ? dismiss : useApiKey}>{t(active ? 'cancel' : 'addApiKey')}</Button>
+      {(active || useApiKey !== undefined) && <Button variant="outline" className={css.secondaryButton} disabled={committing || busy}
+        onClick={active ? dismiss : useApiKey}>{t(active ? 'cancel' : 'addApiKey')}</Button>}
       <Button variant="primary" className={css.primaryButton} disabled={busy || committing || waiting || account.view === undefined}
         aria-label={waiting ? t('waiting') : undefined} onClick={() => { void run(retry) }}>
         {waiting ? <IconLoadingOutlineRegular className={css.spinner} /> : t(expired || error ? 'retry' : 'signIn')}

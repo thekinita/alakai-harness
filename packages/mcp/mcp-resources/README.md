@@ -37,6 +37,8 @@ When system-prompt assembly is mounted, the prompt lists server names visible to
 
 Every operation resolves the server in the calling agent's scope. A missing server argument or unavailable server fails before dispatch. The connection owner handles request cancellation, timeouts, and recovery; a failed request remains a failed tool call.
 
+Strict Sessions use their verified provider's own resource admission. Ambient server names and the shared tools are unavailable there. The [Windows Web provider](../../bundle/web-app/README.md#windows-mxc-text-tools) admits a text file resource under the exact Session.
+
 -----
 
 <a id="understand-the-implementation"></a>

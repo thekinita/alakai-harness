@@ -6,6 +6,27 @@
 import type { LoaderEntryState } from './loader-status.ts'
 import css from './boot-page.module.css'
 
+const en = {
+  loading: 'Loading plugins…',
+  failed: 'Could not start Alakaʻi Harness',
+  recovery: 'Reload the page to try again.',
+  details: 'Technical details',
+}
+const ru: typeof en = {
+  loading: 'Загрузка плагинов…',
+  failed: 'Не удалось запустить Alakaʻi Harness',
+  recovery: 'Перезагрузите страницу, чтобы повторить попытку.',
+  details: 'Технические подробности',
+}
+
+function bootLanguage(tags: readonly string[]): 'en' | 'ru' {
+  for (const tag of tags) {
+    const base = tag.toLowerCase().split('-')[0]
+    if (base === 'en' || base === 'ru') return base
+  }
+  return 'en'
+}
+
 /** Create a div with one module class and optional text. */
 function div(className: string | undefined, text?: string): HTMLDivElement {
   const el = document.createElement('div')
@@ -21,6 +42,9 @@ export class BootPage {
   private readonly wordmark: HTMLDivElement
   private readonly spinner: HTMLDivElement
   private readonly hint: HTMLDivElement
+  private readonly status: HTMLDivElement
+  private readonly languageObserver: MutationObserver
+  private messages: typeof en
   private readonly states = new Map<string, LoaderEntryState>()
   private readonly active = new Set<string>()
   private total = 0
@@ -33,14 +57,31 @@ export class BootPage {
   constructor(container: HTMLElement) {
     this.root = div(css.boot)
     this.root.dataset.alakaiBoot = ''
+    this.root.role = 'main'
+    const document = container.ownerDocument
+    const language = bootLanguage(document.defaultView?.navigator.languages ?? [])
+    this.messages = language === 'ru' ? ru : en
+    this.root.lang = language
     this.card = div(css.card)
-    this.wordmark = div(css.wordmark, 'HARNESS')
+    this.wordmark = div(css.wordmark, 'Alakaʻi Harness')
+    this.status = div(css.status)
+    this.status.role = 'status'
     this.spinner = div(css.spinner)
     this.spinner.dataset.alakaiBootSpinner = ''
-    this.hint = div(css.hint, 'Loading plugins…')
-    this.card.append(this.wordmark, this.spinner, this.hint)
+    this.spinner.ariaHidden = 'true'
+    this.hint = div(css.hint, this.messages.loading)
+    this.status.append(this.spinner, this.hint)
+    this.card.append(this.wordmark, this.status)
     this.root.append(this.card)
     container.append(this.root)
+    this.languageObserver = new MutationObserver(() => {
+      const active = bootLanguage([document.documentElement.lang])
+      this.root.lang = active
+      this.messages = active === 'ru' ? ru : en
+      this.hint.textContent = this.messages.loading
+      this.render()
+    })
+    this.languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
     this.updateProgress()
   }
 
@@ -76,6 +117,7 @@ export class BootPage {
 
   /** Detach the page before or after the UI renderer takes the mount point. */
   dispose(): void {
+    this.languageObserver.disconnect()
     this.root.remove()
   }
 
@@ -83,15 +125,22 @@ export class BootPage {
   private render(): void {
     const failed = [...this.states].filter(([, state]) => state === 'failed').map(([id]) => id)
     if (this.failure === undefined && failed.length === 0) {
-      if (this.spinner.parentElement !== this.card) {
-        this.card.replaceChildren(this.wordmark, this.spinner, this.hint)
+      if (this.status.parentElement !== this.card) {
+        this.card.replaceChildren(this.wordmark, this.status)
       }
       return
     }
     const report = div(css.failed)
-    report.append(div(css.failedTitle, 'Failed to load plugins'))
-    for (const id of failed) report.append(div(css.failedItem, id))
-    if (this.failure !== undefined) report.append(div(css.failedItem, this.failure))
+    const message = div(undefined)
+    message.role = 'alert'
+    message.append(div(css.failedTitle, this.messages.failed), div(css.hint, this.messages.recovery))
+    const details = this.root.ownerDocument.createElement('details')
+    const summary = this.root.ownerDocument.createElement('summary')
+    summary.textContent = this.messages.details
+    details.append(summary)
+    for (const id of failed) details.append(div(css.failedItem, id))
+    if (this.failure !== undefined) details.append(div(css.failedItem, this.failure))
+    report.append(message, details)
     this.card.replaceChildren(this.wordmark, report)
   }
 

@@ -131,28 +131,33 @@ export async function apply(ctx: Context): Promise<void> {
     const session = context.agent?.session
     return session === undefined ? ADMITS_NOTHING : legacyPromptProjectionHandle.stateOf(session)
   }
+  const strict = (context: AssembleContext): boolean => {
+    const agents = ctx.get('agents')
+    return agents !== undefined && (context.agent === undefined
+      ? agents.strictWorkspaceIsolation : agents.isStrictSession(context.agent.session))
+  }
   ctx.systemPrompt.section({
     name: HARNESS_SOURCE,
     order: ctx.systemPrompt.getSectionOrder('HARNESS_SOURCE'),
     interpolate: false,
-    text: context => admitted(context).source ?? HARNESS_SOURCE_PROMPT,
+    text: context => strict(context) ? '' : admitted(context).source ?? HARNESS_SOURCE_PROMPT,
   })
   ctx.systemPrompt.context({
     name: HARNESS_SOURCE,
     order: ctx.systemPrompt.getContextOrder('HARNESS_SOURCE'),
     interpolate: false,
-    text: `Current Alakaʻi Harness implementation checkout: ${JSON.stringify(SOURCE_ROOT)}.`,
+    text: context => strict(context) ? '' : `Current Alakaʻi Harness implementation checkout: ${JSON.stringify(SOURCE_ROOT)}.`,
   })
   ctx.systemPrompt.section({
     name: WEB_SURFACE,
     order: ctx.systemPrompt.getSectionOrder('WEB_SURFACE'),
     interpolate: false,
-    text: context => admitted(context).web ?? WEB_SURFACE_PROMPT,
+    text: context => strict(context) ? '' : admitted(context).web ?? WEB_SURFACE_PROMPT,
   })
   ctx.systemPrompt.context({
     name: WEB_SURFACE,
     order: ctx.systemPrompt.getContextOrder('WEB_SURFACE'),
     interpolate: false,
-    text: () => `Current Alakaʻi Harness Web GUI URL: ${JSON.stringify(ctx.webApp.getAdvertisedUrl())}.`,
+    text: context => strict(context) ? '' : `Current Alakaʻi Harness Web GUI URL: ${JSON.stringify(ctx.webApp.getAdvertisedUrl())}.`,
   })
 }

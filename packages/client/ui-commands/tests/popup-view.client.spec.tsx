@@ -211,6 +211,19 @@ describe('PopupSelectView', () => {
     expect(fireEvent.keyDown(search, { key: 'ArrowRight' })).toBe(true)
   })
 
+  it('lets the input method handle navigation and the key that confirms composition', async () => {
+    const onSelect = vi.fn()
+    const { search } = await mountOpen({ onSelect })
+    fireEvent.compositionStart(search)
+    expect(fireEvent.keyDown(search, { key: 'ArrowDown' })).toBe(true)
+    expect(screen.getByRole('option', { name: 'Light' }).getAttribute('aria-selected')).toBe('true')
+    fireEvent.compositionEnd(search)
+    expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(true)
+    expect(onSelect).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.keyDown(search, { key: 'Enter' }) })
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(OPTIONS[1], 'ctx-A')
+  })
+
   it('Tab accepts the highlighted row like Enter; Shift+Tab dismisses like Escape', async () => {
     const onSelect = vi.fn()
     const leaving = await mountOpen({ onSelect })
@@ -357,8 +370,11 @@ describe('PopupSelectView', () => {
       },
     })
     expect(screen.getByRole('alert').textContent).toContain('directory down')
+    const retry = screen.getByRole('button', { name: 'Повторить' })
+    retry.focus()
+    expect(fireEvent.keyDown(retry, { key: 'Enter' })).toBe(true)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+      fireEvent.click(retry)
       await Promise.resolve()
     })
     expect(attempts).toBe(2)

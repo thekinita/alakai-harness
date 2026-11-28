@@ -20,7 +20,7 @@ it('loads the pilot under a mounted dark Web host', async () => {
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]')
     await openSettings(page, 'en')
-    await page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('button', { name: 'General', exact: true }).click()
+    await page.getByRole('region', { name: 'Settings', exact: true }).getByRole('button', { name: 'General', exact: true }).click()
     const scene = page.locator('section[data-pajamas-pilot]')
     await scene.scrollIntoViewIfNeeded()
     await page.evaluate(() => document.fonts.ready)

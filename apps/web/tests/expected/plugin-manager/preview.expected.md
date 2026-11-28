@@ -1,15 +1,15 @@
 - button "Вернуться к Экспериментальные плагины": Экспериментальные плагины
-- status
-- switch "Включить ALAKAI значок навыка"
-- heading "ALAKAI значок навыка" [level=3]
-- text: v{{version}} Экспериментальный
+- heading "ALAKAI значок навыка" [level=1]
+- text: v{{version}} Экспериментальный В комплекте с ALAKAI Выключен в профиле
 - paragraph:
   - code: "@alakai-harness/alakai-experimental-badge-skill-bundle"
 - paragraph: Позвольте агентам добавлять значок «Powered by alakai» к документам, запросам на включение и другим результатам.
+- status
+- switch "Включить ALAKAI значок навыка"
 - region "Подробности":
   - paragraph:
     - img "ALAKAI badge skill feature preview"
-- heading "Компоненты" [level=4]
+- heading "Компоненты" [level=2]
 - text: 1 всего · 1 выкл.
 - list:
   - listitem:
@@ -17,7 +17,9 @@
     - code: skill-badge
     - code: "@alakai-harness/alakai-skill-badge"
     - text: Выкл.
-- heading "Источник" [level=4]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Установка ALAKAI
 - term: Источник кода
 - definition: Встроенный
 - term: Текущая версия

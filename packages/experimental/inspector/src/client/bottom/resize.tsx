@@ -34,6 +34,7 @@ export function InspectorResizeHandle({ height, onResize, label, panelId }: {
     onPointerDown={(event) => {
       if (event.button !== 0 || drag.current !== undefined) return
       event.preventDefault()
+      event.currentTarget.focus({ preventScroll: true })
       event.currentTarget.setPointerCapture(event.pointerId)
       drag.current = { pointerId: event.pointerId, y: event.clientY, height }
     }}
@@ -42,8 +43,15 @@ export function InspectorResizeHandle({ height, onResize, label, panelId }: {
     onPointerCancel={end}
     onLostPointerCapture={end}
     onKeyDown={(event) => {
-      const next = { ArrowUp: height + 5, ArrowDown: height - 5, Home: MIN_HEIGHT, End: MAX_HEIGHT }[event.key]
-      if (next === undefined) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      let next: number
+      switch (event.key) {
+        case 'ArrowUp': next = height + 5; break
+        case 'ArrowDown': next = height - 5; break
+        case 'Home': next = MIN_HEIGHT; break
+        case 'End': next = MAX_HEIGHT; break
+        default: return
+      }
       event.preventDefault()
       resize(next)
     }} />

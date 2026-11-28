@@ -2,82 +2,77 @@
    list of file sections whose headers stick while their lines scroll. */
 .root {
   container: forge-changes / inline-size;
-  --forge-changes-bg: var(--dsw-alias-bg-base);
-  --forge-fill: var(--dsw-static-neutral-50);
-  --forge-diff-empty: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 50%, transparent);
+  --forge-changes-bg: var(--gl-background-color-default);
+  --forge-fill: var(--gl-background-color-subtle);
+  --forge-diff-empty: color-mix(in srgb, var(--gl-button-default-tertiary-background-color-hover) 50%, transparent);
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   background: var(--forge-changes-bg);
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   font-size: 12px;
   line-height: 18px;
-}
-
-:global(body[data-ds-dark-theme]) .root {
-  --forge-fill: var(--dsw-static-neutral-850);
 }
 
 .header {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
   box-sizing: border-box;
   min-height: 44px;
-  padding: 0 8px 0 14px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3) var(--gl-spacing-scale-2) var(--gl-spacing-scale-4);
+  border-bottom: 1px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-section);
 }
 
 .headerIcon {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .headerTitle {
+  flex: 1 1 16ch;
   min-width: 0;
-  overflow: hidden;
+  color: var(--gl-text-color-heading);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .headerNumber {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-family: var(--ds-font-family-code);
 }
 
 .headerNote {
   min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
 }
 
-/* The checked-out branch gives way first, so the base branch stays readable. */
+/* Keep the checked-out branch readable beside the base selector. */
 .headerHead {
-  flex: 0 100 auto;
+  flex: 0 1 auto;
   min-width: 2.5em;
-  overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  max-width: 48%;
+  color: var(--gl-text-color-subtle);
   font-family: var(--ds-font-family-code);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .headerArrow {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .headerSuffix {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 @container forge-changes (max-width: 520px) {
@@ -86,12 +81,6 @@
   }
 }
 
-@container forge-changes (max-width: 380px) {
-  .headerHead,
-  .headerArrow {
-    display: none;
-  }
-}
 
 .headerEnd {
   flex: none;
@@ -101,12 +90,14 @@
 .toolbar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--gl-spacing-scale-2);
   box-sizing: border-box;
   min-height: 38px;
-  padding: 0 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  border-bottom: 1px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-section);
 }
 
 .select {
@@ -121,24 +112,24 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   cursor: pointer;
   font: inherit;
   white-space: nowrap;
 }
 
 .select[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--gl-background-color-strong);
 }
 
 @media (hover: hover) {
   .select:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
 .select:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-button-disabled-foreground-color);
   cursor: default;
 }
 
@@ -164,11 +155,11 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 .deleted {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .tools {
@@ -190,26 +181,31 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   cursor: pointer;
 }
 
 .tool[aria-pressed='true'],
 .tool[aria-expanded='true'],
 .tool[data-expanded] {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--gl-action-selected-background-color-default);
+  color: var(--gl-action-selected-foreground-color-default);
 }
 
 @media (hover: hover) {
   .tool:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+    background: var(--gl-button-default-tertiary-background-color-hover);
+    color: var(--gl-text-color-default);
+  }
+
+  .tool:is([aria-pressed='true'], [aria-expanded='true'], [data-expanded]):hover:not(:disabled) {
+    background: var(--gl-action-selected-background-color-hover);
+    color: var(--gl-action-selected-foreground-color-hover);
   }
 }
 
 .tool:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-button-disabled-foreground-color);
   cursor: default;
 }
 
@@ -244,16 +240,34 @@
 .notice {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--forge-fill);
-  color: var(--dsw-alias-label-secondary);
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border-bottom: 1px solid var(--gl-alert-info-border-color);
+  background: var(--gl-alert-info-background-color);
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
+}
+
+.notice[data-warning] {
+  border-color: var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
+}
+
+.notice[data-warning] > svg,
+.warningIcon {
+  color: var(--gl-status-warning-text-color);
 }
 
 .notice > svg {
   flex: none;
+  color: var(--gl-status-info-text-color);
+}
+
+.notice > span:first-of-type {
+  flex: 1 1 16ch;
+  min-width: 0;
 }
 
 .noticeAction {
@@ -281,14 +295,17 @@
   overflow: auto;
 }
 
-.files:focus {
-  outline: none;
+.files:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 /* The actions of a failed read, side by side. */
 .actions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gl-spacing-scale-3);
 }
 
 /* Loading, empty, and failed states without changes to show. */
@@ -301,13 +318,18 @@
   gap: 8px;
   box-sizing: border-box;
   padding: 24px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.files > .centered:only-child {
+  min-height: 100%;
 }
 
 .file {
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--gl-border-color-default);
 }
 
 .fileHeader {
@@ -320,8 +342,8 @@
   box-sizing: border-box;
   min-height: 36px;
   padding: 0 4px 0 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--forge-changes-bg);
+  border-bottom: 0.5px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-overlap);
 }
 
 /* A bare chevron: its rotation shows whether the file is expanded, so it takes no fill in any state. */
@@ -336,13 +358,13 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .fileToggle:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--gl-text-color-default);
   }
 }
 
@@ -379,8 +401,8 @@
   overflow: hidden;
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--forge-fill);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--gl-badge-muted-background-color-default);
+  color: var(--gl-badge-muted-text-color-default);
   font-size: 11px;
   line-height: 18px;
   text-overflow: ellipsis;
@@ -428,7 +450,7 @@
 }
 
 .cell + .cell {
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
+  border-left: 0.5px solid var(--gl-border-color-default);
 }
 
 /* Unwrapped side-by-side cells cut long lines at the column edge. */
@@ -448,7 +470,7 @@
 .number {
   box-sizing: border-box;
   padding-right: 6px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   text-align: right;
   user-select: none;
 }
@@ -486,7 +508,7 @@
 }
 
 .context .text {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .empty {
@@ -508,7 +530,7 @@
   padding: 0 12px;
   border: 0;
   background: var(--forge-fill);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-family: var(--dsw-font-family);
   font-size: 12px;
   line-height: 18px;
@@ -521,8 +543,8 @@
 
 @media (hover: hover) {
   .gap:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+    background: var(--gl-button-default-tertiary-background-color-hover);
+    color: var(--gl-text-color-default);
   }
 }
 
@@ -533,13 +555,14 @@
 /* The local changes card of the panel: its toggle and refs, the view link and create action, then its files. */
 .local {
   min-width: 0;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid var(--gl-border-color-section);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--gl-background-color-section);
 }
 
 .localHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -556,7 +579,7 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   cursor: pointer;
   font: inherit;
   font-weight: 500;
@@ -564,12 +587,12 @@
 
 @media (hover: hover) {
   .localToggle:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
 .localToggle svg {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   transition: transform 120ms ease;
 }
 
@@ -580,16 +603,15 @@
 .localRefs {
   min-width: 0;
   margin-left: auto;
-  overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-family: var(--ds-font-family-code);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .localRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 10px 10px 12px;
@@ -598,6 +620,7 @@
 
 .localView {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -607,14 +630,14 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   cursor: pointer;
   font: inherit;
 }
 
 @media (hover: hover) {
   .localView:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
@@ -626,7 +649,7 @@
 .localFiles {
   margin: 0;
   padding: 4px 6px 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--gl-border-color-section);
   list-style: none;
 }
 
@@ -641,7 +664,7 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   cursor: pointer;
   font: inherit;
   font-size: 12px;
@@ -650,7 +673,7 @@
 
 @media (hover: hover) {
   .localFile:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
@@ -663,12 +686,29 @@
 .fileToggle:focus-visible,
 .localFile:focus-visible,
 .select:focus-visible,
+.tool:focus-visible,
+.headerHead:focus-visible,
 .gap:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
 }
 
-.reviewNotice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; }
+.reviewNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border-bottom: 1px solid var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
+  overflow-wrap: anywhere;
+}
+
+.reviewNotice > blockquote {
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+}
 
 .code[data-split][data-native-side="L"] [data-diff-side="R"],
 .code[data-split][data-native-side="L"] [data-diff-side="R"] *,
@@ -680,3 +720,10 @@
 .code[data-single-side]:not([data-wrap]) .line { grid-template-columns: var(--forge-number-width) 1.4em max-content; }
 .reviewFile { padding: 12px 0; }
 .reviewFile > h3 { margin: 0 10px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .localToggle svg {
+    transition: none;
+  }
+}

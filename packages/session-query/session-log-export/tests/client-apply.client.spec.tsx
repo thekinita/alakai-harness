@@ -90,6 +90,8 @@ describe('session-log-download browser plugin', () => {
     expect(entry?.component).toBe(SessionLogDownloadDialog)
     expect(entry?.options).toMatchObject({ id: 'session-log-download' })
     const injected = injectedOf(entry) as SessionLogDownloadDialogInjected
+    expect(injected.cancel).toBeTypeOf('function')
+    expect(injected.retry).toBeTypeOf('function')
     await b.ctx.sessionLogDownload.download(SID)
     expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]?.status).toBe('error')
     injected.dismiss(SID)

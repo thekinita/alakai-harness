@@ -1,28 +1,13 @@
-/**
- * Settings shell root: the sidebar-foot trigger row plus the centered modal
- * panel with the section nav rail. In browsers below 768px the panel fills
- * the viewport and the rail turns into a horizontal strip; Windows and macOS
- * desktop windows retain the rail
- * (SettingsRoot.module.css). The shell is a pure composition face —
- * slot-owned text (trigger label, panel title, close label, sections) arrives
- * from registrants through slots; accessible names resolve from localized
- * content (trigger: shell locale; dialog: aria-labelledby the title node;
- * close: visually-hidden slot text). Modal open state and the active section
- * id belong to the declared owner store; the onboarding coordinator mounts
- * exactly one ordered registrant while the sessions-derived empty-Hero fact
- * is active. Visible dialog chrome belongs to the step, so a
- * mounted-but-deciding step paints nothing here.
- */
+/** Settings page and persistent sidebar account, recovery, and onboarding seats. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useModalLayer,
-  IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconCloseOutlineRegular, IconDataOutlineMedium,
+  Button, ConnectionIndicator, focusWithoutRing, ModalVisibilityProvider,
+  IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconDataOutlineMedium,
   IconPersonalizationOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { ConnectionIndicatorState } from '@alakai-harness/alakai-client-ui-primitives'
-import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
+import type { SettingsRootComponentProps, SettingsPageProps } from './shell-contract.ts'
 import css from './SettingsRoot.module.css'
 import { DesktopUpdateIndicator } from './DesktopUpdateIndicator.tsx'
 
@@ -41,101 +26,85 @@ function navIcon(id: string) {
   return <IconSettingsOutlineMedium size={16} />
 }
 
-type PanelProps = {
-  rows: readonly SettingsSectionRow[]
-  renderSlot: SettingsRootComponentProps['renderSlot']
-  activeId: string | undefined
-  onSelect: (id: string) => void
-  onClose: () => void
-}
-
-/**
- * Body-portaled modal layer: full-viewport mask + centered panel. Close paths: the
- * header button, a mask click, and document-level Escape (mounted only while
- * open, so the listener lifetime is the panel's).
+/** Render the main Settings page, retaining visited sections and their drafts.
+ * @param props - composed page shares.
+ * @returns the settings page.
  */
-function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelProps) {
-  // Entries can unmount underneath the requested id, so the render-time
-  // projection falls back to the first row when the id is gone.
-  const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
+export function SettingsPage({ renderSlot, useSections, useStore, actions, navigateChat, t }: SettingsPageProps) {
+  const rows = useSections(value => value)
+  const activeId = useStore(state => state.activeId)
+  const open = useStore(state => state.open)
+  const panel = useRef<HTMLElement>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (open) {
+      if (focused instanceof HTMLElement && focused !== document.body && !panel.current?.contains(focused)) {
+        previousFocus.current = focused
+      }
+      return
+    }
+    const target = previousFocus.current
+    previousFocus.current = null
+    if (target?.isConnected && (focused === document.body || panel.current?.contains(focused))
+      && target.closest('[hidden], [inert], [aria-hidden="true"], :disabled') === null) focusWithoutRing(target)
+  }, [open])
+  const active = rows.find(row => row.id === activeId)?.id ?? rows[0]?.id
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    if (active !== undefined) setVisited(previous => previous.has(active) ? previous : new Set([...previous, active]))
+  }, [active])
   const titleId = useId()
-
-  const panel = useRef<HTMLDivElement>(null)
-  useModalLayer(panel, true, onClose)
-
-  // Portalled beside #root like the Modal primitive: a covering surface mounted
-  // inside the root would precede the columns' chrome in document order, so a
-  // chrome row that declares window drag after it would override its subtraction.
-  // Beside the root, base.css's `body > :not(#root)` rule subtracts it instead.
-  return createPortal((
-    <div className={css.overlay} role="presentation">
-      <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        {/* The four seats stay direct children of the panel and take their
-            places from its grid: title and header share the first row, the
-            navigation and the active section the second. */}
-        <div className={css.navTitle} id={titleId} tabIndex={-1}
-          data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>
-        <nav className={css.nav}>
-          <div className={css.navList}>
-            {rows.map(row => (
-              <button
-                key={row.id}
-                type="button"
-                className={clsx(css.navCell, row.id === active && css.active)}
-                aria-current={row.id === active ? 'true' : undefined}
-                data-modal-autofocus={row.id === active ? '' : undefined}
-                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
-                onClick={() => { onSelect(row.id) }}
-              >
-                <span className={css.navIcon} aria-hidden="true">
-                  {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {
-                    only: row.id, fallback: navIcon(row.id),
-                  })}
-                </span>
-                <span className={css.navLabel}>{row.label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-        <div className={css.header}>
-          <div className={css.actions}>{renderSlot('settings.action', {})}</div>
-          <button type="button" className={css.close} onClick={onClose}>
-            <IconCloseOutlineRegular size={14} />
-            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
-          </button>
-        </div>
-        <div className={css.options}>
-          {active !== undefined && renderSlot('settings.section', { close: onClose }, { only: active })}
-        </div>
+  return <section ref={panel} className={css.panel} aria-labelledby={titleId}>
+    <h1 className={css.navTitle} id={titleId}>{renderSlot('settings.header', {})}</h1>
+    <nav className={css.nav} aria-labelledby={titleId}>
+      <div className={css.navList}>
+        {rows.map(row => <button key={row.id} type="button"
+          className={clsx(css.navCell, row.id === active && css.active)}
+          aria-current={row.id === active ? 'page' : undefined}
+          onFocus={event => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
+          onClick={() => { actions.select(row.id) }}>
+          <span className={css.navIcon} aria-hidden="true">
+            {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, { only: row.id, fallback: navIcon(row.id) })}
+          </span>
+          <span className={css.navLabel}>{row.label}</span>
+        </button>)}
       </div>
+    </nav>
+    <div className={css.header}><div className={css.actions}>
+      {renderSlot('settings.action', {})}
+      <Button variant="toolbar" size="sm" onClick={navigateChat}>{t('backToChat')}</Button>
+    </div></div>
+    <div className={css.options}>
+      {rows.filter(row => row.id === active || visited.has(row.id)).map(row =>
+        <div key={row.id} hidden={row.id !== active}>
+          <ModalVisibilityProvider visible={row.id === active}>
+            {renderSlot('settings.section', { close: navigateChat }, { only: row.id })}
+          </ModalVisibilityProvider>
+        </div>)}
     </div>
-  ), document.body)
+  </section>
 }
 
 /**
- * Render the settings trigger and panel.
+ * Render the sidebar account, recovery, and onboarding seats.
  * @param props - composed slot props (contract/slots.ts).
  * @returns the settings shell element tree.
  */
 export function SettingsRoot(props: SettingsRootComponentProps) {
   const {
-    wide, reconnect, useConnectionState, useSections, useOnboardingSteps, useSessions, renderSlot, t,
-    useDesktopUpdate, openDesktopUpdate, useStore, actions, useShortcuts,
+    wide, reconnect, useConnectionState, useOnboardingSteps, useSessions, renderSlot, t,
+    useDesktopUpdate, openDesktopUpdate, useStore, actions, useShortcuts, navigateSettings, navigateChat,
   } = props
-  const { open, activeId } = useStore(state => state)
+  const open = useStore(state => state.open)
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))
-  const { close, openSection } = actions
+  const openSection = (id: string) => { actions.select(id); navigateSettings() }
   const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()
   const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())
   const [showRecovery, setShowRecovery] = useState(false)
   const [holdConnecting, setHoldConnecting] = useState(false)
   const connectingShownAt = useRef<number | undefined>(undefined)
 
-  // The ledger tick keeps the nav rows fresh: registrants re-register with
-  // freshly localized text on locale change, and the trigger/header/close
-  // seats re-render through their own outlets' subscriptions.
-  const rows = useSections(s => s)
   const desktopUpdate = useDesktopUpdate(state => state)
   const connectionState = useConnectionState(state => state)
   const previousConnectionState = useRef(connectionState)
@@ -157,14 +126,11 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   }, [onboardingActive])
 
   const onboardingStepSeen = useRef(onboardingStep)
-  // An onboarding step owns the viewport and marks `#root` inert. The panel portals
-  // beside `#root`, outside that mark, so a step that appears while the panel is open
-  // takes the panel down rather than leaving it focusable behind the onboarding mask.
   useEffect(() => {
     const appeared = onboardingStepSeen.current === undefined && onboardingStep !== undefined
     onboardingStepSeen.current = onboardingStep
-    if (appeared && open) close()
-  }, [onboardingStep, open, close])
+    if (appeared && open) navigateChat()
+  }, [onboardingStep, open, navigateChat])
 
   useLayoutEffect(() => {
     const previous = previousConnectionState.current
@@ -224,22 +190,10 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
     <>
       <div className={clsx(css.triggerRow, !wide && css.railRow)}>
         {renderSlot('settings.launcher', {
-          wide, settingsOpen: open, openSettings: actions.open,
+          wide, settingsOpen: open, openSettings: navigateSettings,
           ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),
-          openOnboarding: (id) => { close(); setRequestedOnboarding(id) },
-        }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>
-          <button
-            type="button"
-            className={clsx(css.trigger, !wide && css.rail)}
-            aria-label={t('trigger')}
-            aria-keyshortcuts={shortcut?.aria}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={() => { actions.open() }}
-          >
-            {renderSlot('settings.trigger', { wide })}
-          </button>
-        </Tooltip> })}
+          openOnboarding: (id) => { navigateChat(); setRequestedOnboarding(id) },
+        })}
         <ConnectionIndicator
           state={wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}
           disconnectedLabel={t('connection.error')}
@@ -252,15 +206,6 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
           t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />
       </div>
-      {open && (
-        <SettingsPanel
-          rows={rows}
-          renderSlot={renderSlot}
-          activeId={activeId}
-          onSelect={actions.select}
-          onClose={close}
-        />
-      )}
       {/* Dialog chrome and `#root` inert ownership live inside each step's
           visible branch. A step still deciding (private facts loading)
           renders null, so nothing paints or blocks while it decides. */}

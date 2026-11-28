@@ -1,0 +1,43 @@
+- table "Statistics":
+  - rowgroup:
+    - row "Turn / step Trigger Execution Context Output Cache hit First token Model time Output speed Tool time Total time":
+      - columnheader "Turn / step"
+      - columnheader "Trigger"
+      - columnheader "Execution"
+      - columnheader "Context"
+      - columnheader "Output"
+      - columnheader "Cache hit"
+      - columnheader "First token"
+      - columnheader "Model time"
+      - columnheader "Output speed"
+      - columnheader "Tool time"
+      - columnheader "Total time"
+  - rowgroup:
+    - row "Expand or collapse turn 1 · 01-15 {{clock}} Reply with the single word LIGHTHOUSE and stop. answer · LIGHTHOUSE 10.0K 0.02K 99.50% {{duration}} {{duration}} {{throughput}} tok/s — {{duration}}":
+      - cell "Expand or collapse turn 1 · 01-15 {{clock}}":
+        - button "Expand or collapse turn 1" [expanded]: Turn 1
+        - text: · 01-15 {{clock}}
+      - cell "Reply with the single word LIGHTHOUSE and stop."
+      - cell "answer · LIGHTHOUSE"
+      - cell "10.0K"
+      - cell "0.02K"
+      - cell "99.50%"
+      - cell "{{duration}}"
+      - cell "{{duration}}"
+      - cell "{{throughput}} tok/s"
+      - cell "—"
+      - cell "{{duration}}"
+    - row "Expand or collapse the tool details of step 1 · details 01-15 {{clock}} answer · LIGHTHOUSE 10.0K 0.02K 99.50% {{duration}} {{duration}} {{throughput}} tok/s — {{duration}}":
+      - cell "Expand or collapse the tool details of step 1 · details":
+        - button "Expand or collapse the tool details of step 1": Step 1
+        - text: · details
+      - cell "01-15 {{clock}}"
+      - cell "answer · LIGHTHOUSE"
+      - cell "10.0K"
+      - cell "0.02K"
+      - cell "99.50%"
+      - cell "{{duration}}"
+      - cell "{{duration}}"
+      - cell "{{throughput}} tok/s"
+      - cell "—"
+      - cell "{{duration}}"

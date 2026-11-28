@@ -43,13 +43,26 @@ it('shows the basename while retaining the full location for hover and actions',
 })
 
 it.each([
-  ['Quarterly summary (.pdf)', 'Quarterly summary'],
-  ['季度总结（PDF）', '季度总结'],
-] as const)('omits a trailing parenthesized file suffix from %s', (description, expected) => {
+  'Quarterly summary (draft for review)',
+  'Quarterly summary (.pdf)',
+  '季度总结（PDF）',
+] as const)('retains the complete recorded description %s', (description) => {
   const p = props()
   const view = render(<PresentedFileCard {...p} file={{ ...p.file, description }} />)
-  expect(view.getByText(expected)).toBeTruthy()
-  expect(view.queryByText(description)).toBeNull()
+  const detail = view.getByText(description)
+  expect(detail).toBeTruthy()
+  expect(view.getByRole('button', { name: 'Preview out/report.pdf in sidebar' }).getAttribute('aria-describedby')).toBe(detail.id)
+})
+
+it('keeps preview available and announces native failure without replacing the file identity', () => {
+  const p = props()
+  const view = render(<PresentedFileCard {...p} phase="nativeUnavailable" />)
+  expect(view.getByRole('status').textContent).toBe(en['presented.nativeUnavailable'])
+  expect(view.getByText('report.pdf')).toBeTruthy()
+  fireEvent.click(view.getByRole('button', { name: 'Preview out/report.pdf in sidebar' }))
+  expect(p.onPreview).toHaveBeenCalledOnce()
+  view.rerender(<PresentedFileCard {...p} phase="opening" />)
+  expect(view.container.querySelector('[data-presented-file]')?.getAttribute('aria-busy')).toBe('true')
 })
 
 

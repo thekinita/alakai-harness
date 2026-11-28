@@ -2,9 +2,11 @@ import { unsupportedModel } from '@alakai-harness/alakai-agent-loop-testkit'
 import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import { describe, expect, expectTypeOf, it, onTestFinished } from 'vitest'
 import { Context, Service, symbols } from '@deepseek-ai/cordis'
-import { Session, SessionId } from '@alakai-harness/alakai-session'
-import AgentRegistry, { agentEvents } from '@alakai-harness/alakai-agent'
+import { Session, SessionId, SessionSeq } from '@alakai-harness/alakai-session'
+import AgentRegistry, { agentEvents, WorkspaceIsolationUnavailableError } from '@alakai-harness/alakai-agent'
 import TypertRegistry from '@alakai-harness/alakai-typert-registry'
+import { brandString } from '@alakai-harness/alakai-brand'
+import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
 
 import type {
   Agent,
@@ -42,6 +44,131 @@ function stubAgent(rawId: string, overrides: Partial<Agent> = {}): Agent {
 }
 
 describe('AgentRegistry', () => {
+  it('keeps recorded modes and refuses to resume mixed-Host Sessions with missing strict authority', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry)
+    const root = 'C:\\strict-project'
+    const workspaceId = brandString<WorkspaceId>('mixed-workspace')
+    ctx.provide('workspaceSessionPlacements', {
+      supportsSessionPlacement: true,
+      sessionPlacementWorkspace: () => workspaceId,
+      assertSessionPlacementAttached: () => {},
+      verifySessionPlacement: async () => ({ kind: 'workspace', workspaceId, root, identity: { device: '1', inode: '2', birthtimeNs: '1' } }),
+    })
+    let checkpoint: 'session' | 'directory' | 'absent' = 'directory'
+    ctx.provide('strictWorkspaceHistory', {
+      async legacyRecord() { return checkpoint },
+      async load() { return undefined },
+      async save() {},
+    })
+    const id = SessionId('mixed-mode')
+    const session = Session.create(id, undefined, { ...Session.create(id).header, cwd: root })
+    const signal = new AbortController().signal
+    const options = { resumeSessionId: id }
+    await expect(ctx.agents.sessionExecutionMode(id)).resolves.toBe('unknown')
+    await expect(ctx.agents.prepareResume(options, session.header, [], signal)).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    checkpoint = 'session'
+    await expect(ctx.agents.sessionExecutionMode(id)).resolves.toBe('strict')
+    const modeEvent = { type: 'session/execution-mode', seq: SessionSeq(0), time: 1 } as const
+    await expect(ctx.agents.prepareResume(options, session.header, [{ ...modeEvent, data: { mode: 'strict' } }], signal))
+      .rejects.toThrow(WorkspaceIsolationUnavailableError)
+    checkpoint = 'directory'
+    await expect(ctx.agents.prepareResume(options, session.header, [{ ...modeEvent, data: { mode: 'ordinary' } }], signal))
+      .resolves.toMatchObject({ strict: false })
+    checkpoint = 'absent'
+    await expect(ctx.agents.sessionExecutionMode(id)).resolves.toBe('ordinary')
+  })
+
+  it('refuses Agent creation, resume and publication on a Host requiring strict workspace isolation', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
+    const agent = stubAgent('strict-workspace')
+    ctx.agents.setFactory({
+      createAgent: async () => { throw new Error('called factory create') },
+      resume: async () => { throw new Error('called factory resume') },
+    })
+
+    await expect(ctx.agents.create({ sessionId: agent.id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    await expect(ctx.agents.resume({ resumeSessionId: agent.id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    expect(() => ctx.agents.enter(agent)).toThrow(WorkspaceIsolationUnavailableError)
+    expect(ctx.agents.list()).toEqual([])
+  })
+
+  it('requires a reserved Session and completed preparation even with a strict activation provider present', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
+    ctx.provide('strictWorkspaceActivation', {
+      signal: new AbortController().signal,
+      async prepare() { throw new Error('An unplaced Agent reached strict preparation') },
+    })
+    const agent = stubAgent('strict-unplaced')
+    expect(ctx.agents.canPrepareStrictWorkspaceAgent).toBe(true)
+    await expect(ctx.agents.create({ sessionId: agent.id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    expect(() => ctx.agents.enter(agent)).toThrow(WorkspaceIsolationUnavailableError)
+    expect(ctx.agents.get(agent.id)).toBeUndefined()
+  })
+
+  it('admits the exact checkpointed strict journal and refuses an appended event or a different directory identity', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
+    const root = 'C:\\strict-project'
+    const workspaceId = brandString<WorkspaceId>('test-workspace')
+    let inode = '10'
+    ctx.provide('workspaceSessionPlacements', {
+      supportsSessionPlacement: true,
+      sessionPlacementWorkspace: () => workspaceId,
+      assertSessionPlacementAttached: () => {},
+      verifySessionPlacement: async () => ({ kind: 'workspace', workspaceId, root, identity: { device: '1', inode, birthtimeNs: '1' } }),
+    })
+    const id = SessionId('verified-journal')
+    const session = Session.create(id, undefined, { ...Session.create(id).header, cwd: root })
+    const agent = stubAgent(id, { ctx, session })
+    let checkpoint: string | undefined
+    ctx.provide('strictWorkspaceActivation', {
+      signal: new AbortController().signal,
+      history: {
+        async load() { return checkpoint },
+        async save(_sessionId, value) { checkpoint = value },
+      },
+      async prepare() {},
+    })
+    const signal = new AbortController().signal
+    const firstEvent = session.append('turn/start', { turn: 1 })
+    const lastEvent = session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const events = [firstEvent, lastEvent]
+    let openEvents = events
+    ctx.agents.setFactory({
+      async createAgent(_owner, options) {
+        ctx.agents.assertAgentCreationAvailable(options)
+        await options.setup?.(ctx, agent, signal)
+        return { agent, async dispose() {} }
+      },
+      async resume(_owner, options) {
+        const prepared = await ctx.agents.prepareResume(options, { ...session.header, delegationDepth: 0 }, openEvents, signal)
+        await prepared.setup?.(ctx, agent, signal)
+        return { agent, async dispose() {} }
+      },
+    })
+    await expect(ctx.agents.resume({ resumeSessionId: id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    await ctx.agents.create({ sessionId: id })
+    await ctx.agents.strictHistoryCheckpoint(agent)?.()
+    expect(checkpoint).toMatch(/^[0-9a-f]{64}$/u)
+    expect((await ctx.agents.resume({ resumeSessionId: id })).agent).toBe(agent)
+    openEvents = [...events, session.append('turn/start', { turn: 2 })]
+    await expect(ctx.agents.resume({ resumeSessionId: id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    openEvents = events
+    inode = '11'
+    await expect(ctx.agents.resume({ resumeSessionId: id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+  })
+
   it('waits for its projection owner and reads turn positions without a loop', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())

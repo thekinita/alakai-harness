@@ -1,4 +1,4 @@
-import { fileExtension, FileTypeIcon, fileSizeText, IconCloseFillRegular } from '@alakai-harness/alakai-client-ui-primitives'
+import { fileExtension, FileTypeIcon, fileSizeText, IconCloseFillRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import css from './FileCard.module.css'
 
 /** Localized strings consumed by one pending-file card. */
@@ -18,14 +18,20 @@ export interface FileCardLabels {
 /** Upload display state resolved by the owner. */
 export type FileCardState = 'uploading' | 'ready' | 'error'
 
-/** One pending file card: type glyph, name, size or upload status, remove, retry. */
+/**
+ * Show a draft file, upload progress, and retry or a non-retryable Host refusal.
+ * @param props - file metadata, localized status, refusal, and owner-controlled actions.
+ * @returns the card with independent removal and accessible upload progress.
+ */
 export function FileCard({
-  name, bytes, state, progress, labels, onRemove, onRetry,
+  name, bytes, state, progress, refusal, labels, onRemove, onRetry,
 }: {
   name: string
-  bytes: number
+  bytes?: number | undefined
   state: FileCardState
   progress?: number
+  /** Host refusal that requires removal or replacement instead of repeating the upload. */
+  refusal?: string
   labels: FileCardLabels
   onRemove: () => void
   onRetry: () => void
@@ -34,20 +40,29 @@ export function FileCard({
   const meta = state === 'uploading'
     ? labels.uploading
     : state === 'error'
-      ? labels.failed
-      : [extension, fileSizeText(bytes)].filter(part => part !== '').join(' ')
-  const retryable = state === 'error'
+      ? refusal ?? labels.failed
+      : [extension, bytes === undefined ? '' : fileSizeText(bytes)].filter(part => part !== '').join(' ')
+  const retryable = state === 'error' && refusal === undefined
+  const progressValue = progress === undefined ? undefined : Math.min(1, Math.max(0, progress)) * 100
   return (
     <div
-      className={`${css.card}${retryable ? ` ${css.failed}` : ''}`}
+      className={`${css.card}${state === 'error' ? ` ${css.failed}` : ''}`}
       title={name}
+      aria-busy={state === 'uploading'}
     >
       <span className={css.icon} aria-hidden>
         {state === 'uploading'
           ? <span className={css.spinner} />
           : <FileTypeIcon path={name} />}
       </span>
-      {retryable
+      {state === 'error' && refusal !== undefined
+        ? <Tooltip label={refusal} side="top" portal openOnClick>
+          <button type="button" className={`${css.body} ${css.refusal}`} aria-label={refusal} title="">
+            <span className={css.name}>{name}</span>
+            <span className={`${css.meta} ${css.metaFailed}`}>{meta}</span>
+          </button>
+        </Tooltip>
+        : retryable
         ? (
           <button type="button" className={`${css.body} ${css.retry}`} aria-label={labels.retry} onClick={onRetry}>
             <span className={css.name}>{name}</span>
@@ -62,17 +77,18 @@ export function FileCard({
         )}
       <button
         type="button"
-        className={retryable ? `${css.remove} ${css.removeFailed}` : css.remove}
+        className={state === 'error' ? `${css.remove} ${css.removeFailed}` : css.remove}
         aria-label={labels.remove}
         onClick={onRemove}
       >
         <IconCloseFillRegular size={12} />
       </button>
       {state === 'uploading' && (
-        <span className={css.progressTrack} aria-hidden>
+        <span className={css.progressTrack} role="progressbar" aria-label={`${labels.uploading} ${name}`}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressValue}>
           <span
             className={css.progressBar}
-            style={progress === undefined ? undefined : { width: `${String(Math.min(1, Math.max(0, progress)) * 100)}%` }}
+            style={progressValue === undefined ? undefined : { width: `${String(progressValue)}%` }}
           />
         </span>
       )}

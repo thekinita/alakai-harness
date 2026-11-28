@@ -1,55 +1,62 @@
-/* The framework-free boot page cannot depend on theme delivery succeeding. */
-
+/* These fallback values also cover a failure to load the theme plugin. */
 .boot {
-  --alakai-boot-label-primary: #0f1115;
-  --alakai-boot-label-secondary: #61666b;
-  --alakai-boot-label-tertiary: #81858c;
-  --alakai-boot-border: rgb(0 0 0 / 10%);
-  --alakai-boot-brand: #0f1115;
+  --boot-canvas: light-dark(#fff, #18171d);
+  --boot-ink: light-dark(#18171d, #fbfafd);
+  --boot-quiet: light-dark(#535158, #bfbcc6);
+  --boot-track: light-dark(#dcdcde, #535158);
+  --boot-danger-fill: light-dark(#fcf1ef, #3e1c1f);
+  --boot-danger-border: light-dark(#dd2b0e, #f57f6c);
 
+  box-sizing: border-box;
   height: 100%;
   display: grid;
-  place-items: center;
-  background: var(--dsw-alias-bg-base, var(--alakai-boot-bg, Canvas));
-}
-
-:global(body[data-ds-dark-theme]) .boot {
-  --alakai-boot-label-primary: #f9fafb;
-  --alakai-boot-label-secondary: #cfd3d6;
-  --alakai-boot-label-tertiary: #adb2b8;
-  --alakai-boot-border: rgb(255 255 255 / 12%);
-  --alakai-boot-brand: #f9fafb;
+  overflow: auto;
+  place-items: safe center;
+  padding: 24px 16px;
+  color: var(--gl-text-color-default, var(--boot-ink));
+  background: var(--alakai-shell-underlay, var(--alakai-boot-bg, var(--boot-canvas)));
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  justify-items: center;
   gap: 16px;
+  max-inline-size: min(100%, 480px);
+  min-inline-size: 0;
 }
 
 .wordmark {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--dsw-alias-label-primary, var(--alakai-boot-label-primary));
+  color: var(--gl-text-color-heading, var(--boot-ink));
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 500;
+  text-align: center;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hint {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, var(--alakai-boot-label-tertiary));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.status .hint {
+  color: var(--gl-text-color-subtle, var(--boot-quiet));
 }
 
 .spinner {
   position: relative;
-  width: 20px;
-  height: 20px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
   border-radius: 50%;
   corner-shape: round;
-  border: 2px solid var(--dsw-alias-border-l2, var(--alakai-boot-border));
-  animation: spin 0.8s linear infinite;
+  border: 2px solid var(--gl-spinner-track-color-default, var(--boot-track));
 }
 
 .spinner::after {
@@ -58,11 +65,14 @@
   inset: -2px;
   border-radius: inherit;
   background: conic-gradient(
-    var(--dsw-alias-brand-primary, var(--alakai-boot-brand)) var(--alakai-boot-arc, 72deg),
+    var(--gl-spinner-segment-color-default, var(--boot-quiet)) var(--alakai-boot-arc, 72deg),
     transparent 0
   );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 0.8s linear infinite; }
 }
 
 @keyframes spin {
@@ -70,34 +80,34 @@
 }
 
 .failed {
-  max-width: 480px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
+  min-inline-size: 0;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--gl-alert-danger-border-color, var(--boot-danger-border));
+  border-radius: var(--dsw-radius-sm, 4px);
+  background: var(--gl-alert-danger-background-color, var(--boot-danger-fill));
+  overflow-wrap: anywhere;
 }
 
 .failedTitle {
+  color: var(--gl-alert-danger-title-color, var(--boot-ink));
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.failed summary {
+  width: fit-content;
   font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary, var(--alakai-boot-label-primary));
+  line-height: 1.5;
+  cursor: pointer;
 }
 
 .failedItem {
-  font-family: var(
-    --ds-font-family-code,
-    'SF Mono',
-    'JetBrains Mono',
-    'Fira Code',
-    Consolas,
-    'Liberation Mono',
-    Menlo,
-    Courier,
-    'PingFang SC',
-    'Microsoft YaHei'
-  );
+  margin-block-start: 8px;
+  font-family: var(--ds-font-family-code, 'GitLab Mono', 'GitLab Sans', monospace);
   font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary, var(--alakai-boot-label-secondary));
+  line-height: 1.5;
   white-space: pre-wrap;
 }

@@ -94,9 +94,7 @@ export function mountViewerStatusBanner(
   element.className = css.banner ?? ''
   element.setAttribute('role', 'status')
   element.setAttribute('aria-live', 'polite')
-  // Layout stays inline because this element belongs to the served page rather than to the client UI's
-  // own surfaces; its colors live in the module stylesheet, whose `Canvas`/`CanvasText` fallbacks keep
-  // the banner readable when that stylesheet never loads.
+  // Placement survives a missing module stylesheet during viewer boot.
   Object.assign(element.style, {
     position: 'fixed',
     left: '50%',
@@ -104,10 +102,6 @@ export function mountViewerStatusBanner(
     transform: 'translateX(-50%)',
     zIndex: '2147483000',
     maxWidth: 'min(640px, calc(100vw - 32px))',
-    padding: '12px 16px',
-    borderRadius: '10px',
-    font: '13px/1.5 system-ui, sans-serif',
-    textAlign: 'center',
     display: 'none',
   } satisfies Partial<CSSStyleDeclaration>)
   const listeners: (() => void)[] = []
@@ -119,6 +113,7 @@ export function mountViewerStatusBanner(
   return {
     update(status) {
       clear()
+      element.dataset.liveshareStatus = status
       if (status === 'ready') {
         element.style.display = 'none'
         return
@@ -126,29 +121,30 @@ export function mountViewerStatusBanner(
       const step = STATUS_STEPS[status]
       const message = doc.createElement('div')
       message.id = 'liveshare-viewer-status-message'
+      message.className = css.message ?? ''
       message.textContent = t(step.message)
       element.append(message)
       if (step.hint !== undefined) {
         const hint = doc.createElement('div')
         hint.id = 'liveshare-viewer-status-hint'
-        hint.style.opacity = '0.8'
-        hint.style.fontSize = '12px'
-        hint.style.marginTop = '2px'
+        hint.className = css.hint ?? ''
         hint.textContent = t(step.hint)
         element.append(hint)
       }
+      const actions = doc.createElement('div')
+      actions.className = css.actions ?? ''
       for (const action of step.actions) {
         const button = doc.createElement('button')
         button.type = 'button'
         button.dataset.liveshareAction = action.kind
         button.textContent = t(action.label)
-        button.style.marginTop = '8px'
-        button.style.cursor = 'pointer'
+        button.className = css.action ?? ''
         const click = (): void => { onAction(action.kind) }
         button.addEventListener('click', click)
         listeners.push(() => { button.removeEventListener('click', click) })
-        element.append(button)
+        actions.append(button)
       }
+      if (step.actions.length > 0) element.append(actions)
       element.style.display = 'block'
     },
     dispose() {

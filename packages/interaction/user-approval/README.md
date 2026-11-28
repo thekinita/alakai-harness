@@ -44,7 +44,7 @@ The effective policy is the one set for the session, falling back to the configu
 |---|---|---|
 | `policy` | `ask` | Default for sessions without an `approval/policy` override |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#alakai-harnessalakai-user-approval) is the exhaustive source for every accepted field and its JSDoc. `setPolicy(agent, policy)` switches a live agent and queues the switch notice described under Model Experience for its next model step; `setApprovalPolicy(session, policy)` is the direct durable write path used by session initialization.
+The generated [configuration catalog](../../../docs/config-catalog.md#alakai-harnessalakai-user-approval) is the exhaustive source for every accepted field and its JSDoc. `setPolicy(agent, policy)` changes a live Agent's policy and queues the switch notice for ordinary execution. Strict execution receives the current policy through request context. `setApprovalPolicy(session, policy)` is the direct durable write path used by Session initialization.
 
 ### Requesting a decision
 

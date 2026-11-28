@@ -25,6 +25,8 @@ Use this executor when models should call tools through `run_code` programs. Mou
 
 Add this row to a composition with `alakai-tools` mounted. The nearest scoped executor selects tool behavior; one scope permits only one executor.
 
+A strict Host supplies one verified runtime and admits the executor’s exact `run_code` definition. The generated SDK contains only the Session’s approved nested definitions. Every invocation validates the same live Session authority.
+
 ```yaml
 - name: '@alakai-harness/alakai-tool-executor-ptc'
   config:

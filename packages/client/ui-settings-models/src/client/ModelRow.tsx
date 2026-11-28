@@ -49,7 +49,7 @@ function rowHalf(event: DragEvent<HTMLElement>): 'before' | 'after' {
 }
 
 /**
- * Render model fields with the display name in the expanded area of narrow rows.
+ * Render model fields with the display name on a second line in narrow rows.
  * @param props - drafted fields and their owning editor's actions.
  * @returns one expandable model entry.
  */

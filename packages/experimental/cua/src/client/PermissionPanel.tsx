@@ -1,5 +1,5 @@
 /** Native permission status and revocable application consent on the existing plugin page. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, IconSettingsOutlineRegular, Modal, Toast } from '@alakai-harness/alakai-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
@@ -88,9 +88,12 @@ function Applications({ title, apps, icons, onAction, label, disabled }: {
       <div className={css.application} title={app.executablePath}>
         {app.executablePath !== undefined && icons?.[app.executablePath] !== undefined ? <img src={icons[app.executablePath]} alt="" width={32} height={32} draggable={false} />
           : <span className={css.iconPlaceholder} aria-hidden />}
-        <strong>{app.name}</strong>
+        <div className={css.applicationIdentity}>
+          <strong>{app.name}</strong>
+          {app.executablePath !== undefined && <span className={css.applicationPath}>{app.executablePath}</span>}
+        </div>
       </div>
-      <Button size="sm" variant="outline" disabled={disabled} onClick={() => { onAction(app.id) }}>{label}</Button>
+      <Button size="sm" variant="outline" data-cua-application-action={app.id} disabled={disabled} onClick={() => { onAction(app.id) }}>{label}</Button>
     </li>)}</ul>
   </section>
 }
@@ -140,6 +143,19 @@ export function PermissionPanel(props: PermissionPanelProps) {
   const appsBusy = transitioning || state.applications.busy
   const loading = observed === null && state.system.error === null
   const application = state.system.error !== null ? undefined : observed?.launchApplication
+  const applicationsHeading = useRef<HTMLHeadingElement>(null)
+  const focusedApplication = useRef<HTMLElement | null>(null)
+  const manageApplication = (action: PermissionProps['revoke'], id: CuaApplicationGrant['id']) => {
+    const focused = document.activeElement
+    focusedApplication.current = focused instanceof HTMLElement && focused.dataset.cuaApplicationAction === id ? focused : null
+    action(id)
+  }
+  useEffect(() => {
+    const previous = focusedApplication.current
+    if (previous === null || previous.isConnected) return
+    focusedApplication.current = null
+    if (document.activeElement === document.body) applicationsHeading.current?.focus({ preventScroll: true })
+  }, [apps])
   useEffect(() => {
     refresh()
     window.addEventListener('focus', refresh)
@@ -169,18 +185,19 @@ export function PermissionPanel(props: PermissionPanelProps) {
       <p>{t('permissionHint')}</p>
     </section>
     <section className={css.panel} aria-label={t('applicationsTitle')}>
-      <h3>{t('applicationsTitle')}</h3>
+      <h3 ref={applicationsHeading} tabIndex={-1}>{t('applicationsTitle')}</h3>
       <div className={css.card}>
         {(['applications', 'icons'] as const).map(key => state[key].error !== null && <div className={css.notice} role="alert" key={key}>
           <span className={css.error}>{t(key === 'applications' ? 'applicationsFailed' : 'iconsFailed', { message: state[key].error })}</span>
           <Button size="sm" variant="outline" disabled={transitioning || state[key].busy} onClick={refresh}>{t('retry')}</Button>
         </div>)}
-        {apps === null ? <p className={css.emptyState}><span className={css.appsPlaceholder} aria-hidden>{t('noApps')}</span></p> : <>
+        {apps === null ? state.applications.error === null && <p className={css.emptyState}><span className={css.appsPlaceholder} aria-hidden>{t('noApps')}</span></p> : <>
+          {!apps.persistentAvailable && <p className={css.emptyState} role="status">{t('persistentAccessUnavailable')}</p>}
           {apps.allowedApps.length === 0 && apps.blockedApps.length === 0 && <p className={css.emptyState}>{t('noApps')}</p>}
           {apps.allowedApps.length > 0 && <Applications title={t('allowedApps')} apps={apps.allowedApps} icons={state.icons.value}
-            onAction={props.revoke} label={t('revoke')} disabled={appsBusy || !apps.persistentAvailable} />}
+            onAction={id => { manageApplication(props.revoke, id) }} label={t('revoke')} disabled={appsBusy || !apps.persistentAvailable} />}
           {apps.blockedApps.length > 0 && <Applications title={t('blockedApps')} apps={apps.blockedApps} icons={state.icons.value}
-            onAction={props.retryApproval} label={t('retryApproval')} disabled={appsBusy} />}
+            onAction={id => { manageApplication(props.retryApproval, id) }} label={t('retryApproval')} disabled={appsBusy} />}
         </>}
       </div>
     </section>

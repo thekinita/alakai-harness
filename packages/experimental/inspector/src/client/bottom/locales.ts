@@ -3,9 +3,12 @@
 export const en = {
   title: 'NodeJS inspector',
   toggle: 'Toggle NodeJS inspector',
-  close: 'Collapse',
+  collapsePanel: 'Collapse',
   resize: 'Resize NodeJS inspector panel',
   frameTitle: 'NodeJS inspector',
+  frameLoading: 'Loading Chrome DevTools',
+  frameLoadFailed: 'Chrome DevTools could not load.',
+  retryFrame: 'Retry',
 }
 
 declare module '@alakai-harness/alakai-client-ui-slots' {
@@ -19,7 +22,10 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
 export const ru = {
   title: 'NodeJS инспектор',
   toggle: 'Переключить инспектор NodeJS',
-  close: 'Свернуть',
+  collapsePanel: 'Свернуть',
   resize: 'Изменение размера панели инспектора NodeJS',
   frameTitle: 'NodeJS инспектор',
+  frameLoading: 'Загрузка Chrome DevTools',
+  frameLoadFailed: 'Не удалось загрузить Chrome DevTools.',
+  retryFrame: 'Повторить',
 } satisfies Record<keyof typeof en, string>

@@ -1,6 +1,6 @@
 /** Body of the forge sidebar tab: where the Session works, its local changes, and the change requests it created or pushed. */
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
   Button, IconBranchOutlineRegular, IconCopyOutlineRegular, IconFolderCloseRegular, IconWarningTriangleOutlineRegular, StateDot, Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -75,18 +75,23 @@ function Checkout({ state, home, restore, copyPath, t }: {
   const checkout = state.checkout
   const label = checkoutLabel(state, home, t)
   if (label === undefined) {
-    if (checkout.state === 'none') return <div className={css.checkout}>{t('checkout.none')}</div>
+    if (checkout.state === 'none') {
+      return <div className={css.checkout}><IconFolderCloseRegular size={14} className={css.checkoutIcon} />{t('checkout.none')}</div>
+    }
     if (checkout.state !== 'failed') return null
     return (
-      <Tooltip label={checkout.message} side="bottom">
-        <div className={css.checkout} tabIndex={0}>{t('checkout.failed')}</div>
+      <Tooltip label={checkout.message} side="bottom" portal openOnClick>
+        <button type="button" className={css.checkout} data-failed="">
+          <IconWarningTriangleOutlineRegular size={14} className={css.checkoutIcon} />
+          {t('checkout.failed')}
+        </button>
       </Tooltip>
     )
   }
   const copyLabel = t(label.worktree ? 'checkout.copyWorktreePath' : 'checkout.copyProjectPath')
   return (
     <div className={css.checkout} data-forge-checkout="" data-missing={label.missing ? '' : undefined}>
-      <Tooltip label={label.tooltip} side="bottom">
+      <Tooltip label={label.tooltip} side="bottom" portal>
         <span className={css.checkoutName} tabIndex={0}>
           {label.missing
             ? <IconWarningTriangleOutlineRegular size={14} className={css.checkoutIcon} />
@@ -99,7 +104,7 @@ function Checkout({ state, home, restore, copyPath, t }: {
         </span>
       </Tooltip>
       <span className={css.checkoutNote}>{label.kind}</span>
-      <Tooltip label={copyLabel} side="bottom">
+      <Tooltip label={copyLabel} side="bottom" portal>
         <button type="button" className={`${css.iconButton} ${css.checkoutCopy}`} aria-label={copyLabel} onClick={() => { copyPath(label.path) }}>
           <IconCopyOutlineRegular size={14} />
         </button>
@@ -128,7 +133,7 @@ function SignIn({ state, copyText, t }: {
   if (repository === null || readiness === null || readiness.state === 'ready') return null
   const host = repository.host
   if (readiness.state === 'unavailable') {
-    return <div className={css.banner} role="status">{t('signin.unavailable', { host, message: readiness.message ?? '' })}</div>
+    return <div className={css.banner} role="status" data-tone="warning">{t('signin.unavailable', { host, message: readiness.message ?? '' })}</div>
   }
   const command = repository.forge === 'github' ? `gh auth login --hostname ${host}` : undefined
   return (
@@ -166,6 +171,7 @@ export function ForgeTab({
   const locale = useLocale(value => value)
   const { tab } = useTabInfo()
   const visible = tab.visible
+  const sectionId = useId()
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   useEffect(() => {
@@ -179,7 +185,9 @@ export function ForgeTab({
       <Button size="sm" variant="outline" onClick={reconnect}>{t('retry')}</Button>
     </div>
   )
-  if (state === null) return <div className={css.centered}>{disconnected || <StateDot state="ongoing" />}</div>
+  if (state === null) {
+    return <div className={css.centered} aria-busy={!snapshot.disconnected}>{disconnected || <StateDot state="ongoing" />}</div>
+  }
   const viewChanges = (source: ChangesSource, path?: string): void => {
     tab.actions.openResource(changesAddress({ sessionId, source }), path === undefined ? undefined : { params: { path } })
   }
@@ -202,6 +210,13 @@ export function ForgeTab({
   }
   const now = Date.now()
   const count = state.changeRequests.length
+  const emptyLoading = count === 0 && !snapshot.disconnected && (
+    state.checkout.state === 'pending'
+    || (state.checkout.state === 'ready' && state.repository !== null && state.readiness === null)
+  )
+  const empty = count === 0 && !snapshot.disconnected && state.checkout.state === 'ready' && (
+    state.repository === null ? 'changes.unbound' : state.readiness?.state === 'ready' ? 'changes.empty' : null
+  )
   return (
     <div className={css.root} data-forge-panel="">
       {disconnected}
@@ -215,39 +230,39 @@ export function ForgeTab({
           t={t}
         />
       )}
-      <section className={css.section}>
+      <section className={css.section} aria-labelledby={sectionId} aria-busy={emptyLoading}>
         <div className={css.sectionHeader}>
-          <h3 className={css.sectionTitle}>{t('changes.title', { count })}</h3>
-          <Tooltip label={t('refresh')} side="top">
+          <h3 id={sectionId} className={css.sectionTitle}>{t('changes.title', { count })}</h3>
+          <Tooltip label={t('refresh')} side="top" portal>
             <button type="button" className={css.iconButton} aria-label={t('refresh')} aria-disabled={refreshing} onClick={startRefresh}>
               <RefreshGlyph busy={refreshing} size={14} />
             </button>
           </Tooltip>
         </div>
         <SignIn state={state} copyText={copyText} t={t} />
-        {count === 0
-          ? (
-            <div className={css.empty}>
-              <p className={css.emptyTitle}>{t('changes.empty')}</p>
-              <p className={css.emptyHint}>{t('changes.emptyHint')}</p>
-            </div>
-          )
-          : (
-            <ul className={css.list}>
-              {state.changeRequests.map(entry => (
-                <ChangeRequestCard
-                  key={entry.url}
-                  entry={entry}
-                  expanded={expanded.has(entry.url)}
-                  onToggle={() => { toggle(entry.url) }}
-                  now={now}
-                  actions={actions}
-                  locale={locale}
-                  t={t}
-                />
-              ))}
-            </ul>
-          )}
+        {emptyLoading && <div className={css.empty}><StateDot state="ongoing" /></div>}
+        {empty && (
+          <div className={css.empty}>
+            <p className={css.emptyTitle}>{t(empty)}</p>
+            {empty === 'changes.empty' && <p className={css.emptyHint}>{t('changes.emptyHint')}</p>}
+          </div>
+        )}
+        {count > 0 && (
+          <ul className={css.list}>
+            {state.changeRequests.map(entry => (
+              <ChangeRequestCard
+                key={entry.url}
+                entry={entry}
+                expanded={expanded.has(entry.url)}
+                onToggle={() => { toggle(entry.url) }}
+                now={now}
+                actions={actions}
+                locale={locale}
+                t={t}
+              />
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   )

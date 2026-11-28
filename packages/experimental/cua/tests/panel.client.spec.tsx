@@ -212,14 +212,14 @@ it('keeps permission guidance open while a fresh observation is pending', () => 
   expect(screen.getByRole('dialog')).toBe(dialog)
 })
 
-it('shows application icons and names while keeping the executable path in the tooltip', () => {
+it('shows application icons and the complete executable identity without requiring hover', () => {
   const f = fixture()
   render(<PermissionPanel {...f.props} />)
   f.publish({ ...observe({ ...value, allowedApps: [{ id: 'a'.repeat(64) as CuaApplicationId,
     name: 'Calculator', executablePath: '/Applications/Calculator.app/Contents/MacOS/Calculator' }] }),
   icons: { value: { '/Applications/Calculator.app/Contents/MacOS/Calculator': 'data:image/png;base64,aWNvbg==' }, busy: false, error: null }, busy: false })
   expect(screen.getByText('Calculator')).toBeTruthy()
-  expect(screen.queryByText('/Applications/Calculator.app/Contents/MacOS/Calculator')).toBeNull()
+  expect(screen.getByText('/Applications/Calculator.app/Contents/MacOS/Calculator')).toBeTruthy()
   const identity = screen.getByTitle('/Applications/Calculator.app/Contents/MacOS/Calculator')
   expect(identity.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,aWNvbg==')
 })
@@ -431,4 +431,79 @@ it('retains a known read-only configuration and query failure throughout managem
   expect(screen.getByText(en.applicationsFailed.replace('{message}', 'offline'))).toBe(query)
   view.unmount()
   expect(f.state.getSnapshot().changing).toBe(true)
+})
+
+it.each([en, ru])('keeps identically named application decisions distinct by executable identity', (dictionary) => {
+  const f = fixture()
+  const name = 'Application identity with a long unbroken suffix '.concat('application'.repeat(12))
+  const allowed = { id: 'a'.repeat(64) as CuaApplicationId, name, executablePath: `/Applications/${'nested-directory/'.repeat(12)}Approved.app` }
+  const blocked = { id: 'b'.repeat(64) as CuaApplicationId, name, executablePath: `/Applications/${'nested-directory/'.repeat(12)}Refused.app` }
+  f.publish(observe({ ...value, allowedApps: [allowed], blockedApps: [blocked] }))
+  render(<PermissionPanel {...f.props} t={makeTranslate(dictionary)} />)
+  const allowedRow = screen.getByText(allowed.executablePath).closest('li')!
+  const blockedRow = screen.getByText(blocked.executablePath).closest('li')!
+  expect(within(allowedRow).getByText(name)).toBeTruthy()
+  expect(within(blockedRow).getByText(name)).toBeTruthy()
+  fireEvent.click(within(allowedRow).getByRole('button', { name: dictionary.revoke }))
+  expect(f.props.revoke).toHaveBeenCalledWith(allowed.id)
+  fireEvent.click(within(blockedRow).getByRole('button', { name: dictionary.retryApproval }))
+  expect(f.props.retryApproval).toHaveBeenCalledWith(blocked.id)
+  expect(f.props.request).not.toHaveBeenCalled()
+  expect(f.props.setPtcDefault).not.toHaveBeenCalled()
+  expect(f.props.setPersistentPtc).not.toHaveBeenCalled()
+})
+
+it.each([en, ru])('explains unavailable persistent access without enabling saved grants', (dictionary) => {
+  const f = fixture()
+  f.publish(observe({ ...value, persistentAvailable: false,
+    allowedApps: [{ id: 'a'.repeat(64) as CuaApplicationId, name: 'Retained application' }] }))
+  render(<PermissionPanel {...f.props} t={makeTranslate(dictionary)} />)
+  expect(screen.getByRole('status').textContent).toBe(dictionary.persistentAccessUnavailable)
+  const revoke = screen.getByRole('button', { name: dictionary.revoke })
+  expect(revoke.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(revoke)
+  expect(f.props.revoke).not.toHaveBeenCalled()
+})
+
+it.each(['allowed', 'blocked'] as const)('returns focus to application management after removing the focused %s decision', (kind) => {
+  const f = fixture()
+  const app = { id: 'a'.repeat(64) as CuaApplicationId, name: 'Focused application', executablePath: '/Applications/Focused.app' }
+  f.publish(observe({ ...value, allowedApps: kind === 'allowed' ? [app] : [], blockedApps: kind === 'blocked' ? [app] : [] }))
+  render(<PermissionPanel {...f.props} />)
+  const action = screen.getByRole('button', { name: kind === 'allowed' ? en.revoke : en.retryApproval })
+  action.focus()
+  fireEvent.click(action)
+  f.publish({ applications: { value, busy: false, error: null } })
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.applicationsTitle }))
+  expect(screen.getByText(en.noApps)).toBeTruthy()
+})
+
+it('preserves a focused application action through observations and leaves later user focus alone', () => {
+  const f = fixture()
+  const app = { id: 'a'.repeat(64) as CuaApplicationId, name: 'Focused application', executablePath: '/Applications/Focused.app' }
+  f.publish(observe({ ...value, allowedApps: [app] }))
+  const view = render(<PermissionPanel {...f.props} />)
+  const revoke = screen.getByRole('button', { name: en.revoke })
+  revoke.focus()
+  f.publish({ icons: { value: { [app.executablePath]: 'data:image/png;base64,aWNvbg==' }, busy: false, error: null } })
+  view.rerender(<PermissionPanel {...f.props} />)
+  expect(document.activeElement).toBe(revoke)
+  fireEvent.click(revoke)
+  const request = screen.getByRole('button', { name: en.request })
+  request.focus()
+  f.publish({ applications: { value, busy: false, error: null } })
+  expect(document.activeElement).toBe(request)
+})
+
+it('returns focus to application management when a revoked application moves to the blocked list', () => {
+  const f = fixture()
+  const app = { id: 'a'.repeat(64) as CuaApplicationId, name: 'Revoked application' }
+  f.publish(observe({ ...value, allowedApps: [app] }))
+  render(<PermissionPanel {...f.props} />)
+  const revoke = screen.getByRole('button', { name: en.revoke })
+  revoke.focus()
+  fireEvent.click(revoke)
+  f.publish({ applications: { value: { ...value, blockedApps: [app] }, busy: false, error: null } })
+  expect(screen.getByRole('button', { name: en.retryApproval })).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.applicationsTitle }))
 })

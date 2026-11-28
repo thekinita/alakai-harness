@@ -18,7 +18,7 @@ export interface DraftEditorProps {
   readonly placeholderText: string
   readonly ariaLabel: string
   readonly workspaceTrigger: boolean
-  readonly workspacePickerOpen: boolean
+  readonly workspacePickerOpen: boolean | undefined
   readonly onWorkspaceKeyDown: KeyboardEventHandler<HTMLDivElement>
   readonly hint: string | null
   readonly showPlaceholder: boolean
@@ -46,8 +46,11 @@ export function DraftEditor({
           // The placeholder was the textarea's accessible name; a div's
           // data attribute is not, so the label restores it.
           aria-label={ariaLabel}
-          aria-haspopup={workspaceTrigger ? 'menu' : undefined}
+          aria-haspopup={workspaceTrigger && workspacePickerOpen !== undefined ? 'menu' : undefined}
           aria-expanded={workspaceTrigger ? workspacePickerOpen : undefined}
+          {...workspaceTrigger && workspacePickerOpen === undefined
+            ? { role: 'button', 'aria-multiline': undefined, 'aria-disabled': undefined }
+            : {}}
           tabIndex={workspaceTrigger ? 0 : undefined}
           onKeyDown={workspaceTrigger ? onWorkspaceKeyDown : undefined}
           style={hint === null ? undefined : { '--alakai-composer-hint': JSON.stringify(hint) } as CSSProperties}

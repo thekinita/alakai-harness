@@ -310,7 +310,7 @@ it.skipIf(mode === 'record').each([
     await page.keyboard.press('Escape')
     await rename.waitFor({ state: 'hidden' })
     await page.keyboard.press(`${primary}+Alt+Comma`)
-    const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+    const settings = page.getByRole('region', { name: 'Settings', exact: true })
     await settings.waitFor()
     await page.keyboard.press(`${primary}+Alt+G`)
     expect(await rename.count()).toBe(0)

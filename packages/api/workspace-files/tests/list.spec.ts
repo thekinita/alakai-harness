@@ -96,6 +96,13 @@ describe('workspaceFiles.list — the entry cap', () => {
 })
 
 describe('workspaceFiles.list — gates', () => {
+  it('refuses a strict Session without a live verified reader', async () => {
+    await writeFile(join(workspace, 'private.png'), '', 'utf8')
+    harness.ctx.provide('agents', { requiresStrictExecution: () => true, get: () => undefined } as never)
+    const failure = await failureOf(endpoint().list(harness.scope, '.', signal()))
+    expect(failure.code).toBe('workspace-file/isolation-unavailable')
+  })
+
   it('rejects an absolute directory outside the workspace', async () => {
     const failure = await failureOf(endpoint().list(harness.scope, outside, signal()))
     expect(failure.code).toBe('workspace-file/outside-workspace')

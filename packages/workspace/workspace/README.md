@@ -75,7 +75,9 @@ The first successful registration records its identity durably. Repeated calls r
 
 ### Grouping Sessions under a Workspace
 
-A Session joins the Workspace whose directory matches its recorded working directory. A Session belongs to at most one Workspace. Already-accounted Sessions retain their Workspace and order when their fully qualified recorded path is missing, including a dangling symlink. Missing headers, invalid recorded paths, existing mismatched directories, and filesystem failures other than ENOENT remain excluded. A fork still requires a valid directory for attachment.
+A Session belongs to at most one Workspace. Legacy attachment checks that the original working directory matches the Workspace directory. Legacy Sessions retain their Workspace and order when that fully qualified path is missing, including a dangling symlink. Missing headers, invalid recorded paths, existing mismatched directories, and filesystem failures other than ENOENT remain excluded.
+
+For verified placement, `prepareSessionPlacement` records the Workspace or project and observed directory identity under the new Session ID. The Agent factory saves the Session log before the Workspace account write commits the placement. A failed or interrupted attach leaves the reserved ID unavailable for Agent activation, with any stored history retained. Reopening checks the current registration and physical directory separately from the original or active working directory. A placement never grants filesystem or process access.
 
 ### Hiding and restoring Sessions, and removing Workspaces
 

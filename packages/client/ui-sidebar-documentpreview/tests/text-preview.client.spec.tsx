@@ -138,6 +138,18 @@ function click(container: HTMLElement, selector: string): void {
 }
 
 describe('TextPreview — pages', () => {
+  it('announces unavailable file access and reads nothing without the resource provider', async () => {
+    const h = harness()
+    h.useResource.mockReturnValue({ status: 'none', value: undefined, failure: undefined })
+    const view = render(<TextPreview {...h.props()} />)
+    await settle()
+    expect(view.getByRole('alert').textContent).toBe('resourceUnavailable')
+    expect(view.container.querySelector('[data-textpreview-path]')?.textContent).toBe(PATH)
+    expect(view.queryByRole('status')).toBeNull()
+    expect(h.read).not.toHaveBeenCalled()
+    expect(h.bytes).not.toHaveBeenCalled()
+  })
+
   it.each([ABSOLUTE_PATH, 'C:\\work\\project\\notes.md', '\\\\host\\share\\notes.md'])(
     'shows the Host path %s in the header and tooltip even when text cannot be read',
     async (absolutePath) => {
@@ -229,6 +241,7 @@ describe('TextPreview — pages', () => {
     await settle()
     const failed = view.container.querySelector('[data-textpreview-failed]')
     expect(failed?.getAttribute('data-textpreview-failed')).toBe('gateway/internal')
+    expect(view.getByRole('alert')).toBe(failed)
     expect(view.container.textContent).toContain('error.unavailable(message=boom)')
     // Nothing read yet: the failure stands as the body, under the file's type sheet.
     expect(failed?.querySelector('svg')).not.toBeNull()

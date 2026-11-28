@@ -32,7 +32,7 @@ it('persists Coding Tools and limits the built-in PTC and Minimal choices in ses
 
   await page.getByRole('button', { name: 'Agent presets', exact: true }).click()
   await expect.poll(() => page.getByRole('heading', { name: 'Agent presets', exact: true }).count()).toBe(1)
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const settings = page.getByRole('region', { name: 'Settings', exact: true })
   expect(await settings.getByRole('switch').count()).toBe(0)
   const visiblePresets = () => settings.locator('[data-agent-preset-id]').evaluateAll(cards => cards.map(card => card.getAttribute('data-agent-preset-id')))
   await expect.poll(visiblePresets).toEqual(['standard', 'cordis', 'custom'])
@@ -48,7 +48,7 @@ it('persists Coding Tools and limits the built-in PTC and Minimal choices in ses
   await settings.getByRole('button', { name: 'New task default: Standard mode', exact: true }).waitFor()
   await expect.poll(async () => (await scaffold.ctx.agentPresets.remoteExportList()).presets.find(preset => preset.isDefault)?.id).toBe('standard')
   await expect.poll(() => settings.getByRole('button', { name: 'Let the agent help me create a preset', exact: true }).isEnabled()).toBe(true)
-  await settings.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
   await expect.poll(livePresets).toEqual(['standard'])
 

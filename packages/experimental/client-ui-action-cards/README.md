@@ -25,6 +25,8 @@ Users see an optional action card below a completed answer: its title, a brief t
 
 Enable the [Personalized recommendations](../personalized-recommendations/README.md) bundle, which inserts this package beside its [Host service](../action-cards/README.md). This browser contribution has no configuration fields.
 
+Long titles and expanded text wrap with the available width. When a decision or body unload removes the focused control and leaves focus on the document, focus returns to the card region. While fallback dismissal is pending, Not now keeps focus and ignores repeat activation. If the reply cannot confirm dismissal, the card asks the user to reconnect and check the decision before retrying.
+
 ### Register a card body
 
 A kind's browser plugin injects `actionCards` and registers its body inside its own `ctx.effect`: `ctx.actionCards.register({ action, locale, Body })` returns the disposer. The frame renders `Body` for cards of that action with the card, its recorded or derived decision, the Session id, the frame's title and folded brief as `summary`, the frame's fold component as `Folded`, an `act(verb, payload?)` bound to the card, and a translator `t` for the body's own locale namespace. The body places `summary` in its own layout and owns its header, controls, status and footer. A second body for the same action is a registration error.

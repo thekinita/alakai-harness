@@ -14,10 +14,10 @@ export type ZoomLocaleKey = keyof typeof zoomEn
 
 /** Russian dictionary, checked against the English keys. */
 export const zoomRu = {
-  zoomControls: 'Элементы управления масштабированием',
-  zoomMenu: 'Выберите масштаб',
+  zoomControls: 'Масштаб документа',
+  zoomMenu: 'Выбрать масштаб',
   zoomOut: 'Уменьшить масштаб',
   zoomIn: 'Увеличить масштаб',
-  zoomFitWidth: 'Подходит по ширине',
+  zoomFitWidth: 'По ширине',
   zoomValue: '{percent}%',
 } satisfies typeof zoomEn

@@ -342,10 +342,7 @@ function openDetail(stepNumber = 1): HTMLTableRowElement {
 
 /** Accordion blocks of the open detail row, in call order. */
 function callBlocks(): HTMLElement[] {
-  const cell = detailRow().querySelector('td')
-  if (cell === null) throw new Error('detail row has no cell')
-  // The header comes first and the hidden-calls notice has no element child.
-  return [...cell.children].slice(1).filter(child => child.firstElementChild !== null) as HTMLElement[]
+  return [...detailRow().querySelectorAll<HTMLElement>(`.${css.block}`)]
 }
 
 /** Time-composition tooltip of one row. */
@@ -493,6 +490,46 @@ describe('older history', () => {
     expect(screen.getByRole('button', { name: say('loadOlder') })).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: say('loadOlder') })) })
     expect(loadOlder).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not request history when scrolling across columns', async () => {
+    const loadOlder = vi.fn(async (): Promise<LoadOlderResult> => 'exhausted')
+    mount(twoTurns(), loadOlder)
+    const scroller = scrollRegion()
+    scrollDouble(scroller, 1_000, 0)
+
+    scroller.scrollLeft = 240
+    fireEvent.scroll(scroller)
+    expect(loadOlder).not.toHaveBeenCalled()
+
+    scroller.scrollTop = 25
+    await act(async () => { fireEvent.scroll(scroller) })
+    expect(loadOlder).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps keyboard focus through failure and moves it to the region at the start of history', async () => {
+    const loadOlder = vi.fn<LoadOlder>().mockResolvedValueOnce('failed').mockResolvedValueOnce('exhausted')
+    mount(twoTurns(), loadOlder)
+    const trigger = button(say('loadOlder'))
+    trigger.focus()
+
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-busy')).toBe('true')
+    expect(document.activeElement).toBe(trigger)
+
+    await act(async () => {})
+    expect(button(say('loadOlder.failed'))).toBe(trigger)
+    expect(document.activeElement).toBe(trigger)
+
+    const scroller = scrollRegion()
+    scrollDouble(scroller, 1_000, 25)
+    await act(async () => { fireEvent.scroll(scroller) })
+    expect(loadOlder).toHaveBeenCalledTimes(1)
+
+    await act(async () => { fireEvent.click(trigger) })
+    expect(loadOlder).toHaveBeenCalledTimes(2)
+    expect(screen.getByText(say('loadOlder.done'))).toBeTruthy()
+    expect(document.activeElement).toBe(scroller)
   })
 
   it('keeps the trigger available after a rejected page', async () => {
@@ -1008,7 +1045,7 @@ describe('turn rows', () => {
     expect(screen.getByText(say('event.system.detail', {
       action: say('event.system.clear'), chars: formatChars(0),
     }))).toBeTruthy()
-    expect(screen.getAllByText(/新增 read|added read/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(say('event.tools.added', { tools: 'read' })).length).toBeGreaterThan(0)
     expect(screen.getByText(say('event.prune.detail', { tokens: formatTokens(4_000) }))).toBeTruthy()
     expect(screen.getAllByText(say('event.request-context'))).toHaveLength(3)
     expect(screen.getByText(say('event.context.detail', { provider: 'p', model: 'm', mode: 'in-history' }))).toBeTruthy()
@@ -1322,7 +1359,7 @@ describe('step rows', () => {
     const firstDid = cellsOf(stepRow(1))[2] as HTMLTableCellElement
     expect(within(firstDid).getByText('×2')).toBeTruthy()
     expect(within(firstDid).getByText(say('did.lines', { lines: '3' }))).toBeTruthy()
-    expect(within(firstDid).getByText('+2 行')).toBeTruthy()
+    expect(within(firstDid).getByText(`+2 ${say('did.lines.unit')}`)).toBeTruthy()
     expect(within(firstDid).getByText('/a')).toBeTruthy()
     expect(within(firstDid).getByText(say('did.chars', { chars: formatChars(300) }))).toBeTruthy()
     expect(within(firstDid).getAllByText('·')).toHaveLength(2)
@@ -1331,8 +1368,8 @@ describe('step rows', () => {
     const mixed = cellsOf(stepRow(2))[2] as HTMLTableCellElement
     expect(within(mixed).getByText('+1')).toBeTruthy()
     expect(within(mixed).getByText('−2')).toBeTruthy()
-    expect(within(cellsOf(stepRow(3))[2] as HTMLTableCellElement).getByText('+3 行')).toBeTruthy()
-    expect(within(cellsOf(stepRow(4))[2] as HTMLTableCellElement).getByText('−4 行')).toBeTruthy()
+    expect(within(cellsOf(stepRow(3))[2] as HTMLTableCellElement).getByText(`+3 ${say('did.lines.unit')}`)).toBeTruthy()
+    expect(within(cellsOf(stepRow(4))[2] as HTMLTableCellElement).getByText(`−4 ${say('did.lines.unit')}`)).toBeTruthy()
 
     const zero = cellsOf(stepRow(5))[2] as HTMLTableCellElement
     expect(within(zero).getByText('mystery')).toBeTruthy()
@@ -1826,7 +1863,8 @@ describe('step filters', () => {
     expect(screen.getByText(say('steps.total', { total: 25 }))).toBeTruthy()
     expect(stepRows()).toHaveLength(24)
     expect(stepRow(2)).toBeTruthy()
-    expect(bodyRows().some(row => (row.textContent ?? '').startsWith(say('step.label', { step: 1 })))).toBe(false)
+    expect(stepRows().some(row => within(cellsOf(row)[0] as HTMLTableCellElement)
+      .queryByText(say('step.label', { step: 1 })) !== null)).toBe(false)
 
     const readChip = (): HTMLElement => screen.getByRole('button', { name: 'read ×2' })
     expect(readChip().getAttribute('aria-pressed')).toBe('false')

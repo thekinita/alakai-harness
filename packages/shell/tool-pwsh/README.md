@@ -27,6 +27,8 @@ New commands start in the Session's current working directory. Relative `workdir
 
 Load this plugin in any composition where the agent should run PowerShell commands — typically a Windows composition whose `ctx.shell` is backed by a PowerShell executor. It registers the `pwsh` tool once the executor provider and the `alakai-shell-env` registry are mounted.
 
+The [strict Windows Web Host](../../bundle/web-app/README.md#windows-mxc-text-tools) registers a foreground-only definition with its Session-owned executor. The terminal card and structured results use the same presentation as the shell-backed tool.
+
 ### When to choose it
 
 Choose the pwsh tool when commands must be written in PowerShell — native paths and `$env:` variables — or when the deployment is Windows-native. Choose `alakai-tool-bash` when the command set is bash-dialect; there is no translation between the two. When work needs cross-call state (cwd, variables), the persistent counterpart [`alakai-tool-pwsh-persistent`](../tool-pwsh-persistent/README.md) keeps one owner-scoped shell alive.

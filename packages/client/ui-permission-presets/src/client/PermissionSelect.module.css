@@ -1,45 +1,54 @@
+.control {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   max-width: 220px;
-  height: 28px;
+  min-height: 28px;
   padding: 0 4px 0 8px;
-  border: none;
-  /* Rounded chip chrome, matching the sibling model trigger. */
+  border: 0;
   border-radius: var(--dsw-radius-sm);
-  outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
+  font: inherit;
   font-size: 13px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .trigger:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
-.trigger:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+.trigger:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: 2px;
 }
 
 .trigger:disabled {
-  color: var(--dsw-alias-label-dimmed);
-  cursor: default;
+  color: var(--gl-text-color-disabled);
+  cursor: not-allowed;
 }
 
-.triggerIcon {
+.triggerIcon,
+.chevron {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: none;
+  color: inherit;
 }
 
-/* The shared 16px glyphs render one step smaller on the exposed trigger;
-   the dropdown rows keep the full 16px. */
 .triggerIcon svg {
   width: 14px;
   height: 14px;
@@ -52,51 +61,101 @@
   white-space: nowrap;
 }
 
-.optionLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
+.menu {
+  width: min(360px, calc(100vw - 24px));
 }
 
-.optionLabelText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.optionLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: inherit;
+}
+
+.optionDescription {
+  color: var(--gl-text-color-subtle);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .badge {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 8px;
-  line-height: 10px;
+  padding: 0 4px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--gl-feedback-warning-background-color);
+  color: var(--gl-feedback-warning-text-color);
+  font-size: 11px;
+  line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.2px;
 }
 
 .chevron {
-  /* inline-flex, not inline: an inline seat reserves baseline descent under
-     the svg and floats the glyph off-center in the 28px trigger. */
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--dsw-alias-label-caption);
   transition: transform 120ms ease;
 }
 
-/* Narrow composer: mode text collapses while icons stay visible.
-   Only triggers that actually carry a mode glyph drop their label —
-   a host-configured mode without one keeps its text as the sole identifier.
-   The 460px cut is the point where the row (attach + modes + model + send)
-   starts squeezing labels; the container is the composer row (InputBar .row —
-   anonymous query because CSS modules hash container-names per module). */
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.feedback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.feedbackVisible {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 300px;
+  padding: 4px 8px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--gl-text-color-subtle);
+}
+
+.retry {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gl-text-color-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @container (max-width: 460px) {
   .trigger:has(.triggerIcon) .triggerLabel {
     display: none;
   }
 }
 
-.chevronOpen {
-  transform: rotate(180deg);
+@media (pointer: coarse) {
+  .trigger {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }

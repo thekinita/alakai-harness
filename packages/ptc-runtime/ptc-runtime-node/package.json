@@ -40,6 +40,7 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@alakai-harness/alakai-agent": "workspace:*",
     "@alakai-harness/alakai-ptc-runtime": "workspace:*",
     "@alakai-harness/alakai-session": "workspace:*",
     "@alakai-harness/alakai-timeout": "workspace:*",
@@ -47,6 +48,9 @@
     "@alakai-harness/alakai-subprocess": "workspace:*",
     "@alakai-harness/alakai-sandbox": "workspace:*",
     "@alakai-harness/alakai-sandbox-policy": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@alakai-harness/alakai-agent": { "optional": true }
   },
   "dependencies": {
     "@alakai-harness/alakai-util-values": "workspace:*",
@@ -57,6 +61,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@alakai-harness/alakai-agent": "workspace:*",
     "@alakai-harness/alakai-ptc-runtime": "workspace:*",
     "@alakai-harness/alakai-session": "workspace:*",
     "@alakai-harness/alakai-timeout": "workspace:*",

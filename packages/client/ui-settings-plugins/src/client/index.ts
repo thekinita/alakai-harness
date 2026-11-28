@@ -1,11 +1,4 @@
-/**
- * Built-in plugins settings section, browser half: the shell around the
- * feature-owned tabs registered into `settings.plugins.tab` (the read-only
- * inventory ships one). The configuration pages of the host-plane plugins
- * live in their own companion packages, which register into the Plugins
- * page; this section owns the Settings navigation entry and the tab chrome
- * only.
- */
+/** Built-in plugins Settings entry and host for `settings.plugins.tab` contributions. */
 
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@alakai-harness/alakai-client-locale/client'
@@ -39,7 +32,7 @@ export function apply(ctx: ClientContext): void {
   let tabsVersion = -1
   let tabsRevision = -1
   let tabs: readonly PluginsSettingsTabEntry[] = []
-  const sectionInjected = (): PluginsSettingsSectionInjected => ({
+  const sectionInjected: PluginsSettingsSectionInjected = {
     hooks: {
       tabs: {
         getSnapshot: () => {
@@ -48,7 +41,16 @@ export function apply(ctx: ClientContext): void {
           if (version !== tabsVersion || revision !== tabsRevision) {
             tabsVersion = version
             tabsRevision = revision
-            tabs = ctx.slots.entries('settings.plugins.tab')
+            const winners = ctx.slots.entriesOfSlot('settings.plugins.tab')
+            const seen = new Set(winners.map(entry => entry.options.id))
+            // Keep one tab for a cell whose entries all failed, so its outlet can show the failure.
+            const failed = ctx.slots.entries('settings.plugins.tab').filter(entry => {
+              const id = entry.options.id
+              if (seen.has(id)) return false
+              seen.add(id)
+              return true
+            })
+            tabs = [...winners, ...failed]
               .map(entry => ({
                 /* v8 ignore next -- list-slot registration requires id */
                 id: entry.options.id ?? '',
@@ -69,7 +71,7 @@ export function apply(ctx: ClientContext): void {
         },
       },
     },
-  })
+  }
 
   // This package owns the one Built-in plugins navigation entry and the tab
   // chrome; feature plugins contribute pages without competing for Settings nav rows.
@@ -79,7 +81,7 @@ export function apply(ctx: ClientContext): void {
     order: 15,
     label: () => t('nav'),
     locale: NS,
-    inject: sectionInjected,
+    inject: () => sectionInjected,
     children: { 'settings.plugins.tab': { kind: 'list', scope: 'root' } },
   }, PluginsSettingsSection))
 }

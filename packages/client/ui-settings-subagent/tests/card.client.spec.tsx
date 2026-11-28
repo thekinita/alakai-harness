@@ -131,7 +131,7 @@ describe('Subagent model selection fields', () => {
     expect(errorActions.retryCatalog).toHaveBeenCalledOnce()
 
     cleanup()
-    renderSubagentModelSelection({
+    const { actions, models } = renderSubagent({ available: false }, {
       enabled: true,
       catalogStatus: 'ready',
       catalogPartial: true,
@@ -146,8 +146,16 @@ describe('Subagent model selection fields', () => {
       }],
     })
     expect(screen.getByText(en.subagentModelSelectionPartial)).toBeTruthy()
-    expect(screen.getByText(en.subagentModelSelectionUnavailable)).toBeTruthy()
+    const unavailableLabel = screen.getByText(en.subagentModelSelectionUnavailable)
     expect(screen.getByText(en.subagentModelSelectionUnavailableGroup)).toBeTruthy()
+    const savedRoute = screen.getByRole('checkbox', { name: /old.*legacy\/old.*Currently unavailable/ })
+    expect(savedRoute).toHaveProperty('checked', true)
+    fireEvent.click(unavailableLabel)
+    expect(actions.toggleModel).toHaveBeenCalledExactlyOnceWith('legacy\0old')
+    act(() => { models.set({ ...models.getSnapshot(), writable: false }) })
+    expect(savedRoute).toHaveProperty('disabled', true)
+    fireEvent.click(unavailableLabel)
+    expect(actions.toggleModel).toHaveBeenCalledTimes(1)
 
     cleanup()
     renderSubagentModelSelection({ enabled: true, catalogStatus: 'ready' })

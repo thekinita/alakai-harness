@@ -1,6 +1,6 @@
 /**
- * Headless state of one Session's feedback dialog and its acknowledgement and
- * failure toasts. One form serves two targets: the Session itself (a bare `/feedback`)
+ * Headless state of one Session's feedback dialog and its acknowledgement
+ * toast. One form serves two targets: the Session itself (a bare `/feedback`)
  * and one assistant message (Like or Dislike). The overlay view renders from
  * the store and raises the acknowledgement after a successful submission.
  * @module @alakai-harness/alakai-client-ui-message-feedback/client/dialog
@@ -49,6 +49,7 @@ export class FeedbackDialogController {
   /** Bumped by every open, dismiss, and dispose so a late settlement can tell its draft is gone. */
   private generation = 0
   private toastSeq = 0
+  private disposed = false
 
   /**
    * @param submit - records one submission; the owner routes it by target.
@@ -60,6 +61,7 @@ export class FeedbackDialogController {
    * @param target - what the submission records against.
    */
   open(target: FeedbackDialogTarget): void {
+    if (this.disposed) return
     this.generation += 1
     this.state.set({ ...CLOSED, target, toast: this.state.getSnapshot().toast })
   }
@@ -77,13 +79,15 @@ export class FeedbackDialogController {
   edit(draft: Partial<Pick<FeedbackDialogState, 'category' | 'text'>>): void {
     const s = this.state.getSnapshot()
     if (s.target === null || s.submitting) return
-    this.state.set({ ...s, ...draft })
+    const correctingNote = s.failure === 'note-too-large' && draft.text !== undefined && draft.text !== s.text
+    this.state.set({ ...s, ...draft, failure: correctingNote ? null : s.failure })
   }
 
   /**
    * Submit the draft; an empty draft is a valid submission. Success closes the
    * dialog and raises the acknowledgement toast; a failure keeps the dialog
-   * open and publishes its code for the failure toast.
+   * open and publishes its code beside the submission action. Teardown
+   * discards the result of in-flight work.
    * @returns after the submission settles.
    */
   async submitDraft(): Promise<void> {
@@ -96,6 +100,7 @@ export class FeedbackDialogController {
       ...(text.length === 0 ? {} : { text }),
       ...(s.category === null ? {} : { category: s.category }),
     })
+    if (this.disposed) return
     if (result.ok) {
       // The remark is recorded whichever draft is on screen now, so the toast
       // always shows; only the draft that produced it closes.
@@ -107,7 +112,7 @@ export class FeedbackDialogController {
     this.state.set({ ...this.state.getSnapshot(), submitting: false, failure: result.error.code, toast: 0 })
   }
 
-  /** Clear the current failure toast without closing its draft. */
+  /** Clear the current submission failure without closing its draft. */
   dismissFailure(): void {
     const s = this.state.getSnapshot()
     this.state.set({ ...s, failure: null })
@@ -130,7 +135,7 @@ export class FeedbackDialogController {
 
   /** Scope-teardown disposer: drop the draft and the toast, orphan in-flight work. */
   dispose(): void {
-    this.generation += 1
+    this.disposed = true
     this.state.set({ ...CLOSED, toast: 0 })
   }
 }

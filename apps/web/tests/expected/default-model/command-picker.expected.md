@@ -1,6 +1,6 @@
-- textbox "筛选选项":
-  - /placeholder: 搜索模型…
-- listbox "/model 匹配项":
+- textbox "Параметры фильтра":
+  - /placeholder: Поиск моделей…
+- listbox "/model совпадений":
   - group "DeepSeek":
     - text: DeepSeek
     - option "DeepSeek-V4-Flash"

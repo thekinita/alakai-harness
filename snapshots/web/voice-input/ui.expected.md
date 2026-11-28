@@ -1,12 +1,12 @@
 - banner:
   - button "Open right sidebar"
-- text: Into the Unknown Preview
-- button "Choose workspace": workspace
+- heading "E komo mai!" [level=1]
+- text: workspace
 - button "Standard mode"
 - textbox "Describe what you want to build, / commands, @ files or sessions":
-  - paragraph: "Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop."
+  - paragraph: Reply with the single word LIGHTHOUSE and stop.
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Workspace write"': Workspace write
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Start recording"
 - button "Send message"

@@ -24,7 +24,7 @@ describe('SkillRow.module.css summary line', () => {
 
   it('scales the collapsed row and business glyph with the global font delta', () => {
     expect(declarations('.row')).toEqual(expect.arrayContaining([
-      'height: calc(24px + var(--alakai-content-font-delta, 0px))',
+      'min-height: calc(24px + var(--alakai-content-font-delta, 0px))',
     ]))
     expect(declarations('.leading')).toEqual(expect.arrayContaining([
       'width: calc(16px + var(--alakai-content-font-delta, 0px))',
@@ -34,5 +34,18 @@ describe('SkillRow.module.css summary line', () => {
       'width: calc(14px + var(--alakai-content-font-delta, 0px))',
       'height: calc(14px + var(--alakai-content-font-delta, 0px))',
     ]))
+  })
+
+  it('wraps names and errors without clipping the keyboard focus indicator', () => {
+    expect(declarations('.summary')).toEqual(expect.arrayContaining([
+      'overflow-wrap: anywhere',
+      'white-space: pre-wrap',
+    ]))
+    expect(declarations('.summary')).not.toContain('text-overflow: ellipsis')
+    expect(declarations('.row')).not.toContain('overflow: hidden')
+    for (const selector of ['.row:focus-visible', '.instructions:focus-visible']) {
+      expect(declarations(selector)).toContain('outline-offset: -2px')
+    }
+    expect(declarations('.inspectButton')).not.toContain('opacity: 0')
   })
 })

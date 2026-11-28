@@ -1,5 +1,6 @@
 - banner:
   - navigation "Session hierarchy": Quote history
+  - text: {{workspace}} Standard mode
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -125,7 +126,7 @@
     - button "Remove quote"
     - text: Settled reasoning source
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Workspace write"': Workspace write
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message"
 - button "1 turns 1 steps"

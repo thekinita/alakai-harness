@@ -36,7 +36,7 @@ export function TerminalTitle({ useTabInfo, useTerminal, view, t }: PropsRuntime
     input.current?.select()
   }, [editing])
   return <>
-    <TerminalIcon />
+    <span className={css.icon}><TerminalIcon /></span>
     {editing ? <input ref={input} className={css.name} defaultValue={title} maxLength={120} aria-label={t('rename')}
       onPointerDown={(event) => { event.stopPropagation() }}
       onClick={(event) => { event.stopPropagation() }}

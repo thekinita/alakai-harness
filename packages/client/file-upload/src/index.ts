@@ -281,6 +281,13 @@ export class FileUploads extends TypertRemoteService {
   }
 
   private assertOrdinaryAgent(agent: Agent): void {
+    if (this.ctx.agents.isStrictSession(agent.session)) {
+      throw new RemoteError(
+        'session/attachment-invalid' as never,
+        'Select an image in this Session directory.',
+        { reason: 'STRICT_PROJECT_IMAGE_REQUIRED' } as never,
+      )
+    }
     if (agent.session.header.origin === 'subagent') {
       throw new RemoteError(
         'subagent/attachment-invalid' as never,

@@ -75,20 +75,40 @@ function copySessionOrders(
   return Object.fromEntries(Object.entries(orders).map(([key, order]) => [key, [...order]]))
 }
 
+const LEGACY_VIEW_KEY = 'alakai.workspace.view.v5'
+
+function initialView(web: boolean): WorkspaceViewState {
+  const defaults: WorkspaceViewState = { groupBy: 'workspace', orderBy: 'updated', groupExpansion: {}, sessionOrderByAccount: {}, archivedFilter: 'default' }
+  if (!web) return defaults
+  try {
+    const raw = globalThis.localStorage?.getItem(LEGACY_VIEW_KEY)
+    const old: unknown = raw == null ? undefined : JSON.parse(raw)
+    if (old === null || typeof old !== 'object') return defaults
+    if ('groupBy' in old && (old.groupBy === 'workspace' || old.groupBy === 'workspace-tree' || old.groupBy === 'flat')) defaults.groupBy = old.groupBy
+    if ('orderBy' in old && (old.orderBy === 'manual' || old.orderBy === 'updated')) defaults.orderBy = old.orderBy
+    if ('archivedFilter' in old && (old.archivedFilter === 'default' || old.archivedFilter === 'show' || old.archivedFilter === 'only')) defaults.archivedFilter = old.archivedFilter
+    if ('groupExpansion' in old && old.groupExpansion !== null && typeof old.groupExpansion === 'object') {
+      defaults.groupExpansion = Object.fromEntries(Object.entries(old.groupExpansion).filter(([, expanded]) => typeof expanded === 'boolean'))
+    }
+    if ('sessionOrderByAccount' in old && old.sessionOrderByAccount !== null && typeof old.sessionOrderByAccount === 'object') {
+      defaults.sessionOrderByAccount = Object.fromEntries(Object.entries(old.sessionOrderByAccount).filter(([, order]) =>
+        Array.isArray(order) && order.every((id: unknown) => typeof id === 'string')))
+    }
+  } catch (reason: unknown) {
+    console.warn('could not read prior Workspace viewing preferences:', reason)
+  }
+  return defaults
+}
+
 /**
  * Create the workspace browser viewing store handle.
+ * @param web - use the Web preferences seeded from the previous viewing preferences.
  * @returns the store handle (spec + type + identity + factory in one).
  */
-export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState, WorkspaceViewActions> {
+export function createWorkspaceViewStore(web = false): EngineStoreHandle<WorkspaceViewState, WorkspaceViewActions> {
   return defineStore({
-    init: (): WorkspaceViewState => ({
-      groupBy: 'workspace',
-      orderBy: 'updated',
-      groupExpansion: {},
-      sessionOrderByAccount: {},
-      archivedFilter: 'default',
-    }),
-    persist: 'alakai.workspace.view.v5',
+    init: () => initialView(web),
+    persist: web ? 'alakai.workspace.view.v6' : LEGACY_VIEW_KEY,
     actions: {
       setGroupBy: (d, mode: SessionGroupBy) => { d.groupBy = mode },
       setOrderBy: (d, mode: SessionOrderBy, initialOrders) => {

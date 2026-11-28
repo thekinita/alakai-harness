@@ -282,6 +282,48 @@ describe('directory-picker-native client half', () => {
     expect(pick).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['picked', 'cancelled', 'failed'] as const)('discards a withdrawn request that later %s after reopen', async (settlement) => {
+    let resolveOld!: (path: string | null) => void
+    let rejectOld!: (reason: unknown) => void
+    let resolveCurrent!: (path: string | null) => void
+    const previous = new Promise<string | null>((resolve, reject) => { resolveOld = resolve; rejectOld = reject })
+    const current = new Promise<string | null>((resolve) => { resolveCurrent = resolve })
+    const pick = vi.fn<() => Promise<string | null>>().mockReturnValueOnce(previous).mockReturnValueOnce(current)
+    const first = owner()
+    const view = render(<NativeDirectoryFlow {...first} pick={pick} />)
+    view.rerender(<NativeDirectoryFlow {...first} open={false} pick={pick} />)
+    const reopened = owner()
+    view.rerender(<NativeDirectoryFlow {...reopened} pick={pick} />)
+    expect(pick).toHaveBeenCalledTimes(2)
+
+    await act(async () => {
+      if (settlement === 'failed') rejectOld(new Error('withdrawn request failed'))
+      else resolveOld(settlement === 'picked' ? '/tmp/previous' : null)
+    })
+    for (const props of [first, reopened]) {
+      expect(props.onPicked).not.toHaveBeenCalled()
+      expect(props.onCancel).not.toHaveBeenCalled()
+      expect(props.onError).not.toHaveBeenCalled()
+    }
+
+    await act(async () => { resolveCurrent('/tmp/current') })
+    expect(reopened.onPicked).toHaveBeenCalledExactlyOnceWith('/tmp/current')
+    expect(reopened.onCancel).not.toHaveBeenCalled()
+    expect(reopened.onError).not.toHaveBeenCalled()
+  })
+
+  it('discards an answer while the owner keeps the flow closed', async () => {
+    let resolvePick!: (path: string | null) => void
+    const pick = vi.fn(() => new Promise<string | null>((resolve) => { resolvePick = resolve }))
+    const props = owner()
+    const view = render(<NativeDirectoryFlow {...props} pick={pick} />)
+    view.rerender(<NativeDirectoryFlow {...props} open={false} pick={pick} />)
+    await act(async () => { resolvePick('/tmp/withdrawn') })
+    expect(props.onPicked).not.toHaveBeenCalled()
+    expect(props.onCancel).not.toHaveBeenCalled()
+    expect(props.onError).not.toHaveBeenCalled()
+  })
+
   it('folds pick failures into onError messages', async () => {
     const props = owner()
     render(<NativeDirectoryFlow {...props} pick={vi.fn(async () => { throw new Error('no chooser installed') })} />)

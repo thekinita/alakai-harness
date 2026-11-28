@@ -23,7 +23,7 @@ The Web client shows an agent's question beside the chat input. Users choose opt
 <a id="use-this-package"></a>
 ## Use this package
 
-When the agent asks a question, the attached card temporarily occupies the composer seat: answer each question, navigate with the pager, or skip it. When a single-select question’s first choice is marked “Recommended”, it starts selected; in a multi-select question, every marked choice starts selected. These preselections remain unsubmitted drafts and do not pause a timed countdown. Clicking a single-select choice advances immediately. Enter on a focused option attempts to submit the batch without selecting that option; missing answers return to the first incomplete question. Enter in a text answer continues the flow, while Shift+Enter breaks a line instead (during IME composition Enter only confirms the input candidate without advancing).
+When the agent asks a question, the attached card temporarily occupies the composer seat. Answer each question, navigate with the pager, or skip it. When a single-select question’s first choice is marked “Recommended”, it starts selected. In a multi-select question, every marked choice starts selected. These preselections remain unsubmitted drafts and do not pause a timed countdown. Clicking a single-select choice or pressing Space on it advances immediately. Arrow keys move focus and change the single selection on the current page. Enter on a focused option submits the current draft when complete and otherwise returns to the first incomplete question. Enter in a text answer continues the flow, while Shift+Enter breaks a line. During IME composition Enter confirms the input candidate.
 
 ### Answering
 
@@ -35,7 +35,7 @@ Fixed approval questions use the same pending-question and answer channel. A fea
 
 Each answered batch appears once in a right-aligned user-style bubble after its answer is recorded, for native and PTC blocking questions and late replies. The bubble shows every question above its selected choices and custom answer, uses lighter question text, and stays visible when process groups or the containing Turn are folded. A blocking-question answer bubble does not prevent completed work steps from collapsing. Late replies admitted after the opening step are interleaved Turn inputs and keep that Turn open. Each bubble separates the process runs before and after its recorded answer. Unanswered questions remain in the question card and tool row.
 
-A question that already settled opens as a read-only card: the same pager over the recorded answers, marked `Answered`. Every option and text field is disabled, Skip and the submit action are gone, a question the user skipped says so in place of its empty answer, and a free-text field appears only where the recorded answer used one. Closing it removes the card, and the tool call row builds another from the same record.
+A settled question, including a recorded plan decision, opens as a read-only card marked `Answered`. It shows which choices were recorded and displays any written answer as selectable text. An explicitly skipped question says so. The pager stays available and the tool call row can reopen the record after it closes.
 
 ### The plan-review card
 
@@ -43,7 +43,7 @@ A `plan-review` intent — set by `alakai-plan-mode` on the `exit_plan_mode` rev
 
 ### Failure and recovery
 
-An answer field autofocuses only when its answer channel is ready and no countdown exists. Custom-answer focus survives Enter navigation between option questions; navigation resets the question scroll position and collapses expanded copy. Manual focus and blur during the claim handshake are retained: the countdown starts paused only if the answer surface still has focus when the remaining duration arrives.
+The first optionless question can focus its answer field on a fine pointer when the answer channel is ready and no countdown exists. Custom-answer focus survives Enter navigation between questions with the same field arrangement. Otherwise, advancing to a new question focuses its heading. Navigation resets the question scroll position and collapses expanded copy. Manual focus and blur during the claim handshake are retained: the countdown starts paused only if the answer surface still has focus when the remaining duration arrives.
 
 Returning a local answer does not release its foreground claim: the Host closes that stream after accepting the waterfall outcome. The plugin owns the claim through this delivery interval. Explicit delegation releases it before calling the next answerer, and plugin disposal cancels any remaining claims.
 
@@ -71,7 +71,7 @@ The package is one ownership rule: rendering a question is a host UI capability,
 
 This package fills `userQuestionPanels`, the optional capability `alakai-client-ui-tool` declares for its `ask_user_question` row. `reveal(sessionId, callId)` republishes that call's card as the last equal-precedence pending interaction, so the composer seat shows it again, and returns `false` when this Client holds no card for the call — a legacy unkeyed request, another browser's question, or a card the projection already closed. Whether a question still takes an answer comes from the `userQuestions` Session projection, which the row reads directly, so the capability carries no state of its own.
 
-`review(sessionId, callId, record)` builds a card from the questions and answers the row parsed out of its own transcript, because the projection lists only answerable calls. That card has no answer channel and no countdown, the projection sweep leaves it alone, and closing it removes it rather than parking it in the registry. A call that still holds a live card shows the live one, so a stale copy never replaces a standing request; for the same reason a review card renders the record itself and takes only the page position from a draft its live card left behind.
+`review(sessionId, callId, record)` builds a card from the questions and answers the row parsed out of its own transcript, because the projection lists only answerable calls. That card has no answer channel or countdown and the projection sweep leaves it alone. Its pager starts at the existing draft's position and keeps later page changes local to the open record. Closing removes the review from the registry. A call with a live card still opens the live request.
 
 ### Intent surface election
 
@@ -79,7 +79,7 @@ The card accepts one question declaring the intent, carrying the plan as `detail
 
 ### Copy and locale
 
-Composer chrome copy (pager, buttons, placeholders, validation feedback) is bilingual: the plugin registers zh/en dictionaries under the `question` namespace of `alakai-client-locale` and hands the entry its bound translator plus the locale snapshot source through the inject face, so a locale switch re-renders a mounted composer. Question and option text arrives from the model and renders verbatim; carrier failure messages also display untranslated.
+The plugin registers English and Russian translations for the composer controls and feedback under the `question` namespace. The mounted composer updates when the locale changes. Question text, option text, and failure messages from the carrier display as received.
 
 </details>
 

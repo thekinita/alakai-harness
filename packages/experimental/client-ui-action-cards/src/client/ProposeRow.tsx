@@ -1,6 +1,6 @@
 /** One-line process row for a `propose_action` call: the card title and whether the card was shown. */
 import { useState } from 'react'
-import { DisclosureRow, IconAppsAddOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, DisclosureRow, IconAppsAddOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import type { ToolCallViewProps } from '@alakai-harness/alakai-client-ui-tool/client'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import css from './ProposeRow.module.css'
@@ -35,9 +35,9 @@ export function ProposeRow(props: ProposeRowProps) {
     <DisclosureRow title={t('row.title')} icon={<IconAppsAddOutlineRegular size={14} />} running={state === 'preparing' || state === 'running'}
       open={expanded && reason !== ''} expandable={reason !== ''} expandOnRowClick keepContentWhenOpen
       onToggle={() => { setExpanded(value => !value) }}
-      collapsedContent={<span className={css.summary}><span>{t(`row.${state}`)}</span><span className={css.title}>{title}</span></span>}>
+      collapsedContent={<span className={css.summary}><span className={css.status}>{t(`row.${state}`)}</span>{title !== '' && <span className={css.title}>{title}</span>}</span>}>
       <pre className={css.reason}>{reason}</pre>
-      {inspect && <button type="button" className={css.inspect} onClick={inspect}>{t('row.inspect')}</button>}
+      {inspect && <Button variant="ghost" size="sm" className={css.inspect} onClick={inspect}>{t('row.inspect')}</Button>}
     </DisclosureRow>
   </div>
 }

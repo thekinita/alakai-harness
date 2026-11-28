@@ -47,6 +47,13 @@ describe.skipIf(webSnapshotMode() === 'record')('web session replay', () => {
       const partial = await reached.promise
       const settled = scaffold.whenTurnSettled()
       try {
+        const [agent] = scaffold.ctx.agents.list()
+        if (agent === undefined) throw new Error('The replay has no active Session')
+        await page.evaluate(sessionId => {
+          const link = new URL(location.href)
+          link.searchParams.set('session', sessionId)
+          history.replaceState(history.state, '', link)
+        }, agent.id)
         const streaming = page.locator('[data-streaming="true"]').getByText(partial, { exact: true })
         await streaming.waitFor({ timeout: 15_000 })
         const warningStart = tripwire.warnings.length
@@ -67,7 +74,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web session replay', () => {
         await captureExpandedTurnProcessAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), 'replay')
 
       await page.getByRole('button', { name: 'New session', exact: true }).last().click()
-      await page.getByText('Into the Unknown', { exact: true }).waitFor()
+      await page.locator('h1[lang="haw"]').waitFor()
       await page.getByRole('treeitem').filter({ has: page.getByText('Use the bash tool to', { exact: true }) }).click()
       await page.getByText('DONE', { exact: true }).waitFor({ timeout: 15_000 })
       await compareOrRefreshGolden(UI_EXPECTED,

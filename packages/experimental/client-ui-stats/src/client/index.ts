@@ -86,6 +86,7 @@ export function apply(ctx: Context): void {
       }
       const target = ctx.uiConversation.binding(sessionId).target('stats')
       const lifecycle = new AbortController()
+      const isCancelled = (): boolean => lifecycle.signal.aborted
       let source = sources.get(binding)
       if (source === undefined) {
         source = {
@@ -105,9 +106,11 @@ export function apply(ctx: Context): void {
             // A view can mount before the Session finishes opening; paging before
             // that is a no-op, so wait for open unless the view is gone.
             await whenOpened(session, lifecycle.signal)
-            if (lifecycle.signal.aborted) return 'retry'
+            if (isCancelled()) return 'retry'
             if (session.getSnapshot().loadingOlder) return 'retry'
-            await session.loadOlder()
+            const outcome = await session.loadOlder()
+            if (isCancelled()) return 'retry'
+            if (outcome === 'failed') return 'failed'
             if (source.getSnapshot() !== before) return 'grew'
             const after = session.getSnapshot()
             // A page can grow the Session window without adding a stats node. Only

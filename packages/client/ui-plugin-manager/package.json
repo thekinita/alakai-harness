@@ -39,8 +39,7 @@
       "inject": [
         "@alakai-harness/alakai-api-remotes",
         "@alakai-harness/alakai-client-locale",
-        "@alakai-harness/alakai-client-ui-layout",
-        "@alakai-harness/alakai-client-ui-sidebar"
+        "@alakai-harness/alakai-client-ui-layout"
       ],
       "platform": "web"
     }
@@ -63,7 +62,6 @@
     "@alakai-harness/alakai-client-ui-layout": "workspace:*",
     "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
-    "@alakai-harness/alakai-client-ui-sidebar": "workspace:*",
     "@alakai-harness/alakai-client-ui-slots": "workspace:*",
     "@alakai-harness/alakai-official-bundles": "workspace:*",
     "@alakai-harness/alakai-package-manifest": "workspace:*",

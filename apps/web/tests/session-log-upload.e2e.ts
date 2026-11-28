@@ -32,14 +32,15 @@ it.skipIf(webSnapshotMode() === 'record')('persists the upload switch and omits 
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
   const input = page.locator('[data-composer-input]').first()
   const send = async (text: string) => {
-    const settled = scaffold.whenTurnSettled()
     await input.fill(text)
+    const settled = scaffold.whenTurnSettled()
     await input.press('Enter')
     return settled
   }
+  const toggle = page.getByRole('switch', { name: 'Upload Session Log when using the official model API' })
+  const returnToChat = () => page.getByRole('button', { name: 'Back to chat', exact: true }).click()
   const setUpload = async (enabled: boolean) => {
     await openSettings(page, 'en')
-    const toggle = page.getByRole('switch', { name: 'Upload Session Log when using the official model API' })
     await expect.poll(() => toggle.getAttribute('aria-checked')).toBe(String(!enabled))
     await toggle.click()
     await expect.poll(() => toggle.getAttribute('aria-checked')).toBe(String(enabled))
@@ -47,18 +48,21 @@ it.skipIf(webSnapshotMode() === 'record')('persists the upload switch and omits 
       const patches = yaml.load(await readFile(join(scaffold.harnessHome, 'profiles/scaffold/cordis.patch.yml'), 'utf8')) as { id: string; config?: { enabled?: boolean } }[]
       return patches.find(patch => patch.id === 'session-log-deepseek')?.config?.enabled ?? true
     }).toBe(enabled)
-    await page.keyboard.press('Escape')
+    await returnToChat()
   }
 
   const sessionId = await send('upload-enabled-marker')
+  const sessionUrl = new URL(page.url())
+  sessionUrl.searchParams.set('session', sessionId)
   expect(server.requests).toHaveLength(1)
   expect(server.requests[0]!.body).toHaveProperty('alakai_session_log')
   const first = server.requests[0]!.body as { alakai_session_log: { throughSeq: number } }
   await setUpload(false)
-  await page.reload()
+  await page.goto(sessionUrl.href)
+  await input.waitFor()
   await openSettings(page, 'en')
-  await expect.poll(() => page.getByRole('switch', { name: 'Upload Session Log when using the official model API' }).getAttribute('aria-checked')).toBe('false')
-  await page.keyboard.press('Escape')
+  await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
+  await returnToChat()
   expect(await send('upload-disabled-marker')).toBe(sessionId)
   expect(server.requests).toHaveLength(2)
   expect(server.requests[1]!.body).not.toHaveProperty('alakai_session_log')

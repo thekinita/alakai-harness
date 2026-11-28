@@ -18,7 +18,9 @@ export function ApprovalCard(props: FactoryComponentPropsOf<'conversation.approv
 function ApprovalFlow(props: FactoryComponentPropsOf<'conversation.approval.card'>) {
   const { requestKey, title, description, subject, warning, allowLabel, canAnswer, onAllow, onReject, onAlways, t } = props
   const detail = props.callId === undefined ? null : props.renderSlot('conversation.approval.detail', { callId: props.callId })
-  const [answered, setAnswered] = useState(false)
+  const [submission, setSubmission] = useState<'ready' | 'submitting' | 'submitted' | 'failed' | 'unavailable'>('ready')
+  const answered = submission === 'submitting' || submission === 'submitted' || submission === 'unavailable'
+  const failed = submission === 'failed' || submission === 'unavailable'
   const waiting = useRef(false)
   const active = useRef(true)
   const composing = useRef(false)
@@ -30,12 +32,19 @@ function ApprovalFlow(props: FactoryComponentPropsOf<'conversation.approval.card
   const answer = (send: () => Promise<void>): void => {
     if (waiting.current || !canAnswer()) return
     waiting.current = true
-    setAnswered(true)
-    void send().catch(() => {
-      if (!active.current || !canAnswer()) return
-      waiting.current = false
-      setAnswered(false)
-    })
+    setSubmission('submitting')
+    void (async () => {
+      try {
+        await send()
+        if (active.current) setSubmission('submitted')
+      } catch (error) {
+        // The caller owns answer availability; an unconfirmed response never implies rollback.
+        if (!active.current) return
+        const retryable = canAnswer()
+        waiting.current = !retryable
+        setSubmission(retryable ? 'failed' : 'unavailable')
+      }
+    })()
   }
   const keydown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const element = event.target as Element
@@ -51,13 +60,16 @@ function ApprovalFlow(props: FactoryComponentPropsOf<'conversation.approval.card
     answer(event.key === 'Enter' ? onAllow : onReject)
   }
   return (
-    <div className={css.root} data-approval-key={requestKey} aria-busy={answered}
+    <div className={css.root} data-approval-key={requestKey} aria-busy={submission === 'submitting'}
       onKeyDown={keydown}
       onKeyUpCapture={() => { compositionEnded.current = false }}
       onCompositionStartCapture={() => { composing.current = true }}
       onCompositionEndCapture={() => { composing.current = false; compositionEnded.current = true }}>
-      <div className={subject === undefined ? css.card : `${css.card} ${css.withSubject}`}>
-        <div className={css.strip}><StateDot state={answered ? 'ongoing' : 'warning'} />{t('waiting')}</div>
+      <div className={css.card}>
+        <div className={failed ? `${css.strip} ${css.failed}` : css.strip}>
+          <StateDot state={failed ? 'error' : submission === 'submitting' ? 'ongoing' : submission === 'submitted' ? 'done' : 'warning'} />
+          <span role={failed ? 'alert' : 'status'}>{t(submission === 'ready' ? 'waiting' : submission)}</span>
+        </div>
         <div
           className={css.body}
           data-approval-scroll=""

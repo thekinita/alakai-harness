@@ -1,6 +1,6 @@
 # Workspaces
 
-A workspace is the persistent record of a directory the user works in: a stable id over a canonical path, a display title, and the ordered account of sessions that belong to it. The subsystem is one package ([alakai-workspace](../../packages/workspace/workspace), `ctx.workspaceRegistry`) — an optional host-side capability, not part of the agent-loop spine, and invisible to models (no tools, no prompt text, no session events). It stores its records through the [storage domain form](storage.md) and validates session membership against [`SessionHeader.cwd`](persistence.md#sessionheader--metadata-beside-the-log), so `storageDomain` and `sessionPersistence` are mandatory startup dependencies: an unavailable persistence peer leaves the plugin pending rather than being mistaken for an empty history. Design record: [domain KV storage Agent Note](../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.md); bootstrap and GUI ordering: [Workspace UI product-flow Agent Note](../../.agents/notes/archived/feature/2026-07-25-workspace-ui-product-flow.md).
+A Workspace records a canonical directory path, stable id, display title, and ordered Session account. The [Workspace package](../../packages/workspace/workspace) owns the Host registry and uses the [storage domain form](storage.md). It checks the Session placement when present and the stored [working directory](persistence.md#sessionheader--metadata-beside-the-log) for legacy Sessions. The registry waits for both `storageDomain` and `sessionPersistence` before loading.
 
 Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
@@ -23,10 +23,8 @@ Consumers see only the `Workspace` interface; the implementation stays package-p
 ```ts type-equiv
 /**
  * One workspace: a stable id over an existing directory, a display title, and
- * an ordered candidate account of sessions. Membership validates header cwd
- * against the workspace path, but preserves an existing account when its
- * fully qualified cwd is missing. Consumers only see this interface; the
- * implementation stays private.
+ * an ordered candidate account of Sessions. Membership uses a Session's
+ * reservation when present and the original working directory for legacy Sessions.
  */
 interface Workspace {
   /** Stable record id (generated uuid). */
@@ -49,11 +47,11 @@ interface Workspace {
   readonly updatedAt: string
 
   /**
-   * Header-validated sessions in manually owned order: a new session is
+   * Accounted Sessions in manually owned order: a new Session is
    * prepended at attach, explicit reordering goes through
    * `insertSessionBefore`, and activity never reorders. The durable candidate
-   * account is filtered synchronously: missing headers, invalid cwd values,
-   * and canonical cwd mismatches are never returned. A fully qualified cwd
+   * account is filtered synchronously: missing headers, mismatched reservations,
+   * and invalid or mismatched legacy cwd values are never returned. A legacy cwd
    * whose realpath or directory stat fails with ENOENT preserves an existing
    * candidate, including a dangling symlink; other filesystem failures do not.
    * A subsequent mutation prunes filtered candidates, not missing-directory
@@ -69,7 +67,7 @@ interface Workspace {
   setTitle(title: string): Promise<void>
 
   /**
-   * Prepend a session to this workspace's candidate account. An already
+   * Prepend an unreserved Session to this Workspace's candidate account. An already
    * accounted id resolves without writing, aside from the durable
    * filtered-candidate prune every accepted mutation performs. A new id's
    * live or persisted
@@ -115,13 +113,21 @@ interface Workspace {
 }
 ```
 
-Ownership truth is the record's ordered `sessionIds`, never derived from session cwd. Membership validates the recorded header cwd against the workspace path; an existing candidate remains owned when its fully qualified cwd fails resolution or directory stat with `ENOENT`. This preserves missing-directory and dangling-symlink accounts without admitting new sessions. Failed writes reject (`insertSessionBefore` account errors as `WorkspaceMoveInvalidError`, storage failures as plain errors); every accepted mutation stamps `updatedAt` and durably prunes candidates that no longer pass the membership check.
+`sessionIds` is the ordered account. A persisted placement determines which Workspace can account for the Session. For an existing legacy candidate, `ENOENT` during resolution preserves the prior entry. `insertSessionBefore` rejects an invalid member or anchor with `WorkspaceMoveInvalidError`. Accepted mutations stamp `updatedAt` and prune candidates that fail the membership check.
 
 ## The registry: `ctx.workspaceRegistry`
 
 `WorkspaceRegistry` ([signatures](#ctxworkspaceregistry--workspaceregistry)) owns registration and resolution. `create(path, title?)` requires a fully qualified path, canonicalizes it, rejects a nonexistent path (the original `ENOENT`) or a non-directory, returns the existing entity unchanged when the canonical path is already owned, and otherwise creates a record with `title ?? defaultWorkspaceTitle(path)` prepended to the durable registry order (different canonical paths may share a display title, and a path with no final segment uses its root spelling). `get(id)` and the ordered `list()` are synchronous cache reads; `resolveByPath(path)` applies the same fully qualified realpath canon without creating. `delete(id)` removes only the registration, order entry, and session account — the directory, user files, live sessions, and persisted logs are never touched, so those sessions become Ungrouped ([reference](../../packages/workspace/workspace/README.md)); unknown ids return `false`. Create and delete persist a pending-mutation marker before their two writes (record + order) can diverge; startup resolves exactly the marked mutation — by deleting the marked table row, which completes an interrupted delete and rolls back an interrupted create (the registration is re-creatable, so rollback is the safe direction) — and an unmarked order/table mismatch fails loud as corruption.
 
-Sessions get their cwd at create time from whoever creates them, not from this registry — the API gateway resolves a new session's cwd from the chosen workspace's `path` (falling back to an explicit or default cwd), creates the session so the cwd lands in its immutable [`SessionHeader`](persistence.md#sessionheader--metadata-beside-the-log), then calls `attachSession`, which re-validates that stored header cwd against the workspace path. On the first successful start, the registry bootstraps history from persisted headers alone (`id`, `cwd`, `createdAt` — never event bodies), grouping sessions with a valid canonical cwd into per-directory workspaces, newest first; the initialized marker is written last so an interrupted bootstrap resumes safely. The bootstrap is one-time: cwd-less legacy sessions stay Ungrouped, and sessions created afterwards join a workspace only through `attachSession`.
+On Windows and Linux, the Session controller resolves Workspace and project placement before publishing the Agent. The Workspace registry persists the reservation and membership, and the Session header records the original cwd. The Session controller revalidates placement before reuse or resume and carries it into a fork. The [package README](../../packages/workspace/workspace/README.md) describes reservation failure and recovery. Without a directory identity verifier, ordinary Workspace requests use the legacy `attachSession` route. An explicit placement requires the verifier.
+
+On the first successful start, the registry groups legacy Sessions with valid canonical cwd values into per-directory Workspaces using persisted headers. It writes the initialized marker last so an interrupted bootstrap can resume. Legacy Sessions without a cwd stay Ungrouped.
+
+### Prepared Session placement
+
+`prepareSessionPlacement` returns a `PreparedSessionPlacement` for one new Session. Its `scope` is the immutable directory observation. `attach(signal)` adds the Session to the Workspace account and resolves after the membership write is durable. Cancellation applies before the write starts. If the write fails, the reservation remains unavailable for Agent activation.
+
+`ctx.workspaceSessionPlacements` exposes the same registry's support, membership, and verification methods to Session Agent resolution.
 
 ## Default Workspace initialization
 
@@ -559,6 +565,40 @@ listProjects(workspaceId: WorkspaceId): Promise<readonly WorkspaceProject[]>
  * @throws {WorkspaceScopeError} If the Host cannot confirm membership or identity.
  */
 resolveScope(request: WorkspaceScopeRequest): Promise<VerifiedWorkspaceScope>
+
+/**
+ * Reserve Host-verified placement for an unused Session ID. The caller owns
+ * creation under that ID. A persisted reservation is never reassigned; until
+ * the account write commits, the ID cannot activate an Agent on this Host.
+ * @param sessionId - Fresh, Host-generated Session identity.
+ * @param request - Registered Workspace or project selection.
+ * @param options - Cancellation, expected prior observation, and optional fork source.
+ * @returns The immutable observation and its account-write handle.
+ * @throws {SessionPlacementError} When placement cannot be reserved.
+ */
+prepareSessionPlacement( sessionId: SessionId, request: WorkspaceScopeRequest, options: { readonly signal?: AbortSignal readonly expected?: VerifiedWorkspaceScope readonly sourceSessionId?: SessionId } = {}, ): Promise<PreparedSessionPlacement>
+
+/**
+ * Read the ID of the Workspace a Session reserved, including pending reservations.
+ * @param sessionId - Session identity.
+ * @returns the reserved Workspace, or undefined for an ordinary unbound Session.
+ */
+sessionPlacementWorkspace(sessionId: SessionId): WorkspaceId | undefined
+
+/**
+ * Check the account at a synchronous Agent publication point.
+ * @param sessionId - Session about to activate.
+ * @throws {SessionPlacementError} When a reserved Session is not durably accounted.
+ */
+assertSessionPlacementAttached(sessionId: SessionId): void
+
+/**
+ * Revalidate the immutable placement against its current registration and directory identity.
+ * @param sessionId - Session whose placement is required.
+ * @returns a fresh Host observation, or undefined when the Session has no reservation.
+ * @throws {SessionPlacementError} When the reserved placement is pending, detached, or no longer verifiable.
+ */
+async verifySessionPlacement(sessionId: SessionId): Promise<VerifiedWorkspaceScope | undefined>
 
 /**
  * Delete one workspace registration while retaining its directory and every

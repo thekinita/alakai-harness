@@ -31,6 +31,7 @@ function props(
   return {
     t,
     list,
+    useInventoryRevision: bindSnapshotSelector(createSnapshotStore(0)),
     presetName,
     resolveText,
     useClientSync: bindSnapshotSelector(createSnapshotStore<ClientEntryState>({ syncing: false, failures: [] })),
@@ -623,6 +624,88 @@ describe('PluginInventorySettingsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: en.retry }))
     await waitFor(() => { expect(list).toHaveBeenCalledTimes(2) })
     expect(await screen.findByText(en.empty)).toBeTruthy()
+  })
+
+  it('shows the Host startup diagnostic in the failed global row details', async () => {
+    await renderReady({
+      entries: [{ ...SNAPSHOT.entries[0]!, diagnostic: 'The configured dependency is unavailable.' }],
+    })
+    fireEvent.click(globalToggle())
+    fireEvent.click(screen.getByRole('button', { name: 'telemetry, Failed' }))
+    expect(screen.getByRole('alert').textContent).toBe('The configured dependency is unavailable.')
+  })
+
+  it('refreshes mounted inventory while retaining focus, search, disclosures, and failed-read feedback', async () => {
+    const changes = createSnapshotStore(0)
+    const refresh = Promise.withResolvers<Snapshot>()
+    const list = vi.fn<PluginInventorySettingsTabInjected['list']>()
+      .mockResolvedValueOnce(SNAPSHOT)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(refresh.promise)
+    const view = render(<PluginInventorySettingsTab {...props(list)} useInventoryRevision={bindSnapshotSelector(changes)} />)
+    const search = await screen.findByRole('searchbox', { name: en.search })
+    fireEvent.click(globalToggle())
+    fireEvent.click(screen.getByRole('button', { name: 'timer, Enabled' }))
+    fireEvent.change(search, { target: { value: 'timer' } })
+    search.focus()
+
+    act(() => { changes.set(1) })
+    expect((await screen.findByRole('alert')).textContent).toBe(en.refreshError)
+    expect(screen.getByRole('searchbox')).toBe(search)
+    expect(document.activeElement).toBe(search)
+    expect(screen.getByRole('button', { name: 'timer, Enabled' }).getAttribute('aria-expanded')).toBe('true')
+
+    act(() => { changes.set(2) })
+    expect(screen.getByRole('alert').textContent).toBe(en.refreshError)
+    expect(screen.getByRole('button', { name: en.retry }).hasAttribute('disabled')).toBe(true)
+    await act(async () => { refresh.resolve({ entries: SNAPSHOT.entries.filter(entry => entry.moduleName === 'cordis:timer') }) })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('searchbox')).toBe(search)
+    expect(screen.getByRole('searchbox').getAttribute('value')).toBe('timer')
+    expect(screen.getByRole('button', { name: 'timer, Enabled' }).getAttribute('aria-expanded')).toBe('true')
+    view.unmount()
+    act(() => { changes.set(3) })
+    expect(list).toHaveBeenCalledTimes(3)
+  })
+
+  it('ignores an obsolete read when a newer notification wins', async () => {
+    const changes = createSnapshotStore(0)
+    const obsolete = Promise.withResolvers<Snapshot>()
+    const list = vi.fn<PluginInventorySettingsTabInjected['list']>()
+      .mockReturnValueOnce(obsolete.promise)
+      .mockResolvedValueOnce(SNAPSHOT)
+    render(<PluginInventorySettingsTab {...props(list)} useInventoryRevision={bindSnapshotSelector(changes)} />)
+    await waitFor(() => { expect(list).toHaveBeenCalledOnce() })
+    act(() => { changes.set(1) })
+    await screen.findByRole('searchbox', { name: en.search })
+    await act(async () => { obsolete.resolve({ entries: [] }) })
+    expect(screen.queryByText(en.empty)).toBeNull()
+    expect(screen.getByRole('button', { name: en.presetTitle })).toBeTruthy()
+  })
+
+  it('preserves a visible unnamed preset row when search removes preceding rows', async () => {
+    await renderReady()
+    const row = screen.getByRole('button', { name: 'anonymous, Enabled' })
+    fireEvent.click(row)
+    fireEvent.change(screen.getByRole('searchbox', { name: en.search }), { target: { value: 'anonymous' } })
+    expect(screen.getByRole('button', { name: 'anonymous, Enabled' })).toBe(row)
+    expect(row.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps the focused global row when its phase changes and it moves above enabled rows', async () => {
+    const changes = createSnapshotStore(0)
+    const recovered = { ...SNAPSHOT, entries: SNAPSHOT.entries.map(entry => entry.moduleName === 'cordis:timer'
+      ? { ...entry, fiberPhase: 'failed' as const } : entry) }
+    const list = vi.fn<PluginInventorySettingsTabInjected['list']>()
+      .mockResolvedValueOnce(SNAPSHOT).mockResolvedValueOnce(recovered)
+    render(<PluginInventorySettingsTab {...props(list)} useInventoryRevision={bindSnapshotSelector(changes)} />)
+    await screen.findByRole('searchbox', { name: en.search })
+    fireEvent.click(globalToggle())
+    const row = screen.getByRole('button', { name: 'timer, Enabled' })
+    row.focus()
+    act(() => { changes.set(1) })
+    expect(await screen.findByRole('button', { name: 'timer, Failed' })).toBe(row)
+    expect(document.activeElement).toBe(row)
   })
 
   it('contains a synchronous Remote failure and ignores a result after unmount', async () => {

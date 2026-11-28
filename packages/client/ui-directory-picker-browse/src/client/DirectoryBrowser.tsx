@@ -34,11 +34,11 @@
  * the crumbs name where the walk ended, and Open's fallback target follows
  * them.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   Button, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconEditOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
-  IconPlusOutlineRegular, Modal,
+  IconPlusOutlineRegular, Modal, focusWithoutRing,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { DirectoryEntry, DirectoryListing } from '@alakai-harness/alakai-api-remotes/client'
 import type { Translate } from '@alakai-harness/alakai-client-locale/client'
@@ -292,7 +292,20 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
   const [showHidden, setShowHidden] = useState(false)
   const [folderDraft, setFolderDraft] = useState<string | null>(null)
   const [creatingFolder, setCreatingFolder] = useState(false)
+  const newFolderButton = useRef<HTMLButtonElement | null>(null)
+  const restoreNewFolderFocus = useRef(false)
+  useLayoutEffect(() => {
+    if (folderDraft !== null || !restoreNewFolderFocus.current) return
+    restoreNewFolderFocus.current = false
+    if (open && newFolderButton.current) focusWithoutRing(newFolderButton.current, { preventScroll: true })
+  }, [folderDraft, open])
+  const cancelCreate = () => {
+    if (creatingFolder) return
+    restoreNewFolderFocus.current = true
+    setFolderDraft(null)
+  }
   const [createError, setCreateError] = useState<string | null>(null)
+  const [unlistedFolder, setUnlistedFolder] = useState<{ parentPath: string; name: string; path: string } | null>(null)
   const requestSeq = useRef(0)
   // The in-flight listing's controller: superseding intent aborts the wire
   // request too — the Host stops scanning — instead of only discarding the
@@ -336,6 +349,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
   /** Launch one listing under a fresh controller so a later supersession can abort it. */
   const launchListing = useCallback((path: string | undefined): { seq: number; scan: Promise<DirectoryListing> } => {
     const seq = supersede()
+    setUnlistedFolder(null)
     const controller = new AbortController()
     scanController.current = controller
     restartSlowScanWindow()
@@ -566,6 +580,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
   const advance = useCallback((entry: DirectoryEntry) => {
     /* v8 ignore next -- narrowing guard: the right column only renders with a child listing. */
     if (child === null) return
+    refocusPick.current = true
     setParent(child)
     select(entry)
   }, [child, select])
@@ -593,6 +608,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
     setPathDraft(null)
     setFolderDraft(null)
     setCreateError(null)
+    setUnlistedFolder(null)
     // A close mid-flight (failed Enter, then Cancel) may leave refocus
     // flags armed; retire them so a later render cannot consume them.
     refocusPick.current = false
@@ -603,6 +619,25 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
   const targetPath = selected?.path ?? parent?.path ?? null
   const targetName = selected?.name
     ?? (parent === null ? '' : (displayCrumbs(parent, t('browser.home')).at(-1)?.name ?? parent.path))
+
+  /** Refresh a successful creation without repeating the filesystem write on retry. */
+  const relistCreated = (folder: { parentPath: string; name: string; path: string }): void => {
+    const { seq, scan } = launchListing(folder.parentPath)
+    setLoading(true)
+    setError(null)
+    scan.then((level) => {
+      if (seq !== requestSeq.current) return
+      setParent(level)
+      setLoading(false)
+      refocusPick.current = true
+      select({ name: folder.name, path: folder.path, hidden: false })
+    }, (reason: unknown) => {
+      if (seq !== requestSeq.current) return
+      setLoading(false)
+      setError(failureText(reason))
+      setUnlistedFolder(folder)
+    })
+  }
 
   const confirmCreate = (): void => {
     /* v8 ignore next -- reentry fence: the nested dialog only renders with a target and disables while creating. */
@@ -621,26 +656,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
       if (generation !== openGeneration.current) return
       setCreatingFolder(false)
       setFolderDraft(null)
-      // Land like a right-column pick (figma 802:57446 → 813:23278 flow): the
-      // create target becomes the listed level and the new folder its selection.
-      const { seq, scan } = launchListing(targetPath)
-      setLoading(true)
-      // Symmetric with navigate/select: a launched scan clears the stale
-      // failure text (and keeps the floating indicator's corner the only
-      // occupant of the content's right edge while it shows).
-      setError(null)
-      scan.then((level) => {
-        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */
-        if (seq !== requestSeq.current) return
-        setParent(level)
-        setLoading(false)
-        select({ name, path: createdPath, hidden: false })
-      }, (reason: unknown) => {
-        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */
-        if (seq !== requestSeq.current) return
-        setLoading(false)
-        setError(failureText(reason))
-      })
+      relistCreated({ parentPath: targetPath, name, path: createdPath })
     }, (reason: unknown) => {
       if (generation !== openGeneration.current) return
       setCreatingFolder(false)
@@ -785,6 +801,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
           // stopPropagation keeps the card-scope Escape from the Modal's
           // document listener.
           event.stopPropagation()
+          if (composingRef.current || event.nativeEvent.isComposing) return
           // Escape while the input holds focus is about to unmount it; with
           // focus already parked on a row, that row survives the cancel and
           // keeps focus naturally. Assignment (not a conditional set) also
@@ -959,10 +976,20 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
           * on every navigation away from it. */}
           {(parent?.truncated === true || child?.truncated === true)
           && <div className={css.status} role="status">{t('browser.truncated')}</div>}
-          {error !== null && <div className={css.error} role="alert">{error}</div>}
+          {error !== null && (
+            <div className={css.errorNotice}>
+              <div className={css.error} role="alert">{error}</div>
+              {unlistedFolder !== null && (
+                <Button variant="outline" disabled={parentInert || draftPending} onClick={() => { relistCreated(unlistedFolder) }}>
+                  {t('browser.retry')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <div className={css.footerBar}>
           <Button
+            ref={newFolderButton}
             variant="outline"
             icon={<IconPlusOutlineRegular size={14} />}
             disabled={parent === null || loading || parentInert || draftPending}
@@ -1006,7 +1033,7 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
       {/* Nested create dialog (figma 813:23278): names one folder inside the target. */}
       <Modal
         open={folderDraft !== null}
-        onClose={() => { if (!creatingFolder) setFolderDraft(null) }}
+        onClose={cancelCreate}
         title={t('browser.newFolder')}
         className={clsx(css.createDialog)}
         headless
@@ -1030,13 +1057,14 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
               }
               if (event.key === 'Escape') {
                 event.stopPropagation()
-                if (!creatingFolder) setFolderDraft(null)
+                if (composingRef.current || event.nativeEvent.isComposing) return
+                cancelCreate()
               }
             }}
           />
           {createError !== null && <div className={css.error} role="alert">{createError}</div>}
           <div className={css.createActions}>
-            <Button variant="outline" disabled={creatingFolder} onClick={() => { setFolderDraft(null) }}>{t('browser.cancel')}</Button>
+            <Button variant="outline" disabled={creatingFolder} onClick={cancelCreate}>{t('browser.cancel')}</Button>
             <Button
               variant="primary"
               disabled={creatingFolder || folderDraft === null || folderDraft.trim() === ''}

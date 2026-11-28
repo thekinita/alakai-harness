@@ -21,11 +21,11 @@ export const en = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   'row.title': 'Навык',
-  'row.running': 'Навык загрузки',
+  'row.running': 'Загрузка навыка',
   'row.preparing': 'Подготовка к загрузке навыка',
   'row.failed': 'Не удалось загрузить навык',
-  'row.stopped': 'Загрузка навыков остановлена',
+  'row.stopped': 'Загрузка навыка остановлена',
   'row.instructions': 'Инструкции',
-  'row.inspect': 'Осмотреть',
+  'row.inspect': 'Подробности',
   'menu.userOnly': 'только для пользователей',
 } satisfies Record<keyof typeof en, string>

@@ -3,7 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import { createClientTest, webApp } from '@alakai-harness/alakai-client-test-runtime/src/assembly/index.ts'
 import { usePinnedBrowserLanguages } from '@alakai-harness/alakai-client-test-runtime'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { expect, onTestFinished } from 'vitest'
 
 usePinnedBrowserLanguages('en-US')
@@ -47,7 +47,8 @@ it('renders a contributed section icon and restores the default after its plugin
   const c = await start()
   const plugin = c.ctx.plugin(contribution)
   await act(async () => { await plugin })
-  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+  const header = document.querySelector<HTMLElement>('[data-shell-header]')!
+  fireEvent.click(within(header).getByRole('button', { name: 'Account menu' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
   const row = screen.getByRole('button', { name: 'Custom' })
   const icon = screen.getByTestId('section-icon')
@@ -63,7 +64,7 @@ it('renders a contributed section icon and restores the default after its plugin
   expect(fallback).toBeTruthy()
   fireEvent.click(row)
   expect(icon.getAttribute('data-active')).toBe('true')
-  expect(row.getAttribute('aria-current')).toBe('true')
+  expect(row.getAttribute('aria-current')).toBe('page')
 
   const replacement = c.ctx.plugin({
     name: 'test-settings-icon-replacement', inject: ['slots'],

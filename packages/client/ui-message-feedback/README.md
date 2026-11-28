@@ -1,5 +1,5 @@
 ---
-description: "The Web feedback surface: the Like/Dislike pair in the finalized assistant message's action row, the feedback dialog behind both ratings and `/feedback`, and its acknowledgement and failure toasts; for users and maintainers of the feedback experience."
+description: "Web feedback for finalized assistant messages and Sessions, including rating controls, the feedback dialog, and submission status."
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-This package is the Web GUI's feedback surface: the Like/Dislike pair in the finalized assistant message's action strip, the feedback dialog with its acknowledgement and failure toasts in the composer overlay, and a decoration that opens the dialog from a bare `/feedback`. Like and Dislike both open the dialog, which collects a category and an optional description before recording the selected rating. One surface per Session backs every entry, so a single list read seeds the whole transcript and one dialog serves the Session and its messages. Ratings, categories, and notes are log-only Session events that never enter model context.
+The Web feedback plugin provides Like and Dislike on finalized assistant messages and a dialog shared with the bare `/feedback` command. Both categories and descriptions are optional. Successful submissions show an acknowledgement toast.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ Mount this plugin alongside `ui-conversation` and `ui-commands`; the Like/Dislik
 
 ### Failures
 
-A rating or list-load failure shows inline in the row; a submission failure shows in a warning toast while the dialog stays open so the draft can be corrected. Only finalized messages reach the message entry — an interruption-frozen partial carries no `messageId` and therefore no feedback controls.
+A failed list read offers Retry in the row before a rating action proceeds. A failed retraction retains the committed rating and offers Retry. A version conflict displays the authoritative rating for review. The dialog keeps the category and comment when a save fails. Retry sends the current draft. An oversized comment must be edited before the next submission. While a save is pending, the draft remains readable and further edits and submissions are disabled. Only finalized messages reach the message entry. An interruption-frozen partial has no `messageId` and therefore has no feedback controls.
 
 Access: the rating buttons render only while the current Peer may call `messageFeedback/put` on the Session; the `/feedback` decoration has no Client check, and the Host refuses a submission without access.
 
@@ -41,7 +41,7 @@ Access: the rating buttons render only while the current Peer may call `messageF
 
 The package contributes the `feedback` entry (order 10) of `conversation.chat.assistant-actions`, declared by ui-conversation and rendered inside the finalized assistant message's IconActions row, and the `feedback-dialog` entry (order 2) of `conversation.input.overlay`, which renders the Modal and Toast primitives through body portals and centers the toast over the composer card it mounts inside. The `feedbackUi.openSession(sessionId)` Client service opens that same Session-scoped dialog without recording feedback; the Header menu and command decoration both use it. The `/feedback` decoration is an `action` registered through `ctx.commandUi.decorate`, so a menu pick or a bare Enter consumes the trigger token and opens the dialog while an argued line still reaches the Host command.
 
-Per Session, one `MessageFeedbackController` backs every message control and one `FeedbackDialogController` owns the dialog draft, the submission, and the toast sequence. The message controller reads `messageFeedback.list` once, deferred to the first hover or focus rather than fired on mount, and serializes mutations so each carries the version last observed; a `version-conflict` reply carries the authoritative item and reconciles the view without refetching. Before either rating action proceeds, the row checks the committed item: the matching rating calls `retract`, which rechecks the rating in the serialized queue and becomes a no-op after a concurrent change, while any other state opens the dialog with the requested rating. The dialog controller submits by target: a message target puts that rating with the dialog's note and category through the message controller, and the Session target records through `ctx.remote.sessionFeedback`. Success closes the draft and raises the acknowledgement toast; a late success from a superseded draft raises that toast without closing the new draft; a failure keeps the draft open and raises a longer-lived warning toast.
+Per Session, one `MessageFeedbackController` backs every message control and one `FeedbackDialogController` owns the dialog draft, the submission, and the toast sequence. The message controller first reads `messageFeedback.list` on hover, focus, or activation. It serializes mutations so each carries the last observed version. A `version-conflict` reply carries the authoritative item and reconciles the view without refetching. A retraction rechecks the rating in the serialized queue and becomes a no-op if that rating has since changed. The message controller submits message feedback and `ctx.remote.sessionFeedback` records Session feedback. A successful save acknowledges its submission without closing a newer draft. Pending work can settle on the Host after plugin teardown, with no update to the disposed view or draft.
 
 </details>
 

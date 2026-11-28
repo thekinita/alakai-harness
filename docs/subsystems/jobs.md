@@ -95,6 +95,8 @@ interface JobSpec {
    * caller until service disposal.
    */
   owner?: SessionId
+  /** Exact live Session grant used by a confined producer on a strict Host. */
+  workspaceAuthority?: SessionWorkspaceAuthority
   /** Creating tool invocation, retained in the durable lifecycle records. */
   toolCall?: JobToolCall
   /**

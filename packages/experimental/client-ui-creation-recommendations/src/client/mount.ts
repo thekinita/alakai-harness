@@ -23,6 +23,6 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('creationRecommendations', { en, ru }), 'creation-recommendations: locale')
   ctx.effect(() => ctx.actionCards.register({
     action: 'create_personalized_page', locale: 'creationRecommendations',
-    Body: props => createElement(PageCardBody, { ...props, infoDismissed }),
+    Body: props => createElement(PageCardBody, { ...props, infoDismissed, key: JSON.stringify([props.sessionId, props.proposal.callId]) }),
   }), 'creation-recommendations: card body')
 }

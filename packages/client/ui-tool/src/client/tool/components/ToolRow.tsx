@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  CodeBlock, DiffBlock, DisclosureRow, IconInspectOutlineRegular, ReadBlock, SearchBlock,
+  CodeBlock, CommandText, DiffBlock, DisclosureRow, IconInspectOutlineRegular, ReadBlock, SearchBlock,
   TerminalBlock, TextShimmer, WebBlock,
   diffTotals,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -36,6 +36,8 @@ export interface ToolRowProps {
   variant: ToolRowVariant
   /** Wire tool name for tool-owned styling layered over the generic variant. */
   toolName?: string | undefined
+  /** Toolview-owned data attributes on the disclosure header. */
+  headerData?: Readonly<Record<`data-${string}`, string>> | undefined
   icon: ReactNode
   title: string
   summary: string
@@ -48,6 +50,8 @@ export interface ToolRowProps {
   summarySuffix?: string | null | undefined
   /** Original argument JSON formatted only while the row is expanded. */
   bodyRaw?: string | null | undefined
+  /** Render command arguments as selectable text with keyboard access when they overflow. */
+  commandInput?: boolean | undefined
   /** Flattened result text for the expanded Output section; null/absent = no output section. */
   output?: string | null | undefined
   /** Ask-user transcript card; card fields are mutually exclusive and replace text sections. */
@@ -167,11 +171,13 @@ export const ToolRow = memo(function ToolRow({
   t,
   variant,
   toolName,
+  headerData,
   icon,
   title,
   summary,
   summarySuffix,
   bodyRaw,
+  commandInput,
   output,
   askQuestion,
   errorSummary,
@@ -422,7 +428,9 @@ export const ToolRow = memo(function ToolRow({
                               {cardBody !== null && (
                                 <div className={css.ioSection}>
                                   <span className={css.ioLabel}>{t('row.input')}</span>
-                                  <span className={css.ioText}>{cardBody}</span>
+                                  {commandInput
+                                    ? <CommandText className={css.commandInput} text={cardBody} label={t('row.commandArguments')} />
+                                    : <span className={css.ioText}>{cardBody}</span>}
                                 </div>
                               )}
                               {cardBody !== null && outputText !== null && (
@@ -454,13 +462,14 @@ export const ToolRow = memo(function ToolRow({
   ) : undefined, [
     open, detailsBody, askQuestionBody, terminalBody, terminalLabels, diffBody, diffLabels, readBody, readLabels,
     imageBody, renderSlot, loadImage, searchBody, searchLabels, webBody, webLabels, inspect, t, onOpenFile,
-    variant, bodyText, cardBody, outputText, state,
+    variant, bodyText, cardBody, commandInput, outputText, state,
   ])
   return (
     <div className={css.root} data-variant={variant} data-tool={toolName} data-state={state}>
       {status !== null && <span className={css.visuallyHidden}>{status}</span>}
       <DisclosureRow
         rowClassName={css.row}
+        rowData={headerData}
         leadingClassName={css.leading}
         titleClassName={css.title}
         icon={icon}

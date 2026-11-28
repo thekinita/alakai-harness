@@ -101,7 +101,10 @@ export class WorkspaceProjects {
       if (observed.root.path !== project.path) throw new WorkspaceScopeError('identity-changed')
       verifyStoredIdentity(project.identity, observed.root.identity)
     }
-    return { ...request, root: observed.root.path, identity: observed.root.identity }
+    const directory = { root: observed.root.path, identity: observed.root.identity }
+    return request.kind === 'project'
+      ? { kind: 'project', workspaceId: workspace.id, projectId: request.projectId, ...directory }
+      : { kind: 'workspace', workspaceId: workspace.id, ...directory }
   }
 
   /**

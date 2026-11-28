@@ -1,6 +1,6 @@
 /** Workflow child ownership and progress over the shared sandboxed PTC executor. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@alakai-harness/alakai-agent'
+import type { Agent, SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import type {} from '@alakai-harness/alakai-working-directory'
 import type { PtcBindingFunction, PtcJsonValue, PtcRuntime } from '@alakai-harness/alakai-ptc-runtime'
 import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
@@ -116,6 +116,7 @@ export class PtcWorkflowRun implements WorkflowRun {
   private readonly children = new Map<number, ChildRecord>()
   private readonly pending = new Set<Promise<unknown>>()
   private readonly liveAgents = new Map<number, WorkflowAgentInfo>()
+  private cleanupFailure: string | undefined
   private started = 0
   private terminal = false
   private cancelReason: string | undefined
@@ -135,6 +136,7 @@ export class PtcWorkflowRun implements WorkflowRun {
     private readonly policy: SandboxExecutionPolicy,
     private readonly observer: ExecutionObserver,
     private readonly signal?: AbortSignal,
+    private readonly authority?: SessionWorkspaceAuthority,
   ) {
     this.externalAbort = () => { this.cancel('workflow signal aborted') }
     if (signal?.aborted) this.externalAbort()
@@ -199,6 +201,7 @@ export class PtcWorkflowRun implements WorkflowRun {
 
   private async startChild(request: ChildStartRequest): Promise<PtcJsonValue> {
     this.requireActive()
+    if (this.authority !== undefined) await this.authority.verify(this.controller.signal)
     const callId = ++this.started
     const run = await this.subagents.startActivation({
       provider: this.provider,
@@ -234,6 +237,7 @@ export class PtcWorkflowRun implements WorkflowRun {
     signal.addEventListener('abort', onAbort, { once: true })
     try {
       const result = await Promise.race([record.run.result, aborted.promise])
+      if (this.authority !== undefined) await this.authority.verify(signal)
       return json({
         output: result.output,
         stopReason: result.stopReason,
@@ -246,6 +250,7 @@ export class PtcWorkflowRun implements WorkflowRun {
 
   private disposeChild(record: ChildRecord): Promise<void> {
     record.disposal ??= Promise.resolve().then(() => record.run.dispose()).catch((error: unknown) => {
+      if (this.authority !== undefined) this.cleanupFailure ??= renderThrown(error)
       this.ctx.logger.warn(`workflow-ptc: child dispose failed: ${renderThrown(error)}`)
     }).finally(() => {
       this.children.delete(record.callId)
@@ -282,6 +287,7 @@ export class PtcWorkflowRun implements WorkflowRun {
     try {
       const cwd = await this.cwd
       this.requireActive()
+      if (this.authority !== undefined) await this.authority.verify(this.controller.signal)
       if (this.runtime.sandboxMode === undefined && this.policy.mode !== 'danger-full-access') {
         throw new Error(`workflow runtime cannot enforce the ${this.policy.mode} file policy`)
       }
@@ -294,7 +300,7 @@ export class PtcWorkflowRun implements WorkflowRun {
         bindings: [{ global: 'workflowHost', functions: this.bindings() }],
         cwd,
         ...this.runtime.sandboxMode === undefined ? {} : { sandboxPolicy: this.policy },
-        timeoutMs: null,
+        ...this.authority === undefined ? { timeoutMs: null } : { stateOwner: this.parent },
         signal: this.controller.signal,
       }))
       this.terminal = true
@@ -316,6 +322,16 @@ export class PtcWorkflowRun implements WorkflowRun {
       await Promise.all([...this.children.values()].map(record => this.disposeChild(record)))
       this.children.clear()
       for (const info of this.liveAgents.values()) this.endAgent({ ...info, outcome: 'cancelled' })
+    }
+    if (this.cleanupFailure !== undefined) {
+      return { value: null, stopReason: 'error', error: this.cleanupFailure, agentsStarted: this.started }
+    }
+    if (result.stopReason === 'completed' && this.authority !== undefined) {
+      try {
+        await this.authority.verify(this.authority.signal)
+      } catch (error: unknown) {
+        return { value: null, stopReason: 'cancelled', error: renderThrown(error), agentsStarted: this.started }
+      }
     }
     return result
   }

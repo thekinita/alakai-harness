@@ -24,7 +24,7 @@ import {
   INTERACTIVE_SELECTOR, RECALL_MARK, isDraggableAt, type RegionRect,
 } from '@alakai-harness/alakai-client-web/src/window-drag/regions.ts'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot , openPluginManager } from './support.ts'
 
 /** One collected box: its app-region value, whether it is interactive, and where it is. */
 interface CollectedRegion extends RegionRect {
@@ -270,7 +270,7 @@ describe('web e2e: macOS window drag coverage', () => {
     const { page, tripwire } = await desktopPage(platform)
     try {
       await page.setViewportSize({ width: 1280, height: 480 })
-      await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(page, 'en')
       await page.locator('[data-plugin-package]').first().waitFor()
       const bar = page.locator('[data-plugin-bar]')
       const body = page.locator('[data-plugin-body]')
@@ -324,7 +324,7 @@ describe('web e2e: macOS window drag coverage', () => {
       const { page, tripwire } = await desktopPage(platform, host)
       try {
         await page.setViewportSize({ width: 1280, height: 480 })
-        await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+        await openPluginManager(page, 'en')
         await page.locator('[data-plugin-package]').first().waitFor()
         const bar = page.locator('[data-plugin-bar]')
         const body = page.locator('[data-plugin-body]')
@@ -532,7 +532,7 @@ describe('web e2e: macOS window drag coverage', () => {
   it('keeps an entry page’s chrome row draggable', async () => {
     const { page, tripwire } = await desktopPage()
     try {
-      await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(page, 'en')
       const head = page.locator('[class*="pageHead"]').first()
       await head.waitFor({ timeout: 15_000 })
       await settled(page)
@@ -569,7 +569,7 @@ describe('web e2e: macOS window drag coverage', () => {
   it('keeps a detail page’s head row draggable and its body out of the drag surface', async () => {
     const { page, tripwire } = await desktopPage()
     try {
-      await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(page, 'en')
       const cards = page.locator('[data-plugin-package], [data-plugin-item]')
       await cards.first().waitFor({ timeout: 30_000 })
       await settled(page)

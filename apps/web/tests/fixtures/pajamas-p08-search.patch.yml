@@ -1,0 +1,3 @@
+- id: ui-search
+  config:
+    limit: 1

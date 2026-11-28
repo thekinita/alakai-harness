@@ -25,6 +25,8 @@ Execute model-written TypeScript with host-provided async functions. The default
 
 Mount this provider in a composition that supplies `fs`, `subprocess`, `sandbox` and `sandboxPolicy`. `alakai-tool-executor-ptc` supplies the calling Session's directory and standing policy; direct runtime consumers resolve those options before execution.
 
+When the Host Agent registry requires strict Workspace isolation, resolution requires a verified process launcher belonging to the exact initiating Session. Strict runs use a fresh worker, a bounded deadline, and the Session directory. The launcher controls native access while the tool executor controls bindings. Revocation stops the worker and prevents further binding calls. A strict specification can be run once by its original initiator. Without a verified launcher, strict resolution and execution reject.
+
 ### Configuration
 
 Configure the provider row after its required services are available:

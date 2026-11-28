@@ -1,14 +1,8 @@
 /* Align with the shared compact Button used by the adjacent More action. */
-.button {
+.button:is(button) {
   flex: none;
   width: 28px;
   padding: 0;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.button svg {
-  width: 15px;
-  height: 15px;
 }
 
 .expanded {

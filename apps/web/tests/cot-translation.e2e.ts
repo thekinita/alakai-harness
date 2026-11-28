@@ -20,6 +20,7 @@ const BUNDLE_NAME = '@alakai-harness/alakai-experimental-cot-translation-bundle'
 const BUNDLE = fileURLToPath(new URL('../../../packages/experimental/cot-translation-bundle', import.meta.url))
 const { version: bundleVersion } = JSON.parse(await readFile(join(BUNDLE, 'package.json'), 'utf8')) as { version: string }
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v4.jsonl', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/cot-translation', import.meta.url))
 const MODE = webSnapshotMode()
 const ORIGINAL = 'The user wants me to reply with a single word. Let me comply.'
@@ -150,7 +151,7 @@ it.skipIf(MODE === 'record')('persists Bing reasoning translation across reopen 
   })}\n`)
   const scaffold = await launchWebScaffold({
     profile: { packages: [{ dir: BUNDLE }] },
-    extraOverlayPath: overlay,
+    extraOverlayPath: [overlay, picker],
     replayFixture: FIXTURE,
     // Translation records are asserted separately from the unchanged borrowed conversation.
     compareReplaySession: false,
@@ -194,7 +195,8 @@ it.skipIf(MODE === 'record')('persists Bing reasoning translation across reopen 
   const recordedModelHistory = session.deriveMessages(), recordedRequestHeader = session.requestHeader()
 
   await settings.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await settings.getByRole('button', { name: '插件', exact: true }).click()
+  await settings.locator('[data-shell-header]').getByRole('button', { name: 'Меню аккаунта', exact: true }).click()
+  await settings.getByRole('menuitem', { name: 'Плагины', exact: true }).click()
   const panel = settings.locator('[data-plugin-panel]')
   await panel.getByRole('button', { name: 'Ещё', exact: true }).click()
   const card = panel.locator(`[data-plugin-package="${BUNDLE_NAME}"]`)
@@ -245,7 +247,7 @@ it.skipIf(MODE === 'record')('persists Bing reasoning translation across reopen 
   expect(await typography()).toEqual(translatedTypography)
   await page.mouse.move(0, 0)
   const translationAction = body.getByRole('button', { name: 'Посмотреть перевод', exact: true })
-  const titleBox = await reasoning.getByRole('button', { name: '思考', exact: true }).boundingBox()
+  const titleBox = await reasoning.locator('[data-disclosure-row]').first().boundingBox()
   const actionBox = await translationAction.boundingBox()
   if (titleBox === null || actionBox === null) throw new Error('Reasoning title and translation action must be visible')
   expect(actionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
@@ -278,7 +280,9 @@ it.skipIf(MODE === 'record')('persists Bing reasoning translation across reopen 
   expect(calls).toHaveLength(1)
   expect(await readPersistedEvents(scaffold, sessionId)).toEqual(savedBing)
   const warningStart = consoles[0]!.warnings.length
-  await page.reload({ waitUntil: 'load' })
+  const sessionUrl = new URL(scaffold.authenticatedUrl)
+  sessionUrl.searchParams.set('session', sessionId)
+  await page.goto(sessionUrl.href, { waitUntil: 'load' })
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
   await reasoning.waitFor({ state: 'attached' })
   await expandOwningTurnProcess(page, reasoning)

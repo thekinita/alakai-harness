@@ -16,7 +16,12 @@ export interface SearchResult {
   readonly title: string
   readonly subtitle: string
   readonly snippet?: string
+  /** An informative match that cannot open in its current state. */
+  readonly openDisabled?: boolean
 }
+/** A failed content search can still return authorized metadata matches. */
+export type SearchPage = { readonly results: readonly SearchResult[]; readonly hasMore: boolean }
+  | { readonly results: readonly SearchResult[]; readonly hasMore: undefined; readonly partial: true }
 /** Source contribution. Access must be checked by the source for search and open. */
 export interface SearchSource {
   readonly id: SearchSourceId
@@ -27,11 +32,13 @@ export interface SearchSource {
     workspaceId: WorkspaceId
     limit: number
     signal: AbortSignal
-  }) => Promise<{ results: readonly SearchResult[]; hasMore: boolean }>
+  }) => Promise<SearchPage>
   readonly open: (request: { workspaceId: WorkspaceId; resultId: SearchResultId; signal: AbortSignal }) => Promise<void>
 }
 /** Registry provided to search sources and the owner of the confirmed context. */
 export interface UISearch {
+  /** Open and focus the common search surface. */
+  show(): void
   /** Register a unique source; the disposer removes it and cancels its work.
    * @param source - Source definition.
    * @returns Registration disposer.

@@ -18,7 +18,7 @@ import type {
   PreStepDecision,
   RequestErrorAction,
 } from '@alakai-harness/alakai-agent'
-import { AgentModel, agentEvents, assembleContextFor } from '@alakai-harness/alakai-agent'
+import { AgentModel, WorkspaceIsolationUnavailableError, agentEvents, assembleContextFor } from '@alakai-harness/alakai-agent'
 import type { GenerateOptions, LlmCallConfig, Message, PreparedLlmCall } from '@alakai-harness/alakai-llm'
 import {
   LlmError,
@@ -284,7 +284,21 @@ export class ReactLoopAgent implements Agent {
     /* v8 ignore next -- private callers establish the running phase before proposing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": pre-step outside running phase`)
     const signal = this.phase.abort.signal
+    const strictPlacement = this.loopCtx.agents.verifyStrictWorkspaceAgent(this, signal)
+    if (strictPlacement !== undefined) await strictPlacement
     const claimed = this.inbox.claim(target, position.turn)
+    const admittedAttachments = new Set<UserMessage>()
+    if (strictPlacement !== undefined) {
+      for (const message of claimed) {
+        // The Session API declares the retry source in its own message-source extension.
+        const { kind }: { kind: string } = message.source
+        if (kind === 'retry' && message.content.length === 0) continue
+        if (kind !== 'user') throw new WorkspaceIsolationUnavailableError()
+        if (message.content.every(part => part.type === 'text')) continue
+        if (!this.loopCtx.agents.claimStrictAttachmentInput(this, message)) throw new WorkspaceIsolationUnavailableError()
+        admittedAttachments.add(message)
+      }
+    }
     const selection = this.model.current()
     if (selection === undefined) {
       throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`)
@@ -308,6 +322,10 @@ export class ReactLoopAgent implements Agent {
       if (decision.kind === 'reject') {
         toolSet.dispose()
         return decision
+      }
+      if (strictPlacement !== undefined && decision.messages.some(message =>
+        !admittedAttachments.has(message) && message.content.some(part => part.type !== 'text'))) {
+        throw new WorkspaceIsolationUnavailableError()
       }
       return { ...decision, assembly, selection, toolSet }
     } catch (error: unknown) {
@@ -435,7 +453,9 @@ export class ReactLoopAgent implements Agent {
   private async step(decision: Extract<PreparedStep, { kind: 'enter' }>): Promise<StepEndReason | null> {
     /* v8 ignore next -- private callers establish the running phase before executing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": step outside running phase`)
-    const { turn, step, abort: { signal } } = this.phase
+    const { turn, step, abort } = this.phase
+    const authority = this.loopCtx.agents.isStrictSession(this.session) ? this.loopCtx.agents.strictAuthority(this) : undefined
+    const signal = authority === undefined ? abort.signal : AbortSignal.any([abort.signal, authority.signal])
     signal.throwIfAborted()
 
     const { assembly } = decision
@@ -443,6 +463,7 @@ export class ReactLoopAgent implements Agent {
     let firstAttempt = true
     while (true) {
       const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal)
+      if (authority !== undefined) await authority.verify(signal)
       const currentContext = this.loopCtx.systemPrompt.refreshContext(assembly, {
         ...assembleContextFor(this, signal), modelSelection: decision.selection,
       })

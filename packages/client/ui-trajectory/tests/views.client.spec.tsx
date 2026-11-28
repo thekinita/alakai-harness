@@ -823,6 +823,53 @@ describe('timeline projection', () => {
     }],
   }] satisfies readonly TrajectoryTurnModel[]
 
+  it('navigates records and controls the viewport from the keyboard', () => {
+    const onRangeChange = vi.fn()
+    const onRecordFocus = vi.fn()
+    const onRecordSelect = vi.fn()
+    const view = render(
+      <TrajectoryTimeline turns={longTurns} mode="sequence" range={null}
+        onRangeChange={onRangeChange} onRecordFocus={onRecordFocus}
+        onRecordSelect={onRecordSelect} />,
+    )
+    const plot = screen.getByLabelText('Timeline overview; drag horizontally to focus events')
+    expect(plot.getAttribute('aria-describedby')).toBeTruthy()
+    fireEvent.keyDown(plot, { key: 'ArrowRight' })
+    expect(onRecordFocus).toHaveBeenLastCalledWith(0)
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 1 })
+    view.rerender(
+      <TrajectoryTimeline turns={longTurns} mode="sequence" range={{ start: 0, end: 1 }}
+        onRangeChange={onRangeChange} onRecordFocus={onRecordFocus}
+        onRecordSelect={onRecordSelect} />,
+    )
+    fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 2 })
+    fireEvent.keyDown(plot, { key: 'Enter' })
+    expect(onRecordSelect).toHaveBeenCalledWith(1)
+    fireEvent.keyDown(plot, { key: '+' })
+    const domain = view.container.querySelector<HTMLElement>('[data-timeline-domain]')
+    expect(domain?.style.getPropertyValue('--trajectory-domain-width')).toBe('200%')
+    fireEvent.keyDown(plot, { key: 'ArrowRight', altKey: true })
+    expect(domain?.style.getPropertyValue('--trajectory-domain-left')).toBe('-75%')
+    fireEvent.keyDown(plot, { key: '-' })
+    expect(domain?.style.getPropertyValue('--trajectory-domain-width')).toBe('100%')
+  })
+
+  it('places an assistant with a missing start at its recorded completion', () => {
+    const missingStart = [{
+      turn: 1,
+      groups: [{ title: 'Step 1', cells: [{
+        index: 1, kind: 'message', text: 'answer', timeSeconds: 4,
+        assistantMetrics: {
+          timingRecorded: false, stepStartTime: null, firstTokenTime: null,
+          completedTime: 5_000, usageProvided: false, outputTokens: null,
+        },
+      }] }],
+    }] satisfies readonly TrajectoryTurnModel[]
+    expect(deriveTrajectoryTimeline(missingStart, 'duration')?.spans)
+      .toMatchObject([{ index: 1, start: 5_000, end: 5_000 }])
+  })
+
   it('splits assistant time into recorded TTFT and decoding proportions with a delayed tooltip', () => {
     vi.useFakeTimers()
     try {
@@ -874,7 +921,7 @@ describe('timeline projection', () => {
     }
   })
 
-  it('marks an unloaded history prefix without inventing timeline duration', () => {
+  it('marks an unloaded history prefix without inventing timeline duration', async () => {
     const onLoadEarlier = vi.fn(() => new Promise<boolean>(() => {}))
     const view = render(
       <TrajectoryTimeline
@@ -901,7 +948,7 @@ describe('timeline projection', () => {
     expect(screen.getByRole('tooltip').textContent)
       .toContain('Click to load earlier history')
     fireEvent.click(boundary)
-    expect(onLoadEarlier).toHaveBeenCalledOnce()
+    await waitFor(() => expect(onLoadEarlier).toHaveBeenCalledOnce())
     expect(screen.getByLabelText('Loading earlier history…')).toBeTruthy()
 
     view.rerender(
@@ -979,6 +1026,22 @@ describe('timeline projection', () => {
     expect(span?.style.getPropertyValue('--trajectory-span-width')).toBe('0.25%')
     expect(span?.style.getPropertyValue('--trajectory-span-gap'))
       .toBe('min(0.02%, 1px)')
+  })
+
+  it('leaves the earlier history boundary available after a rejected load', async () => {
+    const onLoadEarlier = vi.fn<() => Promise<boolean>>()
+      .mockRejectedValueOnce(new Error('history unavailable'))
+      .mockResolvedValueOnce(true)
+    render(
+      <TrajectoryTimeline turns={longTurns} mode="sequence" range={null} hasEarlierRecords
+        onLoadEarlier={onLoadEarlier} onRangeChange={vi.fn()} />,
+    )
+    const load = () => fireEvent.click(screen.getByLabelText('Load earlier history'))
+    load()
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not load earlier history. Try again.')
+    load()
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(onLoadEarlier).toHaveBeenCalledTimes(2)
   })
 
   it('clears the selection without changing zoom on a zoomed right click', () => {

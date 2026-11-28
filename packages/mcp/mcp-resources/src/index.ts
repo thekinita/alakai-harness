@@ -56,12 +56,13 @@ export class McpResourceRuntime extends Service {
     super(ctx, 'mcpResources')
     this.selfCtx = ctx
 
-    ctx.inject(['systemPrompt'], (inner) => {
+    ctx.inject(['systemPrompt', 'tools'], (inner) => {
       inner.systemPrompt.section({
         name: 'mcp-resource-servers',
         order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),
         interpolate: false,
         text: ({ scope }) => {
+          if (inner.tools.hasSessionToolAdmission(scope)) return ''
           const names = [...this.layers.merge(scope, layer => layer.servers).keys()].sort()
           return names.length === 0 ? '' : '## MCP resource servers\n\n'
             + 'Use list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names '
@@ -120,6 +121,9 @@ export class McpResourceRuntime extends Service {
 
   /** Resolve the caller-visible server before starting any network operation. */
   private request(server: string, request: McpResourceRequest, exec: ToolExecution): Promise<JsonValue> {
+    if (this.selfCtx.tools.hasSessionToolAdmission(exec.agent)) {
+      throw new Error('Ambient MCP resources have no verified Session grant.')
+    }
     const provider = this.layers.merge(exec.agent, layer => layer.servers).get(server)
     if (!provider) throw new Error(`MCP resource server "${server}" is unavailable in this agent's scope`)
     return provider.request(request, exec)

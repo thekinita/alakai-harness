@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Choose permission presets for the current Web session or future sessions. General settings changes only the future default; the composer and `/permission` pickers switch the current session. Default Web offers Read Only, Workspace Write, and Full access. Explicitly loading the experimental Auto integration adds Auto review with an `EXP` badge to current-session pickers. Visible Full access and Auto selections require their own risk acknowledgement; a complete `/permission <preset>` command executes directly. The host confirms each change through the Session projection.
+Choose permission presets for the current Web session or future sessions. General settings changes only the future default; the composer and `/permission` pickers switch the current session. Default Web offers Read only, Workspace write, and Full access. Explicitly loading the experimental Auto integration adds Auto review with an `EXP` badge to current-session pickers. Visible Full access and Auto selections require their own risk acknowledgement; a complete `/permission <preset>` command executes directly. The Host confirms current-session changes through the Session projection. Permission changes never expand the Session's fixed workspace or project scope.
 
 ## Table of Contents
 
@@ -23,21 +23,23 @@ Choose permission presets for the current Web session or future sessions. Genera
 <a id="use-this-package"></a>
 ## Use this package
 
-The General settings confirmation focuses the acknowledgement checkbox on open and returns focus to the Permission selector when dismissed.
+Risk confirmations focus the acknowledgement checkbox on open and return focus to the Permission selector when dismissed. Menu rows show localized labels, descriptions, distinct icons and the current selection; keyboard navigation, Escape, outside-pointer dismissal and portalled placement use the shared Menu primitive.
 
-Mount this plugin alongside the settings, commands, and conversation packages. General settings receives the future-default row; the composer receives the `conversation.input.permission` control, and bare `/permission` opens the slash picker. Current-session controls require both the Session projection and a complete catalog snapshot. A permission-less composition exposes neither current-session controls nor the Settings row.
+Permission stays editable within the chat's execution mode. The ordinary picker explains that the working directory supplies the starting context. In Strict, Full access remains subject to the verified Session placement.
 
-In narrow browser settings, the default-permission label uses a smaller gutter before its control. Windows and macOS desktop windows retain the standard spacing.
+Mount this plugin alongside the settings, commands, and conversation packages. General settings receives the future-default row; the composer receives the left `conversation.input.permission` control, and bare `/permission` opens the slash picker. A missing Session permission projection hides the composer control. Catalog loading and disconnection disable it; a failed catalog read keeps visible feedback and an explicit reload action. A permission-less composition exposes neither current-session controls nor the Settings row.
+
+At narrow widths the Settings control wraps below its description. The composer can reduce a known permission mode to its icon; its full accessible name remains available and its menu exposes the complete label and description. Unknown modes retain their visible text.
 
 ### The picker
 
-A pick submits the `/permission <preset>` command line. The argument-bearing form (`/permission <preset>` typed directly) still switches directly; the decoration replaces only the bare invocation. The built-in labels are `Read Only`, `Workspace Write`, `Full access`, and `Auto review` in English and `仅可查看`, `工作区内修改`, `完全权限`, and `自动审查` in Chinese. Explicit host labels remain unchanged, unknown kebab-case names render in title case, and `auto` carries an `EXP` badge in menu options plus an experimental-risk confirmation. The selected composer control shows the mode without the badge. `custom` is display state, never a target.
+A pick submits the `/permission <preset>` command line. The argument-bearing form (`/permission <preset>` typed directly) still switches directly; the decoration replaces only the bare invocation. The built-in labels and descriptions are localized in English and Russian. Explicit Host labels remain unchanged, unknown kebab-case names render in title case, and `auto` carries an `EXP` badge in menu options plus an experimental-risk confirmation. The selected composer control shows the mode without the badge. `custom` is display state, never a target.
 
-When the live catalog withdraws a preset, the composer closes its pending confirmation and shows the Session's current value instead of an unavailable optimistic pick. Every catalog invalidation — the payload-free notification or a connection-generation change — closes an open slash picker or its confirmation without consuming the draft, while publishing the result of a read the picker waits for leaves it open with its failure and retry state; reopening reads the current catalog. A submitted command remains busy until its response settles.
+When the live catalog withdraws a preset, the composer closes its pending confirmation. Every catalog invalidation — the payload-free notification or a connection-generation change — closes an open slash picker or its confirmation without consuming the draft, while publishing the result of a read the picker waits for leaves it open with its failure and retry state; reopening reads the current catalog. A submitted command remains busy until its response settles and retains the projected confirmed label throughout. A denied or failed command keeps that label and shows localized feedback; the user can inspect the current mode and reopen the picker.
 
 ### The Settings row
 
-The row derives its options from the host's dynamic `defaultPreset` enum, uses the same localized built-in labels as the current-session picker, and writes one settings mutation. Current-session-only contributions such as `auto` are absent. The value applies only when a later session is created; changing it never switches or rewrites the current session.
+The row derives its choices from the Host catalog's `defaultOptions`, uses the same localized built-in labels and descriptions as the current-session picker, and writes one settings mutation. Current-session-only contributions such as `auto` are absent. The value applies only when a later session is created; changing it never switches or rewrites the current session. A rejected or disconnected settings write retains the confirmed value, stops further writes and asks the user to reload the page to read current settings.
 
 -----
 
@@ -47,7 +49,7 @@ The row derives its options from the host's dynamic `defaultPreset` enum, uses t
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The General row reads the explicitly exposed `permission` Settings descriptor through `ctx.configForms` and writes one `settings.mutate` path operation with the descriptor revision; its observable rides the slot system's `hooks` compartment, so the renderer owns React hook binding, and a push invalidation refetches the descriptor. The value is read only when a later session is created. The current-session surface is a popupSelect decoration hung on the host `/permission` command (`ctx.commandUi.decorate`): the host command keeps its slash-menu row, argument-bearing form, and durable lifecycle logging, while the decoration replaces only the bare invocation with the picker. One process-scoped directory subscribes to the payload-free catalog notification before its first Remote read and publishes only the latest complete success for the active connection generation. A winning failure or connection reset clears the old snapshot, which hides the composer seat until a later existing trigger retries, while the slash picker stays available and shows the failure with its retry; stale-generation and disposed settlements are ignored. Its public observables are `{ value }` and `invalidations`, one tick per catalog notification or connection-generation change; failures remain internal to imperative loading. Both the slash popup and composer seat consume that shared catalog, while the Session `permissions` projection supplies only `currentValue`. Full access and Auto review each carry localized confirmation copy; Auto also carries the badge rendered by the shared popup shell.
+The General row reads the explicitly exposed `permission` Settings descriptor through `ctx.configForms` and writes one `settings.mutate` path operation with the descriptor revision; its observable rides the slot system's `hooks` compartment, so the renderer owns React hook binding, and a push invalidation refetches the descriptor. The current-session decoration uses `ctx.commandUi.decorate`; the Host command keeps its slash-menu row, argument-bearing form and durable lifecycle logging. One process-scoped catalog directory subscribes to invalidation before its first Remote read and publishes only the latest complete result for the active connection generation. Its snapshot exposes `value` and `status`; an invalidation clears selectable choices while refreshing. Failures and disconnection remain visible in the composer, while imperative slash loading retains its own retry flow. Stale-generation and disposed catalog settlements are ignored. The separate `invalidations` observable ticks once per catalog notification or connection-generation change. Both pickers consume the same catalog, while the Session `permissions` projection supplies only `currentValue`.
 
 </details>
 
@@ -83,7 +85,7 @@ These limits define the current permission surfaces. They are current package co
 
 - **The Settings row is Web-only** — non-Web clients may still switch the current session through `/permission`, but do not receive this browser contribution.
 - **Auto review is current-session-only** — the General-settings row intentionally omits it, and only visible picker selection receives the experimental confirmation; an explicitly typed `/permission auto` is already explicit consent.
-- **Preset descriptions come from the host** — localized built-in labels may therefore appear beside a description written in another language.
+- **Custom presentation belongs to the Host** — deployment-specific preset labels and descriptions are displayed as supplied and may use another language.
 
 <a id="dev-note"></a>
 ### Dev Note

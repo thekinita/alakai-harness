@@ -29,6 +29,7 @@ export function apply(ctx: Context): void {
   ctx.slots.inject('shell.header.search', () => ctx.slots.register({
     name: 'shell.header.search', locale: NS,
     inject: () => ({ hooks: { search: registry }, show: registry.show, close: registry.close,
-      setQuery: registry.setQuery, submit: registry.submit, select: registry.select, openSelected: registry.openSelected }),
+      setQuery: registry.setQuery, submit: registry.submit, retryFailed: registry.retryFailed,
+      select: registry.select, openSelected: registry.openSelected }),
   }, Search))
 }

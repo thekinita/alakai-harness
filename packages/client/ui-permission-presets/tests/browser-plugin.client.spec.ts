@@ -182,7 +182,8 @@ describe('ui-permission browser plugin', () => {
     const injectSelect = select.inject as unknown as (sessionId: SessionId) => PermissionSelectInjected
     b.values.set(sid('s1'), { currentValue: 'workspace-write' })
     const selectInjected = injectSelect(sid('s1'))
-    expect(selectInjected?.hooks.permissionCatalog.getSnapshot().value).toEqual(CATALOG)
+    expect(selectInjected?.hooks.permissionCatalog.getSnapshot()).toMatchObject({ value: CATALOG, status: 'ready' })
+    expect(typeof selectInjected?.reload).toBe('function')
     await expect(selectInjected.select('auto')).resolves.toBe(true)
     expect(b.commands).toEqual(['/permission auto'])
     expect(b.catalogCalls()).toBe(1)
@@ -201,11 +202,11 @@ describe('ui-permission browser plugin', () => {
     b.values.set(sid('s1'), { currentValue: 'workspace-write' })
     const again = await b.popup().options(proj, new AbortController().signal)
     expect(again.find(option => option.id === 'workspace-write')?.active).toBe(true)
-    expect(again.find(option => option.id === 'read-only')?.detail).toBe('Reads only.')
+    expect(again.find(option => option.id === 'read-only')?.detail).toBe(accessEn['preset.readOnly.description'])
     expect(again.find(option => option.id === 'auto')?.detail)
-      .toBe('Run without a sandbox after an experimental same-model review of every native tool call and PTC inner call.')
+      .toBe(accessEn['auto.description'])
     // English built-ins use product labels; other kebab-case names title-case.
-    expect(again.map(option => option.label)).toEqual(['Read Only', 'Workspace Write', 'Full access', 'Auto review'])
+    expect(again.map(option => option.label)).toEqual(['Read only', 'Workspace write', 'Full access', 'Auto review'])
     expect(again.find(option => option.id === 'danger-full-access')?.confirmation).toEqual({
       title: 'Enable Full access?',
       description: accessEn['confirm.description'],
@@ -225,7 +226,7 @@ describe('ui-permission browser plugin', () => {
     })
     b.locale.setLocale('ru')
     const localized = await b.popup().options(proj, new AbortController().signal)
-    expect(localized.map(option => option.label)).toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', 'Auto review'])
+    expect(localized.map(option => option.label)).toEqual(['Только чтение', 'Запись в рабочей области', 'Полный доступ', 'Автопроверка'])
     expect(localized.find(option => option.id === 'danger-full-access')?.confirmation).toEqual({
       title: 'Включить полный доступ?',
       description: accessRu['confirm.description'],
@@ -309,7 +310,7 @@ describe('ui-permission browser plugin', () => {
     b.values.set(sid('s1'), { currentValue: 'workspace-write' })
     const options = await b.popup().options(proj, new AbortController().signal)
     expect(options.find(option => option.id === 'auto')?.detail)
-      .toBe('Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.')
+      .toBe(accessRu['auto.description'])
   })
 
   it('a pick submits the /permission line; rejection and unmatched throw', async () => {

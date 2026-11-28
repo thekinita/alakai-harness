@@ -66,7 +66,7 @@ export function RuleZoneRow({ value, disabled, onChange, t }: PropsLocale<'sched
   const available = matches.filter(item => !recentItems.some(recent => recent.label === item.label))
   const items: readonly TaskMenuEntry[] = recentItems.length === 0 ? available : available.length === 0 ? recentItems
     : [...recentItems, { type: 'separator', id: `${id}-recent` }, ...available]
-  return <RuleSelectRow label={t('timing.zone')} value={value} current={zoneName(value, systemZone, t)} disabled={disabled}
+  return <RuleSelectRow label={t('timing.zone')} value={value} current={`${zoneName(value, systemZone, t)} · ${value}`} disabled={disabled}
     onDismiss={() => { setQuery('') }}
     items={items.length === 0 ? [{ id: `${id}-empty`, label: t('timing.zoneNoResults'), disabled: true }] : items}
     listClassName={css.zoneMenu} header={<input className={css.zoneSearch} type="search" value={query} data-menu-field=""

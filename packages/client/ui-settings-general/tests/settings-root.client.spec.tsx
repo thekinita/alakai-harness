@@ -9,11 +9,11 @@ import { createSettingsShellStore } from '../src/client/shell-store.ts'
 import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import type { SessionListState } from '@alakai-harness/alakai-api-session-controller/client'
 import { SessionId } from '@alakai-harness/alakai-session/types'
-import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
-import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
+import type { SettingsPageProps, SettingsRootComponentProps } from '../src/client/shell-contract.ts'
+import { SettingsPage, SettingsRoot } from '../src/client/SettingsRoot.tsx'
+import { SettingsMenuItem } from '../src/client/chrome.tsx'
 import { en, ru } from '../src/client/locales.ts'
 import type { DesktopUpdateView } from '../src/types.ts'
-import { Modal } from '@alakai-harness/alakai-client-ui-primitives'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -86,11 +86,13 @@ function mount({
   const listeners = new Set<() => void>()
   const connectionListeners = new Set<() => void>()
   const reconnect = vi.fn()
+  const navigateSettings = vi.fn()
+  const navigateChat = vi.fn()
   const renderSlot = vi.fn(
-    ((key: string, _owner: unknown, opts?: { only?: string; fallback?: import('react').ReactNode }) => {
-      if (key === 'settings.section') return <div data-testid={`section-${opts?.only ?? 'all'}`} />
+    (key: string, _owner: unknown, opts?: Parameters<SettingsPageProps['renderSlot']>[2]) => {
+      if (key === 'settings.section') return <div data-testid={`section-${String(opts?.only ?? 'all')}`} />
       return SEAT_CONTENT[key] ?? opts?.fallback
-    }) as SettingsRootComponentProps['renderSlot'],
+    },
   )
   const activeId = SessionId('active-session')
   const sessions: SessionListState = {
@@ -109,7 +111,7 @@ function mount({
   }
   const unusedHook = (() => { throw new Error('unused by SettingsRoot') }) as never
   const shell = createSettingsShellStore().create()
-  const props: SettingsRootComponentProps = {
+  const props = {
     useStore: bindSnapshotSelector(shell), actions: shell.actions,
     useShortcuts: select => select(shortcuts),
     useSessions: select => select(sessions),
@@ -119,7 +121,7 @@ function mount({
     ...allowAllAccess,
     useContextMenu: contextMenuHook(),
     wide,
-    reconnect,
+    reconnect, navigateSettings, navigateChat,
     openDesktopUpdate: () => {},
     useDesktopUpdate: select => select(desktopUpdate),
     t: makeTranslate(dictionary),
@@ -143,8 +145,9 @@ function mount({
       return select(current)
     },
     renderSlot,
-  }
-  const view = render(<SettingsRoot {...props} />)
+  } satisfies SettingsRootComponentProps
+  const tree = () => <><SettingsRoot {...props} /><SettingsPage {...props} /></>
+  const view = render(tree())
   const bump = (next: Row[]) => {
     act(() => {
       current = next
@@ -159,27 +162,20 @@ function mount({
   }
   const setDesktopUpdate = (next: DesktopUpdateView) => {
     desktopUpdate = next
-    view.rerender(<SettingsRoot {...props} />)
+    view.rerender(tree())
   }
   const setShortcuts = (next: readonly ShortcutCatalogEntry[]) => {
     shortcuts = next
-    view.rerender(<SettingsRoot {...props} />)
+    view.rerender(tree())
   }
   /** Turn the mounted Session blank, which is what makes an onboarding step appear. */
   const setOnboardingActive = (next: boolean) => {
     const session = sessions.byId[activeId]
     if (session === undefined) throw new Error('expected the mounted Session')
     act(() => { sessions.byId[activeId] = { ...session, blank: next } })
-    view.rerender(<SettingsRoot {...props} />)
+    view.rerender(tree())
   }
-  return { view, renderSlot, bump, listeners, reconnect, setConnectionState, setDesktopUpdate, setShortcuts, setOnboardingActive }
-}
-
-function openPanel() {
-  const trigger = screen.getByRole('button', { name: 'Settings' })
-  trigger.focus()
-  fireEvent.click(trigger)
-  return trigger
+  return { view, renderSlot, bump, listeners, reconnect, navigateSettings, navigateChat, shell, setConnectionState, setDesktopUpdate, setShortcuts, setOnboardingActive }
 }
 
 describe('SettingsRoot trigger', () => {
@@ -194,25 +190,6 @@ describe('SettingsRoot trigger', () => {
     expect(screen.queryByRole('button', { name: 'Повторить обновление' })).toBeNull()
     expect(screen.getByText('Повторное подключение')).toBeTruthy()
   })
-  it.each([
-    { column: 'expanded English', wide: true, dictionary: en, name: 'Settings' },
-    { column: 'collapsed English', wide: false, dictionary: en, name: 'Settings' },
-    { column: 'expanded Russian', wide: true, dictionary: ru, name: ru.trigger },
-    { column: 'collapsed Russian', wide: false, dictionary: ru, name: ru.trigger },
-  ])('uses the locale name and accepts keyboard-style activation for the $column trigger', ({
-    wide, dictionary, name,
-  }) => {
-    const { renderSlot } = mount({ wide, dictionary })
-    const trigger = screen.getByRole('button', { name })
-    expect(trigger.getAttribute('aria-label')).toBe(name)
-    expect(renderSlot).toHaveBeenCalledWith('settings.trigger', { wide })
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    trigger.focus()
-    fireEvent.click(trigger, { detail: 0 })
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByRole('button', { name, expanded: true })).toBeTruthy()
-  })
-
   it('shows outage, retry progress, and a two-second recovery confirmation', () => {
     vi.useFakeTimers()
     const mounted = mount()
@@ -287,97 +264,10 @@ describe('SettingsRoot trigger', () => {
   })
 })
 
-describe('SettingsPanel chrome seats', () => {
-  it('names the dialog via aria-labelledby pointing at the header seat node', () => {
-    mount()
-    openPanel()
-    const dialog = screen.getByRole('dialog')
-    const titleId = dialog.getAttribute('aria-labelledby')!
-    expect(titleId).toBeTruthy()
-    const title = document.getElementById(titleId)!
-    expect(title.textContent).toBe('Settings Title')
-    expect(screen.getByRole('dialog', { name: 'Settings Title' })).toBeTruthy()
-  })
-
-  it('names the close button through the visually-hidden close seat text', () => {
-    mount()
-    openPanel()
-    const close = screen.getByRole('button', { name: 'Close' })
-    expect(close.hasAttribute('aria-label')).toBe(false)
-    expect(close.textContent).toContain('Close')
-  })
-
-  it('renders header actions before the shell-owned close control', () => {
-    const { renderSlot } = mount()
-    openPanel()
-    expect(screen.getByText('Open configuration file')).toBeTruthy()
-    expect(renderSlot).toHaveBeenCalledWith('settings.action', {})
-  })
-})
-
-describe('SettingsPanel close paths', () => {
-  it('closes via the header button and restores trigger focus', async () => {
-    mount()
-    const trigger = openPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
-  })
-
-  it('closes via a mask click and restores trigger focus', async () => {
-    mount()
-    const trigger = openPanel()
-    const dialog = screen.getByRole('dialog')
-    fireEvent.click(dialog.parentElement!.firstElementChild!)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
-  })
-
-  it('closes via document-level Escape, restores trigger focus, and unhooks the listener', async () => {
-    mount()
-    const trigger = openPanel()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
-    // Ignored while closed (listener removed with the panel) and non-Escape
-    // keys are ignored while open.
-    fireEvent.keyDown(document, { key: 'Escape' })
-    openPanel()
-    fireEvent.keyDown(document, { key: 'Enter' })
-    expect(screen.getByRole('dialog')).toBeTruthy()
-  })
-
-  it('lands focus on the active section when the dialog opens', () => {
-    mount()
-    openPanel()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'General' }))
-  })
-
-  it('opens above an existing body modal and gives the visible settings panel keyboard ownership', () => {
-    mount()
-    const closeReference = vi.fn()
-    render(<Modal open title="Keyboard reference" closeLabel="Close reference" onClose={closeReference}>
-      <button data-modal-autofocus>Reference control</button>
-    </Modal>)
-    const reference = screen.getByRole('dialog', { name: 'Keyboard reference' })
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reference control' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Settings Title' })
-    expect(settings.parentElement?.parentElement).toBe(document.body)
-    expect(reference.parentElement!.compareDocumentPosition(settings.parentElement!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'General' }))
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: 'Settings Title' })).toBeNull()
-    expect(closeReference).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reference control' }))
-  })
-})
-
-describe('SettingsPanel navigation', () => {
+describe('Settings page navigation', () => {
   it('projects rows, marks the first active, and renders only that section', () => {
     mount()
-    openPanel()
-    expect(screen.getByRole('button', { name: 'General' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'General' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: 'Models' }).getAttribute('aria-current')).toBeNull()
     expect(screen.getByTestId('section-general')).toBeTruthy()
   })
@@ -393,7 +283,6 @@ describe('SettingsPanel navigation', () => {
         { id: 'contributed', order: 50, label: 'Contributed' },
       ],
     })
-    openPanel()
     // Each product glyph names its sprite symbol id in data-icon.
     const glyphs = ['General', 'Models', 'Agent presets', 'Plugins', 'Archived sessions', 'Contributed']
       .map(name => screen.getByRole('button', { name }).querySelector('svg')?.getAttribute('data-icon'))
@@ -407,15 +296,14 @@ describe('SettingsPanel navigation', () => {
 
   it('switches the rendered section on nav click', () => {
     mount()
-    openPanel()
     fireEvent.click(screen.getByRole('button', { name: 'Models' }))
-    expect(screen.getByRole('button', { name: 'Models' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Models' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByTestId('section-models')).toBeTruthy()
-    expect(screen.queryByTestId('section-general')).toBeNull()
+    expect(screen.getByTestId('section-general').parentElement?.hidden).toBe(true)
   })
 
   it('mounts onboarding steps in order and transfers ownership only on completion', () => {
-    const { renderSlot } = mount()
+    const { renderSlot, navigateSettings } = mount()
     const first = renderSlot.mock.calls.find(call => call[0] === 'settings.onboarding')
     expect(first?.[1]).toMatchObject({ stepId: 'welcome' })
     expect(first?.[2]).toEqual({ only: 'welcome' })
@@ -431,11 +319,8 @@ describe('SettingsPanel navigation', () => {
     act(() => {
       (second?.[1] as { openSection: (id: string) => void }).openSection('models')
     })
-    expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByTestId('section-models')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Models' }))
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' })
-    expect(scrollIntoView.mock.instances.at(-1)).toBe(document.activeElement)
+    expect(navigateSettings).toHaveBeenCalledOnce()
 
     cleanup()
     const inactive = mount({ onboardingActive: false }).renderSlot.mock.calls
@@ -443,14 +328,11 @@ describe('SettingsPanel navigation', () => {
     expect(inactive).toHaveLength(0)
   })
 
-  it('takes the panel down when an onboarding step appears beneath it', () => {
-    const { setOnboardingActive } = mount({ onboardingActive: false })
-    openPanel()
-    expect(screen.getByRole('dialog')).toBeDefined()
-
-    // The step's overlay marks only #root inert, and the panel is portalled beside it.
+  it('returns to chat when an onboarding step appears while Settings is active', () => {
+    const { setOnboardingActive, shell, navigateChat } = mount({ onboardingActive: false })
+    act(() => { shell.actions.open() })
     setOnboardingActive(true)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(navigateChat).toHaveBeenCalledOnce()
   })
 
   it('keeps onboarding active before a main Session is retained', () => {
@@ -475,20 +357,25 @@ describe('SettingsPanel navigation', () => {
     appRoot.remove()
   })
 
+  it('updates section labels when the ledger changes without losing selection', () => {
+    const { bump } = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }))
+    bump([{ id: 'general', order: 0, label: 'Общие' }, { id: 'models', order: 10, label: 'Модели' }])
+    expect(screen.getByRole('button', { name: 'Модели' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+  })
+
   it('falls back to the first row when the active entry unregisters', () => {
     const { bump } = mount()
-    openPanel()
     fireEvent.click(screen.getByRole('button', { name: 'Models' }))
     bump([{ id: 'general', order: 0, label: 'General' }])
     expect(screen.queryByRole('button', { name: 'Models' })).toBeNull()
     expect(screen.getByTestId('section-general')).toBeTruthy()
   })
 
-  it('renders an empty content column and focuses the title when the ledger is empty', () => {
+  it('renders an empty content column when the ledger is empty', () => {
     const { renderSlot } = mount({ rows: [] })
-    openPanel()
-    expect(document.activeElement).toBe(screen.getByText('Settings Title'))
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Settings Title' })).toBeTruthy()
     const sectionCalls = renderSlot.mock.calls.filter(c => c[0] === 'settings.section')
     expect(sectionCalls).toHaveLength(0)
   })
@@ -512,24 +399,16 @@ it('explicitly reopens one onboarding editor during an existing session', () => 
   expect(screen.queryByTestId('onboarding')).toBeNull()
 })
 
-it('opens Account from the contributed sidebar launcher', () => {
-  const { renderSlot } = mount({ rows: [{ id: 'account', order: -10, label: 'Account' }] })
-  const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')!
-  expect(launcher[1]).toMatchObject({ settingsOpen: false })
-  act(() => { (launcher[1] as { openSettings: () => void }).openSettings() })
-  expect(screen.getByTestId('section-account')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Account' }).querySelector('svg')).not.toBeNull()
-  expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.launcher').at(-1)?.[1]).toMatchObject({ settingsOpen: true })
-  fireEvent.keyDown(document, { key: 'Escape' })
-  expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.launcher').at(-1)?.[1]).toMatchObject({ settingsOpen: false })
-})
-
-it('shows the effective settings binding on focus and exposes it to assistive technology', () => {
-  mount({ shortcuts: [{ id: 'settings.open' as ShortcutCommandId, label: 'Open settings', aliases: [], keys: ['⌘', ','], aria: 'Meta+,', binding: { code: 'Comma', modifiers: ['meta'] }, modified: false, conflicts: [], issue: null }] })
-  const trigger = screen.getByRole('button', { name: 'Settings' })
-  expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Meta+,')
-  fireEvent.focus(trigger)
-  expect(screen.getByRole('tooltip').getAttribute('aria-label')).toBe('Settings ⌘ ,')
+it('passes the page navigation callback to the account launcher', () => {
+  const { renderSlot, navigateSettings, navigateChat, shell } = mount({ onboardingActive: false })
+  const launcher = () => renderSlot.mock.calls.filter(call => call[0] === 'settings.launcher').at(-1)?.[1]
+  expect(launcher()).toMatchObject({ settingsOpen: false })
+  act(() => { (launcher() as { openSettings: () => void }).openSettings(); shell.actions.open() })
+  expect(navigateSettings).toHaveBeenCalledOnce()
+  expect(launcher()).toMatchObject({ settingsOpen: true })
+  navigateChat.mockImplementation(() => { shell.actions.close() })
+  act(() => { (launcher() as { openOnboarding: (id: string) => void }).openOnboarding('credential') })
+  expect(navigateChat).toHaveBeenCalledOnce()
 })
 
 it('passes current Settings key labels to the launcher and removes them when unbound', () => {
@@ -544,3 +423,53 @@ it('passes current Settings key labels to the launcher and removes them when unb
   setShortcuts([{ ...row, keys: [], aria: undefined, binding: null, modified: true }])
   expect(launcher()).not.toHaveProperty('settingsShortcut')
 })
+
+it('keeps a visited section draft when switching sections and leaves Escape to nested dialogs', () => {
+  const store = createSettingsShellStore().create()
+  const rows = [{ id: 'general', label: 'General', order: 0 }, { id: 'models', label: 'Models', order: 1 }]
+  const navigateChat = vi.fn()
+  function Draft() {
+    const [value, setValue] = useState('')
+    return <input aria-label="Draft" value={value} onChange={event => { setValue(event.target.value) }} />
+  }
+  const props = {
+    useStore: bindSnapshotSelector(store), actions: store.actions,
+    t: makeTranslate(en),
+    useSections: (select: (value: typeof rows) => unknown) => select(rows), navigateChat,
+    renderSlot: (name: string, _owner: object, options?: { only?: string }) => {
+      if (name === 'settings.header') return 'Settings'
+      if (name === 'settings.section' && options?.only === 'general') return <Draft />
+      if (name === 'settings.section' && options?.only === 'models') return 'Models content'
+      return null
+    },
+  } as SettingsPageProps
+  render(<SettingsPage {...props} />)
+  fireEvent.change(screen.getByLabelText('Draft'), { target: { value: 'unsaved' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Models' }))
+  expect(screen.getByText('Models content')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'General' }))
+  expect((screen.getByLabelText('Draft') as HTMLInputElement).value).toBe('unsaved')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(navigateChat).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it.each([{ dictionary: en, label: 'Settings' }, { dictionary: ru, label: 'Настройки' }])(
+  'opens Settings from the localized header menu item', ({ dictionary, label }) => {
+    const dismiss = vi.fn()
+    const open = vi.fn()
+    const row: ShortcutCatalogEntry = {
+      id: 'settings.open' as ShortcutCommandId, label: 'Open settings', aliases: [],
+      keys: ['Ctrl', 'Alt', ','], aria: 'Control+Alt+,', binding: { code: 'Comma', modifiers: ['control', 'alt'] },
+      modified: false, conflicts: [], issue: null,
+    }
+    const props = { dismiss, open, t: makeTranslate(dictionary), useShortcuts: select => select([row]) } as Parameters<typeof SettingsMenuItem>[0]
+    render(<SettingsMenuItem {...props} />)
+    const item = screen.getByRole('menuitem', { name: label })
+    expect(item.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+,')
+    fireEvent.click(item)
+    expect(dismiss).toHaveBeenCalledOnce()
+    expect(open).toHaveBeenCalledOnce()
+    expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(open.mock.invocationCallOrder[0]!)
+  },
+)

@@ -96,8 +96,8 @@ export class InputTriggerController {
    * (a new query) or moving to another token clears it.
    */
   private dismissed: DismissedHit | null = null
-  /** Whether the open menu was reached by a drill pick; cleared with the menu. */
-  private drilled = false
+  /** The trigger token being browsed; moving to another token starts a fresh menu. */
+  private drilledToken: { trigger: TriggerChar; start: number } | null = null
   private fetch: AbortController | null = null
   private disposed = false
   /** Per-source lexicon unsubscribers (sources without the hook never enter). */
@@ -145,6 +145,10 @@ export class InputTriggerController {
       return
     }
     const hit: TriggerHit = { ...raw, span: { ...raw.span, draftRev } }
+    if (this.drilledToken !== null
+      && (this.drilledToken.trigger !== hit.trigger || this.drilledToken.start !== hit.span.start)) {
+      this.drilledToken = null
+    }
     // A launcher-opened menu is a fresh intent: the dismissal that closed the
     // same token earlier must not silence it.
     if (launched) this.dismissed = null
@@ -197,6 +201,7 @@ export class InputTriggerController {
     }
     this.stopFetch()
     this.hit = hit
+    this.drilledToken = null
     this.launcher.set(source)
     this.menu.set(seedGroups(this.menu.getSnapshot(), [match]))
     this.reduce({ type: 'hit', hit })
@@ -548,7 +553,7 @@ export class InputTriggerController {
           query: hit.query,
           quoted: hit.quoted,
           position: hit.position,
-          drilled: this.drilled,
+          drilled: this.drilledToken !== null,
           signal: controller.signal,
         })
         .then(
@@ -602,16 +607,11 @@ export class InputTriggerController {
     // and the caret returns.
     if (action === 'pick') this.rememberDismissed()
     this.reduce({ type: 'close' })
-    // Claimed before the edit, and after the close above so the reducer's own
-    // teardown cannot clear it: the input may apply the descent through a
-    // synchronous editor commit that re-enters track(), and the header and
-    // candidate requests raised there read this flag. A refused edit (stale
-    // draft revision, or an unmappable span) mutates nothing and so reaches
-    // no re-entry, which is why withdrawing the claim afterwards still keeps
-    // a header off a draft nobody descended into — one that would name a
-    // directory while hiding the locations its rows still need.
-    this.drilled = action === 'drill'
-    if (!this.execute(outcome, hit.span)) this.drilled = false
+    // A synchronous editor commit can re-enter track() before execute returns.
+    // Set the drilled token first so its header and candidates agree on the
+    // listing. A refused edit leaves the draft untouched and clears the token.
+    if (action === 'drill') this.drilledToken = { trigger: hit.trigger, start: hit.span.start }
+    if (!this.execute(outcome, hit.span)) this.drilledToken = null
   }
 
   /** Re-poll every header-bearing source in the hit roster and publish their crumbs. */
@@ -622,7 +622,7 @@ export class InputTriggerController {
       if (src.header === undefined) continue
       let published: readonly InputTriggerCrumb[] | undefined
       try {
-        published = src.header(projection, { query: hit.query, quoted: hit.quoted, drilled: this.drilled })
+        published = src.header(projection, { query: hit.query, quoted: hit.quoted, drilled: this.drilledToken !== null })
       } catch (error) {
         // A faulty source drops silently with a console record (the
         // candidate-fetch failure policy); a header is decoration and must
@@ -659,7 +659,7 @@ export class InputTriggerController {
     if (next !== cur) this.menu.set(next)
     if (next.open) return
     this.clearLauncher()
-    this.drilled = false
+    this.drilledToken = null
     this.setHeaders(new Map())
   }
 }

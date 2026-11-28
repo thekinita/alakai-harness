@@ -1,5 +1,5 @@
 /** File-drag failure presentation in the existing application overlay. */
-import { Toast } from '@alakai-harness/alakai-client-ui-primitives'
+import { IconWarningOutlineRegular, Toast } from '@alakai-harness/alakai-client-ui-primitives'
 import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type { InjectFace } from '@alakai-harness/alakai-client-ui-slots'
 
@@ -22,5 +22,6 @@ export interface FileDragFeedbackInjected {
  */
 export function FileDragFeedback({ useFailure, dismiss }: InjectFace<FileDragFeedbackInjected>) {
   const failure = useFailure(value => value)
-  return failure === null ? null : <Toast key={failure.sequence} text={failure.text} onDone={dismiss} />
+  return failure === null ? null : <Toast key={failure.sequence} text={failure.text}
+    icon={<IconWarningOutlineRegular />} onDone={dismiss} />
 }

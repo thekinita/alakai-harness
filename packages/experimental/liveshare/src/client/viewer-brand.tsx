@@ -90,6 +90,8 @@ export function ViewerBrandName({ t }: PropsLocale<typeof NS>): ReactNode {
       className={css.brand}
       href={`${basePath}/`}
       aria-label={t('viewer.home')}
+      aria-description={[ownerLine, facts.alakaiVersion, relay].filter(value => value !== undefined).join(' · ')}
+      data-liveshare-viewer-brand
       title={[
         ownerLine,
         facts.alakaiVersion === undefined ? undefined : `${t('viewer.picker.version')} ${facts.alakaiVersion}`,

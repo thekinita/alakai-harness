@@ -206,6 +206,14 @@ export class LocalJobRegistry extends JobRegistry {
 
   start(spec: JobSpec): JobId {
     const owner = this.resolveOwner(spec.owner)
+    const agents = this.selfCtx.get('agents')
+    const authority = spec.workspaceAuthority
+    if (agents?.requiresStrictExecution(owner) === true) {
+      if (owner === undefined || agents.currentInitiator() !== owner
+        || authority === undefined || agents.strictAuthority(owner) !== authority) {
+        throw new Error('Background work requires the verified initiating Session.')
+      }
+    }
     if (!this.servesOwner(owner)) {
       throw new Error('background jobs unavailable: no job controller serves this agent (load @alakai-harness/alakai-tool-jobs in its composition)')
     }
@@ -278,6 +286,19 @@ export class LocalJobRegistry extends JobRegistry {
     // pump drains its sources once synchronously, and that drain may append
     // and announce output: a job's first event is always `registered`.
     this.emit({ type: 'registered', job: this.view(job) }, owner)
+    const revoke = (): void => {
+      if (isTerminal(job.status)) return
+      try {
+        this.killJob(job, 'Session authority revoked')
+      } catch (error: unknown) {
+        this.selfCtx.logger.error(`jobs: cancellation after Session revocation failed for ${job.id}: ${String(error)}`)
+      } finally {
+        job.settleCause = 'teardown'
+      }
+    }
+    authority?.signal.addEventListener('abort', revoke, { once: true })
+    if (authority?.signal.aborted === true) revoke()
+    void settled.then(() => { authority?.signal.removeEventListener('abort', revoke) })
 
     // The producer's settlement or a registry-forced one ends the pump; the
     // pump's final drain then lands before this registry trims the ring.
@@ -302,13 +323,27 @@ export class LocalJobRegistry extends JobRegistry {
     }
     void producerDone.then(async ({ outcome, producerReported }) => {
       if (job.pump !== undefined) await job.pump.done
+      if (authority !== undefined) {
+        try {
+          await authority.verify(authority.signal)
+        } catch (error: unknown) {
+          const revoked = authority.signal.aborted
+          this.settle(job, revoked && outcome.status !== 'failed'
+            ? { status: 'killed', detail: 'Session authority revoked' }
+            : { status: 'failed', detail: outcome.status === 'failed' ? outcome.detail ?? 'Producer failed' : String(error) },
+          'teardown', producerReported)
+          return
+        }
+      }
       this.settle(job, outcome, job.settleCause ?? 'producer', producerReported)
     })
     return id
   }
 
   list(caller?: SessionId): JobView[] {
+    const strictOwner = this.strictInitiator()
     return [...this.store.values()]
+      .filter(job => strictOwner === undefined || job.owner === strictOwner)
       .filter(job => job.owner === undefined || job.owner.id === caller)
       .map(job => this.view(job))
   }
@@ -408,9 +443,15 @@ export class LocalJobRegistry extends JobRegistry {
    * open, and a caller-less view can never match an owned one).
    */
   private assertAccess(job: TrackedJob, caller: SessionId | undefined): void {
-    if (job.owner !== undefined && job.owner.id !== caller) {
+    const strictOwner = this.strictInitiator()
+    if ((strictOwner !== undefined && job.owner !== strictOwner) || (job.owner !== undefined && job.owner.id !== caller)) {
       throw new Error(`job ${job.id} belongs to another session`)
     }
+  }
+
+  private strictInitiator(): Agent | undefined {
+    const agents = this.selfCtx.get('agents')
+    return agents?.requiresStrictExecution() === true ? agents.currentInitiator() : undefined
   }
 
   /** Project a fresh read-only view from the mutable record. */

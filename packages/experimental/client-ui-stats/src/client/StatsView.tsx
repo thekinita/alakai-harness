@@ -1,17 +1,17 @@
 /** Statistics view entry: scrolling table, paging state, and footer controls. */
 
 import {
-  useEffect, useLayoutEffect, useRef, useState,
+  useEffect, useId, useLayoutEffect, useRef, useState,
   type ReactElement, type UIEvent,
 } from 'react'
-import { SegmentedControl, Switch } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, SegmentedControl, Switch } from '@alakai-harness/alakai-client-ui-primitives'
 import type { LoadOlderResult } from './stats-contract.ts'
 import { aggregateTotals, turnContext } from './stats-aggregate.ts'
 import { isNumber } from './stats-usage.ts'
 import { totalsFromProjections } from './stats-totals.ts'
 import css from './stats.module.css'
 import {
-  COLUMNS, EMPTY_STEP_VIEW, LOAD_OLDER_THRESHOLD, TableButton, TotalsRow, createViewState, defaultTurnOpen,
+  COLUMNS, EMPTY_STEP_VIEW, LOAD_OLDER_THRESHOLD, TotalsRow, createViewState, defaultTurnOpen,
   isTimeRunning, totalSpan, turnRows,
   type StatsViewProps, type StatsViewInjected, type StepViewState, type ViewState,
 } from './StatsTable.tsx'
@@ -41,7 +41,10 @@ export function StatsView(props: StatsViewProps): ReactElement {
   const [exhausted, setExhausted] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [visibleTurns, setVisibleTurns] = useState<ReadonlySet<number>>(() => new Set())
+  const contextModeId = useId()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const olderButtonRef = useRef<HTMLButtonElement>(null)
+  const scrollPosition = useRef({ top: 0, left: 0 })
   const loadingRef = useRef(false)
   const pendingPrepend = useRef<PendingPrepend | null>(null)
   const initialized = useRef(false)
@@ -127,21 +130,17 @@ export function StatsView(props: StatsViewProps): ReactElement {
     try {
       result = await loadOlder()
     } catch {
-      // Surface the failed page instead of looking like a silent no-op.
-      loadingRef.current = false
-      setLoading(false)
-      setLoadFailed(true)
-      return
+      result = 'failed'
     }
     if (result === 'grew') {
       pendingPrepend.current = before
     } else if (result === 'exhausted') {
       pendingPrepend.current = null
+      if (olderButtonRef.current === element.ownerDocument.activeElement) element.focus({ preventScroll: true })
       setExhausted(true)
     } else {
-      // Another view owns the in-flight page, or this page added no stats row.
-      // Keep the trigger retryable without claiming exhaustion.
       pendingPrepend.current = null
+      setLoadFailed(result === 'failed')
     }
     loadingRef.current = false
     setLoading(false)
@@ -191,7 +190,10 @@ export function StatsView(props: StatsViewProps): ReactElement {
   }, [turns.length])
 
   const handleScroll = (event: UIEvent<HTMLDivElement>): void => {
-    if (event.currentTarget.scrollTop > LOAD_OLDER_THRESHOLD) return
+    const { scrollTop: top, scrollLeft: left } = event.currentTarget
+    const previous = scrollPosition.current
+    scrollPosition.current = { top, left }
+    if (loadFailed || top > LOAD_OLDER_THRESHOLD || (top === previous.top && left !== previous.left)) return
     void requestOlder()
   }
   return (
@@ -205,19 +207,22 @@ export function StatsView(props: StatsViewProps): ReactElement {
         onScroll={handleScroll}
       >
         {turns.length === 0 ? null : (
-          <div className={css.older}>
-            {loading ? (
-              <span className={css.olderStatus} role="status">{t('loadOlder.loading')}</span>
-            ) : exhausted ? (
+          <div className={css.older} data-load-failed={loadFailed || undefined}>
+            {exhausted ? (
               <span className={css.olderStatus}>{t('loadOlder.done')}</span>
-            ) : loadFailed ? (
-              <button type="button" className={css.button} onClick={() => { void requestOlder() }}>
-                {t('loadOlder.failed')}
-              </button>
             ) : (
-              <button type="button" className={css.button} onClick={() => { void requestOlder() }}>
-                {t('loadOlder')}
-              </button>
+              <div role={loading ? 'status' : undefined}>
+                <Button
+                  ref={olderButtonRef}
+                  size="sm"
+                  variant="outline"
+                  aria-busy={loading || undefined}
+                  aria-disabled={loading || undefined}
+                  onClick={() => { void requestOlder() }}
+                >
+                  {loading ? t('loadOlder.loading') : loadFailed ? t('loadOlder.failed') : t('loadOlder')}
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -226,9 +231,9 @@ export function StatsView(props: StatsViewProps): ReactElement {
         ) : (
           <table className={css.table} aria-label={t('view.stats')}>
             <colgroup>
-              <col /><col /><col />
-              {COLUMNS.map(name => <col key={name} />)}
-              <col />
+              <col className={css.textColumn} span={3} />
+              {COLUMNS.map(name => <col key={name} className={css.metricColumn} />)}
+              <col className={css.timeColumn} />
             </colgroup>
             <thead>
               <tr>
@@ -274,43 +279,48 @@ export function StatsView(props: StatsViewProps): ReactElement {
           {t('summary', { turns: turns.length, steps: snapshot.stepCount })}
         </span>
         <div className={css.controls}>
-          <span className={css.controlLabel}>{t('table.showTotals')}</span>
-          <Switch
-            checked={view.showTotals}
-            onChange={(next) => { setView(previous => ({ ...previous, showTotals: next })) }}
-            label={t('table.showTotals')}
-          />
-          <span className={css.controlLabel}>{t('event.show')}</span>
-          <Switch
-            checked={view.showEvents}
-            onChange={(next) => { setView(previous => ({ ...previous, showEvents: next })) }}
-            label={t('event.show')}
-          />
-          <span className={css.controlLabel}>{t('context.delta.show')}</span>
-          <Switch
-            checked={view.showContextDelta}
-            onChange={(next) => { setView(previous => ({ ...previous, showContextDelta: next })) }}
-            label={t('context.delta.show')}
-            title={t('context.delta.title')}
-          />
-          <span className={css.controlLabel}>{t('contextMode.label')}</span>
-          <SegmentedControl
-            id="stats-context-mode"
-            value={view.contextMode}
-            options={[
-              { value: 'latest', label: t('contextMode.latest'), title: t('contextMode.latest.title') },
-              { value: 'cumulative', label: t('contextMode.cumulative'), title: t('contextMode.cumulative.title') },
-            ]}
-            onChange={(next) => { setView(previous => ({ ...previous, contextMode: next })) }}
-            label={t('contextMode.label')}
-            className={css.contextMode}
-          />
+          <label className={css.control}>
+            <Switch
+              checked={view.showTotals}
+              onChange={(next) => { setView(previous => ({ ...previous, showTotals: next })) }}
+              label={t('table.showTotals')}
+            />
+            <span>{t('table.showTotals')}</span>
+          </label>
+          <label className={css.control}>
+            <Switch
+              checked={view.showEvents}
+              onChange={(next) => { setView(previous => ({ ...previous, showEvents: next })) }}
+              label={t('event.show')}
+            />
+            <span>{t('event.show')}</span>
+          </label>
+          <label className={css.control}>
+            <Switch
+              checked={view.showContextDelta}
+              onChange={(next) => { setView(previous => ({ ...previous, showContextDelta: next })) }}
+              label={t('context.delta.show')}
+              title={t('context.delta.title')}
+            />
+            <span>{t('context.delta.show')}</span>
+          </label>
+          <div className={css.contextControl}>
+            <span>{t('contextMode.label')}</span>
+            <SegmentedControl
+              id={contextModeId}
+              value={view.contextMode}
+              options={[
+                { value: 'latest', label: t('contextMode.latest'), title: t('contextMode.latest.title') },
+                { value: 'cumulative', label: t('contextMode.cumulative'), title: t('contextMode.cumulative.title') },
+              ]}
+              onChange={(next) => { setView(previous => ({ ...previous, contextMode: next })) }}
+              label={t('contextMode.label')}
+            />
+          </div>
+          <Button size="sm" variant="outline" disabled={turns.length === 0} onClick={toggleAllTurns}>
+            {allOpen ? t('collapse.all') : t('expand.all')}
+          </Button>
         </div>
-        <TableButton
-          caption={allOpen ? t('collapse.all') : t('expand.all')}
-          enabled={turns.length > 0}
-          onClick={toggleAllTurns}
-        />
       </div>
     </div>
   )

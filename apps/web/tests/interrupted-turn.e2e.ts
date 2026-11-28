@@ -1,8 +1,8 @@
 // Web e2e scenario: a turn closed because ALAKAI stopped mid-turn. Borrow the
-// seeded-history recording, end its turn with the `interrupted` reason that
+// fresh-round-trip recording, end its turn with the `interrupted` reason that
 // restart recovery writes, and pin the stopped summary and notice without any
 // model call.
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
@@ -12,14 +12,14 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME } from './support.ts'
+import { newEnglishPage, openWebFixtureChat, saveFailureShot, selectWebFixtureWorkspace, WEB_FIXTURE_TIME } from './support.ts'
 
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/interrupted-turn', import.meta.url))
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
 const MODE = webSnapshotMode()
 const SEED_ID = 'interrupted-turn-web-e2e'
-const PROMPT = 'Use the read tool twice in one assistant message: read a.txt and b.txt. Then reply with the single word DONE and stop.'
+const PROMPT = 'Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop.'
 const COMPLETED_END = '{"type":"turn/end","data":{"turn":1,"reason":{"kind":"completed"}}}'
 const INTERRUPTED_END = '{"type":"turn/end","data":{"turn":1,"reason":{"kind":"interrupted"}}}'
 
@@ -35,7 +35,12 @@ describe.skipIf(MODE === 'record')('web e2e: turn interrupted by a ALAKAI stop',
     expect(recorded.trimEnd().endsWith(COMPLETED_END)).toBe(true)
     const fixture = `${recorded.trimEnd().slice(0, -COMPLETED_END.length)}${INTERRUPTED_END}\n`
     scaffold = await launchWebScaffold({})
-    await seedSession(scaffold, fixture, SEED_ID, undefined, { createdAt: WEB_FIXTURE_TIME })
+    const workspaceCwd = join(scaffold.workspaceCwd, 'interrupted-history')
+    await mkdir(workspaceCwd)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, 'Interrupted history')
+    const sessionId = await seedSession({ ...scaffold, workspaceCwd }, fixture, SEED_ID, undefined, { createdAt: WEB_FIXTURE_TIME })
+    await workspace.attachSession(sessionId)
+    await scaffold.ctx.sessionController.rename({ sessionId, title: 'Interrupted recording' })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     await page.clock.setFixedTime(WEB_FIXTURE_TIME)
@@ -43,12 +48,8 @@ describe.skipIf(MODE === 'record')('web e2e: turn interrupted by a ALAKAI stop',
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await selectWebFixtureWorkspace(page, 'Interrupted history')
+    await openWebFixtureChat(page, 'Interrupted recording')
   }, 120_000)
 
   afterAll(async () => {

@@ -778,5 +778,14 @@ export function packVfsOverlay(trees: readonly ImageTree[]): PackOverlayResult {
     }
     collectTree(tree.directory, files, mount, () => true, true)
   }
+  return encodeVfsOverlay(files)
+}
+
+/**
+ * Encode already collected data entries for a trusted Node-side overlay producer.
+ * @param files - overlay-relative filenames and their content.
+ * @returns the compressed overlay and its entries.
+ */
+export function encodeVfsOverlay(files: ImageFiles): PackOverlayResult {
   return { image: compressImage(packTar(files)), files }
 }

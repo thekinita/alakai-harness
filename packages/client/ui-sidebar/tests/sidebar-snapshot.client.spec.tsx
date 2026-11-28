@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
+import type { Context } from '@deepseek-ai/cordis'
 /**
  * Local DOM snapshots of the sidebar shell through the real assembly path:
  * SlotTestRuntime mounts the package apply on its own fiber, the auto frame
@@ -9,7 +10,7 @@ import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
  * holes (sidebar.workspaces / sidebar.settings) have no registrant here, so
  * the snapshots pin the shell chrome itself.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../ui-primitives/src/brand-artwork.ts', () => ({ ALAKAI_LOGO_URL: 'alakai-logo.png' }))
 import { act, cleanup, waitFor } from '@testing-library/react'
 import { SlotTestRuntime, usePinnedBrowserLanguages } from '@alakai-harness/alakai-client-test-runtime'
@@ -22,22 +23,12 @@ import { apply, inject } from '@alakai-harness/alakai-client-ui-sidebar/client'
 // the shipped Russian copy, so they state the browser they assume.
 usePinnedBrowserLanguages('ru-RU')
 
-beforeEach(() => {
-  vi.stubEnv('ALAKAI_CLIENT_COMMIT_HASH', 'abc1234')
-  vi.stubEnv('ALAKAI_CLIENT_GIT_DIRTY', 'true')
-  vi.stubEnv('ALAKAI_CLIENT_VERSION', '1.2.3-rc.4')
-})
-
 afterEach(() => {
   cleanup()
-  vi.unstubAllEnvs()
 })
 
 /**
- * Boot the package over the slot test runtime. The default bench keeps the
- * English fallback, pinning what an untouched client shows; `locale: 'en'`
- * pins the en copy explicitly.
- * The installed face backs the entry's standard `t` seat either way.
+ * Boot the package with the pinned browser locale or an explicit English locale.
  */
 async function bench(options: { locale?: 'en' } = {}) {
   const runtime = await SlotTestRuntime.create()
@@ -58,8 +49,7 @@ describe('sidebar shell snapshots', () => {
   it('renders the expanded column in the default locale (ru, no setLocale)', async () => {
     const { runtime } = await bench()
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
-    // Wordmark + capsule both start a session in the expanded state.
-    expect(slot.view.getAllByRole('button', { name: 'Новая сессия' })).toHaveLength(2)
+    expect(slot.view.getByRole('button', { name: 'Новая сессия' })).toBeTruthy()
     expect(slot.container).toMatchSnapshot()
     await runtime.dispose()
   })
@@ -67,8 +57,7 @@ describe('sidebar shell snapshots', () => {
   it('renders the expanded column (wordmark, capsule, empty holes)', async () => {
     const { runtime } = await bench({ locale: 'en' })
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
-    // Wordmark + capsule both start a session in the expanded state.
-    expect(slot.view.getAllByRole('button', { name: 'New session' })).toHaveLength(2)
+    expect(slot.view.getByRole('button', { name: 'New session' })).toBeTruthy()
     expect(slot.container).toMatchSnapshot()
     await runtime.dispose()
   })
@@ -78,10 +67,8 @@ describe('sidebar shell snapshots', () => {
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
     const shell = slot.container.firstElementChild
     slot.update({ collapsed: true, width: 56, drawer: false })
-    // The wide content (wordmark shortcut) unmounts at the 150ms settle;
-    // only the rail's capsule remains a New-session button.
     await waitFor(() => {
-      expect(slot.view.getAllByRole('button', { name: 'New session' })).toHaveLength(1)
+      expect(slot.container.querySelector('[data-sidebar-scrollport]')).toBeNull()
     })
     expect(slot.container).toMatchSnapshot()
     // Same tree position: the owner flip re-rendered the shell in place.
@@ -92,12 +79,47 @@ describe('sidebar shell snapshots', () => {
   it('a locale switch refreshes mounted copy without re-registration', async () => {
     const { runtime, locale } = await bench()
     const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
-    expect(slot.view.getAllByRole('button', { name: 'Новая сессия' })).toHaveLength(2)
+    expect(slot.view.getByRole('button', { name: 'Новая сессия' })).toBeTruthy()
     // Same fiber, same registration: setLocale alone re-renders the outlet.
     act(() => { locale.setLocale('en') })
-    expect(slot.view.getAllByRole('button', { name: 'New session' })).toHaveLength(2)
+    expect(slot.view.getByRole('button', { name: 'New session' })).toBeTruthy()
     expect(slot.view.queryByRole('button', { name: 'Новая сессия' })).toBeNull()
     await runtime.dispose()
+  })
+
+  it('places a late workspace selector first and clears its outlet when the occupant unloads', async () => {
+    const { runtime } = await bench({ locale: 'en' })
+    try {
+      const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
+      const outlet = slot.container.querySelector('[data-slot="sidebar.workspace.selector"]')!
+      expect(outlet.childNodes).toHaveLength(0)
+      const contribution = await runtime.mount({
+        inject: ['slots'],
+        apply(ctx: Context) {
+          ctx.slots.inject('sidebar.workspace.selector', () => ctx.slots.register(
+            { name: 'sidebar.workspace.selector' },
+            () => <button type="button">Fixture workspace</button>,
+          ))
+        },
+      })
+      const selector = await slot.view.findByRole('button', { name: 'Fixture workspace' })
+      const brand = slot.view.getByText('Alakaʻi Harness')
+      const newSession = slot.view.getByRole('button', { name: 'New session' })
+      expect(brand.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(selector.compareDocumentPosition(newSession) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(selector.closest('[data-sidebar-scrollport]')).toBeNull()
+
+      slot.update({ collapsed: true, width: 56, drawer: false })
+      await waitFor(() => { expect(slot.view.queryByRole('button', { name: 'Fixture workspace' })).toBeNull() })
+      slot.update({ collapsed: false, width: 300, drawer: false })
+      expect(await slot.view.findByRole('button', { name: 'Fixture workspace' })).toBeTruthy()
+      await contribution.dispose()
+      await waitFor(() => {
+        expect(slot.container.querySelector('[data-slot="sidebar.workspace.selector"]')?.childNodes).toHaveLength(0)
+      })
+    } finally {
+      await runtime.dispose()
+    }
   })
 
   it('renders Windows caption controls in expanded and collapsed states', async () => {

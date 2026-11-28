@@ -8,12 +8,13 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import type { SpeechInput, SpeechPreparationState, SpeechProviderId } from '@alakai-harness/alakai-experimental-speech-to-text/types'
 import type {} from '@alakai-harness/alakai-experimental-speech-to-text'
 import {
-  captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, webSnapshotMode, watchConsole,
+  captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, readPersistedEvents, webSnapshotMode, watchConsole,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openPluginManager, openWebFixtureSessionRow } from './support.ts'
 
-const fixture = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
+const fixture = fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v4.jsonl', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const expected = fileURLToPath(new URL('../../../snapshots/web/voice-input/ui.expected.md', import.meta.url))
 const interruptedExpected = fileURLToPath(new URL('../../../snapshots/web/voice-input/interrupted.expected.md', import.meta.url))
 const recordingExpected = fileURLToPath(new URL('../../../snapshots/web/voice-input/recording.expected.md', import.meta.url))
@@ -30,14 +31,24 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   const overlay = join(scratch, 'voice.patch.yml')
   await writeFile(overlay, '- id: speech-to-text-sensevoice\n  disabled: true\n')
   const prompt = fixtureUserPrompts(await readFile(fixture, 'utf8'))[0]!
-  const prefix = 'Use the bash tool to '
+  const prefix = 'Reply with '
   const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: bundle, enabled: true }] },
-    extraOverlayPath: overlay, replayFixture: fixture, compareReplaySession: 'read-only',
+    extraOverlayPath: [overlay, picker], replayFixture: fixture,
+    compareReplaySession: process.platform === 'win32' ? false : 'read-only',
   })
   resources.scaffold = scaffold
+  const late = Promise.withResolvers<void>()
+  onTestFinished(() => late.resolve())
+  let holdRecognition = false
+  let lateReturned = false
   const recognize = vi.fn(async (input: SpeechInput) => {
     expect(Buffer.from(input.audio).subarray(0, 4).toString()).toBe('RIFF')
     expect(input.audio.byteLength).toBeGreaterThan(44)
+    if (holdRecognition) {
+      await late.promise
+      lateReturned = true
+      return { text: 'stale fixture transcript', audioSeconds: 1, inferenceSeconds: 0.1 }
+    }
     return { text: prompt.slice(prefix.length), audioSeconds: 1, inferenceSeconds: 0.1 }
   })
   let preparation: SpeechPreparationState = { phase: 'unprepared' }
@@ -87,6 +98,8 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   })
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const session = (await scaffold.ctx.sessionPersistence.list())[0]
+  if (session === undefined) throw new Error('The voice fixture requires an open Session')
   const input = page.locator('[data-composer-input]'), mic = page.getByRole('button', { name: 'Start recording', exact: true })
   const setupMic = page.getByRole('button', { name: 'Open voice input setup', exact: true })
   await input.fill(prefix)
@@ -196,25 +209,51 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   await page.setViewportSize({ width: 360, height: 900 })
   await level.waitFor()
   await devicePicker.scrollIntoViewIfNeeded()
+  const captureDir = process.env.ALAKAI_P10_CAPTURE_DIR
+  if (captureDir !== undefined) {
+    await page.screenshot({ path: join(captureDir, 'voice-device-en-360-light.png'), animations: 'disabled' })
+  }
   await compareOrRefreshGolden(fileURLToPath(new URL('../../../snapshots/web/voice-input/device-long.expected.md', import.meta.url)),
     await captureStableAria(page, '[data-voice-input-device]', scaffold.workspaceCwd), webSnapshotMode())
   const pickerBounds = (await devicePicker.boundingBox())!, levelBounds = (await level.boundingBox())!
   expect(levelBounds.x).toBeGreaterThan(pickerBounds.x + pickerBounds.width / 2)
   expect(levelBounds.x + levelBounds.width).toBeLessThan(pickerBounds.x + pickerBounds.width)
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.getByRole('button', { name: 'New session', exact: true }).filter({ hasText: 'New Session' }).click()
+  await openWebFixtureSessionRow(page, 'workspace', session.header.id)
   await mic.waitFor()
   await expect.poll(() => page.evaluate(() => (window as Window & { voiceTestStreams?: MediaStream[] }).voiceTestStreams!
     .every(stream => stream.getTracks().every(track => track.readyState === 'ended')))).toBe(true)
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click()
-  await page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-voice-input-bundle"]').waitFor()
-  expect(await page.locator('[data-plugin-detail]').count()).toBe(0)
-  await page.getByRole('button', { name: 'New session', exact: true }).filter({ hasText: 'New Session' }).click()
+  await openPluginManager(page, 'en')
+  await devicePicker.waitFor()
+  expect(await devicePicker.inputValue()).toBe(selectedDevice.deviceId)
+  await level.waitFor()
+  await openWebFixtureSessionRow(page, 'workspace', session.header.id)
   await mic.waitFor()
   const micBox = await mic.boundingBox(), modelBox = await page.getByRole('button', { name: /^Select model, current/ }).boundingBox()
   const sendBox = await page.getByRole('button', { name: 'Send message', exact: true }).boundingBox()
   expect(micBox!.x).toBeGreaterThan(modelBox!.x)
   expect(micBox!.x).toBeLessThan(sendBox!.x)
+  const stop = page.getByRole('button', { name: 'Stop and transcribe', exact: true })
+  holdRecognition = true
+  await input.fill('Before dictation')
+  await mic.click()
+  await stop.waitFor()
+  await page.waitForTimeout(300)
+  await stop.click()
+  await expect.poll(() => recognize.mock.calls.length).toBe(1)
+  await input.fill('Edited while waiting')
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === '/api/speech/transcribe',
+    timeout: 10_000,
+  })
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect((await aborted).failure()?.errorText).toContain('ERR_ABORTED')
+  late.resolve()
+  await expect.poll(() => lateReturned).toBe(true)
+  await mic.waitFor()
+  expect(await input.innerText()).toBe('Edited while waiting')
+  expect(await page.getByText('stale fixture transcript', { exact: true }).count()).toBe(0)
+  holdRecognition = false
   await input.fill(prefix)
   await mic.click()
   await page.getByRole('button', { name: 'Stop and transcribe', exact: true }).waitFor()
@@ -227,13 +266,16 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   await page.waitForTimeout(300)
   await page.getByRole('button', { name: 'Stop and transcribe', exact: true }).click()
   await expect.poll(() => input.innerText()).toBe(prompt)
-  expect(recognize).toHaveBeenCalledOnce()
+  expect(recognize).toHaveBeenCalledTimes(2)
   expect(messages).toBe(0)
   await compareOrRefreshGolden(expected, await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), webSnapshotMode())
   const settled = scaffold.whenTurnSettled()
   await input.press('Enter')
-  await settled
-  await page.getByText('DONE', { exact: true }).waitFor()
+  const settledSession = await settled
+  await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
+  const events = await readPersistedEvents(scaffold, settledSession)
+  const userMessages = events.filter(event => event.type === 'user/message').filter(event => event.data.source.kind === 'user')
+  expect(userMessages.map(event => event.data.content)).toEqual([[{ type: 'text', text: prompt }]])
   const meter = page.getByRole('button', { name: /% of context used/ })
   await meter.waitFor()
   for (const width of [1280, 420]) {
@@ -248,10 +290,7 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   }
   await mic.hover()
   await page.getByRole('tooltip', { name: 'Dictate', exact: true }).waitFor()
-  const controlBackground = await page.getByRole('button', { name: 'Add files or run commands', exact: true })
-    .evaluate(element => getComputedStyle(element).backgroundColor)
   await mic.click()
-  const stop = page.getByRole('button', { name: 'Stop and transcribe', exact: true })
   await stop.waitFor()
   for (const width of [1280, 420]) {
     await page.setViewportSize({ width, height: 900 })
@@ -261,9 +300,20 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   }
   await input.hover()
   expect(await meter.isVisible()).toBe(false)
-  expect(await stop.evaluate(element => getComputedStyle(element).backgroundColor)).toBe(controlBackground)
-  expect(await page.getByRole('button', { name: 'Cancel', exact: true })
-    .evaluate(element => getComputedStyle(element).backgroundColor)).toBe(controlBackground)
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+  for (const [control, state] of [[stop, 'hover'], [cancel, 'default']] as const) {
+    const paint = await control.evaluate((element, state) => {
+      const sample = element.ownerDocument.createElement('span')
+      sample.style.cssText = `display: none; background-color: var(--gl-button-default-tertiary-background-color-${state})`
+      element.append(sample)
+      try {
+        return { actual: getComputedStyle(element).backgroundColor, expected: getComputedStyle(sample).backgroundColor }
+      } finally {
+        sample.remove()
+      }
+    }, state)
+    expect(paint.actual).toBe(paint.expected)
+  }
   await page.keyboard.press('Escape')
   await mic.waitFor()
   await meter.waitFor()
@@ -281,7 +331,7 @@ it.skipIf(webSnapshotMode() === 'record')('guides voice setup, records from stan
   expect(await stop.count()).toBe(0)
   await compareOrRefreshGolden(interruptedExpected,
     await captureStableAria(page, '[data-composer-card]', scaffold.workspaceCwd), webSnapshotMode())
-  expect(recognize).toHaveBeenCalledOnce()
+  expect(recognize).toHaveBeenCalledTimes(2)
   await page.getByRole('button', { name: 'Record again', exact: true }).click()
   await stop.waitFor()
   await page.keyboard.press('Escape')

@@ -55,6 +55,15 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'fixture-live-client', locale: 'fixtureLive',
         }, ({ t }) => React.createElement('div', { 'data-live-client': '' }, t('active'))))
+        if (window.__p08SettingsTabs) {
+          ctx.slots.inject('settings.plugins.tab', function* () {
+            for (const [id, order, key] of [['fixture-late', 30, 'section'], ['fixture-early', -30, 'badge']]) {
+              yield ctx.slots.register({
+                name: 'settings.plugins.tab', id, order, label: () => ctx.locale.bind('fixtureLive')(key), locale: 'fixtureLive',
+              }, ({ t }) => React.createElement('button', { type: 'button' }, t(key)))
+            }
+          })
+        }
         // The configuration of this bundle's one row, as the Plugins page renders it on the row's own page.
         ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
           name: 'plugins.row.config', key: '@fixture/live-client#fixture-live-client', locale: 'fixtureLive',

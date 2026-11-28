@@ -3,19 +3,15 @@
  * active tab's body with the dock preview overlay. Presentational; every gesture
  * leaves through `PaneCallbacks`, and the body itself comes from `renderTab`.
  *
- * A chip is a capsule carrying one control, its close, shown over its right
- * end while the chip is active, hovered, or focused; the context menu
- * (secondary press) carries the same close plus whatever the embedder appends.
+ * A tab's close control shows over its right end while the tab is active,
+ * hovered, or focused. The context menu carries the same close action and
+ * the embedder's additional actions.
  * A middle click anywhere on the chip, including its close control, closes
  * without selecting the tab, unless another mouse button is still held.
- * The embedder's `canCloseTab`
- * governs all close routes. A pane's lone chip whose close is withheld draws
- * quiet — no capsule, no hover fill — since there is nothing to select against
- * and nothing to do to it.
- * Between neighbouring chips sits a slot: a fixed-width box drawing a
- * hairline, blank beside the active chip, and the drop caret when a drag
- * targets that index, so a caret never widens the row; the two end slots
- * exist only while targeted. The chips sit in their own box, the strip's one
+ * The embedder's `canCloseTab` governs all close routes. A lone unclosable
+ * tab is displayed as the pane title. The drop caret paints in the existing
+ * gap between two tabs. The two end slots exist only while targeted.
+ * The tabs sit in their own box, the strip's one
  * shrinking part: in a narrow pane their titles fade at the clipped edge down
  * to the chip's floor and then the chips scroll there, keeping the active one
  * in view, so the add control after them (drawn while the embedder's
@@ -26,7 +22,7 @@ import type { KeyboardEvent } from 'react'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
-import { IconCloseFillRegular, IconPlusOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconCloseFillRegular, IconPlusOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { DockZone, LayoutState, PaneId, PaneNode, TabId } from '../contract/types.ts'
 import { getTab } from '../engine/tree.ts'
 import type { PaneCallbacks, SplitBlock } from './render.ts'
@@ -370,8 +366,8 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
                 <TabTitle>{callbacks.renderTabTitle?.(tab) ?? tab.title}</TabTitle>
                 {closable && (
                   <Tooltip disabled={menu !== undefined || callbacks.tabMenuOpen === true} label={callbacks.labels.closeTab} shortcutKeys={callbacks.labels.closeTabKeys} side="bottom" delayMs={500}>
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
                       className={css.tabClose}
                       aria-label={callbacks.labels.closeTab}
                       aria-keyshortcuts={callbacks.labels.closeTabShortcut}
@@ -385,7 +381,7 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
                       }}
                     >
                       <IconCloseFillRegular size={14} />
-                    </button>
+                    </Button>
                   </Tooltip>
                 )}
                 {menu?.tabId === tabId && (
@@ -405,9 +401,9 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
       </div>
       {callbacks.canAddTab(pane.id) && (
         <Tooltip label={callbacks.labels.addTab} side="bottom" delayMs={500}>
-          <button
-            type="button"
-            className={css.addTab}
+          <Button
+            size="sm"
+            className={css.iconButton}
             aria-label={callbacks.labels.addTab}
             data-dockkit-add-tab={pane.id}
             onClick={(event) => {
@@ -415,8 +411,8 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
               callbacks.onAddTab(pane.id)
             }}
           >
-            <IconPlusOutlineRegular size={14} />
-          </button>
+            <IconPlusOutlineRegular />
+          </Button>
         </Tooltip>
       )}
       <div className={css.stripFill} data-dockkit-strip-fill />
@@ -428,8 +424,8 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
             aria-label={block === undefined ? undefined : splitBlockedTitle(callbacks.labels, block)}
             onClick={(event) => { if (block !== undefined) event.stopPropagation() }}
           >
-            <button
-              type="button"
+            <Button
+              size="sm"
               className={css.iconButton}
               aria-label={callbacks.labels.splitPane}
               aria-keyshortcuts={callbacks.labels.splitPaneShortcut}
@@ -442,7 +438,7 @@ export function TabStrip({ state, pane, callbacks, offsets }: TabStripProps): Re
               }}
             >
               <SplitGlyph />
-            </button>
+            </Button>
           </span>
         </Tooltip>
       )}

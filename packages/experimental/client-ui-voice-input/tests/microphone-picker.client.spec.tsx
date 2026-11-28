@@ -30,7 +30,7 @@ function fixture() {
   const media = Object.assign(new EventTarget(), { getUserMedia: audio.getUserMedia, enumerateDevices })
   vi.stubGlobal('navigator', { mediaDevices: media })
   const recordings: Recording[] = []
-  const props = { t, useMicrophoneDevice: bindSnapshotSelector(selection),
+  const props = { t, active: true, useMicrophoneDevice: bindSnapshotSelector(selection),
     selectMicrophone: (device: { id: string; label: string }) => { selection.set(device) },
     createRecording: () => {
       const capture = new Recording(() => {}, selection.getSnapshot().id)
@@ -87,14 +87,68 @@ it('releases a permission grant arriving after the page closes', async () => {
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })
 
+it('releases the preview while a retained Plugins panel is hidden and resumes the selected input on return', async () => {
+  const b = fixture()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  try {
+    await selectUsb(b)
+    const field = selector()
+    const acquisitions = b.getUserMedia.mock.calls.length
+    const stops = b.trackStop.mock.calls.length
+    const closes = b.close.mock.calls.length
+    b.rerender(<MicrophonePicker {...b.props} active={false} />)
+    expect(selector()).toBe(field)
+    expect(b.trackStop).toHaveBeenCalledTimes(stops + 1)
+    expect(b.close).toHaveBeenCalledTimes(closes + 1)
+    expect(screen.queryByRole('img', { name: ru.inputLevel })).toBeNull()
+    const enumerations = b.enumerateDevices.mock.calls.length
+    await act(async () => {
+      b.media.dispatchEvent(new Event('devicechange'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(b.enumerateDevices).toHaveBeenCalledTimes(enumerations)
+    hidden.mockReturnValue(true)
+    await act(async () => { b.rerender(<MicrophonePicker {...b.props} />) })
+    expect(b.getUserMedia).toHaveBeenCalledTimes(acquisitions)
+    hidden.mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+    await waitForPreview()
+    expect(b.getUserMedia).toHaveBeenCalledTimes(acquisitions + 1)
+    expect(b.getUserMedia.mock.lastCall?.[0].audio).toMatchObject({ deviceId: { exact: 'usb' } })
+    expect(selector()).toBe(field)
+    expect(field.value).toBe('usb')
+  } finally {
+    hidden.mockRestore(); b.unmount()
+    await Promise.all(b.recordings.map(recording => recording.dispose()))
+  }
+})
+
+it('releases a late permission grant while the Plugins panel remains mounted but hidden', async () => {
+  const b = fixture(), granted = Promise.withResolvers<typeof b.stream>()
+  b.getUserMedia.mockReturnValueOnce(granted.promise)
+  try {
+    await waitFor(() => { expect(b.getUserMedia).toHaveBeenCalledOnce() })
+    b.rerender(<MicrophonePicker {...b.props} active={false} />)
+    await act(async () => { granted.resolve(b.stream) })
+    expect(b.trackStop).toHaveBeenCalledOnce()
+    expect(b.close).not.toHaveBeenCalled()
+    expect(screen.queryByRole('img', { name: ru.inputLevel })).toBeNull()
+  } finally { granted.resolve(b.stream); b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
+})
+
 it('keeps device choices available after permission denial', async () => {
   const b = fixture()
   b.getUserMedia.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'))
   try {
     await screen.findByText(ru.permission)
+    const error = screen.getByRole('alert')
+    expect(selector().getAttribute('aria-invalid')).toBe('true')
+    expect(selector().getAttribute('aria-describedby')).toBe(error.id)
     fireEvent.change(selector(), { target: { value: 'usb' } })
     await screen.findByRole('img', { name: ru.inputLevel })
     expect(screen.queryByText(ru.permission)).toBeNull()
+    expect(selector().hasAttribute('aria-invalid')).toBe(false)
+    expect(selector().hasAttribute('aria-describedby')).toBe(false)
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })
 
@@ -132,8 +186,8 @@ it.each([new Error('device busy'), 'device busy'])('shows capture failures witho
   b.enumerateDevices.mockResolvedValue([{ kind: 'audioinput', deviceId: 'unnamed', label: '' }])
   try {
     await act(async () => { b.media.dispatchEvent(new Event('devicechange')) })
-    await screen.findByRole('option', { name: '麦克风 1' })
-    await screen.findByText('语音识别失败：device busy')
+    await screen.findByRole('option', { name: ru.unnamedMicrophone.replace('{number}', '1') })
+    await screen.findByText(ru.failed.replace('{message}', 'device busy'))
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })
 
@@ -148,7 +202,7 @@ it('reports unavailable browser capture and enumeration failures beside the fiel
     b.enumerateDevices.mockRejectedValueOnce(new Error('enumeration failed'))
     b.props.createRecording = () => new Recording(() => {}, b.selection.getSnapshot().id)
     b.rerender(<MicrophonePicker {...b.props} />)
-    await screen.findByText('语音识别失败：enumeration failed')
+    await screen.findByText(ru.failed.replace('{message}', 'enumeration failed'))
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })
 
@@ -249,6 +303,9 @@ it.each(['track-first', 'devices-first'])('retains the disconnected selection an
     if (order === 'devices-first') await act(async () => { b.track.dispatchEvent(new Event('ended')) })
     const unavailable = screen.getByRole<HTMLOptionElement>('option', { name: `USB microphone — ${ru.deviceUnavailable}` })
     expect(unavailable.disabled).toBe(true)
+    expect(screen.getByRole('alert').textContent).toBe(ru.deviceMissing)
+    expect(selector().getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+    expect(selector().getAttribute('aria-invalid')).toBe('true')
     expect(screen.getAllByRole('option')[index]).toBe(unavailable)
     expect(screen.queryByRole('img', { name: ru.inputLevel })).toBeNull()
     expect(b.trackStop).toHaveBeenCalledTimes(stops + 1)
@@ -312,7 +369,7 @@ it.each(['resolve', 'reject'])('ignores an older enumeration after a newer hot-p
     await act(async () => { if (settle === 'resolve') pending.resolve(existing); else pending.reject(new Error('Stale failure')) })
     expect(screen.getByRole('option', { name: `USB microphone — ${ru.deviceUnavailable}` })).toBeTruthy()
     expect(screen.queryByRole('img', { name: ru.inputLevel })).toBeNull()
-    expect(screen.queryByText('语音识别失败：Stale failure')).toBeNull()
+    expect(screen.queryByText(ru.failed.replace('{message}', 'Stale failure'))).toBeNull()
   } finally { pending.resolve([]); b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })
 
@@ -354,7 +411,7 @@ it('recovers system-default preview after its track ends and shows unavailable w
     expect(b.getUserMedia.mock.calls.at(-1)?.[0].audio).not.toHaveProperty('deviceId')
     b.enumerateDevices.mockResolvedValue([])
     await act(async () => { b.media.dispatchEvent(new Event('devicechange')) })
-    const unavailable = screen.getByRole<HTMLOptionElement>('option', { name: `系统默认（Fixture microphone） — ${ru.deviceUnavailable}` })
+    const unavailable = screen.getByRole<HTMLOptionElement>('option', { name: `${ru.systemMicrophoneNamed.replace('{name}', 'Fixture microphone')} — ${ru.deviceUnavailable}` })
     expect(unavailable.disabled).toBe(true)
     expect(screen.queryByRole('img', { name: ru.inputLevel })).toBeNull()
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
@@ -380,7 +437,7 @@ it('persists raw unnamed labels and translates a retained permission failure', a
   b.getUserMedia.mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
   try {
     await act(async () => { b.media.dispatchEvent(new Event('devicechange')) })
-    await screen.findByRole('option', { name: '麦克风 1' })
+    await screen.findByRole('option', { name: ru.unnamedMicrophone.replace('{number}', '1') })
     fireEvent.change(selector(), { target: { value: 'unnamed' } })
     await screen.findByText(ru.permission)
     expect(b.selection.getSnapshot()).toEqual({ id: 'unnamed', label: '' })
@@ -427,7 +484,7 @@ it('keeps the active system device name and the communications choice', async ()
   b.enumerateDevices.mockResolvedValue(inputs)
   try {
     await act(async () => { b.media.dispatchEvent(new Event('devicechange')) })
-    expect(selector().selectedOptions[0]?.textContent).toBe('系统默认（Fixture microphone）')
+    expect(selector().selectedOptions[0]?.textContent).toBe(ru.systemMicrophoneNamed.replace('{name}', 'Fixture microphone'))
     await waitForPreview()
     await screen.findByRole('option', { name: 'Communications headset' })
     fireEvent.change(selector(), { target: { value: 'communications' } })
@@ -448,7 +505,7 @@ it('uses the acquired device group to show its physical name without the browser
   b.enumerateDevices.mockResolvedValue(devices)
   try {
     await act(async () => { b.media.dispatchEvent(new Event('devicechange')) })
-    expect(selector().selectedOptions[0]?.textContent).toBe('系统默认（Active microphone）')
+    expect(selector().selectedOptions[0]?.textContent).toBe(ru.systemMicrophoneNamed.replace('{name}', 'Active microphone'))
     expect(b.getUserMedia).toHaveBeenCalledOnce()
   } finally { b.unmount(); await Promise.all(b.recordings.map(recording => recording.dispose())) }
 })

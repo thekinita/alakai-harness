@@ -1,11 +1,11 @@
 /** Virtualized raw-data table shared by Session log and Chat structure views. */
 
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { defaultRangeExtractor, useVirtualizer, type Range, type Virtualizer } from '@tanstack/react-virtual'
 import type { ConvViewProps } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type { InjectFace, PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
-import { Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import { InspectorTableHierarchy, inspectorRowCollapsed, type InspectorDisclosure, type InspectorRecord, type InspectorRow } from './table-model.ts'
 import { inspectorPreview } from './format.ts'
 import { inspectorJson } from './raw-json.ts'
@@ -47,6 +47,7 @@ export type InspectorTableProps = Pick<ConvViewProps, 'useSession'> & InjectFace
 
 interface RowProps extends Pick<InspectorTableProps, 'useRecord' | 't' | 'flash' | 'showTime'> {
   readonly row: InspectorRow
+  readonly index: number
   readonly selected: boolean
   readonly branch: boolean
   readonly collapsed: boolean
@@ -54,7 +55,9 @@ interface RowProps extends Pick<InspectorTableProps, 'useRecord' | 't' | 'flash'
   readonly stickyLevel: number | undefined
   readonly pulse: number
   readonly context: boolean
-  readonly select: (key: string) => void
+  readonly select: (key: string, trigger: HTMLButtonElement, keyboard: boolean) => void
+  readonly trackFocus: (key: string, focused: boolean) => void
+  readonly moveFocus: (index: number) => void
   readonly toggle: (row: InspectorRow, element: HTMLTableRowElement) => void
 }
 
@@ -64,8 +67,8 @@ interface ObjectHistory {
   readonly references: readonly InspectorObjectReference[]
 }
 
-const DataRow = memo(function DataRow({ row, selected, branch, collapsed, added, stickyLevel, pulse,
-  context, select, toggle, useRecord, flash, showTime, t }: RowProps) {
+const DataRow = memo(function DataRow({ row, index, selected, branch, collapsed, added, stickyLevel, pulse,
+  context, select, trackFocus, moveFocus, toggle, useRecord, flash, showTime, t }: RowProps) {
   const record = useRecord(row.key)
   const element = useRef<HTMLTableRowElement>(null)
   const previous = useRef(record)
@@ -85,22 +88,39 @@ const DataRow = memo(function DataRow({ row, selected, branch, collapsed, added,
     ?? record?.summary ?? inspectorPreview(record?.value), [record, collapsed])
   return <tr ref={element} aria-selected={selected} data-inspector-context={context ? '' : undefined}
     title={context ? t('filter.context') : undefined}
+    onFocus={() => { trackFocus(row.key, true) }}
+    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) trackFocus(row.key, false) }}
+    onKeyDown={(event) => {
+      let next: number
+      switch (event.key) {
+        case 'ArrowDown': next = index + 1; break
+        case 'ArrowUp': next = index - 1; break
+        case 'Home': next = 0; break
+        case 'End': next = Infinity; break
+        default: return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      moveFocus(next)
+    }}
     className={[selected && css.selected, stickyLevel !== undefined && css.sticky, context && css.contextRow].filter(Boolean).join(' ')}
     style={stickyLevel === undefined ? undefined : { top: (stickyLevel + 1) * INSPECTOR_ROW_HEIGHT, zIndex: 9 - stickyLevel }}>
-    <td className={css.identity}><Tooltip label={record?.identity ?? ''} side="right" portal>
+    <td className={css.identity}><Tooltip label={record?.identity ?? ''} side="right" onlyWhenClipped openOnClick="touch" portal>
       <span className={css.identityText} tabIndex={0}>{record?.identity}</span>
     </Tooltip></td>
-    <td style={{ paddingInlineStart: 8 + row.depth * 20 }}>
+    <td><div className={css.typeCell} style={{ '--inspector-indent': `${row.depth * 12}px` } as CSSProperties}>
       {branch && <button type="button" className={css.disclosure} aria-label={collapsed ? t('table.expand') : t('table.collapse')}
         aria-expanded={!collapsed} onClick={() => {
           // oxlint-disable-next-line typescript/no-non-null-assertion -- The clicked button belongs to this mounted row.
           toggle(row, element.current!)
-        }}>{collapsed ? '▸' : '▾'}</button>}
-      <button type="button" className={css.record} onClick={() => { select(row.key) }}>{record?.type}</button>
-    </td>
+        }}>{collapsed ? <IconChevronRightOutlineRegular /> : <IconChevronDownOutlineRegular />}</button>}
+      <button type="button" className={css.record} data-inspector-row-index={index}
+        onClick={(event) => { select(row.key, event.currentTarget, event.detail === 0) }}>{record?.type}</button>
+    </div></td>
     <td>{record?.location}</td>
     {showTime && <td>{record?.time === undefined ? '' : new Date(record.time).toISOString().slice(11, 23)}</td>}
-    <td><button type="button" className={css.preview} onClick={() => { select(row.key) }}>{summary}</button></td>
+    <td><button type="button" className={css.preview}
+      onClick={(event) => { select(row.key, event.currentTarget, event.detail === 0) }}>{summary}</button></td>
   </tr>
 })
 
@@ -115,10 +135,19 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
   const hasMore = useSession(value => value.hasMore)
   const loading = useSession(value => value.loadingOlder)
   const openError = useSession(value => value.openError)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const record = useRecord(selected ?? '')
   const rowLabel = `${record?.type ?? ''} · ${record?.identity ?? selected}`
+  const detailOpener = useRef<HTMLButtonElement | null>(null)
+  const detailClose = useRef<HTMLButtonElement>(null)
+  const detailContent = useRef<HTMLDivElement>(null)
+  const focusDetailOnOpen = useRef(false)
+  const pendingRowFocus = useRef<string>()
+  const [focusedRow, setFocusedRow] = useState<string>()
+  const trackFocus = useCallback((key: string, focused: boolean) => {
+    setFocusedRow(current => focused ? key : current === key ? undefined : current)
+  }, [])
   const [objectHistory, setObjectHistory] = useState<ObjectHistory | null>(null)
   const objectTarget = objectHistory?.references.at(-1)
   const [reveal, setReveal] = useState<{ key: string; pulse: number } | null>(null)
@@ -150,12 +179,22 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
   const locateChat = useCallback((target: InspectorChatTarget | undefined) => {
     navigation?.reveal(target ?? {})
   }, [navigation])
-  const select = useCallback((key: string) => {
+  const select = useCallback((key: string, trigger: HTMLButtonElement, keyboard: boolean) => {
+    detailOpener.current = trigger
+    if (keyboard) {
+      if (detailClose.current === null) focusDetailOnOpen.current = true
+      else detailClose.current.focus({ preventScroll: true })
+    }
     setSelected(key)
     setObjectHistory(null)
     const target = navigation?.target(key)
     locateChat(target)
   }, [navigation, locateChat])
+  useEffect(() => {
+    if (!focusDetailOnOpen.current || selected === null) return
+    focusDetailOnOpen.current = false
+    detailClose.current?.focus({ preventScroll: true })
+  }, [selected])
   const revealRow = useCallback((key: string) => {
     const clearFilter = typeFilter.active && !filtered.rows.some(row => row.key === key)
     if (clearFilter) setTypeQuery('')
@@ -176,6 +215,7 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
     setReveal(previous => ({ key, pulse: (previous?.pulse ?? 0) + 1 }))
   }, [allRows, typeFilter, filtered.rows])
   const navigate = useCallback((reference: InspectorObjectReference) => {
+    detailContent.current?.focus({ preventScroll: true })
     setObjectHistory(previous => ({
       // oxlint-disable-next-line typescript/no-non-null-assertion -- Detail navigation is mounted only for a selected row.
       rootKey: previous?.rootKey ?? selected!,
@@ -186,6 +226,7 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
     if (reference.rowKey !== undefined) revealRow(reference.rowKey)
   }, [revealRow, locateChat, selected, rowLabel])
   const backToObject = (index: number): void => {
+    detailContent.current?.focus({ preventScroll: true })
     // oxlint-disable-next-line typescript/no-non-null-assertion -- A breadcrumb is enabled only when a reference history exists.
     const history = objectHistory!
     const reference = history.references[index - 1]
@@ -198,6 +239,7 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
   useLayoutEffect(() => {
     if (pickedRow === undefined || appliedPick.current === pickedRow || !allRows.some(row => row.key === pickedRow.key)) return
     appliedPick.current = pickedRow
+    detailOpener.current = null
     setObjectHistory(null)
     revealRow(pickedRow.key)
   }, [pickedRow, allRows, revealRow])
@@ -208,6 +250,8 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
     committed.current?.disclosures === disclosures && committed.current.spacingGeneration === spacingGeneration
       ? committed.current.layout : undefined, viewport.current, disclosureAnchor.current), [hierarchy, disclosures, spacingGeneration])
   const anchoredOffset = committed.current?.layout !== layout ? layout.scrollOffset : undefined
+  const focusIndex = useMemo(() => focusedRow === undefined ? -1 : layout.items.findIndex(item => item.key === focusedRow),
+    [layout, focusedRow])
   const seen = useRef(new Map<string, number>())
   const initialized = useRef(false)
   const arrivals = useMemo(() => {
@@ -230,9 +274,11 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
       startIndex: Math.max(0, Math.floor(offset / INSPECTOR_ROW_HEIGHT) - 1),
       endIndex: Math.min(range.count - 1, Math.ceil((offset + viewport.current.height) / INSPECTOR_ROW_HEIGHT) - 1),
     }
-    return [...new Set([...layout.stickyIndexesAtOffset(offset), ...defaultRangeExtractor(visible)])]
+    const indexes = [...layout.stickyIndexesAtOffset(offset), ...defaultRangeExtractor(visible)]
+    if (focusIndex >= 0) indexes.push(focusIndex)
+    return [...new Set(indexes)]
       .sort((left, right) => left - right)
-  }, [layout, anchoredOffset])
+  }, [layout, anchoredOffset, focusIndex])
   const virtual = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: layout.items.length, getScrollElement: () => scroller.current,
     estimateSize: sizeOf, getItemKey: keyOf, overscan: 12,
@@ -243,11 +289,27 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
   })
   virtualRef.current = virtual
   const viewportHeight = virtual.scrollRect?.height
+  const moveFocus = useCallback((index: number) => {
+    const nextIndex = Math.max(0, Math.min(index, layout.items.length - 1))
+    const item = layout.items[nextIndex]
+    if (item === undefined) return
+    const button = scroller.current?.querySelector<HTMLButtonElement>(`[data-inspector-row-index="${nextIndex}"]`)
+    followMode.current = 'scroll'
+    virtual.scrollToIndex(nextIndex, { align: 'center' })
+    if (button !== null && button !== undefined) {
+      button.focus({ preventScroll: true })
+      return
+    }
+    pendingRowFocus.current = item.key
+    setFocusedRow(item.key)
+  }, [layout, virtual])
   const applyTypeFilter = (query: string): void => {
     followMode.current = 'scroll'
     setTypeQuery(new InspectorTypeFilter(query).query)
     setDisclosures(new Map())
     resetSpacing(value => value + 1)
+    detailOpener.current = null
+    pendingRowFocus.current = undefined
     setSelected(null); setObjectHistory(null); setReveal(null)
     virtual.scrollToOffset(0)
   }
@@ -267,6 +329,20 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
     appliedReveal.current = reveal
   }, [layout, reveal, virtual])
   const items = virtual.getVirtualItems()
+  useEffect(() => {
+    if (focusedRow !== undefined && focusIndex < 0) {
+      const host = scroller.current
+      if (host?.ownerDocument.activeElement === host?.ownerDocument.body) host?.focus({ preventScroll: true })
+      pendingRowFocus.current = undefined
+      setFocusedRow(undefined)
+      return
+    }
+    if (pendingRowFocus.current === undefined || pendingRowFocus.current !== focusedRow) return
+    const button = scroller.current?.querySelector<HTMLButtonElement>(`[data-inspector-row-index="${focusIndex}"]`)
+    if (button === null || button === undefined) return
+    pendingRowFocus.current = undefined
+    button.focus({ preventScroll: true })
+  }, [focusIndex, focusedRow, items])
   // oxlint-disable-next-line typescript/no-non-null-assertion -- getVirtualItems initializes the enabled Virtualizer's scroll offset.
   const sticky = new Map(layout.stickyIndexesAtOffset(anchoredOffset ?? virtual.scrollOffset!)
     .map((index, level) => [index, level]))
@@ -277,30 +353,49 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
   const breadcrumbs = [objectHistory?.rootLabel ?? rowLabel,
     ...(objectHistory?.references.map(reference => `${t(`object.${reference.kind}`)} · ${reference.identity}`) ?? [])]
   const columns = showTime ? 5 : 4
+  const closeDetails = (): void => {
+    const trigger = detailOpener.current
+    const rowIndex = layout.items.findIndex(item => item.key === selected)
+    if (trigger?.isConnected === true) trigger.focus({ preventScroll: true })
+    else if (trigger !== null && rowIndex >= 0) moveFocus(rowIndex)
+    else scroller.current?.focus({ preventScroll: true })
+    detailOpener.current = null
+    setSelected(null)
+    setObjectHistory(null)
+  }
   return <section className={css.root} aria-label={title}>
     <div className={css.toolbar}>
-      <span>{modeSelector ?? title} · {typeFilter.active ? `${filtered.matches.size} / ${allRows.length}` : allRows.length}</span>
-      {hasMore && <button type="button" disabled={loading} onClick={() => {
-        followMode.current = 'scroll'
-        setFailure(null)
-        void loadOlder().catch((error: unknown) => { setFailure(String(error)) })
-      }}>{loading ? t('table.loading') : t('table.older')}</button>}
-      <button type="button" onClick={() => { followMode.current = 'tail'; resetSpacing(value => value + 1) }}>{t('table.latest')}</button>
+      <div className={css.toolbarSource}>
+        {modeSelector ?? <span>{title}</span>}
+        <span className={css.rowCount} title={t('table.count')}>
+          {typeFilter.active ? `${filtered.matches.size} / ${allRows.length}` : allRows.length}
+        </span>
+      </div>
+      <div className={css.toolbarActions}>
+        {hasMore && <Button size="sm" variant="outline" disabled={loading} aria-busy={loading || undefined} onClick={() => {
+          followMode.current = 'scroll'
+          setLoadFailed(false)
+          void loadOlder().catch(() => { setLoadFailed(true) })
+        }}>{loading ? t('table.loading') : t('table.older')}</Button>}
+        <Button size="sm" onClick={() => { followMode.current = 'tail'; resetSpacing(value => value + 1) }}>{t('table.latest')}</Button>
+      </div>
     </div>
     {notice !== undefined && <div className={css.pickNotice} role="status">{notice}</div>}
-    {(failure !== null || openError !== null) && <p role="alert">{failure ?? openError?.message}</p>}
-    <div ref={scroller} className={css.scroller} onScroll={({ currentTarget }) => {
+    {(loadFailed || openError !== null) && <p className={css.tableError} role="alert">
+      {loadFailed ? t('table.loadFailed') : openError?.message}
+    </p>}
+    <div ref={scroller} tabIndex={0} role="region" aria-label={title} className={css.scroller} onScroll={({ currentTarget }) => {
       viewport.current.offset = currentTarget.scrollTop
       if (followMode.current !== 'manual') {
         followMode.current = currentTarget.scrollHeight - currentTarget.clientHeight - currentTarget.scrollTop <= 40 ? 'tail' : 'scroll'
       }
     }}>
       <table className={css.table} aria-label={title} aria-rowcount={rows.length + 1}>
-        <thead><tr><th className={css.idColumn}>{t('table.id')}</th><th className={css.typeColumn}>
+        <thead><tr><th className={css.idColumn}><span>{t('table.id')}</span></th><th className={css.typeColumn}>
           <span className={css.typeHeader}>{t('table.type')}<TypeFilter value={typeQuery} suggest={suggestTypes} apply={applyTypeFilter} t={t} /></span>
         </th>
         <th className={css.locationColumn}>{t('table.location')}</th>
-        {showTime && <th className={css.timeColumn}>{t('table.time')}</th>}<th>{t('table.data')}</th></tr></thead>
+        {showTime && <th className={css.timeColumn}><span>{t('table.time')}</span></th>}<th>{t('table.data')}</th></tr></thead>
         <tbody>
           {items.map((item, position) => {
             const gap = item.start - (items[position - 1]?.end ?? INSPECTOR_ROW_HEIGHT)
@@ -310,24 +405,29 @@ export function InspectorTable({ title, flash, showTime, modeSelector, objects, 
             const arrival = arrivals.get(entry.row.key)!
             return <Fragment key={item.key}>
               {gap > 0 && <tr aria-hidden="true"><td colSpan={columns} style={{ height: gap, padding: 0 }} /></tr>}
-              <DataRow row={entry.row} selected={entry.row.key === selected}
+              <DataRow row={entry.row} index={item.index} selected={entry.row.key === selected}
                 context={typeFilter.active && !filtered.matches.has(entry.row.key)}
                 branch={hierarchy.isBranch(entry.row.key)} collapsed={inspectorRowCollapsed(entry.row, disclosures)}
                 stickyLevel={sticky.get(item.index)}
                 pulse={reveal?.key === entry.row.key ? reveal.pulse : 0}
                 added={performance.now() - arrival < 700}
-                useRecord={useRecord} select={select} toggle={toggle} flash={flash} showTime={showTime} t={t} />
+                useRecord={useRecord} select={select} trackFocus={trackFocus} moveFocus={moveFocus}
+                toggle={toggle} flash={flash} showTime={showTime} t={t} />
             </Fragment>
           })}
           {bottom > 0 && <tr aria-hidden="true" data-inspector-fold-space={layout.bottomPadding > 0 ? '' : undefined}>
             <td colSpan={columns} style={{ height: bottom, padding: 0 }} /></tr>}
         </tbody>
       </table>
-      {rows.length === 0 && <p className={css.empty}>{t('table.empty')}</p>}
+      {rows.length === 0 && openError === null && <p className={css.empty}>
+        {t(typeFilter.active ? 'table.noMatches' : 'table.empty')}
+      </p>}
     </div>
     {selected !== null && <InspectorDetails failed={detail.failed}
+      label={objects === undefined && record !== undefined ? rowLabel : undefined}
+      closeButton={detailClose} content={detailContent}
       text={record === undefined ? t('table.removed') : detail.failed ? `${t('table.rawError')}\n${detail.text}` : detail.text}
-      close={() => { setSelected(null); setObjectHistory(null) }} t={t}>
+      close={closeDetails} t={t}>
       {objects === undefined ? record === undefined || detail.failed ? undefined
         : <InspectorJsonTree key={selected} text={detail.text} t={t} /> : <>
         <nav className={css.objectBreadcrumbs} aria-label={t('object.navigation')}><ol>

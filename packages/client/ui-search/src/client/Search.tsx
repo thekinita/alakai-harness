@@ -15,6 +15,7 @@ export interface SearchInjected {
   close: () => void
   setQuery: (query: string, composing?: boolean) => void
   submit: () => void
+  retryFailed?: (() => void) | undefined
   select: (sourceId: SearchSourceId, resultId: SearchResultId) => void
   openSelected: () => void
 }
@@ -27,7 +28,7 @@ const MOBILE_QUERY = '(width < 768px)'
  * @param props - Search snapshot, commands and localized labels.
  * @returns Header trigger and search surface.
  */
-export function Search({ useSearch, show, close, setQuery, submit, select, openSelected, t }: SearchProps): ReactNode {
+export function Search({ useSearch, show, close, setQuery, submit, retryFailed = submit, select, openSelected, t }: SearchProps): ReactNode {
   const state = useSearch(value => value)
   const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
   const scopeId = useId()
@@ -36,6 +37,7 @@ export function Search({ useSearch, show, close, setQuery, submit, select, openS
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const previouslyOpen = useRef(false)
   const composing = useRef(false)
   const resultId = (source: SearchSourceId, result: SearchResultId): string => `${scopeId}:${encodeURIComponent(source)}:${encodeURIComponent(result)}`
   const activeId = state.selected && resultId(state.selected.sourceId, state.selected.resultId)
@@ -49,8 +51,12 @@ export function Search({ useSearch, show, close, setQuery, submit, select, openS
   const dismiss = (): void => { close(); trigger.current?.focus() }
   useModalLayer(panel, state.open && mobile, dismiss)
   useLayoutEffect(() => {
-    if (state.open) input.current?.focus({ preventScroll: true })
-    else composing.current = false
+    if (state.open && !panel.current?.contains(document.activeElement)) input.current?.focus({ preventScroll: true })
+    if (!state.open) {
+      composing.current = false
+      if (previouslyOpen.current && document.activeElement === document.body) trigger.current?.focus({ preventScroll: true })
+    }
+    previouslyOpen.current = state.open
   }, [state.open, mobile])
   useLayoutEffect(() => {
     if (activeId !== undefined) panel.current?.ownerDocument.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
@@ -82,7 +88,7 @@ export function Search({ useSearch, show, close, setQuery, submit, select, openS
   }
   const unavailable = state.context.kind !== 'confirmed' ? state.context.kind : undefined
   const pending = state.groups.some(group => group.status === 'pending')
-  const failed = state.groups.some(group => group.status === 'error')
+  const failed = state.groups.some(group => group.status === 'error' || group.status === 'partial')
   const queried = state.query.trim() !== '' && unavailable === undefined && !state.composing
   const empty = queried && state.groups.length > 0 && !pending && !failed && entries.length === 0
   return <div className={css.root} data-search-root="">
@@ -112,7 +118,9 @@ export function Search({ useSearch, show, close, setQuery, submit, select, openS
             {(group.results.length > 0 || group.status !== 'success') && <h2>{group.title}</h2>}
             {group.status === 'pending' && <p>{t('pending')}</p>}
             {group.status === 'error' && <p role="alert">{t('sourceError')}</p>}
+            {group.status === 'partial' && <p role="alert">{t('partial')}</p>}
             {group.results.map(result => <div role="option" aria-selected={state.selected?.sourceId === group.id && state.selected.resultId === result.id} id={resultId(group.id, result.id)} key={result.id} className={css.result} data-search-result={result.id}
+              aria-disabled={result.openDisabled || undefined}
               data-selected={state.selected?.sourceId === group.id && state.selected.resultId === result.id || undefined}
               onClick={() => { select(group.id, result.id); openSelected() }}
               onPointerMove={(event) => {
@@ -128,6 +136,7 @@ export function Search({ useSearch, show, close, setQuery, submit, select, openS
           {queried && state.groups.length === 0 && <p>{t('noSources')}</p>}
           {state.openError && <p role="alert">{t('openError')}</p>}
         </div>
+        {failed && <button type="button" disabled={pending} onClick={() => { input.current?.focus(); retryFailed() }}>{t('retry')}</button>}
       </MenuSurface>
     </>}
   </div>

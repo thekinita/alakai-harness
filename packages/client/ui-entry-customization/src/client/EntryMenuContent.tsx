@@ -1,4 +1,4 @@
-/** Folded Conversation Views, plugin discovery while reachable, and creation. */
+/** More menu rows for navigation, pinning, plugin discovery, and Creator drafts. */
 import {
   Button, IconCheckOutlineRegular, IconPinOutlineRegular, IconPluginPinwheelOutlineRegular, IconPlusOutlineRegular, MenuItemButton, Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -28,29 +28,30 @@ type EntryMenuContentProps = PropsRuntime<'sidebar.panellist.actions'>
   & PropsRenderFactories & PropsLocale<'entryCustomization'> & InjectFace<EntryMenuInjected>
 
 /**
- * Render unpinned sidebar entries or folded Conversation Views, followed by discovery and Creator actions.
+ * Render entries in their owner's order, with separate pin controls for unpinned sidebar entries and a shared action group.
  * @param props - Owner dismissal callback, injected actions, and localized copy.
  * @returns Menu rows for the region's More menu.
  */
 export function EntryMenuContent({
   entries, onOpen, onPinnedChange, region, onDismiss, usePluginNavigation, browsePlugins, createPlugin, t, renderFactorySlot,
 }: EntryMenuContentProps) {
-  const moreEntries = region === 'sidebar' ? entries.filter(entry => !entry.pinned) : region === 'conversation' ? entries : []
+  const isSidebar = region === 'sidebar'
+  const moreEntries = isSidebar ? entries.filter(entry => !entry.pinned) : region === 'conversation' ? entries : []
   const browsable = usePluginNavigation(present => present)
   return <>
-    {moreEntries.map(entry => <div key={entry.id} className={region === 'sidebar' ? css.sidebarEntry : undefined}>
-      <MenuItemButton current={entry.active === true} icon={region === 'sidebar' ? (
-        <span className={css.entryIcon} aria-hidden="true">
-          {renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: 16, active: entry.active === true })}
+    {moreEntries.map(entry => <div key={entry.id} role="presentation" className={isSidebar ? css.sidebarEntry : undefined}>
+      <MenuItemButton current={entry.active === true} icon={isSidebar ? (
+        <span aria-hidden="true">
+          {renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: 14, active: entry.active === true })}
         </span>
       ) : undefined}
       onSelect={() => { onDismiss(); onOpen(entry.id) }}>
         <span className={css.entryName}>
           <span className={css.entryTitle}>{entry.label}</span>
-          {entry.active === true && <IconCheckOutlineRegular size={16} className={css.activeMark} />}
+          {entry.active === true && <IconCheckOutlineRegular size={14} className={css.activeMark} />}
         </span>
       </MenuItemButton>
-      {region === 'sidebar' && <span className={css.pinAnchor}>
+      {isSidebar && <span className={css.pinAnchor}>
         <Tooltip label={t('pinTooltip')} side="bottom" align="end" delayMs={500} portal>
           <Button size="sm" role="menuitem" className={css.pinButton} aria-label={t('pin', { name: entry.label })}
             onClick={() => { onDismiss(); onPinnedChange(entry.id, true) }}>

@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ModalVisibilityProvider } from '@alakai-harness/alakai-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@alakai-harness/alakai-client-ui-slots'
@@ -49,10 +50,14 @@ function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
 }
 
 /** Subscribe to the main key without subscribing the column frame to each panel id. */
-function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'usePanelInfo'> & PropsRenderSlots<'main'>) {
+function MainPanel({ usePanelInfo, useStore, renderSlot }: Pick<AppFrameProps, 'usePanelInfo' | 'useStore' | 'renderSlot'>) {
   const panelId = usePanelInfo(info => info.activePanelId)
+  const retained = useStore(state => state.retainedPanelIds)
   return <div className={css.mainPanel} data-global-panel={panelId !== null || undefined}>
-    {renderSlot('main', {}, { entryKey: panelId ?? 'conversation' })}
+    {(panelId === null || !retained.includes(panelId)) && renderSlot('main', {}, { entryKey: panelId ?? 'conversation' })}
+    {retained.map(id => <div key={id} className={css.retainedPanel} hidden={id !== panelId}>
+      <ModalVisibilityProvider visible={id === panelId}>{renderSlot('main', {}, { entryKey: id })}</ModalVisibilityProvider>
+    </div>)}
   </div>
 }
 
@@ -288,8 +293,8 @@ export function AppFrame({
     drawer,
   }), [renderSlot, sidebarCollapsed, sidebarWidth, drawer])
   const main = useMemo(() => (
-    <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
-  ), [usePanelInfo, renderSlot])
+    <MainPanel usePanelInfo={usePanelInfo} useStore={useStore} renderSlot={renderSlot} />
+  ), [usePanelInfo, useStore, renderSlot])
   const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot])
   // The leading seat serves drawers and fully hidden macOS sidebars.
   // Windows native captions keep their controls in the caption row instead.

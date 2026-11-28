@@ -36,9 +36,11 @@ it('renders only available mode and waits for persisted state before displaying 
   expect(select).toHaveBeenCalledWith(true)
   expect(toggle.getAttribute('aria-checked')).toBe('false')
   expect(toggle.hasAttribute('disabled')).toBe(true)
+  expect(toggle.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('true')
   await act(async () => { finish(null) })
   view.rerender(<TeamModeToggle {...props(true, select)} />)
   expect(toggle.getAttribute('aria-checked')).toBe('true')
+  expect(toggle.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('false')
 })
 
 it.each(['returned', 'error', 'string'])('reports rejected mode writes through the menu host (%s)', async (failure) => {

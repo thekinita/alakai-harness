@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Locator, type Page, type Route } from 'playwright'
 import { expect, it } from 'vitest'
 import { launchWebScaffold, captureStableAria, compareOrRefreshGolden, webSnapshotMode, watchConsole, type WebScaffold } from './scaffold.ts'
-import { RU_BROWSER_LOCALE } from './support.ts'
+import { RU_BROWSER_LOCALE , openPluginManager } from './support.ts'
 
 async function invalidInputStyles(page: Page, input: Locator) {
   const styles = []
@@ -108,8 +108,8 @@ it('cancels installation, retries and highlights the enabled plugin at 40% alpha
       await page.clock.install()
       await page.goto(scaffold.authenticatedUrl)
       await page.waitForSelector('[class*="frame"]')
-      if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
-      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      if (await page.getByRole('region', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
+      await openPluginManager(page, 'ru')
       const panel = page.locator('[data-plugin-panel]')
       await panel.getByRole('button', { name: 'Добавить плагин', exact: true }).click()
       // The dialog is named after its current screen, so it is found by role alone.

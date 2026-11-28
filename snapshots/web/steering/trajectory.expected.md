@@ -1,6 +1,6 @@
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
-  - text: Standard mode
+  - text: workspace Standard mode
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -13,7 +13,7 @@
   - button "Collapse calls": Calls
   - button "Collapse subcalls": Subcalls
   - searchbox "Search trajectory"
-- region "Trajectory timeline"
+- region "Trajectory timeline": Use left and right arrows to focus records, Shift and arrows to extend the interval, Enter to inspect, plus and minus to zoom, Alt and arrows to pan, and Escape to clear the interval.
 - table:
   - rowgroup:
     - row "SYSTEM, Initial System Prompt":
@@ -22,9 +22,9 @@
     - row "USER, Use the ask_user_question tool to ask me exactly one question with id \"checkpoint\", question \"Ready to continue?\", header \"Checkpoint\", and options labeled \"Yes\" and \"No\". After I answer, reply with one short sentence acknowledging my answer and stop.":
       - cell "Turn 1 USER": USER
       - cell "Use the ask_user_question tool to ask me exactly one question with id \"checkpoint\", question \"Ready to continue?\", header \"Checkpoint\", and options labeled \"Yes\" and \"No\". After I answer, reply with one short sentence acknowledging my answer and stop."
-    - 'row "CONTEXT, Current runtime context. This snapshot supersedes earlier runtime-context snapshots. Current working directory: \"{{cwd}}/workspace\". Current ALAKAI file policy: workspace-write. Any available operation enforced by the ALAKAI file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some pl…"':
+    - 'row "CONTEXT, Current runtime context. This snapshot supersedes earlier runtime-context snapshots. Current working directory: \"{{cwd}}/workspace\". Current ALAKAI file policy: workspace-write. Any available operation enforced by the ALAKAI file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some platform…"':
       - cell "CONTEXT"
-      - 'cell "Current runtime context. This snapshot supersedes earlier runtime-context snapshots. Current working directory: \"{{cwd}}/workspace\". Current ALAKAI file policy: workspace-write. Any available operation enforced by the ALAKAI file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some pl…"'
+      - 'cell "Current runtime context. This snapshot supersedes earlier runtime-context snapshots. Current working directory: \"{{cwd}}/workspace\". Current ALAKAI file policy: workspace-write. Any available operation enforced by the ALAKAI file sandbox may modify files under the session workspace: \"{{cwd}}/workspace\". Some platform…"'
     - 'row "CONTEXT, Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable."':
       - cell "CONTEXT"
       - 'cell "Time sampled while preparing turn 1, step 1: 2026-01-15T{{clock}}+{{clock}}[Asia/Shanghai] Browser time zone for this request: Asia/Shanghai. Interpret otherwise-unqualified dates and times in this zone. Elapsed since the preceding model-visible message: unavailable."'

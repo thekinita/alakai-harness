@@ -8,9 +8,18 @@ body,
   margin: 0;
 }
 
+html {
+  color-scheme: light dark;
+}
+
+[data-alakai-application] {
+  display: contents;
+}
+
 body {
   font-family: var(
     --dsw-font-family,
+    'GitLab Sans',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
@@ -26,8 +35,8 @@ body {
      Firefox macOS equivalent; other engines ignore both lines. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: var(--dsw-alias-label-primary, #0f1115);
-  background: var(--dsw-alias-bg-base, #fff);
+  color: var(--dsw-alias-label-primary, light-dark(#18171d, #fbfafd));
+  background-color: var(--dsw-alias-bg-base, var(--alakai-boot-bg, light-dark(#fff, #18171d)));
   /* Supporting browsers insert CJK/Latin spacing in inherited prose. */
   text-autospace: normal;
 }

@@ -41,7 +41,10 @@ export class AgentPresetSectionController {
    * @returns Once the roster read settles.
    */
   load(): Promise<void> {
-    return this.loading ??= this.readRoster().finally(() => { this.loading = undefined })
+    if (this.loading !== undefined) return this.loading
+    this.loading = Promise.resolve().then(() => this.readRoster()).finally(() => { this.loading = undefined })
+    this.set({ status: 'loading', error: null })
+    return this.loading
   }
   private async readRoster(): Promise<void> {
     try {

@@ -1,6 +1,6 @@
 - banner:
   - navigation "Session hierarchy": Reply with a one-sentence description
-  - text: Standard mode
+  - text: workspace Standard mode
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -18,6 +18,8 @@
 - list:
   - listitem:
     - text: Queue item to remove
+    - button "Move queued message up" [disabled]
+    - button "Move queued message down"
     - button "Edit queued message"
     - button "Remove queued message"
     - button "Steer queued message"

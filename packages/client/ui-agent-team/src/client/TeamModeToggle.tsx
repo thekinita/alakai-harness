@@ -1,7 +1,7 @@
 /** Session-owned Agent Teams selection in the model and reasoning menu. */
 
 import { useState } from 'react'
-import { Button, IconInfoOutlineRegular, Switch, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconInfoOutlineRegular, StateDot, Switch, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type {} from '@alakai-harness/alakai-client-ui-model-selection/client'
 import type {} from '@alakai-harness/alakai-agent-team/client'
@@ -55,7 +55,7 @@ function RootTeamModeToggle({
     }).finally(() => { setPending(false) })
   }
   return (
-    <div className={css.row}>
+    <div className={css.row} aria-busy={pending}>
       <span className={css.label}>
         <span>{t('mode.label')}</span>
         <Tooltip label={t('mode.description')} side="top" delayMs={300} maxWidth={300} portal openOnClick>
@@ -64,7 +64,10 @@ function RootTeamModeToggle({
           </Button>
         </Tooltip>
       </span>
-      <Switch className={css.toggle} checked={mode.enabled} disabled={locked || pending || modelSelection === undefined} label={t('mode.label')} onChange={select} />
+      <span className={css.control}>
+        <span className={css.pending} aria-hidden="true">{pending && <StateDot state="ongoing" />}</span>
+        <Switch className={css.toggle} checked={mode.enabled} disabled={locked || pending || modelSelection === undefined} label={t('mode.label')} onChange={select} />
+      </span>
     </div>
   )
 }

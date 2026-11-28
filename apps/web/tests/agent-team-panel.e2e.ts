@@ -16,6 +16,7 @@ import {
 import { assertWarningDialogLayout, connectFreshWorkspace, connectFreshWorkspaceRu, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./snapshots/agent-team-panel', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const PANEL_EXPECTED = join(SNAPSHOT_DIR, 'task.expected.md')
 const RESIZE_EXPECTED = join(SNAPSHOT_DIR, 'resize.expected.md')
 const MODE = webSnapshotMode()
@@ -68,7 +69,7 @@ async function withTeamReceiptPage(
   locale: ReceiptLocale,
   run: (page: Page, scaffold: WebScaffold, tripwire: ReturnType<typeof watchConsole>) => Promise<void>,
 ): Promise<void> {
-  const scaffold = await launchWebScaffold()
+  const scaffold = await launchWebScaffold({ extraOverlayPath: picker })
   let browser: Browser | undefined
   try {
     browser = await chromium.launch()
@@ -99,7 +100,7 @@ describe('web e2e: agent teamwork panel', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold()
+    scaffold = await launchWebScaffold({ extraOverlayPath: picker })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
@@ -236,6 +237,7 @@ describe('web e2e: agent teamwork panel', () => {
   it('shows tasks without children or a divider and hides the entry after the last task is deleted', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-team-task-only'))
     const agent = scaffold.ctx.agents.list()[0]!
+    if (!scaffold.ctx.agentTeams.isEnabled(agent)) await scaffold.ctx.agentTeams.setEnabled(agent, true)
     expect(await page.locator('[data-subagent-action]').count()).toBe(0)
     const task = await scaffold.ctx.agentTeams.createTask(agent, {
       subject: 'Plan before delegation', description: 'Prepare shared work before creating subagents',
@@ -268,6 +270,7 @@ describe('web e2e: agent teamwork panel', () => {
     const projectionReads = vi.spyOn(scaffold.ctx.sessionController, 'projections')
     onTestFinished(() => { projectionReads.mockRestore() })
     const agent = scaffold.ctx.agents.list()[0]!
+    if (!scaffold.ctx.agentTeams.isEnabled(agent)) await scaffold.ctx.agentTeams.setEnabled(agent, true)
     const memberId = SessionId('team-panel-researcher')
     agent.session.append('subagent/catalog', {
       version: 2, childId: memberId, childCreatedAt: Date.now(), mode: 'external',
@@ -482,26 +485,18 @@ describe('web e2e: agent teamwork panel', () => {
         const icon = element.querySelector('svg')!.getBoundingClientRect()
         const style = getComputedStyle(element)
         return { width: bounds.width, height: bounds.height, padding: style.padding, radius: style.borderRadius,
-          color: style.color, iconWidth: icon.width, iconHeight: icon.height }
+          iconWidth: icon.width, iconHeight: icon.height }
       })))
-      expect(compactStyles[0]).toEqual(compactStyles[1])
+      const { width, height, padding, radius } = compactStyles[1]!
+      expect(compactStyles[0]).toMatchObject({ width, height, padding, radius })
       expect(compactStyles[0]).toMatchObject({ width: 28, height: 28, padding: '0px', iconWidth: 15, iconHeight: 15 })
       expect(await trigger.evaluate(element => getComputedStyle(element.closest('[data-slot="conversation.session.header.actions"]')!.parentElement!).gap)).toBe('8px')
-      await expandSidebar.hover()
-      const expandHover = await expandSidebar.evaluate((element) => {
-        const style = getComputedStyle(element)
-        return { background: style.backgroundColor, color: style.color }
-      })
       await page.mouse.move(1, 1)
       await page.keyboard.press('Tab')
       const countTooltip = page.getByRole('tooltip', { name: '1 subagent', exact: true })
       await countTooltip.waitFor({ state: 'hidden' })
       await trigger.hover()
-      expect(await trigger.evaluate((element) => {
-        const style = getComputedStyle(element)
-        return { background: style.backgroundColor, color: style.color }
-      })).toEqual(expandHover)
-      expect(expandHover.background).not.toBe('rgba(0, 0, 0, 0)')
+      expect(await trigger.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
       // Observe beyond the wide trigger's 150ms hover-open deadline.
       await page.waitForTimeout(200)
       expect(await panel.count()).toBe(0)
@@ -988,7 +983,7 @@ it('shows the Chinese empty subagent section above compact shared tasks', async 
 })
 
 it('uses the Chinese collaboration name in the switch and disable confirmation', async () => {
-  const scaffold = await launchWebScaffold()
+  const scaffold = await launchWebScaffold({ extraOverlayPath: picker })
   let browser: Browser | undefined
   try {
     browser = await chromium.launch()

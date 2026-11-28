@@ -33,6 +33,9 @@ function subscribe(query: Query, target: string, listener: () => void): () => vo
         created.controller = controller
         void query(target, controller.signal).then((apps) => {
           if (!controller.signal.aborted) created.state.set({ apps: apps ?? [], loading: false, failed: apps === null })
+        }, (_error: unknown) => {
+          // Transport rejection has the same visible recovery as a failed association response.
+          if (!controller.signal.aborted) created.state.set({ apps: [], loading: false, failed: true })
         })
       },
     }
@@ -56,7 +59,7 @@ function subscribe(query: Query, target: string, listener: () => void): () => vo
 /**
  * Share associations and refreshes across mounted controls for the same file and reader.
  * @param target - path or authenticated route identifying the current file.
- * @param query - stable reader scoped to the serving Host; failures resolve to null.
+ * @param query - stable reader scoped to the serving Host; null or rejection reports a failed query.
  * @param enabled - whether a native desktop is available.
  * @returns metadata, initial loading state, failure state, and a shared refresh callback.
  */

@@ -168,7 +168,7 @@ describe('terminal card assembly', () => {
 
     // Keyed BashRow: collapsed by default, the whole summary row is the toggle.
     const keyedRow = view.container.querySelector('[data-sample="bash"]')
-    const keyed = keyedRow?.parentElement
+    const keyed = keyedRow?.closest('[data-tool="bash"]')
     expect(keyed?.querySelector('[data-terminal]')).toBeNull()
     fireEvent.click(keyedRow!)
     await waitFor(() => {

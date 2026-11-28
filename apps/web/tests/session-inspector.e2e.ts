@@ -107,14 +107,23 @@ it.skipIf(webSnapshotMode() === 'record')('highlights nearby Chat content when t
     profile: { packages: [{ dir: bundle, enabled: true }], hmr: false }, extraOverlayPath: picker,
   })
   resources.scaffold = scaffold
-  await seedSession(scaffold, await readFile(await selectedSessionFixture(fixture), 'utf8'), 'inspector-navigation')
+  const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Inspector workspace')
+  const sessionId = await seedSession(scaffold, await readFile(await selectedSessionFixture(fixture), 'utf8'), 'inspector-navigation')
+  await workspace.attachSession(sessionId)
+  const title = 'Inspector navigation fixture'
+  await scaffold.ctx.sessionController.rename({ sessionId, title })
   const browser = await chromium.launch()
   resources.browser = browser
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.getByRole('treeitem').first().click()
-  await page.getByRole('treeitem').nth(1).click()
+  await page.locator('[data-workspace-selector]').getByRole('button', { name: /Choose workspace/ }).click()
+  await page.getByRole('menuitem', { name: 'Inspector workspace', exact: true }).click()
+  await page.locator('[data-search-root]').getByRole('button', { name: 'Search', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Search', exact: true })
+  await search.fill(title)
+  await search.press('Enter')
+  await page.getByRole('option').filter({ hasText: title }).click()
   await page.getByText('DONE', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
   await page.locator('[data-sidebar-right-guide-entry="session-inspector-log"]').click()
@@ -164,5 +173,21 @@ it.skipIf(webSnapshotMode() === 'record')('highlights nearby Chat content when t
     `- highlighted: ${result.kind}/${result.part ?? 'whole'}`, `- visible: ${String(result.visible)}`,
     `- bounds match highlighted node: ${String(result.matchesNodeBox)}`,
   ].join('\n'), webSnapshotMode())
+  const resize = page.getByRole('separator', { name: 'Resize raw data panel', exact: true })
+  await resize.focus()
+  await page.keyboard.press('Home')
+  expect(await resize.getAttribute('aria-valuenow')).toBe('15')
+  await page.keyboard.press('End')
+  expect(await resize.getAttribute('aria-valuenow')).toBe('80')
+  const capture = process.env.ALAKAI_P08_CAPTURE_DIR
+  if (capture) await page.screenshot({ path: join(capture, 'inspector-raw-resize-en-wide.png') })
+  await page.keyboard.press('Escape')
+  await resize.waitFor({ state: 'hidden' })
+  const callRow = table.getByRole('button', { name: 'tool/call', exact: true })
+  await expect.poll(() => callRow.evaluate(node => node === document.activeElement)).toBe(true)
+  await page.getByRole('combobox', { name: 'Presentation', exact: true }).selectOption('chat-node')
+  const groups = page.getByRole('table', { name: 'Chat group', exact: true })
+  await groups.waitFor()
+  expect(await groups.getByRole('columnheader', { name: 'Time (UTC)' }).count()).toBe(0)
   expect(tripwire.pageErrors).toEqual([])
 })

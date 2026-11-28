@@ -790,22 +790,22 @@ describe('remaining branches', () => {
 
   it('loadOlder guards: not-open/no-hasMore no-op, err result kept window, empty page updates hasMore, throw fail-soft', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    await session.loadOlder() // cold: no-op, zero traffic
+    await expect(session.loadOlder()).resolves.toBeUndefined()
     expect(mock.log.requests()).toEqual([])
     mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, 'x', 'y'), true)))
     await session.open()
     // err result: window unchanged
     mock.remote.session.page.mockResolvedValue(err(new RemoteError('gateway/internal', 'x', {})))
-    await session.loadOlder()
+    await expect(session.loadOlder()).resolves.toBe('failed')
     expect(eventSeqs(session)).toHaveLength(6)
     expect(session.getSnapshot().hasMore).toBe(true)
     // empty page: hasMore adopts the response
     mock.remote.session.page.mockImplementation(pageRule(history([])))
-    await session.loadOlder()
+    await expect(session.loadOlder()).resolves.toBeUndefined()
     expect(session.getSnapshot().hasMore).toBe(false)
     // hasMore false now: further loadOlder is a guard no-op
     const sent = mock.log.requests().length
-    await session.loadOlder()
+    await expect(session.loadOlder()).resolves.toBeUndefined()
     expect(mock.log.requests()).toHaveLength(sent)
     // failure paths, after a resync reopens hasMore from the follow snapshot: a carrier throw arrives folded as a
     // Remote failure and stays quiet; a local throw fails soft with console.error
@@ -814,11 +814,11 @@ describe('remaining branches', () => {
     try {
       await session.resync()
       mock.remote.session.page.mockImplementation(() => Promise.reject(new Error('page wire down')))
-      await session.loadOlder()
+      await expect(session.loadOlder()).resolves.toBe('failed')
       expect(errorSpy).not.toHaveBeenCalled()
       expect(session.getSnapshot().loadingOlder).toBe(false)
       prepend.mockRejectedValueOnce(new Error('local fault'))
-      await session.loadOlder()
+      await expect(session.loadOlder()).resolves.toBe('failed')
       expect(errorSpy).toHaveBeenCalledWith('[session-controller] loadOlder failed:', expect.any(Error))
       expect(session.getSnapshot().loadingOlder).toBe(false)
     } finally {

@@ -87,7 +87,7 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
       await menu.waitFor({ state: 'detached' })
       expect(await page.getByRole('dialog', { name: 'Начать', exact: true }).count()).toBe(0)
       await openSettings(page, 'ru')
-      const settings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+      const settings = page.getByRole('region', { name: 'Настройки', exact: true })
       await settings.getByRole('button', { name: '模型', exact: true }).click()
       await settings.getByLabel('Ключ API', { exact: true }).waitFor()
       expect(await page.getByRole('dialog', { name: 'Добавьте ключ API, чтобы начать работу.' }).count()).toBe(0)

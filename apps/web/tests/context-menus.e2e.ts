@@ -1,6 +1,6 @@
 /** Context gestures against built plugins, seeded Sessions, and original files. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { createAssistantMessage, createUserMessage } from '@alakai-harness/alaka
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { saveFailureShot, selectWebFixtureWorkspace } from './support.ts'
 
 const GIF = Buffer.from('R0lGODdhMAAgAIEAAEtu5gAAAAAAAAAAACwAAAAAMAAgAEAIQQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmQEBADs=', 'base64')
 async function menuLabels(menu: Locator): Promise<string[]> {
@@ -43,13 +43,15 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
       openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } }]),
       extraOverlayPath: fileURLToPath(new URL('./context-menus.overlay.yml', import.meta.url)),
     })
-    await mkdir(join(scaffold.workspaceCwd, 'folder'))
-    await scaffold.ctx.workspaceRegistry.create(join(scaffold.workspaceCwd, 'folder'), 'Menu workspace')
+    const workspaceCwd = join(scaffold.workspaceCwd, 'context-targets')
+    await mkdir(join(workspaceCwd, 'folder'), { recursive: true })
+    scaffold = { ...scaffold, workspaceCwd }
+    const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, 'Menu workspace')
     await writeFile(join(scaffold.workspaceCwd, 'first.txt'), 'FIRST\nSECOND\nTHIRD\n')
     await writeFile(join(scaffold.workspaceCwd, 'second.txt'), 'SECOND FILE\n')
     await writeFile(join(scaffold.workspaceCwd, 'original.gif'), GIF)
-    await seedSession(scaffold, fixture('Menu foreground'), 'context-menu-first')
-    await seedSession(scaffold, fixture('Menu background'), 'context-menu-other')
+    await workspace.attachSession(await seedSession(scaffold, fixture('Menu foreground'), 'context-menu-first'))
+    await workspace.attachSession(await seedSession(scaffold, fixture('Menu background'), 'context-menu-other'))
     browser = await chromium.launch()
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, locale: 'en-US', timezoneId: 'Asia/Shanghai' })
     await context.addInitScript((value) => { Object.defineProperty(navigator, 'platform', { value }) }, platform)
@@ -59,7 +61,9 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     await page.route('https://images.example/original.gif', route => route.fulfill({ body: GIF, contentType: 'image/gif', headers: { 'access-control-allow-origin': '*' } }))
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto(scaffold.authenticatedUrl)
-    await page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' }).click()
+    await selectWebFixtureWorkspace(page, 'Menu workspace')
+    const group = page.locator(`[data-row-key="workspace:${workspace.id}"]`)
+    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     await page.locator('[data-row-key="session:context-menu-other"]').click()
     await page.locator('[data-row-key="session:context-menu-other"]').getByText('Menu background', { exact: true }).waitFor()
     await page.locator('[data-row-key="session:context-menu-first"]').click()
@@ -121,7 +125,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     const original = await page.evaluate(key => localStorage.getItem(key), key)
     try {
       await other.goto(scaffold.authenticatedUrl)
-      await other.getByRole('button', { name: 'Search sessions', exact: true }).waitFor()
+      await other.locator('[data-search-root]').getByRole('button', { name: 'Search', exact: true }).waitFor()
       const background = page.locator('[data-row-key="session:context-menu-other"]')
       await background.click({ button: 'right' })
       const item = page.getByRole('menuitem', { name: 'Rename', exact: true })
@@ -201,7 +205,8 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     expect(await menuLabels(menu)).toEqual(['Show in folder', 'Copy folder path'])
     expect(await folder.getAttribute('aria-expanded')).toBe('false')
     await menu.getByRole('menuitem', { name: 'Copy folder path', exact: true }).click()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(join(scaffold.workspaceCwd, 'folder'))
+    await expect.poll(async () => normalize(await page.evaluate(() => navigator.clipboard.readText())))
+      .toBe(join(scaffold.workspaceCwd, 'folder'))
     await page.getByText('Copied', { exact: true }).waitFor()
     await expect(names.join('\n') + '\n').toMatchFileSnapshot(join(import.meta.dirname, 'expected/context-menus/workspace.txt'))
   })

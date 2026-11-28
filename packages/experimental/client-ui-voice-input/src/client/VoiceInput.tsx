@@ -12,7 +12,7 @@ import type { SpeechReadiness } from './readiness.ts'
 import { Waveform } from './Waveform.tsx'
 import { VoiceSetupDialog } from './VoiceSetupDialog.tsx'
 import { NS } from './locales.ts'
-import { Button, IconCloseOutlineRegular, IconStopFillRegular, IconMicrophoneOutlineRegular, StateDot, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconCloseOutlineRegular, IconStopFillRegular, IconMicrophoneOutlineRegular, observeComposition, StateDot, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import css from './VoiceInput.module.css'
 
 /** Host calls injected without exposing a Cordis Context to React. */
@@ -73,6 +73,7 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange,
   const [setupOpen, setSetupOpen] = useState(false)
   useEffect(() => { if (usable) setSetupOpen(false) }, [usable])
   const current = useRef<ActiveRecording>(), generation = useRef(0)
+  const leadingButton = useRef<HTMLButtonElement>(null), captureRow = useRef<HTMLDivElement>(null)
   const expanded = phase !== 'idle'
   useLayoutEffect(() => { onActiveChange(expanded); return () => { onActiveChange(false) } }, [expanded, onActiveChange])
 
@@ -89,25 +90,40 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange,
     const visibility = (): void => {
       if (document.hidden && current.current && current.current.phase !== 'transcribing') cancel()
     }
-    const escape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && current.current) { event.preventDefault(); cancel() }
-    }
     window.addEventListener('blur', blur); document.addEventListener('visibilitychange', visibility)
-    document.addEventListener('keydown', escape)
     return () => {
       window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility)
-      document.removeEventListener('keydown', escape)
       generation.current++
       const active = current.current
       current.current = undefined
       if (active) { clearTimeout(active.timer); active.abort.abort(); void disposeRecording(active.capture) }
     }
   }, [sessionId])
+  useEffect(() => {
+    if (!expanded) return
+    const composition = observeComposition(document)
+    const escape = (event: KeyboardEvent): void => {
+      if (composition.guards(event) || event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      if (captureRow.current?.contains(document.activeElement)) leadingButton.current?.focus()
+      cancel()
+    }
+    document.addEventListener('keydown', escape)
+    return () => {
+      composition.dispose()
+      document.removeEventListener('keydown', escape)
+    }
+  }, [expanded])
 
-  const feedback = (text: string): void => { setMessage(text); setPhase('feedback') }
+  const preserveActionFocus = (): void => {
+    if (captureRow.current?.contains(document.activeElement)) leadingButton.current?.focus()
+  }
+
+  const feedback = (text: string): void => { preserveActionFocus(); setMessage(text); setPhase('feedback') }
   const finish = async (): Promise<void> => {
     const active = current.current
     if (!active || active.phase !== 'recording') return
+    preserveActionFocus()
     active.phase = 'transcribing'
     const run = generation.current
     clearTimeout(active.timer); setPhase('transcribing')
@@ -128,6 +144,7 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange,
   }
   const start = async (): Promise<void> => {
     if (!catalog || !usable || locked || current.current) return
+    preserveActionFocus()
     const run = ++generation.current
     const active: ActiveRecording = { capture: createRecording(), abort: new AbortController(),
       span: inputActions.captureInsertion(), selection: catalog.selection,
@@ -150,33 +167,44 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange,
       if (run === generation.current) { current.current = undefined; feedback(failureText(failure, t)) }
     }
   }
-  if (!expanded) return <>
-    <Tooltip label={t('dictate')} disabled={!usable} side="top" portal>
-      <span className={css.triggerAnchor}><Button className={css.trigger} size="sm" disabled={locked}
-        aria-label={t(usable ? 'start' : 'setupPrompt.trigger')} aria-haspopup={usable ? undefined : 'dialog'}
-        onMouseDown={(event) => { event.preventDefault() }}
-        onClick={() => { if (usable) void start(); else setSetupOpen(true) }}><IconMicrophoneOutlineRegular size={18} /></Button></span>
+  const leadingLabel = t(expanded ? pending ? 'discard' : 'cancel' : usable ? 'start' : 'setupPrompt.trigger')
+  return <div ref={captureRow} className={expanded ? css.captureRow : css.triggerAnchor}
+    data-voice-activity={expanded ? phase : undefined}>
+    <Tooltip label={expanded ? leadingLabel : t('dictate')} disabled={!expanded && !usable} side="top" portal>
+      <span className={css.triggerAnchor}><Button ref={leadingButton} className={expanded ? css.activityButton : css.trigger} size="sm"
+        disabled={!expanded && locked} aria-label={leadingLabel}
+        aria-haspopup={!expanded && !usable ? 'dialog' : undefined}
+        onMouseDown={(event) => { if (!expanded) event.preventDefault() }}
+        onClick={() => { if (expanded) cancel(); else if (usable) void start(); else setSetupOpen(true) }}>
+        {expanded ? <IconCloseOutlineRegular size={16} /> : <IconMicrophoneOutlineRegular size={18} />}
+      </Button></span>
     </Tooltip>
+    {expanded && (phase === 'recording' ? <Waveform recording={current.current?.capture} label={t('recording')} />
+      : <div className={css.activityBody}>
+        <span className={css.activityMessage} role="status" aria-atomic="true">
+          {(phase === 'requesting' || phase === 'transcribing') && <StateDot state="ongoing" />}
+          {phase === 'feedback' ? message : t(phase === 'requesting' ? 'requesting'
+            : provider?.preparation.phase === 'waking' ? 'wakingShort' : 'transcribingShort')}
+        </span>
+        {pending && <div className={css.transcript} role="region" aria-label={t('transcriptPreview')} tabIndex={0}>{pending}</div>}
+      </div>)}
+    {phase === 'recording' && <Tooltip label={t('stop')} side="top" portal>
+      <Button type="button" className={css.activityButton} variant="toolbar" size="sm" aria-label={t('stop')}
+        onClick={() => { void finish() }}><IconStopFillRegular size={16} /></Button>
+    </Tooltip>}
+    {phase === 'feedback' && (pending
+      ? <Button className={css.inlineAction} variant="outline" size="sm" type="button" onClick={() => {
+        if (inputActions.insertText(pending, inputActions.captureInsertion())) {
+          preserveActionFocus(); setPending(''); setPhase('idle')
+        }
+      }}>{t('insert')}</Button>
+      : <Tooltip label={t('retryRecording')} side="top" portal>
+        <Button className={css.activityButton} size="sm" type="button" aria-label={t('retryRecording')} disabled={!usable || locked}
+          onClick={() => { void start() }}><IconMicrophoneOutlineRegular size={18} /></Button>
+      </Tooltip>)}
     <VoiceSetupDialog open={setupOpen && !usable}
       needsInstallation={readiness.connected && provider?.location === 'host-local' && provider.preparation.phase === 'unprepared'}
       onDismiss={() => { setSetupOpen(false) }}
       onOpenDetails={navigable ? () => { setSetupOpen(false); openSettings() } : undefined} t={t} />
-  </>
-  return <div className={css.captureRow} data-voice-activity={phase}>
-    <Button type="button" className={css.roundButton} size="sm" aria-label={t(pending ? 'discard' : 'cancel')}
-      onClick={cancel}><IconCloseOutlineRegular size={14} /></Button>
-    {phase === 'recording' ? <Waveform recording={current.current?.capture} label={t('recording')} />
-      : <span className={css.activityMessage} role="status" title={pending || message}>
-        {(phase === 'requesting' || phase === 'transcribing') && <StateDot state="ongoing" />}
-        {phase === 'feedback' ? message : t(phase === 'requesting' ? 'requesting'
-          : provider?.preparation.phase === 'waking' ? 'wakingShort' : 'transcribingShort')}</span>}
-    {phase === 'recording' && <Button type="button" className={css.roundButton} size="sm" aria-label={t('stop')}
-      onClick={() => { void finish() }}><IconStopFillRegular size={14} /></Button>}
-    {phase === 'feedback' && (pending
-      ? <Button className={css.inlineAction} size="sm" type="button" onClick={() => {
-        if (inputActions.insertText(pending, inputActions.captureInsertion())) { setPending(''); setPhase('idle') }
-      }}>{t('insert')}</Button>
-      : <Button className={css.roundButton} size="sm" type="button" aria-label={t('retryRecording')} disabled={!usable || locked}
-        onClick={() => { void start() }}><IconMicrophoneOutlineRegular size={18} /></Button>)}
   </div>
 }

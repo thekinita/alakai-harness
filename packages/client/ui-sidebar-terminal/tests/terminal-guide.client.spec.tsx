@@ -117,11 +117,25 @@ it('loads on demand, remembers a selected shell before opening, and cancels on m
   expect(h.loadShells.mock.calls[1]![0].aborted).toBe(true)
 })
 
+it('returns focus to the shell selector after Escape and leaves terminal creation idle', async () => {
+  const h = mount()
+  const trigger = h.view.getByRole('button', { name: en.shell })
+  act(() => { trigger.focus() })
+  fireEvent.click(trigger)
+  const firstChoice = await h.view.findByRole('menuitem', { name: 'bash' })
+  expect(document.activeElement).toBe(firstChoice)
+  fireEvent.keyDown(firstChoice, { key: 'Escape' })
+  expect(document.activeElement).toBe(trigger)
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(h.openTab).not.toHaveBeenCalled()
+})
+
 it.each([new Error('offline'), 'offline'])('offers an in-place retry after discovery fails: %s', async (error) => {
   const h = mount()
   h.loadShells.mockRejectedValueOnce(error)
   h.open()
-  await h.view.findByText('Terminal error: offline')
+  const diagnostic = await h.view.findByRole('menuitem', { name: 'Terminal error: offline' })
+  expect(diagnostic).toHaveProperty('disabled', true)
   fireEvent.click(h.view.getByRole('menuitem', { name: en.retry }))
   await h.view.findByRole('menuitem', { name: 'bash' })
   expect(h.loadShells).toHaveBeenCalledTimes(2)

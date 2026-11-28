@@ -109,7 +109,10 @@ export function AgentPresetSeat({
 
   useEffect(() => {
     setOpen(false)
-  }, [developerTools, options.length])
+  }, [developerTools, sessionId])
+  useEffect(() => {
+    if (options.length === 0) setOpen(false)
+  }, [options.length])
 
   const chosen = state.options.find(option => option.id === state.current)
   const chosenText = chosen === undefined ? undefined : presetDisplayText(chosen, t)
@@ -168,6 +171,7 @@ export function AgentPresetSeat({
           const text = presetDisplayText(option, t)
           return {
             id: option.id,
+            disabled: state.busy,
             // Name and description together: the id alone never says what a
             // preset does, which is why the roster carries display copy.
             label: (
@@ -180,6 +184,7 @@ export function AgentPresetSeat({
         })}
         selectedId={state.current}
         onSelect={(id) => {
+          if (state.busy) return
           setOpen(false)
           void select(id)
         }}

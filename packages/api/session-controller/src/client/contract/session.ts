@@ -133,9 +133,9 @@ export interface ISession {
    * Extend history by at least 50 messages and two Turn starts, including a
    * partial Turn at the window's beginning. Stop at 500 messages or history
    * exhaustion even when those minima cannot be met. Publish one prepend.
-   * @returns completion; failures land in snapshot.openState/loadingOlder.
+   * @returns `failed` when the page request fails, or `undefined` on completion or a no-op.
    */
-  loadOlder(): Promise<void>
+  loadOlder(): Promise<void | 'failed'>
   /**
    * Page history backwards until the window covers `seq` (inclusive) — the
    * turn-jump loader. Repeated calls while a jump is paging lower its shared

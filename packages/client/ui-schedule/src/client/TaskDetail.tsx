@@ -416,7 +416,7 @@ function TaskDetailView(props: TaskDetailProps): ReactNode {
       title={t('delete.title')} description={t('delete.description')} closeLabel={t('delete.close')} onClose={() => { onConfirm(null) }}
       footer={<div className={css.confirmActions}>
         <Button data-modal-autofocus onClick={() => { onConfirm(null) }}>{t('delete.cancel')}</Button>
-        <Button disabled={busy} onClick={() => {
+        <Button className={css.deleteButton} variant="outline" disabled={busy} onClick={() => {
           onConfirm(null)
           setPending(true)
           // The refresh that drops the row lands before the outcome, so the owner retains the task until then.

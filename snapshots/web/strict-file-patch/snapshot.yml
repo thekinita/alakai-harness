@@ -1,0 +1,10 @@
+version: 1
+scenario: strict-file-patch
+profile: web
+composition: web-strict-file-patch
+recording: live
+header:
+  class: web-strict-file-patch
+  pin: true
+workspace:
+  final: true

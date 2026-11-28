@@ -49,16 +49,13 @@ export function downloadUrl(url: string, filename: string): void {
   anchor.click()
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /** Owns one in-flight browser download per Session and publishes modal state. */
 export class SessionLogDownloadController {
   /** Stable snapshot source for the root modal and menu availability. */
   readonly store: SnapshotStore<SessionLogDownloadState> = createSnapshotStore(INITIAL)
 
   private readonly active = new Map<SessionId, { readonly abort: AbortController; readonly done: Promise<void> }>()
+  private readonly settling = new Set<Promise<void>>()
   private disposed = false
   private nextOrder = 0
 
@@ -83,10 +80,30 @@ export class SessionLogDownloadController {
     if (this.disposed) return Promise.resolve()
     const abort = new AbortController()
     const done = this.run(sessionId, abort.signal, this.nextOrder++).finally(() => {
-      this.active.delete(sessionId)
+      if (this.active.get(sessionId)?.abort === abort) this.active.delete(sessionId)
+      this.settling.delete(done)
     })
     this.active.set(sessionId, { abort, done })
+    this.settling.add(done)
     return done
+  }
+
+  /**
+   * Cancel preparation before the browser download starts and close its dialog.
+   * A later request may start immediately; cancelled work cannot save or replace its state.
+   * Browser downloads that already started remain owned by the browser.
+   * @param sessionId - Session whose pending preparation is cancelled.
+   */
+  cancel(sessionId: SessionId): void {
+    const operation = this.active.get(sessionId)
+    if (operation === undefined || this.store.getSnapshot().bySession[sessionId]?.status !== 'downloading') return
+    operation.abort.abort()
+    this.active.delete(sessionId)
+    this.store.update((state) => {
+      const bySession = { ...state.bySession }
+      delete bySession[sessionId]
+      state.bySession = bySession
+    })
   }
 
   /**
@@ -107,7 +124,7 @@ export class SessionLogDownloadController {
     this.disposed = true
     const active = [...this.active.values()]
     for (const operation of active) operation.abort.abort()
-    await Promise.allSettled(active.map(operation => operation.done))
+    await Promise.allSettled(this.settling)
   }
 
   private async run(sessionId: SessionId, signal: AbortSignal, order: number): Promise<void> {
@@ -117,17 +134,17 @@ export class SessionLogDownloadController {
       const route = `${SESSION_LOG_EXPORT_ROUTE}?${query.toString()}`
       const response = await this.fetcher(route, { method: 'HEAD', signal })
       if (!response.ok) {
-        const detail = await response.text().catch(() => '')
-        throw new Error(`Export failed: HTTP ${response.status}${detail === '' ? '' : ` ${detail}`}`)
+        throw new Error('Session ZIP preparation failed')
       }
       if (signal.aborted) return
       this.save(route, sessionLogZipFilename(sessionId))
       const open = this.store.getSnapshot().bySession[String(sessionId)]?.open ?? true
       this.publish(sessionId, { order, open, status: 'success', error: null })
-    } catch (error: unknown) {
+    } catch {
+      // Transport and browser details are not user-facing; the dialog owns localized recovery copy.
       if (signal.aborted) return
       const open = this.store.getSnapshot().bySession[String(sessionId)]?.open ?? true
-      this.publish(sessionId, { order, open, status: 'error', error: messageOf(error) })
+      this.publish(sessionId, { order, open, status: 'error', error: null })
     }
   }
 

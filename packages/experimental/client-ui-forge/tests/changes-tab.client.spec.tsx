@@ -523,16 +523,26 @@ describe('ChangesTab local reads', () => {
     expect(m.view.queryByRole('button', { name: en.retry })).toBeNull()
   })
 
-  it('keeps the changes on screen when a later read fails and offers a retry beside them', async () => {
+  it('keeps the selected file, focus, and scroll position when a later read fails', async () => {
     const m = mount()
     await settle()
+    const { viewport } = fileViewport(m)
+    const tree = within(m.view.getByRole('navigation'))
+    fireEvent.keyDown(viewport, { key: 'ArrowRight' })
+    const selected = tree.getByRole('button', { current: true })
+    const position = viewport.scrollTop
     m.faces.localDiff.mockResolvedValueOnce(REFUSED.failed)
     fireEvent.click(m.view.getByRole('button', { name: en['diff.refresh'] }))
     await settle()
     expect(m.paths()).toHaveLength(6)
+    expect(m.view.container.querySelector('[data-forge-changes-scroll]')).toBe(viewport)
+    expect(tree.getByRole('button', { current: true })).toBe(selected)
+    expect(document.activeElement).toBe(viewport)
+    expect(viewport.scrollTop).toBe(position)
     const notice = m.view.getAllByRole('status')[0]
     if (notice === undefined) throw new Error('no notice')
     expect(notice.textContent).toBe(`${en['diff.error']}${en.retry}`)
+    expect(notice.hasAttribute('data-warning')).toBe(true)
     fireEvent.click(within(notice).getByRole('button', { name: en.retry }))
     await settle()
     expect(m.view.queryByText(en['diff.error'])).toBeNull()

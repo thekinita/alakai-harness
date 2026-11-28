@@ -62,14 +62,24 @@ describe('More menu rows', () => {
     expect(b.onPinnedChange).not.toHaveBeenCalled()
   })
 
-  it('lists only unpinned sidebar entries and pins without navigating', () => {
-    const b = content()
+  it('keeps unpinned entries in sidebar order with separate navigation and pin actions', () => {
+    const longName = 'Automation tasks for a workspace with a long name'
+    const b = content({ entries: [
+      { id: 'tasks', label: longName, pinned: false, active: true },
+      { id: 'notes', label: 'Notes', pinned: true },
+      { id: 'browser', label: 'Browser', pinned: false },
+    ] })
+    expect(b.view.getAllByRole('menuitem').map(row => row.getAttribute('aria-label') ?? row.textContent))
+      .toEqual([longName, `Pin ${longName} to sidebar`, 'Browser', 'Pin Browser to sidebar', 'Browse other plugins', 'Create your plugin'])
     expect(b.view.queryByRole('menuitem', { name: 'Notes' })).toBeNull()
-    fireEvent.click(b.view.getByRole('menuitem', { name: 'Tasks' }))
+    expect(b.view.getByRole('menuitem', { name: longName }).getAttribute('aria-current')).toBe('page')
+    const pin = b.view.getByRole('menuitem', { name: `Pin ${longName} to sidebar` })
+    expect(pin.getAttribute('aria-current')).toBeNull()
+    fireEvent.click(b.view.getByRole('menuitem', { name: longName }))
     expect(b.onOpen).toHaveBeenCalledExactlyOnceWith('tasks')
     expect(b.onPinnedChange).not.toHaveBeenCalled()
     b.onOpen.mockClear()
-    fireEvent.click(b.view.getByRole('menuitem', { name: 'Pin Tasks to sidebar' }))
+    fireEvent.click(pin)
     expect(b.onPinnedChange).toHaveBeenCalledExactlyOnceWith('tasks', true)
     expect(b.onOpen).not.toHaveBeenCalled()
   })
@@ -85,8 +95,16 @@ describe('More menu rows', () => {
       </Menu>
     }
     const view = render(<PinMenu />)
+    const entry = view.getByRole('menuitem', { name: 'Tasks' })
     const pin = view.getByRole('menuitem', { name: 'Pin Tasks to sidebar' })
-    act(() => { pin.focus() })
+    const browse = view.getByRole('menuitem', { name: 'Browse other plugins' })
+    await waitFor(() => { expect(document.activeElement).toBe(entry) })
+    fireEvent.keyDown(entry, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(pin)
+    fireEvent.keyDown(pin, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(browse)
+    fireEvent.keyDown(browse, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(pin)
     fireEvent.keyDown(pin, { key: 'Tab' })
     await waitFor(() => { expect(document.activeElement).toBe(view.getByRole('button', { name: 'More' })) })
     expect(b.onPinnedChange).toHaveBeenCalledExactlyOnceWith('tasks', true)
@@ -220,7 +238,11 @@ describe('More menu registrations', () => {
 
   it.each([
     ['en', 'sidebar.panellist.actions', 'Create a ALAKAI plugin with a left sidebar entry.'],
+    ['en', 'conversation.session.header.views.actions', 'Create a ALAKAI conversation view plugin.'],
+    ['en', 'sidebar.right.tab.guide.actions', 'Create a ALAKAI plugin with a right sidebar entry.'],
     ['ru', 'sidebar.panellist.actions', 'Создайте плагин ALAKAI с записью на левой боковой панели.'],
+    ['ru', 'conversation.session.header.views.actions', 'Создайте плагин просмотра диалога ALAKAI.'],
+    ['ru', 'sidebar.right.tab.guide.actions', 'Создайте плагин ALAKAI с записью на правой боковой панели.'],
   ] as const)('starts an unsent %s Creator draft from %s', async (language, seat, prompt) => {
     const b = await bench(language)
     fireEvent.click(within(b.view.getByRole('menu', { name: seat }))

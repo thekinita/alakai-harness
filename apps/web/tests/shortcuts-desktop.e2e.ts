@@ -185,7 +185,7 @@ it.each([
         await stepFontSizes(`${primary}+Minus`, defaults)
         const restored = await readFontSizes()
         const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true })
-        const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+        const settings = page.getByRole('region', { name: 'Settings', exact: true })
         const automaticFocusStyle = () => page.evaluate(() => {
           const style = getComputedStyle(document.activeElement!)
           return { outline: style.outlineStyle, shadow: style.boxShadow }

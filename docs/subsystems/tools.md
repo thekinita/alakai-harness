@@ -51,6 +51,7 @@ interface ToolDefinition extends ToolSchema {
    * snapshots this callback when execution starts and invokes it exactly once
    * for every normalized outcome, including pipeline failures that bypass
    * `tools/post-execute`, immediately before lossless materialization.
+   * Session admission must still authorize the definition when the callback runs.
    * Returning `undefined` preserves the content; every other result field
    * remains executor-owned. The callback must be total and must not throw.
    * @param exec - immutable execution identity and arguments.
@@ -640,6 +641,50 @@ Concrete tool registry and scoped executor dispatcher.
 
 ```ts cordis-catalog
 /**
+ * Pin the exact registrations certified by Session setup before the Agent is published.
+ * Call through the unpublished Agent's context. Scope disposal or revocation leaves
+ * the scope denied for the rest of that Agent's lifetime.
+ * @param executor - certified executor selected in this Session.
+ * @param definitions - approved definitions currently visible in the Session scope.
+ * @param authority - Session authority, or its lifetime when every admitted capability verifies placement itself.
+ * @param transport - Exact reserved program transport of the certified PTC executor, when enabled.
+ * @throws when called outside a scope, rebound, or given an unavailable registration.
+ */
+bindSessionTools( executor: ToolExecutor, definitions: readonly ToolDefinition[], authority: AbortSignal | SessionWorkspaceAuthority, transport?: ToolDefinition, ): void
+
+/**
+ * Revalidate any trusted Workspace authorities that bound this tool scope.
+ * @param scope - Agent performing the call.
+ * @param signal - cancellation for the call.
+ * @returns the check, if active tool admission carries a Workspace authority.
+ */
+verifySessionToolAuthority(scope: ScopeKey | undefined, signal: AbortSignal): Promise<void> | undefined
+
+/**
+ * Check whether a Session has an exact admitted tool roster, including after revocation.
+ * @param scope - Agent or enclosing registration scope.
+ * @returns Whether ambient providers must defer to explicit Session admission.
+ */
+hasSessionToolAdmission(scope: ScopeKey | undefined): boolean
+
+/**
+ * Include the Session's authority lifetime in cooperative tool cancellation.
+ * @param scope - scope performing the call.
+ * @param signal - original caller signal.
+ * @returns cancellation for the caller and all applicable Session authorities.
+ */
+withSessionToolLifetime(scope: ScopeKey | undefined, signal: AbortSignal): AbortSignal
+
+/**
+ * Check a shared-pipeline dispatch against Session admission, including executor-supplied tools.
+ * @param scope - Agent performing the call.
+ * @param definition - currently resolved definition, or undefined for an unavailable call.
+ * @param name - invocation name.
+ * @returns whether the invocation may reach policy and tool callbacks.
+ */
+permitsSessionTool(scope: ScopeKey | undefined, definition: ToolDefinition | undefined, name: string): boolean
+
+/**
  * Register globally or in the calling agent scope. Scoped tools shadow
  * globals; duplicates within one layer and the reserved `run_code` name fail.
  * @param definition - tool schema, execution, and optional finalization/presentation callbacks.
@@ -736,7 +781,7 @@ guard(guard: ToolGuard): () => void
 checkGuards(exec: ToolExecution): string | undefined
 ```
 
-Types: [ScopeKey](scope.md)
+Types: [ScopeKey](scope.md) · [SessionWorkspaceAuthority](core.md)
 
 Source: [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index.ts)
 

@@ -275,7 +275,7 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     expect(await tool.isVisible()).toBe(false)
 
     await openSettings(page, 'en')
-    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    const dialog = page.getByRole('region', { name: 'Settings' })
     await dialog.getByText('Work details', { exact: true }).locator('../..')
       .getByRole('button', { name: 'Detailed', exact: true }).click()
     await page.getByRole('menuitem', { name: label, exact: true }).click()
@@ -305,7 +305,7 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     }
 
     await openSettings(page, 'en')
-    const restored = page.getByRole('dialog', { name: 'Settings' })
+    const restored = page.getByRole('region', { name: 'Settings' })
     await restored.getByText('Work details', { exact: true }).locator('../..')
       .getByRole('button', { name: label, exact: true }).click()
     await page.getByRole('menuitem', { name: 'Standard', exact: true }).click()

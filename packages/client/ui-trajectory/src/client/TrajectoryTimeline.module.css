@@ -11,16 +11,26 @@
   font: var(--dsw-font-xxxs-11);
 }
 
+.historyError {
+  margin: 0;
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  color: var(--gl-text-color-danger);
+  font-size: var(--gl-font-size-md);
+}
+
 .plot {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: minmax(44px, max-content) minmax(0, 1fr);
   height: 50px;
   overflow: hidden;
   background: var(--dsw-alias-bg-layer-2);
 }
 
 .labels {
-  position: relative;
+  display: grid;
+  grid-auto-rows: 14px;
+  align-content: start;
+  padding: 7px 3px 0 4px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-caption);
   font: var(--dsw-font-xs-13);
@@ -29,25 +39,12 @@
 }
 
 .labels span {
-  position: absolute;
-  right: 3px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   height: 8px;
   text-align: right;
-}
-
-.labels span:nth-child(1) {
-  top: 7px;
-}
-
-.labels span:nth-child(2) {
-  top: 21px;
-}
-
-.labels span:nth-child(3) {
-  top: 35px;
+  white-space: nowrap;
 }
 
 .track {
@@ -115,6 +112,15 @@
 .track:focus-visible {
   outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -1px;
+}
+
+.screenReaderOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .lanes {

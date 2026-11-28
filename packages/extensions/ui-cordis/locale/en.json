@@ -1,5 +1,6 @@
 {
   "meta": {
-    "title": "ui-cordis"
+    "title": "Cordis plugin cards",
+    "description": "Shows historical Cordis tool calls and controls process-local plugin definitions."
   }
 }

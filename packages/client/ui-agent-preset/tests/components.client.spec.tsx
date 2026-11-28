@@ -75,8 +75,8 @@ function renderSeat(
       : <Selected,>(selector: (value: SessionRetainInfo | undefined) => Selected) => selector(session.retainInfo),
     t: translate,
   } as AgentPresetSeatProps
-  render(<AgentPresetSeat {...props} />)
-  return { ...actions, developerTools, store }
+  const view = render(<AgentPresetSeat {...props} />)
+  return { ...actions, developerTools, store, view, props }
 }
 
 function renderLabel(
@@ -220,6 +220,38 @@ describe('the new-session chip', () => {
     renderSeat({ busy: true })
 
     expect(screen.getByRole('button')).toHaveProperty('disabled', true)
+  })
+
+  it('keeps the open picker and focused choice while a refreshed roster adds a preset', () => {
+    const actions = renderSeat()
+    fireEvent.click(screen.getByRole('button'))
+    const menu = screen.getByRole('menu')
+    const mine = screen.getByRole('menuitem', { name: /^mine/ })
+    act(() => { mine.focus() })
+    act(() => { actions.store.set({ ...actions.store.getSnapshot(), options: [...SEAT_READY.options, { id: 'another' }] }) })
+    expect(screen.getByRole('menu')).toBe(menu)
+    expect(screen.getByRole('menuitem', { name: /^mine/ })).toBe(mine)
+    expect(document.activeElement).toBe(mine)
+    expect(actions.select).not.toHaveBeenCalled()
+  })
+
+  it('disables an already-open picker when another preset selection starts', () => {
+    const actions = renderSeat()
+    fireEvent.click(screen.getByRole('button'))
+    act(() => { actions.store.set({ ...actions.store.getSnapshot(), busy: true }) })
+    const mine = screen.getByRole<HTMLButtonElement>('menuitem', { name: /^mine/ })
+    expect(mine.disabled).toBe(true)
+    fireEvent.click(mine)
+    expect(actions.select).not.toHaveBeenCalled()
+  })
+
+  it('closes the picker on a Session change before another scope can accept its choice', () => {
+    const actions = renderSeat({}, undefined, { id: 'first', retainInfo: { referenceCount: 1, retainedBy: { mainView: 1 } } })
+    fireEvent.click(screen.getByRole('button'))
+    actions.view.rerender(<AgentPresetSeat {...actions.props} sessionId={SessionId('second')} />)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(actions.select).not.toHaveBeenCalled()
+    expect(screen.getByRole('button').textContent).toContain(en.presetStandardName)
   })
 
   it('shows a refused switch on the trigger', () => {

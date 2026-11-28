@@ -30,15 +30,24 @@ async function bench() {
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
   class RemoteService extends Service {
+    readonly listeners = new Map<string, Set<() => void>>()
+
+    $on(event: string, listener: () => void): () => void {
+      const listeners = this.listeners.get(event) ?? new Set<() => void>()
+      this.listeners.set(event, listeners)
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    }
+
     constructor(serviceCtx: Context) {
       super(serviceCtx, 'remote')
     }
   }
-  new RemoteService(ctx)
+  const remote = new RemoteService(ctx)
   const list = vi.fn<() => Promise<ListResult>>()
     .mockResolvedValue({ ok: true, value: EMPTY })
   ctx.provide('remote.pluginInventory', { list })
-  return { ctx, retryClient, slots: ctx.get('slots') as SlotRegistry, locale, list }
+  return { ctx, retryClient, remote, slots: ctx.get('slots') as SlotRegistry, locale, list }
 }
 
 function declare(slots: SlotRegistry): () => void {
@@ -70,6 +79,17 @@ describe('ui-settings-plugin-inventory browser plugin', () => {
     expect(b.list).not.toHaveBeenCalled()
 
     const injected = (entry.inject as unknown as () => PluginInventorySettingsTabInjected)()
+    const changed = vi.fn()
+    const stopChanges = injected.hooks.inventoryRevision.subscribe(changed)
+    for (const listener of b.remote.listeners.get('plugin-manager/changed') ?? []) listener()
+    for (const listener of b.remote.listeners.get('settings/document-updated') ?? []) listener()
+    expect(changed).toHaveBeenCalledTimes(2)
+    b.ctx.emit('connection/reset')
+    expect(changed).toHaveBeenCalledTimes(3)
+    stopChanges()
+    b.ctx.emit('connection/reset')
+    for (const listener of b.remote.listeners.get('plugin-manager/changed') ?? []) listener()
+    expect(changed).toHaveBeenCalledTimes(3)
     const text = { en: 'Local tools', ru: 'Локальные инструменты' }
     expect(injected.resolveText(text)).toBe('Локальные инструменты')
     b.locale.setLocale('en')

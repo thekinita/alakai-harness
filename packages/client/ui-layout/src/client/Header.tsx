@@ -26,21 +26,44 @@ function available(element: Element | null): element is HTMLElement {
 export function Header({ renderSlot, narrow, label, inert, menuAvailable }: HeaderProps) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
-  const trigger = useRef<HTMLButtonElement>(null)
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const detachedTriggerHadFocus = useRef(false)
+  const attachTrigger = useCallback((button: HTMLButtonElement | null) => {
+    if (button === null && trigger.current === document.activeElement) detachedTriggerHadFocus.current = true
+    trigger.current = button
+  }, [])
   const contributions = useRef<HTMLDivElement>(null)
   const accountMenu = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   const previousNarrow = useRef(narrow)
   const focusedContribution = useRef<Element | null>(null)
-  const focusedDesktopAccount = useRef(false)
+  const focusedDesktopAccount = useRef<Element | null>(null)
   const returnToContribution = useRef<HTMLElement | null>(null)
   const focusFallback = useCallback(() => {
     trigger.current?.focus()
     if (document.activeElement !== trigger.current) header.current?.querySelector<HTMLElement>(`.${css.search} button`)?.focus()
   }, [])
+  const dismiss = useCallback(() => {
+    setOpen(false)
+    focusFallback()
+  }, [focusFallback])
 
   useLayoutEffect(() => {
-    if (previousNarrow.current === narrow) return
+    if (previousNarrow.current === narrow) {
+      if (!menuAvailable && (open || detachedTriggerHadFocus.current)) {
+        detachedTriggerHadFocus.current = false
+        setOpen(false)
+        focusFallback()
+        return
+      }
+      if (!open) return
+      const menu = narrow ? contributions.current : accountMenu.current
+      const preferred = returnToContribution.current
+      if (narrow && available(preferred)) preferred.focus()
+      else Array.from(menu?.querySelectorAll(FOCUSABLE) ?? []).find(available)?.focus()
+      returnToContribution.current = null
+      return
+    }
     previousNarrow.current = narrow
     const focused = focusedContribution.current
     if (narrow) {
@@ -50,30 +73,30 @@ export function Header({ renderSlot, narrow, label, inert, menuAvailable }: Head
       } else if (focusedDesktopAccount.current) {
         focusFallback()
       }
-      focusedDesktopAccount.current = false
-    } else if (document.activeElement === trigger.current || focused !== null) {
+      focusedDesktopAccount.current = null
+    } else if (document.activeElement === trigger.current || detachedTriggerHadFocus.current || focused !== null) {
       const restore = focused ?? returnToContribution.current
       if (available(restore)) restore.focus()
       else focusFallback()
       returnToContribution.current = null
+      detachedTriggerHadFocus.current = false
     }
     setOpen(false)
-  }, [focusFallback, narrow])
+  }, [focusFallback, menuAvailable, narrow, open])
 
-  useLayoutEffect(() => {
-    if (menuAvailable || !open) return
-    setOpen(false)
-    focusFallback()
-  }, [focusFallback, menuAvailable, open])
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const menu = narrow ? contributions.current : accountMenu.current
-    const preferred = returnToContribution.current
-    if (narrow && available(preferred)) preferred.focus()
-    else Array.from(menu?.querySelectorAll(FOCUSABLE) ?? []).find(available)?.focus()
-    returnToContribution.current = null
-  }, [open, narrow])
+  useEffect(() => {
+    const menu = accountMenu.current
+    if (menu === null || !open) return
+    const observer = new MutationObserver(() => {
+      const focused = focusedDesktopAccount.current
+      if (focused === null || available(focused)) return
+      focusedDesktopAccount.current = null
+      dismiss()
+    })
+    observer.observe(menu, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ['disabled', 'hidden', 'aria-disabled', 'aria-hidden'] })
+    return () => { observer.disconnect() }
+  }, [dismiss, narrow, open])
 
   useEffect(() => {
     const container = contributions.current
@@ -119,8 +142,7 @@ export function Header({ renderSlot, narrow, label, inert, menuAvailable }: Head
         return
       }
       event.preventDefault()
-      setOpen(false)
-      trigger.current?.focus()
+      dismiss()
     }
     const dismissOutside = (event: Event) => {
       if (!(event.target instanceof Node) || trigger.current?.contains(event.target) || menu?.contains(event.target)) return
@@ -134,9 +156,9 @@ export function Header({ renderSlot, narrow, label, inert, menuAvailable }: Head
       document.removeEventListener('pointerdown', dismissOutside)
       document.removeEventListener('focusin', dismissOutside)
     }
-  }, [open, narrow])
+  }, [open, narrow, dismiss])
 
-  const accountItems = <div className={css.accountItems}>{renderSlot('shell.header.accountActions', {})}</div>
+  const accountItems = <div className={css.accountItems}>{renderSlot('shell.header.accountActions', { dismiss })}</div>
   return <header ref={header} className={css.header} data-shell-header data-narrow={narrow || undefined} data-window-drag
     {...{ inert: inert ? '' : undefined }}>
     <div className={css.search}>{renderSlot('shell.header.search', {})}</div>
@@ -153,16 +175,16 @@ export function Header({ renderSlot, narrow, label, inert, menuAvailable }: Head
       </MenuSurface>
       {!narrow && <MenuSurface ref={accountMenu} id={menuId} className={css.accountMenu} paint={open}
         role={open ? 'menu' : undefined} aria-label={open ? label : undefined}
-        onFocusCapture={() => { focusedDesktopAccount.current = true }}
+        onFocusCapture={(event) => { focusedDesktopAccount.current = event.target }}
         onBlurCapture={(event) => {
           if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
-            focusedDesktopAccount.current = false
+            focusedDesktopAccount.current = null
           }
         }}
         style={{ visibility: open ? undefined : 'hidden' }} {...{ inert: open ? undefined : '' }}>
         {accountItems}
       </MenuSurface>}
-      {menuAvailable && <button ref={trigger} type="button" className={css.trigger} aria-label={label} aria-haspopup="menu" data-header-account
+      {menuAvailable && <button ref={attachTrigger} type="button" className={css.trigger} aria-label={label} aria-haspopup="menu" data-header-account
         aria-controls={open ? menuId : undefined} aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
         {renderSlot('shell.header.account', {}, { fallback: <IconUserOutlineRegular size={16} /> })}
       </button>}

@@ -47,7 +47,7 @@ function mount(locale = en, configured = false) {
   const onChanged = vi.fn()
   const view = render(<ProviderAuthorization scope="llm-pi-ai" provider="openai-codex" authorization={authorization}
     operations={operations} onChanged={onChanged} t={key => locale[key]} />)
-  return { ...stream, ...view, authorize, onChanged }
+  return { ...stream, ...view, authorize, onChanged, operations }
 }
 
 it('offers ChatGPT sign-in and presents the browser link without navigating automatically', async () => {
@@ -76,10 +76,33 @@ it('masks and clears a secret answer before reporting a committed sign-in', asyn
   fireEvent.click(screen.getByRole('button', { name: en.authorizationContinue }))
   expect(f.send).toHaveBeenCalledWith({ sequence: 1, value: 'private-code' })
   expect(screen.queryByDisplayValue('private-code')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: en.cancel }))
   await act(async () => { f.emit({ kind: 'settled', status: 'authorized' }); f.finish() })
   expect(screen.getByRole('status').textContent).toBe(en.authorizationSucceeded)
   expect(screen.getByRole('dialog').textContent).not.toContain('private-code')
+  expect(f.operations.writeSettings).not.toHaveBeenCalled()
+  expect(f.operations.storeCredential).not.toHaveBeenCalled()
   await waitFor(() => { expect(f.onChanged).toHaveBeenCalled() })
+})
+
+it('disposes a terminal failure without waiting for a trailing stream close before retry', async () => {
+  const f = mount()
+  fireEvent.click(screen.getByRole('button', { name: en.signInChatGPT }))
+  await act(async () => { f.emit({ kind: 'failed', reason: 'failed' }) })
+  await waitFor(() => { expect(f.dispose).toHaveBeenCalled() })
+  expect(screen.getByRole('alert').textContent).toBe(en.authorizationFailed)
+  fireEvent.click(screen.getByRole('button', { name: en.retry }))
+  expect(f.authorize).toHaveBeenCalledTimes(2)
+})
+
+it('closes a declined authorization without storing a provider or credential from the dialog', async () => {
+  const f = mount()
+  fireEvent.click(screen.getByRole('button', { name: en.signInChatGPT }))
+  await act(async () => { f.emit({ kind: 'settled', status: 'cancelled' }) })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(f.operations.writeSettings).not.toHaveBeenCalled()
+  expect(f.operations.storeCredential).not.toHaveBeenCalled()
+  await waitFor(() => { expect(f.onChanged).toHaveBeenCalledTimes(1) })
 })
 
 it('removes a withdrawn prompt and closes only its own stream on unmount', async () => {

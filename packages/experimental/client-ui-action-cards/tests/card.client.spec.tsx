@@ -87,11 +87,13 @@ it('offers only Not now for a card whose kind registered no body, and reports re
   expect(screen.getByRole('region', { name: 'Counter' }).textContent).toContain('Keep my task count visible.')
   const dismiss = screen.getByRole('button', { name: ru.dismiss })
   fireEvent.click(dismiss)
-  expect(dismiss.hasAttribute('disabled')).toBe(true)
+  expect(dismiss.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(dismiss)
+  expect(value.act).toHaveBeenCalledOnce()
   expect(value.act).toHaveBeenCalledWith(callId, 'dismiss', undefined)
   await act(async () => { pending.resolve({ status: 'refused', reason: 'unknown' }) })
   expect(screen.getByRole('alert').textContent).toBe(ru.unavailable)
-  for (const text of [ru.transport, ru.transport, ru.unavailable]) {
+  for (const text of [ru.transport, ru.transport, ru.transport]) {
     fireEvent.click(screen.getByRole('button', { name: ru.dismiss }))
     await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(text) })
   }
@@ -101,12 +103,16 @@ it('offers only Not now for a card whose kind registered no body, and reports re
 
 it('dismisses a card through the fallback Not now when the Host records the dismissal without the card kind', async () => {
   const value = props()
-  render(<ActionCard {...value} />)
+  const view = render(<ActionCard {...value} />)
   const dismiss = screen.getByRole('button', { name: en.dismiss })
+  dismiss.focus()
   fireEvent.click(dismiss)
+  expect(document.activeElement).toBe(dismiss)
   expect(value.act).toHaveBeenCalledWith(callId, 'dismiss', undefined)
-  await vi.waitFor(() => { expect(dismiss.hasAttribute('disabled')).toBe(false) })
+  await vi.waitFor(() => { expect(dismiss.hasAttribute('aria-disabled')).toBe(false) })
   expect(screen.queryByRole('alert')).toBeNull()
+  view.rerender(<ActionCard {...value} decision={{ callId, action: 'test_action', phase: 'dismissed' }} />)
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Counter' }))
 })
 
 it.each([['dismissed', en.dismissed], ['replaced', en.replaced], ['finished', undefined], ['toString', undefined]] as const)(

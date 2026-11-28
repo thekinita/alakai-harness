@@ -68,6 +68,27 @@ describe('viewer context read', () => {
     expect(asked).toEqual(['/__liveshare/context?shareId=share-1', '/health'])
   })
 
+  it('keeps the page offline until its connection recovers even when the Relay context answers', async () => {
+    noteViewerStatusFacts({ feedFailed: true })
+    serve({ capabilities: { sessionMode: 'view', online: true } }, undefined)
+    await readViewerContext('', 'share-1')
+    expect(viewerStatus.getSnapshot()).toBe('offline')
+    noteViewerStatusFacts({ feedFailed: false })
+    expect(viewerStatus.getSnapshot()).toBe('ready')
+  })
+
+  it.each([{ reason: 'share-expired' }, { reason: 'share-stopped' }, { notFound: true }])(
+    'requires login when a newer context response refuses an unauthenticated viewer: %j', async (earlier) => {
+      noteViewerStatusFacts(earlier)
+      vi.stubGlobal('fetch', vi.fn((input: unknown) => Promise.resolve(new Response(null, {
+        status: String(input).endsWith('/health') ? 404 : 401,
+      }))))
+      await readViewerContext('', 'share-1')
+      expect(viewerStatus.getSnapshot()).toBe('reauthenticate')
+      expect(viewerCapabilities.getSnapshot()).toEqual({ mode: 'view', unconfirmed: true })
+    },
+  )
+
   it.each([{}, { capabilities: null }, { capabilities: [] }, { capabilities: 'unknown' }].map(context => [context]))(
     'confirms nothing when the context carries no capabilities: %j', async (context) => {
       serve(context, undefined)

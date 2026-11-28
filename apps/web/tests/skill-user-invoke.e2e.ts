@@ -72,6 +72,7 @@ describe.skipIf(MODE === 'record')('web e2e: user-explicit skill invocation thro
     const replayOverride = join(replayDir, 'replay.override.json')
     await writeFile(replayOverride, JSON.stringify(REPLAY))
     scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
       replayFixture: join(replayDir, 'override-only.jsonl'),
       replayOverride,
       // Paced replay keeps the timing-derived chrome (TTFT / tok/s) present

@@ -156,7 +156,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
-| `@alakai-harness/alakai-agent` | no | Agent interface, registry, initiator scope, and event vocabulary for the Alakaʻi Harness |
+| `@alakai-harness/alakai-agent` | yes | Agent interface, registry, initiator scope, and event vocabulary for the Alakaʻi Harness |
 | `@alakai-harness/alakai-agent-default-model` | yes | Default model selection shared by Agent entry points |
 | `@alakai-harness/alakai-agent-loop` | yes | The concrete agent loop plugin for the Alakaʻi Harness |
 | `@alakai-harness/alakai-agent-tool-presentation` | yes | Deprecated tool presentation selector; use alakai-tool-executor-native or alakai-tool-executor-ptc directly |

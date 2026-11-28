@@ -7,7 +7,7 @@ import { chromium, type Locator } from 'playwright'
 import { expect, it } from 'vitest'
 import type {} from '@alakai-harness/alakai-plugin-market'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { RU_BROWSER_LOCALE } from './support.ts'
+import { openPluginManager, RU_BROWSER_LOCALE } from './support.ts'
 
 const EXPECTED = fileURLToPath(new URL('./expected/plugin-market/toolbar-responsive.expected.md', import.meta.url))
 const INDEX = new URL('./fixtures/plugin-market/toolbar.index.json', import.meta.url)
@@ -78,7 +78,7 @@ it('keeps Discover controls reachable when the toolbar wraps and retains search 
         const page = await browser.newPage({ viewport: { width: 1280, height: 844 }, locale: RU_BROWSER_LOCALE, reducedMotion: 'reduce' })
         const consoleWatch = watchConsole(page)
         await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        await page.getByRole('button', { name: '插件', exact: true }).click()
+        await openPluginManager(page, 'ru')
         await page.getByRole('tab', { name: 'Откройте для себя', exact: true }).click()
         await page.locator('[data-market-entry="alakai-toolbar-layout-fixture"]').waitFor()
         await page.getByRole('button', { name: 'Свернуть боковую панель', exact: true }).click()
@@ -88,12 +88,13 @@ it('keeps Discover controls reachable when the toolbar wraps and retains search 
         await search.focus()
         const facts: string[] = []
         for (const width of [390, 430, 768, 1280]) {
+          const singleLine = width === 1280
           await page.setViewportSize({ width, height: 844 })
           await expect.poll(async () => {
             const layout = await measure(toolbar)
-            return validLayout(layout) && layout.singleLine === (width >= 768) ? true : layout
+            return validLayout(layout) && layout.singleLine === singleLine ? true : layout
           }, { message: `Discover toolbar at ${width}px` }).toBe(true)
-          facts.push(`- ${width}px: ${width >= 768 ? 'single row' : 'wrapped rows'}; index, search, labels, sort, and refresh are contained, reachable, and separate; no horizontal overflow; search focus retained.`)
+          facts.push(`- ${width}px: ${singleLine ? 'single row' : 'wrapped rows'}; index, search, labels, sort, and refresh are contained, reachable, and separate; no horizontal overflow; search focus retained.`)
         }
         await page.setViewportSize({ width: 390, height: 844 })
         await expect.poll(async () => validLayout(await measure(toolbar))).toBe(true)

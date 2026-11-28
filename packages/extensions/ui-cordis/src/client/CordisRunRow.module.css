@@ -2,11 +2,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
   min-height: 32px;
 }
 
@@ -18,7 +21,9 @@
 }
 
 .title {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--dsw-alias-state-business-primary);
   font-size: 14px;
   font-weight: 500;
@@ -37,14 +42,12 @@
 
 .summary,
 .error {
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
-  overflow: hidden;
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
   line-height: 24px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .error {
@@ -52,11 +55,13 @@
 }
 
 .status {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: 8px;
   color: var(--dsw-alias-label-caption);
   font-size: 12px;
   line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .card[data-cordis-status='awaiting-approval'] .status,
@@ -68,12 +73,14 @@
   color: var(--dsw-alias-state-success-primary);
 }
 
-.card[data-cordis-status='failed'] .status {
+.card[data-cordis-status='failed'] .status,
+.card[data-state='error'] .status {
   color: var(--dsw-alias-state-error-primary);
 }
 
 .inspect {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 24px;
@@ -91,6 +98,8 @@
 
 .inspect:focus-visible {
   opacity: 1;
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
@@ -110,11 +119,11 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
 .business {
   min-width: 0;
-  overflow: hidden;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: 12px;
   background: var(--dsw-alias-bg-base);
@@ -141,5 +150,12 @@
 @media (hover: none) {
   .inspect {
     opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .inspect {
+    width: 32px;
+    height: 32px;
   }
 }

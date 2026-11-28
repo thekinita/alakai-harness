@@ -14,7 +14,7 @@ import {
   assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession,
   watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, openWebFixtureSessionRow, saveFailureShot } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/code-language/session.v4.jsonl', import.meta.url))
 const EXPECTED_DIR = fileURLToPath(new URL('./expected/jobs-menu-layering', import.meta.url))
@@ -77,9 +77,13 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
     scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./sidebar-browser.overlay.yml', import.meta.url)),
     })
-    await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Job layering fixture')
+    await workspace.attachSession(await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.route('https://browser.test/**', async route => route.fulfill({
       contentType: 'text/html', body: '<h1>Jobs menu browser fixture</h1>',
@@ -109,14 +113,7 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
   it('keeps the list and live output above the Browser dock while anchored and dismissable', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-jobs-menu-layering'))
     const initialViewport = page.viewportSize()!
-    const session = page.locator(`[data-row-key="session:${SEED_ID}"]`)
-    await expect.poll(async () => {
-      if (await session.isVisible()) return true
-      const group = page.locator('[role="treeitem"][aria-expanded]').first()
-      if (await group.count() > 0 && await group.getAttribute('aria-expanded') === 'false') await group.click()
-      return session.isVisible()
-    }, { timeout: 15_000 }).toBe(true)
-    await session.click()
+    await openWebFixtureSessionRow(page, 'Job layering fixture', SEED_ID)
     await expect.poll(() => scaffold.ctx.agents.get(SEED_ID), { timeout: 30_000 }).toBeDefined()
     const opened = scaffold.ctx.agents.get(SEED_ID)
     if (opened === undefined) throw new Error('opened session has no live Agent')

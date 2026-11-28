@@ -16,7 +16,8 @@ import { pdfFixture, selectionPdfFixture } from '../../../packages/client/ui-sid
 import { assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { openSettings, connectFreshWorkspace, connectFreshWorkspaceRu, newEnglishPage, saveFailureShot, scrollIntoView } from './support.ts'
 
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v4.jsonl', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/document-preview', import.meta.url))
 const EXPECTED = join(SNAPSHOT_DIR, 'document.expected.md')
 const PAGING_PATCH = join(SNAPSHOT_DIR, 'paging.patch.yml')
@@ -37,17 +38,16 @@ async function successShot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(SHOT_DIR, `${name}-${MODE}-${process.pid}.png`), fullPage: true })
 }
 
-/** Check the visible loader group against the document body's center. */
+/** Check the named spinner against the document body's center. */
 async function expectDocumentLoading(preview: Locator): Promise<void> {
   const loading = preview.getByRole('status', { name: 'Rendering document...', exact: true })
-  await expect.poll(() => loading.textContent()).toBe('Rendering document...')
+  await loading.waitFor()
   await expect.poll(() => loading.evaluate((node) => {
     const body = node.closest('[data-textpreview-body]')!.getBoundingClientRect()
     const spinner = node.querySelector('svg')!.getBoundingClientRect()
-    const label = node.querySelector('span')!.getBoundingClientRect()
     return Math.max(Math.abs(spinner.width - 28), Math.abs(spinner.height - 28),
       Math.abs(spinner.x + spinner.width / 2 - body.x - body.width / 2),
-      Math.abs((spinner.top + label.bottom) / 2 - body.y - body.height / 2))
+      Math.abs(spinner.y + spinner.height / 2 - body.y - body.height / 2))
   })).toBeLessThanOrEqual(1)
 }
 
@@ -172,7 +172,7 @@ async function expectExcelLayout(excel: Locator): Promise<void> {
 }
 
 it.skipIf(MODE === 'record').each(['en-US', 'ru-RU'])('fills the spreadsheet pane with read-only controls in %s', async (locale) => {
-  const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false })
+  const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false, extraOverlayPath: picker })
   let browser: Browser | undefined
   try {
     browser = await chromium.launch()
@@ -429,7 +429,7 @@ async function freezeDividerInk(excel: Locator, axis: 'x' | 'y'): Promise<number
 }
 
 it.skipIf(MODE === 'record').each([1, 2])('keeps frozen headings without dividers at DPR %i', async (deviceScaleFactor) => {
-  const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false })
+  const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false, extraOverlayPath: picker })
   let browser: Browser | undefined
   try {
     browser = await chromium.launch()
@@ -581,7 +581,8 @@ else process.exit(1);
     // keeps the host's application catalog empty, so the Session-header split
     // button stays off every platform while the pinned desktop serves the file controls.
     scaffold = await launchWebScaffold({
-      developerTools: false, replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false, extraOverlayPath: [PAGING_PATCH, fileURLToPath(new URL('./fixtures/native-open-on.patch.yml', import.meta.url))],
+      developerTools: false, replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false,
+      extraOverlayPath: [PAGING_PATCH, picker, fileURLToPath(new URL('./fixtures/native-open-on.patch.yml', import.meta.url))],
       openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } }]),
     })
     browser = await chromium.launch()
@@ -851,11 +852,11 @@ else process.exit(1);
       `- Network requests: ${previewNetworkRequests}`,
     ].join('\n'))
     await openSettings(page, 'en')
-    const settings = page.getByRole('dialog', { name: 'Settings' })
+    const settings = page.getByRole('region', { name: 'Settings' })
     await settings.getByRole('switch', { name: 'Show coding view' }).click()
     await expect.poll(() => settings.getByRole('switch', { name: 'Show coding view' }).getAttribute('aria-checked')).toBe('true')
     await successShot(page, 'developer-tools-setting')
-    await settings.getByRole('button', { name: 'Close', exact: true }).click()
+    await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
     await expect.poll(() => iframe.getAttribute('sandbox')).toBe('allow-scripts')
     expect(await iframe.getAttribute('sandbox')).toBe('allow-scripts')
     expect(await iframe.evaluate((node) => {
@@ -1305,7 +1306,7 @@ else process.exit(1);
       '## Code paging', '',
       `- Viewer: ${await viewer.innerText()}`,
       `- Initial reading indicator: ${initialReading}`,
-      '- Loading feedback: centered 28px spinner with "Rendering document..."',
+      '- Loading feedback: centered 28px spinner named "Rendering document..."',
       `- Lines: ${prefix.length} -> ${completed.length}`,
       `- Prefix retained: ${String(JSON.stringify(completed.slice(0, prefix.length)) === JSON.stringify(prefix))}`,
       `- Tail: ${completed.at(-1)}`,
@@ -1635,7 +1636,7 @@ describe.skipIf(MODE === 'record')('web e2e: Host Office preview', () => {
     scaffold = await launchWebScaffold({ replayFixture: FIXTURE, paceMs: 5, compareReplaySession: false,
       extraOverlayPath: [
         fileURLToPath(new URL('../../../packages/client/ui-sidebar-documentpreview/tests/fixtures/office-cache.patch.yml', import.meta.url)),
-        fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+        picker,
       ],
     })
     browser = await chromium.launch()

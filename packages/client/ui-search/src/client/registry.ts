@@ -7,9 +7,9 @@ import type { SearchContext, SearchResult, SearchResultId, SearchSource, SearchS
 export interface SearchGroup {
   readonly id: SearchSourceId
   readonly title: string
-  readonly status: 'pending' | 'success' | 'error'
+  readonly status: 'pending' | 'success' | 'partial' | 'error'
   readonly results: readonly SearchResult[]
-  readonly hasMore: boolean
+  readonly hasMore: boolean | undefined
 }
 /** Observable view of current search work. */
 export interface SearchSnapshot {
@@ -87,14 +87,24 @@ export class SearchRegistry implements UISearch, HostObservable<SearchSnapshot> 
   }
   /** Dispatch the current query immediately. */
   submit = (): void => { if (!this.snapshot.composing) this.restart(true) }
-  private restart(immediate = false, patch: Partial<SearchSnapshot> = {}): void {
+  /** Retry partial or failed sources while leaving successful groups visible. */
+  retryFailed = (): void => {
+    if (this.snapshot.composing || this.snapshot.groups.some(group => group.status === 'pending')) return
+    const failed = new Set(this.snapshot.groups.filter(group => group.status === 'partial' || group.status === 'error').map(group => group.id))
+    if (failed.size > 0) this.restart(true, {}, failed)
+  }
+
+  private restart(immediate = false, patch: Partial<SearchSnapshot> = {}, retry?: ReadonlySet<SearchSourceId>): void {
     const generation = this.invalidate()
     const { open, query, context, composing } = { ...this.snapshot, ...patch }
     const runnable = open && query.trim() !== '' && context.kind === 'confirmed' && !composing
     const sources = runnable
-      ? [...this.sources.values()].sort((a, b) => a.priority - b.priority || (a.id < b.id ? -1 : Number(a.id > b.id)))
+      ? [...this.sources.values()].filter(source => retry === undefined || retry.has(source.id))
+        .sort((a, b) => a.priority - b.priority || (a.id < b.id ? -1 : Number(a.id > b.id)))
       : []
-    const groups: SearchGroup[] = sources.map(source => ({ id: source.id, title: source.title(), status: 'pending', results: [], hasMore: false }))
+    const groups: SearchGroup[] = retry === undefined
+      ? sources.map(source => ({ id: source.id, title: source.title(), status: 'pending', results: [], hasMore: false }))
+      : this.snapshot.groups.map(group => retry.has(group.id) ? { ...group, status: 'pending' } : group)
     const signal = this.abort.signal
     this.publish({ ...patch, groups, selected: undefined, openError: false, opening: false })
     if (!runnable || sources.length === 0 || signal.aborted) return
@@ -115,7 +125,7 @@ export class SearchRegistry implements UISearch, HostObservable<SearchSnapshot> 
               results.push(result)
               if (results.length === this.config.limit) break
             }
-            this.updateGroup(source.id, { status: 'success', results, hasMore: page.hasMore })
+            this.updateGroup(source.id, { status: page.hasMore === undefined ? 'partial' : 'success', results, hasMore: page.hasMore })
           }, () => {
             if (generation === this.generation && !signal.aborted) this.updateGroup(source.id, { status: 'error' })
           })
@@ -138,7 +148,8 @@ export class SearchRegistry implements UISearch, HostObservable<SearchSnapshot> 
     const { selected, context, groups, opening } = this.snapshot
     if (opening || selected === undefined || context.kind !== 'confirmed') return
     const source = this.sources.get(selected.sourceId)
-    if (source === undefined || !groups.some(g => g.id === selected.sourceId && g.results.some(r => r.id === selected.resultId))) return
+    if (source === undefined || !groups.some(g => g.id === selected.sourceId
+      && g.results.some(r => r.id === selected.resultId && !r.openDisabled))) return
     const generation = this.generation
     const signal = this.abort.signal
     this.publish({ opening: true, openError: false })

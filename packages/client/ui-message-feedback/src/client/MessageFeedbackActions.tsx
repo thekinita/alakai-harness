@@ -7,12 +7,11 @@
  * @module @alakai-harness/alakai-client-ui-message-feedback/client/MessageFeedbackActions
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
-  IconDislikeFillRegular, IconDislikeOutlineRegular, IconLikeFillRegular, IconLikeOutlineRegular, Tooltip,
+  Button, IconDislikeFillRegular, IconDislikeOutlineRegular, IconLikeFillRegular, IconLikeOutlineRegular, Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { MessageFeedbackRating } from '@alakai-harness/alakai-message-feedback/types'
-import type { MessageFeedbackActionFailure } from './controller.ts'
 import type { MessageFeedbackActionProps } from './slots.ts'
 import css from './MessageFeedbackActions.module.css'
 
@@ -34,87 +33,110 @@ function FeedbackRatingButtons({
   const loadFailed = useFeedback(view => view.status === 'error')
   const rating = item?.rating
   const [pending, setPending] = useState(false)
-  // A rating or load failure surfaces beside the rating buttons.
-  const [failure, setFailure] = useState<string | null>(null)
+  const [engaged, setEngaged] = useState(false)
+  const [retractionFailure, setRetractionFailure] = useState<{ code: string; rating: MessageFeedbackRating } | null>(null)
+  const likeButton = useRef<HTMLButtonElement>(null)
+  const dislikeButton = useRef<HTMLButtonElement>(null)
+  const pendingAction = useRef(false)
   // The controls mount for every settled message in the transcript, so the
   // Session's feedback is read once on first hover/focus rather than on mount.
   const seeded = useRef(false)
   const seed = useCallback(() => {
     if (seeded.current) return
     seeded.current = true
+    setEngaged(true)
     void ensure()
   }, [ensure])
 
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
-
-  const errorCopy = useCallback((result: MessageFeedbackActionFailure) => {
-    return result.error.code === 'version-conflict' ? t('error.conflict') : t('error.generic')
-  }, [t])
+  useLayoutEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
 
   // A recorded rating retracts on click; either unrecorded rating opens the
-  // dialog and records only after submission. The decision waits for the
-  // seeding read, so a click on a cold row still sees the stored judgment.
-  const choose = useCallback((nextRating: MessageFeedbackRating) => {
+  // dialog. A failed read cannot distinguish the two cases.
+  const actOnRating = async (
+    button: HTMLButtonElement | null,
+    nextRating?: MessageFeedbackRating,
+    retryRetraction = false,
+  ) => {
+    if (pendingAction.current) return
+    pendingAction.current = true
+    seeded.current = true
+    setEngaged(true)
+    button?.focus({ preventScroll: true })
     setPending(true)
-    setFailure(null)
-    void ensure().then((loaded) => {
-      if (!alive.current) return
-      if (!loaded.ok || current(messageId)?.rating !== nextRating) {
-        setPending(false)
+    setRetractionFailure(null)
+    try {
+      const loaded = await ensure()
+      if (!alive.current || !loaded.ok || nextRating === undefined) return
+      if (!retryRetraction && current(messageId)?.rating !== nextRating) {
         openDialog(messageId, nextRating)
-        return
+      } else {
+        const result = await retract(messageId, nextRating)
+        if (alive.current && !result.ok) setRetractionFailure({ code: result.error.code, rating: nextRating })
       }
-      void retract(messageId, nextRating).then((result) => {
-        if (!alive.current) return
-        setPending(false)
-        if (!result.ok) setFailure(errorCopy(result))
-      })
-    })
-  }, [current, ensure, errorCopy, messageId, openDialog, retract])
-
-  const onLike = useCallback(() => { choose('positive') }, [choose])
-  const onDislike = useCallback(() => { choose('negative') }, [choose])
+    } finally {
+      pendingAction.current = false
+      if (alive.current) setPending(false)
+    }
+  }
 
   const likeLabel = rating === 'positive' ? t('action.likeActive') : t('action.like')
   const dislikeLabel = rating === 'negative' ? t('action.dislikeActive') : t('action.dislike')
+  const conflict = retractionFailure?.code === 'version-conflict'
+  const failure = retractionFailure !== null
+    ? t(conflict ? 'error.conflict' : 'error.retract')
+    : loadFailed && engaged ? t('error.load') : null
 
   return (
     <>
       <Tooltip label={likeLabel} side="bottom">
         <button
+          ref={likeButton}
           type="button"
           className={css.action}
           aria-label={likeLabel}
           aria-pressed={rating === 'positive'}
           data-active={rating === 'positive' || undefined}
-          disabled={pending}
+          aria-disabled={pending}
           onFocus={seed}
-          onPointerEnter={seed}
-          onClick={onLike}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') seed() }}
+          onClick={event => { void actOnRating(event.currentTarget, 'positive') }}
         >
           {rating === 'positive' ? <IconLikeFillRegular /> : <IconLikeOutlineRegular />}
         </button>
       </Tooltip>
       <Tooltip label={dislikeLabel} side="bottom">
         <button
+          ref={dislikeButton}
           type="button"
           className={css.action}
           aria-label={dislikeLabel}
           aria-pressed={rating === 'negative'}
           data-active={rating === 'negative' || undefined}
-          disabled={pending}
+          aria-disabled={pending}
           onFocus={seed}
-          onPointerEnter={seed}
-          onClick={onDislike}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') seed() }}
+          onClick={event => { void actOnRating(event.currentTarget, 'negative') }}
         >
           {rating === 'negative' ? <IconDislikeFillRegular /> : <IconDislikeOutlineRegular />}
         </button>
       </Tooltip>
-      {failure === null && loadFailed && (
-        <span className={css.failure} role="status">{t('error.load')}</span>
+      {failure !== null && (
+        <div className={css.notice}>
+          <span className={css.failure} role="status">{failure}</span>
+          {!conflict && (
+            <Button variant="ghost" size="sm" onClick={() => {
+              const button = retractionFailure?.rating === 'negative' ? dislikeButton : likeButton
+              void actOnRating(button.current, retractionFailure?.rating, retractionFailure !== null)
+            }}>
+              {t('retry')}
+            </Button>
+          )}
+        </div>
       )}
-      {failure !== null && <span className={css.failure} role="status">{failure}</span>}
     </>
   )
 }

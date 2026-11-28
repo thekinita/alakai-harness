@@ -321,7 +321,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     // racing a fast local response.
     platform.holdNextGet()
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const settings = page.getByRole('region', { name: 'Настройки', exact: true })
     await settings.waitFor()
     await expect.poll(() => platform.gets.length, { timeout: 30_000 }).toBe(getsBefore + 1)
     // One open, one read: no control in the panel drives a second one.
@@ -382,7 +382,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     const reopenGetsBefore = platform.gets.length
     const reopenSummariesBefore = platform.summaries.length
     await openSettings(page, 'ru')
-    const reopened = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const reopened = page.getByRole('region', { name: 'Настройки', exact: true })
     await reopened.waitFor()
     await expect.poll(() => platform.gets.length, { timeout: 30_000 }).toBe(reopenGetsBefore + 1)
     await expect.poll(() => platform.summaries.length, { timeout: 30_000 }).toBe(reopenSummariesBefore + 1)
@@ -418,7 +418,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     const topUpGetsBefore = platform.gets.length
     const topUpSummariesBefore = platform.summaries.length
     await openSettings(page, 'ru')
-    const topUpSettings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const topUpSettings = page.getByRole('region', { name: 'Настройки', exact: true })
     await topUpSettings.waitFor()
     await expect.poll(() => platform.gets.length, { timeout: 30_000 }).toBe(topUpGetsBefore + 1)
     await expect.poll(() => platform.summaries.length, { timeout: 30_000 }).toBe(topUpSummariesBefore + 1)
@@ -469,7 +469,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     platform.grant(ORDER_RETRY, '6.00')
     platform.failNextAcks(ORDER_RETRY, 1)
     await openSettings(page, 'ru')
-    const retryDialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const retryDialog = page.getByRole('region', { name: 'Настройки', exact: true })
     await retryDialog.waitFor()
     observations.push(`retry.notice=${await shownNotice(page, zhRetry)}`)
     const retryAttempts = (): AckRecord[] => platform.acks.filter(item => item.orderId === ORDER_RETRY)
@@ -499,7 +499,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     platform.grant(ORDER_REPEAT, '7.00')
     const repeatAttempts = (): AckRecord[] => platform.acks.filter(item => item.orderId === ORDER_REPEAT)
     await openSettings(page, 'ru')
-    const repeatDialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const repeatDialog = page.getByRole('region', { name: 'Настройки', exact: true })
     await repeatDialog.waitFor()
     observations.push(`repeat.first=${await shownNotice(page, zhRepeat)}`)
     await expect.poll(() => repeatAttempts().length, { timeout: 30_000 }).toBe(1)
@@ -529,7 +529,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     const failedSummariesBefore = platform.summaries.length
     const failedUsagesBefore = (await platformCalls(page)).filter(call => call === 'open:usage').length
     await openSettings(page, 'ru')
-    const failedSettings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const failedSettings = page.getByRole('region', { name: 'Настройки', exact: true })
     await failedSettings.waitFor()
     const failedLinks = failedSettings.getByRole('link', { name: 'Посмотреть на платформе', exact: true })
     await expect.poll(() => failedLinks.count(), { timeout: 30_000 }).toBe(2)

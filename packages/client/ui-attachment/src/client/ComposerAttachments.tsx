@@ -66,11 +66,24 @@ export function ComposerAttachments({
             labels={attachmentRailLabels(t)}
             renderItem={(item) => {
               const attachment = item.attachment
-              if (attachment.kind === 'file') {
-                const upload = uploads[attachment.id]
+              if (attachment.kind === 'project-image') {
                 return (
                   <FileCard
-                    name={attachment.file.name || t('file.label')}
+                    name={attachment.name}
+                    bytes={attachment.bytes}
+                    state="ready"
+                    labels={{ ...fileCardLabels(t, attachment.name), remove: t('image.remove', { name: attachment.name }) }}
+                    onRemove={() => { onRemoveAttachment(attachment.id) }}
+                    onRetry={() => { onRetryFile(attachment.id) }}
+                  />
+                )
+              }
+              if (attachment.kind === 'file') {
+                const upload = uploads[attachment.id]
+                const name = attachment.file.name || t('file.label')
+                return (
+                  <FileCard
+                    name={name}
                     bytes={attachment.file.size}
                     state={upload === undefined || upload.status === 'uploading'
                       ? 'uploading'
@@ -78,7 +91,9 @@ export function ComposerAttachments({
                     {...upload?.status === 'uploading' && upload.total !== undefined && upload.total > 0
                       ? { progress: upload.loaded / upload.total }
                       : {}}
-                    labels={fileCardLabels(t, attachment.file.name)}
+                    {...upload?.status === 'error' && upload.reason !== undefined
+                      ? { refusal: uploadFailureText(upload.reason) } : {}}
+                    labels={fileCardLabels(t, name)}
                     onRemove={() => { onRemoveAttachment(attachment.id) }}
                     onRetry={() => { onRetryFile(attachment.id) }}
                   />
@@ -133,12 +148,15 @@ export function ComposerAttachments({
                         </button>
                       )}
                   {upload?.status === 'uploading' && (
-                    <span className={css.progressTrack} aria-hidden>
+                    <span className={css.progressTrack} role="progressbar" aria-label={`${t('file.uploading')} ${name}`}
+                      aria-valuemin={0} aria-valuemax={100}
+                      aria-valuenow={upload.total === undefined || upload.total <= 0 ? undefined
+                        : Math.min(1, Math.max(0, upload.loaded / upload.total)) * 100}>
                       <span
                         className={css.progressBar}
                         style={upload.total === undefined || upload.total <= 0
                           ? undefined
-                          : { width: `${String(Math.min(1, upload.loaded / upload.total) * 100)}%` }}
+                          : { width: `${String(Math.min(1, Math.max(0, upload.loaded / upload.total)) * 100)}%` }}
                       />
                     </span>
                   )}

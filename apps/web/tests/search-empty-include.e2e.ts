@@ -7,10 +7,12 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandTurnProcesses, newEnglishPage, saveFailureShot } from './support.ts'
+import { expandTurnProcesses, newEnglishPage, openWebFixtureSessionRow, saveFailureShot } from './support.ts'
 
 const ROOT = fileURLToPath(new URL('../../../snapshots', import.meta.url))
 const MODE = webSnapshotMode()
+const SEED_ID = 'search-empty-include'
+const WORKSPACE = 'Recorded search fixtures'
 
 describe.skipIf(MODE === 'record')('web e2e: search-empty-include', () => {
   let scaffold: WebScaffold
@@ -19,12 +21,14 @@ describe.skipIf(MODE === 'record')('web e2e: search-empty-include', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({ compareReplaySession: false })
     const fixture = await selectedSessionFixture(`${ROOT}/session/toolcall-unused-args/session.v4.jsonl`)
-    await seedSession(scaffold, await readFile(fixture, 'utf8'), 'search-empty-include')
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, WORKSPACE)
+    await workspace.attachSession(await seedSession(scaffold, await readFile(fixture, 'utf8'), SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
+    await page.addInitScript(workspaceId => { localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId })) }, workspace.id)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   })
 
@@ -38,8 +42,7 @@ describe.skipIf(MODE === 'record')('web e2e: search-empty-include', () => {
 
   it('renders both recorded searches as file-grouped matches rather than generic JSON', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-search-empty-include'))
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWebFixtureSessionRow(page, WORKSPACE, SEED_ID)
     await page.getByText('DONE', { exact: true }).waitFor({ timeout: 15_000 })
     await expandTurnProcesses(page)
     const calls = page.locator('[data-variant="search"]')

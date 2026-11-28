@@ -1,6 +1,6 @@
 /** New Session option: start the Session in a new worktree, from a chosen local branch. */
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconBranchOutlineRegular, IconChevronDownOutlineRegular, Menu, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { MenuEntry } from '@alakai-harness/alakai-client-ui-primitives'
@@ -120,12 +120,14 @@ function optionOf(state: ForgePanelState | null): {
  */
 export function WorktreeToggle({ usePanel, request, cancel, branches, t }: WorktreeToggleProps): ReactNode {
   const state = usePanel(snapshot => snapshot.state)
+  const blockerId = useId()
   const [pending, setPending] = useState<boolean | null>(null)
   const option = optionOf(state)
   if (state === null || option === undefined) return null
   const held = state.worktree.creation !== null
   const requested = pending ?? state.worktree.request !== null
   const usable = option.blocker === null
+  const blocker = option.blocker === null ? null : t(`worktree.blocked.${option.blocker}`)
   const disabled = held || pending !== null || (!usable && !requested)
   const current = option.current ?? (option.commit === null ? t('checkout.detached') : t('worktree.detachedTip', { commit: option.commit }))
   const base = state.worktree.request === null ? option.current : state.worktree.request.from
@@ -148,18 +150,20 @@ export function WorktreeToggle({ usePanel, request, cancel, branches, t }: Workt
           </button>
         </Tooltip>
       )}
-      <Tooltip label={option.blocker === null ? t('worktree.hint') : t(`worktree.blocked.${option.blocker}`)} side="bottom" delayMs={500}>
+      <Tooltip label={t('worktree.hint')} side="bottom" delayMs={500} portal disabled={blocker !== null}>
         <label className={css.toggle} data-disabled={disabled ? '' : undefined}>
           <input
             type="checkbox"
             className={css.checkbox}
             checked={requested}
             disabled={disabled}
+            aria-describedby={blocker === null ? undefined : blockerId}
             onChange={(event) => { change(event.currentTarget.checked) }}
           />
           {t('worktree.label')}
         </label>
       </Tooltip>
+      {blocker !== null && <span id={blockerId} className={css.blocker}>{blocker}</span>}
     </span>
   )
 }

@@ -6,9 +6,9 @@
   min-width: 0;
   height: 100%;
   min-height: 0;
-  color: var(--dsw-alias-label-primary);
-  font-size: var(--alakai-content-font-size-secondary, 13px);
-  line-height: 1.5;
+  color: var(--gl-text-color-default);
+  font-size: var(--alakai-content-font-size-secondary, var(--gl-font-size-200));
+  line-height: var(--gl-line-height-20);
 }
 
 /* Below the header: the pane's navigator. Like the document preview's
@@ -36,11 +36,11 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  color: var(--dsw-alias-label-primary);
-  font-size: var(--alakai-content-font-size-secondary, 13px);
-  line-height: 1.5;
-  background: var(--dsw-alias-bg-base);
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--gl-text-color-default);
+  font-size: var(--alakai-content-font-size-secondary, var(--gl-font-size-200));
+  line-height: var(--gl-line-height-20);
+  background: var(--gl-background-color-default);
+  border-left: 0.5px solid var(--gl-border-color-default);
 }
 
 /* The `files` page's navigator fills the page below its header. */
@@ -60,6 +60,12 @@
   width: 8px;
   cursor: col-resize;
   touch-action: none;
+}
+
+.separator:focus-visible {
+  background: var(--gl-focus-ring-outer-color);
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: -2px;
 }
 
 /* A row narrower than FileNavigator `FILL_BELOW`. */
@@ -104,9 +110,9 @@
 @media (width >= 768px) {
   .push,
   .overlay {
-    background: var(--dsw-alias-bg-layer-2);
+    background: var(--gl-background-color-overlap);
     border: 0;
-    border-radius: var(--dsw-radius-lg);
+    border-radius: var(--gl-border-radius-xl);
     --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
     box-shadow: var(--dsw-elevation-prominent);
     /* Elevated surface: the tree's scrollbar takes the l2 thumb pair (ui-theme
@@ -133,19 +139,10 @@
     height: auto;
   }
 
-  :global(body[data-ds-dark-theme]) .push,
-  :global(body[data-ds-dark-theme]) .overlay {
-    background: var(--dsw-alias-bg-base);
-    box-shadow:
-      var(--dsw-elevation-stroke),
-      0 3px 8px 0 color-mix(in srgb, var(--dsw-static-neutral-00) 8%, transparent),
-      0 0 20px 0 color-mix(in srgb, var(--dsw-static-neutral-00) 6%, transparent);
-  }
-
   /* The bar stops where the card's corners curve, so they do not clip it. */
   .push .body::-webkit-scrollbar-track,
   .overlay .body::-webkit-scrollbar-track {
-    margin: var(--dsw-radius-lg) 2px;
+    margin: var(--gl-border-radius-xl) 2px;
   }
 }
 
@@ -163,18 +160,26 @@
   gap: 4px;
   align-items: center;
   box-sizing: border-box;
+  min-width: 0;
   height: 38px;
   padding: 0 6px 0 16px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--gl-border-color-default);
 }
 
 /* The margin plus the header's gap keeps the path 16px clear of reload. */
 .path {
+  flex: 1 1 0;
   margin-right: 12px;
+}
+
+.path:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: 2px;
 }
 
 .body {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   /* The workspace list's 2px scrollbar offset (ui-workspace WorkspaceBrowser
      `.list`): the bar sits 2px clear of the pane's edge, and the stable gutter
@@ -192,14 +197,6 @@
   margin: 2px;
 }
 
-/* The navigator's line before its tree starts, in the tree's note style (ui-primitives `.note`). */
-.note {
-  margin: 0;
-  padding: 3px 10px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-
 .status {
   display: flex;
   flex-direction: column;
@@ -208,13 +205,13 @@
 
 .statusLine {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: var(--alakai-content-font-size-secondary, 13px);
-  line-height: 1.6;
+  color: var(--gl-text-color-subtle);
+  font-size: var(--alakai-content-font-size-secondary, var(--gl-font-size-200));
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
 }
 
-/* The same icon button as the Sidebar's strip controls above it: a 28px
-   circle around a 15px glyph. */
+/* The Sidebar's strip controls use the same 28px target and 15px glyph. */
 .tool {
   display: inline-flex;
   flex: none;
@@ -223,11 +220,11 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-icon-color-subtle);
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--gl-border-radius-md);
   cursor: pointer;
 }
 
@@ -238,15 +235,20 @@
 
 @media (hover: hover) {
   .tool:hover {
-    color: var(--dsw-alias-label-primary);
-    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--gl-icon-color-default);
+    background: var(--gl-action-neutral-background-color-hover);
   }
 }
 
 .tool[aria-pressed='true'],
 .tool[aria-expanded='true'] {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--gl-icon-color-default);
+  background: var(--gl-action-neutral-background-color-active);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: 2px;
 }
 
 /* The folder sheet before the chip's text; the chip's title row centres it

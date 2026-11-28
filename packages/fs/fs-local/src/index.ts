@@ -47,6 +47,23 @@ import {
 } from './fsio.ts'
 import type { FsIoInternals, PathInfo } from './fsio.ts'
 
+export { applyLiteralEdit, decodeEditBasis, restoreLineEndings } from './fsio.ts'
+
+/**
+ * Apply parsed hunks using the filesystem mutation diagnostics.
+ * @param target - path used in the failure message.
+ * @param before - LF-normalized original text.
+ * @param hunks - ordered parsed patch hunks.
+ * @returns the updated LF-normalized text.
+ */
+export function patchFileText(target: string, before: string, hunks: readonly PatchHunk[]): string {
+  const result = applyHunks(before, hunks)
+  if (!result.ok) {
+    throw new FsError(`cannot patch "${target}": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`, 'FS_PATCH_MISMATCH')
+  }
+  return result.after
+}
+
 /** Configuration for the local filesystem backend. */
 export interface Config {
   /** Base directory for relative paths. Defaults to `process.cwd()`. */
@@ -289,7 +306,7 @@ export class LocalFileSystem extends FileSystem {
     return this.withLock(target.targetKey, async () => {
       const existing = await this.requireFile(target, expected, 'patch')
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
-      const after = this.patchContent(target, original.content, hunks)
+      const after = patchFileText(target.displayPath, original.content, hunks)
       await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), existing.mode, signal, this.internals,
         { displayPath: target.displayPath })
       return { version: this.versionAfterWrite(await probe(target.targetKey), target), before: original.content, after }
@@ -317,7 +334,7 @@ export class LocalFileSystem extends FileSystem {
       const sourceInfo = await this.requireFile(source, options.expectedSource, 'move')
       const existing = await this.writeTarget(destination, options.expectedDestination)
       const original = await readForEdit(source.targetKey, source.displayPath, signal)
-      const after = options.hunks === undefined ? original.content : this.patchContent(source, original.content, options.hunks)
+      const after = options.hunks === undefined ? original.content : patchFileText(source.displayPath, original.content, options.hunks)
       const content = restoreLineEndings(after, original.lineEndings)
       const before = existing && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes
         ? await readTextForDiff(destination.targetKey, this.config.diffBasisMaxBytes, signal) : null
@@ -374,14 +391,6 @@ export class LocalFileSystem extends FileSystem {
       throw new FsError(`cannot ${verb} "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
     }
     return existing
-  }
-
-  private patchContent(target: FsTarget, before: string, hunks: readonly PatchHunk[]): string {
-    const result = applyHunks(before, hunks)
-    if (!result.ok) {
-      throw new FsError(`cannot patch "${target.displayPath}": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`, 'FS_PATCH_MISMATCH')
-    }
-    return result.after
   }
 
   /* v8 ignore next 5 -- the post-write probe finding the file absent requires a

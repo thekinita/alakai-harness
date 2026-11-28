@@ -27,10 +27,70 @@
       "path": "../../client/connection/tsconfig.host.json"
     },
     {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/tool-executor-native"
+    },
+    {
+      "path": "../../core/tool-executor-ptc"
+    },
+    {
+      "path": "../../core/tools"
+    },
+    {
+      "path": "../../jobs/jobs"
+    },
+    {
+      "path": "../../jobs/tool-jobs"
+    },
+    {
+      "path": "../../mcp/mcp-client"
+    },
+    {
+      "path": "../../workflow/tool-workflow"
+    },
+    {
+      "path": "../../workflow/workflow-ptc"
+    },
+    {
+      "path": "../../ptc-runtime/ptc-runtime-node"
+    },
+    {
+      "path": "../../subagent/subagent"
+    },
+    {
+      "path": "../../fs/fs"
+    },
+    {
+      "path": "../../fs/fs-observation-policy"
+    },
+    {
+      "path": "../../fs/tool-fs"
+    },
+    {
+      "path": "../../fs/tool-fs-search"
+    },
+    {
+      "path": "../../sandbox/sandbox"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
       "path": "../../host/frontend-static"
     },
     {
       "path": "../../host/webserver"
+    },
+    {
+      "path": "../../lsp/lsp"
+    },
+    {
+      "path": "../../lsp/lsp-stdio"
+    },
+    {
+      "path": "../../lsp/tool-lsp"
     },
     {
       "path": "../../util/launch-environment"
@@ -39,7 +99,13 @@
       "path": "../../shell/shell-env"
     },
     {
+      "path": "../../shell/tool-pwsh"
+    },
+    {
       "path": "../../subprocess/subprocess"
+    },
+    {
+      "path": "../../subprocess/win32-process"
     }
   ]
 }

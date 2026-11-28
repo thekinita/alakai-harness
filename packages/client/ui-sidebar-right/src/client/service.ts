@@ -137,6 +137,8 @@ export interface SidebarRightHost {
    * @returns the rule's verdict for the frame width the seats last rendered at.
    */
   readonly autoFullscreen: () => boolean
+  /** Whether the on-screen transcript is recovered read-only history. */
+  readonly recoveryActive?: () => boolean
   /**
    * Commit a page operation and focus the pane it selects.
    * @param sessionId - the Session whose page is opening.
@@ -378,6 +380,7 @@ export class SidebarRightController implements ISidebarRight {
    * @param options - placement, the opening type, and navigation parameters.
    */
   openResource(address: string, options: SidebarRightOpenResourceOptions = {}): void {
+    if (this.host.recoveryActive?.()) return
     const { sessionId, actions } = this.require()
     this.placeResource(sessionId, actions, address, options)
   }
@@ -388,6 +391,7 @@ export class SidebarRightController implements ISidebarRight {
    * @param options - placement and that kind's navigation parameters.
    */
   openTab<K extends string>(kind: K, options: SidebarRightOpenTabOptions<K> = {}): void {
+    if (this.host.recoveryActive?.()) return
     const { sessionId, actions } = this.require()
     this.placeTab(sessionId, actions, kind, options)
   }

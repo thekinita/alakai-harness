@@ -181,6 +181,22 @@ describe('DirectoryBrowser', () => {
     expect(rowButton(selectedRow).getAttribute('aria-current')).toBe('true')
   })
 
+  it('keeps keyboard focus on the selected folder after a right-column descent', async () => {
+    mount()
+    await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+    fireEvent.click(rowButton(screen.getByRole('listitem')))
+    await waitFor(() => { expect(columns()).toHaveLength(2) })
+    const childRow = rowButton(within(columns()[1]!).getByRole('listitem'))
+    childRow.focus()
+    fireEvent.click(childRow)
+    const selectedRow = rowButton(within(columns()[0]!).getByRole('listitem'))
+    expect(selectedRow.textContent).toBe('harness')
+    expect(selectedRow.getAttribute('aria-current')).toBe('true')
+    expect(document.activeElement).toBe(selectedRow)
+    await waitFor(() => { expect(columns()).toHaveLength(2) })
+    expect(document.activeElement).toBe(selectedRow)
+  })
+
   it('aborts a superseded listing on the wire, and the in-flight one on close', async () => {
     const signals: (AbortSignal | undefined)[] = []
     const gates: (() => void)[] = []
@@ -1324,7 +1340,7 @@ describe('DirectoryBrowser', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'browser.open' }).disabled).toBe(false)
   })
 
-  it('ignores Enter while an IME composition is active in either input', async () => {
+  it('leaves Enter and Escape to the IME while composing in either input', async () => {
     const b = mount()
     await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
     // Path editor: a composing Enter confirms the candidate, not the path.
@@ -1333,6 +1349,8 @@ describe('DirectoryBrowser', () => {
     fireEvent.change(pathInput, { target: { value: DOCS } })
     const listCalls = b.listDirectory.mock.calls.length
     fireEvent.compositionStart(pathInput)
+    fireEvent.keyDown(pathInput, { key: 'Escape' })
+    expect(screen.getByLabelText('browser.editPath')).toBe(pathInput)
     fireEvent.keyDown(pathInput, { key: 'Enter' })
     expect(b.listDirectory.mock.calls.length).toBe(listCalls)
     fireEvent.compositionEnd(pathInput)
@@ -1342,6 +1360,8 @@ describe('DirectoryBrowser', () => {
     const nameInput = screen.getByLabelText('browser.folderName')
     fireEvent.change(nameInput, { target: { value: '新建' } })
     fireEvent.compositionStart(nameInput)
+    fireEvent.keyDown(nameInput, { key: 'Escape' })
+    expect(screen.getByLabelText('browser.folderName')).toBe(nameInput)
     fireEvent.keyDown(nameInput, { key: 'Enter' })
     expect(b.createDirectory).not.toHaveBeenCalled()
     fireEvent.compositionEnd(nameInput)
@@ -1619,6 +1639,85 @@ describe('DirectoryBrowser', () => {
     fireEvent.change(input, { target: { value: 'fresh' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('level vanished') })
+  })
+
+  it('retries a failed post-create listing without creating the folder again', async () => {
+    const b = mount()
+    await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'browser.newFolder' }))
+    b.listDirectory.mockRejectedValueOnce(new Error('temporary listing failure'))
+    const input = screen.getByLabelText('browser.folderName')
+    fireEvent.change(input, { target: { value: 'fresh' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('temporary listing failure') })
+    b.listDirectory.mockImplementation(async (path) => {
+      if (path === `${HOME}/fresh`) return {
+        ...listingFor(HOME),
+        path,
+        crumbs: [...listingFor(HOME).crumbs, { name: 'fresh', path, hidden: false }],
+        entries: [],
+      }
+      return {
+        ...listingFor(path),
+        entries: [...listingFor(path).entries, { name: 'fresh', path: `${HOME}/fresh`, hidden: false }],
+      }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'browser.retry' }))
+    await waitFor(() => { expect(columns()).toHaveLength(2) })
+    const selectedRow = within(columns()[0]!).getByRole('button', { name: 'fresh' })
+    expect(selectedRow.getAttribute('aria-current')).toBe('true')
+    expect(document.activeElement).toBe(selectedRow)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'browser.retry' })).toBeNull()
+    expect(b.createDirectory).toHaveBeenCalledExactlyOnceWith(HOME, 'fresh')
+    fireEvent.click(screen.getByRole('button', { name: 'browser.open' }))
+    expect(b.onOpen).toHaveBeenCalledExactlyOnceWith(`${HOME}/fresh`)
+  })
+
+  it('withdraws post-create retry when a different navigation starts', async () => {
+    const b = mount()
+    await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'browser.newFolder' }))
+    b.listDirectory.mockRejectedValueOnce(new Error('temporary listing failure'))
+    const input = screen.getByLabelText('browser.folderName')
+    fireEvent.change(input, { target: { value: 'fresh' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'browser.retry' })).toBeTruthy() })
+    fireEvent.click(rowButton(screen.getByRole('listitem')))
+    expect(screen.queryByRole('button', { name: 'browser.retry' })).toBeNull()
+    await waitFor(() => { expect(columns()).toHaveLength(2) })
+    expect(b.createDirectory).toHaveBeenCalledOnce()
+  })
+
+  it.each(['resolved', 'rejected'] as const)('discards a post-create retry that %s after reopening', async (settlement) => {
+    const b = mount()
+    await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'browser.newFolder' }))
+    b.listDirectory.mockRejectedValueOnce(new Error('temporary listing failure'))
+    const input = screen.getByLabelText('browser.folderName')
+    fireEvent.change(input, { target: { value: 'fresh' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'browser.retry' })).toBeTruthy() })
+    let resolveRetry!: (listing: DirectoryListing) => void
+    let rejectRetry!: (reason: unknown) => void
+    b.listDirectory.mockReturnValueOnce(new Promise<DirectoryListing>((resolve, reject) => {
+      resolveRetry = resolve
+      rejectRetry = reject
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'browser.retry' }))
+    b.view.rerender(<DirectoryBrowser {...b.props} open={false} />)
+    b.view.rerender(<DirectoryBrowser {...b.props} />)
+    await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+    const callsAfterReopen = b.listDirectory.mock.calls.length
+    await act(async () => {
+      if (settlement === 'rejected') rejectRetry(new Error('withdrawn retry failed'))
+      else resolveRetry(listingFor(HOME))
+    })
+    expect(b.listDirectory).toHaveBeenCalledTimes(callsAfterReopen)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'browser.retry' })).toBeNull()
+    expect(rowButton(screen.getByRole('listitem')).getAttribute('aria-current')).toBeNull()
+    expect(b.createDirectory).toHaveBeenCalledExactlyOnceWith(HOME, 'fresh')
   })
 
   it('drops a stale child listing that resolves after a crumb jump', async () => {

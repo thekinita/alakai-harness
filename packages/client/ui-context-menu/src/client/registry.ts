@@ -56,7 +56,7 @@ export class MenuRegistry {
     const lifetime = new AbortController()
     const source = createSnapshotStore<readonly MenuActionView[]>([])
     const resolved = new Map<Provider, readonly MenuActionView[]>()
-    const callbacks = new Map<string, { provider: Provider; action: MenuAction }>()
+    const callbacks = new Map<string, { provider: Provider; action: MenuAction; disabled: boolean }>()
     const providers = [...this.providers.values()].filter(p => p.kind === target.kind)
       .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
     const refresh = (): void => {
@@ -90,17 +90,19 @@ export class MenuRegistry {
         const signal = AbortSignal.any([lifetime.signal, provider.lifetime.signal, deadline.signal])
         const accept = (actions: readonly MenuAction[]): void => {
           if (signal.aborted) return
-          const next = new Map<string, MenuAction>()
-          const project = (action: MenuAction, parent: string): MenuActionView => {
+          const next = new Map<string, { action: MenuAction; disabled: boolean }>()
+          const project = (action: MenuAction, parent: string, parentDisabled = false): MenuActionView => {
             const id = `${parent}/${encodeURIComponent(action.id)}`
             if (next.has(id)) throw new Error(`Duplicate menu action: ${id}`)
-            next.set(id, action)
+            const disabled = parentDisabled || action.disabled === true
+            next.set(id, { action, disabled })
             const { run: _run, failureLabel: _failureLabel, children, ...view } = action
-            return { ...view, id, ...(children === undefined ? {} : { children: children.map(child => project(child, id)) }) }
+            return { ...view, id, ...(disabled ? { disabled: true } : {}),
+              ...(children === undefined ? {} : { children: children.map(child => project(child, id, disabled)) }) }
           }
           const views = actions.map(action => project(action, encodeURIComponent(provider.id)))
           for (const id of actionIds) callbacks.delete(id)
-          for (const [id, action] of next) callbacks.set(id, { provider, action })
+          for (const [id, entry] of next) callbacks.set(id, { provider, ...entry })
           actionIds = [...next.keys()]
           resolved.set(provider, views)
           refresh()
@@ -145,7 +147,7 @@ export class MenuRegistry {
       select: (id) => {
         const selected = callbacks.get(id)
         if (lifetime.signal.aborted || selected === undefined || selected.provider.lifetime.signal.aborted
-          || selected.action.disabled || selected.action.children !== undefined) return
+          || selected.disabled || selected.action.children !== undefined) return
         const run = selected.action.run
         dispose()
         try { void Promise.resolve(run?.()).catch(() => { this.failed(selected.action.failureLabel) }) }

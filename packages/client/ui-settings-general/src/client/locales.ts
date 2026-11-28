@@ -4,6 +4,7 @@ export type SettingsKey = keyof typeof en
 
 /** English dictionary and translation key set. */
 export const en = {
+  backToChat: 'Back to chat',
   'desktop.channel.title': 'Update channel',
   'desktop.channel.description': 'Stable is suitable for everyday use. Development offers early access to new features but may be unstable.',
   'desktop.channel.stable': 'Stable',
@@ -73,6 +74,7 @@ export const en = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  backToChat: 'Вернуться в чат',
   'desktop.channel.title': 'Канал обновлений',
   'desktop.channel.description': 'Стабильный канал подходит для повседневного использования. Канал разработки позволяет раньше попробовать новые функции, но может быть нестабильным.',
   'desktop.channel.stable': 'Стабильный',

@@ -1,8 +1,8 @@
 /** Keyless real-Web coverage for quote selection, persistence, and uniform reference presentation. */
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
@@ -12,10 +12,10 @@ import { formatSessionReferenceMention } from '@alakai-harness/alakai-session-re
 import { formatQuoteText } from '@alakai-harness/alakai-client-ui-primitives'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  renderSeedFixture, seedSession, watchConsole, webSnapshotMode,
+  readPersistedEvents, renderSeedFixture, seedSession, watchConsole, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
+import { newEnglishPage, openWebFixtureSessionRow, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/rich-text-quotes', import.meta.url))
 const SEED_HEADER = JSON.stringify({
@@ -78,6 +78,18 @@ function quoteHistoryFixture(): string {
     return assigned
   }
   at({ type: 'turn/start', data: { turn: 1 } })
+  at({ type: 'step/start', data: { turn: 1, step: 1 } })
+  at({
+    type: 'system/message',
+    data: {
+      turn: 1, step: 1,
+      message: {
+        id: '{{message:54}}', role: 'system', source: { kind: 'system-prompt' },
+        content: [{ type: 'text', text: 'Quote fixture' }],
+      },
+    },
+    surfaceOp: 'append',
+  })
   at({
     type: 'user/message',
     data: {
@@ -123,11 +135,10 @@ function quoteHistoryFixture(): string {
     type: 'session/title',
     data: {
       title: 'Quote history',
-      messageSeqs: Array.from({ length: 52 }, (_value, index) => index + 1),
+      messageSeqs: Array.from({ length: 52 }, (_value, index) => index + 3),
       source: { kind: 'fallback' },
     },
   })
-  at({ type: 'step/start', data: { turn: 1, step: 1 } })
   at({
     type: 'assistant/message',
     data: {
@@ -218,7 +229,7 @@ async function expectEllipsizedQuote(box: Locator, text: Locator, container: Loc
 }
 
 async function openQuoteSession(page: Page): Promise<void> {
-  await page.locator(`[data-row-key="session:${SESSION_ID}"]`).click()
+  await openWebFixtureSessionRow(page, 'Quote fixtures', SESSION_ID)
 }
 
 async function expectScrollableQuote(page: Page, quote: Locator, text: string): Promise<void> {
@@ -300,33 +311,29 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
       replayFixture: join(replayDir, 'override-only.jsonl'),
       replayOverride,
     })
-    const skillDir = join(scaffold.workspaceCwd, '.agents', 'skills', 'quoted-demo')
-    await mkdir(skillDir, { recursive: true })
-    await writeFile(join(skillDir, 'SKILL.md'), [
-      '---',
-      'name: quoted-demo',
-      'description: Example user-invoked skill',
-      'disable-model-invocation: true',
-      '---',
-      '',
-      'An example skill instruction.',
-      '',
-    ].join('\n'))
+    await scaffold.ctx.plugin({ inject: ['skills'], apply(ctx) {
+      ctx.effect(() => ctx.skills.register({
+        name: 'quoted-demo',
+        description: 'Example user-invoked skill',
+        source: 'runtime',
+        invocation: { modelInvocable: false, userInvocable: true },
+        content: 'An example skill instruction.',
+      }))
+    } })
     const createdAt = Date.now() - 60_000
-    await seedSession(scaffold, quoteHistoryFixture(), SESSION_ID, undefined, { createdAt })
-    await seedSession(scaffold, otherSessionFixture(), OTHER_ID, undefined, { createdAt: createdAt + 1_000 })
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Quote fixtures')
+    await workspace.attachSession(await seedSession(scaffold, quoteHistoryFixture(), SESSION_ID, 'standard', { createdAt }))
+    await workspace.attachSession(await seedSession(scaffold, otherSessionFixture(), OTHER_ID, undefined, { createdAt: createdAt + 1_000 }))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     await pinBrowserClock(page)
-    await page.addInitScript(({ key, value }) => {
+    await page.addInitScript(({ key, value, workspaceId }) => {
       if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
-    }, { key: LEGACY_DRAFT_KEY, value: LEGACY_DRAFT })
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, { key: LEGACY_DRAFT_KEY, value: LEGACY_DRAFT, workspaceId: workspace.id })
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     await openQuoteSession(page)
   }, 120_000)
 
@@ -483,11 +490,14 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     await expect.poll(() => draftQuote.count()).toBe(1)
 
     await page.locator(`[data-row-key="session:${OTHER_ID}"]`).click()
+    await page.locator('[data-message-bubble]').getByText('Other session.', { exact: true }).waitFor()
+    expect(await draftQuote.count()).toBe(0)
     await openQuoteSession(page)
     await expect.poll(() => draftQuote.count()).toBe(1)
 
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await openQuoteSession(page)
     const restoredQuote = page.locator('[data-composer-quote]')
     await expect.poll(() => restoredQuote.count(), { timeout: 15_000 }).toBe(1)
     const restoredPreview = restoredQuote.locator('[data-quote-preview]')
@@ -535,7 +545,9 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     if (await backToBottom.isVisible()) await backToBottom.click()
     await expect.poll(() => backToBottom.isVisible()).toBe(false)
 
-    const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd, {
+      replacements: [[basename(scaffold.workspaceCwd), '{{workspace}}']],
+    })
 
     await draftQuote.getByRole('button', { name: 'Remove quote' }).click()
     const loadEarlier = page.getByRole('button', { name: 'Load earlier' })
@@ -558,7 +570,12 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     } finally {
       await page.setViewportSize(viewport)
     }
-    const beforeOffset = scaffold.ctx.agents.get(SessionId(SESSION_ID))!.session.seq
+    const quotingAgent = scaffold.ctx.agents.get(SessionId(SESSION_ID))!
+    const skill = await scaffold.ctx.skills.get('quoted-demo', {
+      cwd: scaffold.workspaceCwd, scope: quotingAgent, signal: new AbortController().signal,
+    })
+    expect(skill?.name).toBe('quoted-demo')
+    const beforeOffset = quotingAgent.session.seq
     const settled = scaffold.whenTurnSettled()
     await page.getByRole('button', { name: 'Send message' }).click()
     const settledSessionId = await settled
@@ -581,7 +598,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     expect(textAppearance.fontSize).toBe(quoteStyle.fontSize)
     expect(textAppearance.lineHeight).toBe(quoteStyle.lineHeight)
     expect(await longSentQuote.locator('[data-secret], [data-ref-chip], strong').count()).toBe(0)
-    const events = scaffold.ctx.agents.get(settledSessionId)!.session.snapshotEvents(beforeOffset)
+    const events = (await readPersistedEvents(scaffold, settledSessionId)).filter(event => event.seq >= beforeOffset)
     expect(events.some(event => event.type === 'user/message'
       && event.data.source.kind === 'skill-invocation')).toBe(true)
     expect(events.some(event => event.type === 'user/message'
@@ -598,6 +615,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     const persisted = await page.evaluate((key): unknown => JSON.parse(localStorage.getItem(key)!), CURRENT_DRAFT_KEY)
     expect(persisted).toMatchObject({ draft: { text: '', references: [] } })
     await page.reload({ waitUntil: 'load' })
+    await openQuoteSession(page)
     await page.getByText(REPLY, { exact: true }).waitFor({ timeout: 20_000 })
     await expectScrollableQuote(page, longSentQuote, SENT_SYNTAX_TEXT)
     const literalQuote = await captureStableAria(
@@ -628,6 +646,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
         localStorage.setItem(key, JSON.stringify({ draft, view: 'chat', viewRequest: null }))
       }, { key: CURRENT_DRAFT_KEY, draft })
       await page.reload({ waitUntil: 'load' })
+      await openQuoteSession(page)
       const draftQuotes = page.locator('[data-composer-quote] [data-quote-preview]')
       await expect.poll(() => draftQuotes.count()).toBe(2)
       await crossQuoteGap(page, draftQuotes.last(), texts[1]!, 'above')

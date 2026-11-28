@@ -18,12 +18,14 @@ import type { WorkspaceEntityHost } from './entity.ts'
 export { WorkspaceMoveInvalidError } from './entity.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath, realpathNormalize } from './paths.ts'
 import { WorkspaceProjects } from './projects.ts'
-import { WorkspaceScopeError } from './scope-paths.ts'
-import { workspaceDomainSpec, workspaceProjectsDomainSpec } from './spec.ts'
+import { sameDirectoryIdentity, supportsWorkspaceScopeInspection, WorkspaceScopeError } from './scope-paths.ts'
+import { workspaceDomainSpec, workspaceProjectsDomainSpec, workspaceSessionScopesDomainSpec } from './spec.ts'
 import type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
 import type {
   ProjectId as ProjectIdBrand,
+  PreparedSessionPlacement,
   SessionActivity,
+  SessionPlacementRefusal,
   VerifiedWorkspaceScope,
   Workspace,
   WorkspaceId as WorkspaceIdBrand,
@@ -32,13 +34,39 @@ import type {
 } from './types.ts'
 
 export type {
-  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, Workspace,
+  PreparedSessionPlacement, SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
+  SessionPlacementRefusal, Workspace,
   VerifiedWorkspaceScope, WorkspaceDirectoryIdentity, WorkspaceProject, WorkspaceScopeRefusal, WorkspaceScopeRequest,
 } from './types.ts'
 export { workspaceDomainState, workspaceRecord, workspaceDomainSpec } from './spec.ts'
 export type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
 export { realpathNormalize } from './paths.ts'
 export { WorkspaceScopeError } from './scope-paths.ts'
+
+/** A Session's requested placement cannot be reserved, attached, or revalidated. */
+export class SessionPlacementError extends Error {
+  /**
+   * @param sessionId - Session whose placement was refused.
+   * @param reason - Machine-readable refusal without a Host path.
+   * @param options - Cause for Host diagnostics, when available.
+   */
+  constructor(readonly sessionId: SessionId, readonly reason: SessionPlacementRefusal, options?: ErrorOptions) {
+    super(`Session placement refused: ${reason}`, options)
+    this.name = 'SessionPlacementError'
+  }
+}
+
+/**
+ * Compare Host observations by selection, canonical root, and physical identity.
+ * @param left - Previously verified scope.
+ * @param right - Current scope observation.
+ * @returns Whether the same Workspace or project directory was observed.
+ */
+export function sameVerifiedWorkspaceScope(left: VerifiedWorkspaceScope, right: VerifiedWorkspaceScope): boolean {
+  return left.workspaceId === right.workspaceId && left.kind === right.kind
+    && (left.kind === 'workspace' || (right.kind === 'project' && left.projectId === right.projectId))
+    && left.root === right.root && sameDirectoryIdentity(left.identity, right.identity)
+}
 
 /** Identifies one workspace record (see `src/types.ts` for the brand rationale). */
 export type WorkspaceId = WorkspaceIdBrand
@@ -138,6 +166,9 @@ export interface ArchiveSessionOptions {
 declare module '@deepseek-ai/cordis' {
   interface Context {
     workspaceRegistry: WorkspaceRegistry
+    /** Ordinary placement checks provided when the Workspace registry is mounted. */
+    workspaceSessionPlacements: Pick<WorkspaceRegistry,
+      'supportsSessionPlacement' | 'sessionPlacementWorkspace' | 'assertSessionPlacementAttached' | 'verifySessionPlacement' | 'prepareSessionPlacement'>
   }
 
   interface Events {
@@ -195,8 +226,12 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
 export class WorkspaceRegistry extends Service {
   static inject = ['storageDomain', 'sessionPersistence']
 
+  /** Whether this Host can observe directory identity for ordinary placement. */
+  readonly supportsSessionPlacement: boolean = supportsWorkspaceScopeInspection
+
   private table?: KvTable<WorkspaceId, WorkspaceRecord>
   private projects?: WorkspaceProjects
+  private sessionScopes?: KvTable<SessionId, VerifiedWorkspaceScope>
   private global?: DomainGlobal<WorkspaceDomainState>
   private state?: WorkspaceDomainState
   private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()
@@ -208,7 +243,15 @@ export class WorkspaceRegistry extends Service {
 
   private readonly host: WorkspaceEntityHost = {
     table: () => this.requireTable(),
-    candidateMatches: (id, path) => this.sessionPaths.get(id) === path || this.missingSessionPaths.has(id),
+    candidateMatches: (id, workspaceId, path) => {
+      const binding = this.requireSessionScopes().get(id)
+      return binding === undefined
+        ? this.sessionPaths.get(id) === path || this.missingSessionPaths.has(id)
+        : binding.workspaceId === workspaceId && this.headers.has(id)
+    },
+    assertLegacyAttach: (id) => {
+      if (this.requireSessionScopes().get(id) !== undefined) throw new SessionPlacementError(id, 'already-reserved')
+    },
     readSessionHeader: id => this.readSessionHeader(id),
     rememberSessionPath: (id, path) => {
       this.sessionPaths.set(id, path)
@@ -228,6 +271,9 @@ export class WorkspaceRegistry extends Service {
     const projects = await this.ctx.storageDomain.open(workspaceProjectsDomainSpec)
     this.ctx.effect(() => () => projects.close(), 'workspace.projectsDomainClose')
     this.projects = new WorkspaceProjects(projects.table('projects'))
+    const scopes = await this.ctx.storageDomain.open(workspaceSessionScopesDomainSpec)
+    this.ctx.effect(() => () => scopes.close(), 'workspace.sessionScopesDomainClose')
+    this.sessionScopes = scopes.table('bindings')
     this.table = domain.table('workspaces')
     this.global = domain.global
     this.state = domain.global.get()
@@ -246,6 +292,7 @@ export class WorkspaceRegistry extends Service {
     this.validateStoredState(this.requireState())
     this.rebuildEntities()
     this.reportFilteredCandidates()
+    this.ctx.provide('workspaceSessionPlacements', this)
   }
 
   /**
@@ -370,6 +417,130 @@ export class WorkspaceRegistry extends Service {
   resolveScope(request: WorkspaceScopeRequest): Promise<VerifiedWorkspaceScope> {
     return this.enqueueOperation(() =>
       this.requireProjects().resolve(this.requireScopeWorkspace(request.workspaceId), request))
+  }
+
+  /**
+   * Reserve Host-verified placement for an unused Session ID. The caller owns
+   * creation under that ID. A persisted reservation is never reassigned; until
+   * the account write commits, the ID cannot activate an Agent on this Host.
+   * @param sessionId - Fresh, Host-generated Session identity.
+   * @param request - Registered Workspace or project selection.
+   * @param options - Cancellation, expected prior observation, and optional fork source.
+   * @returns The immutable observation and its account-write handle.
+   * @throws {SessionPlacementError} When placement cannot be reserved.
+   */
+  prepareSessionPlacement(
+    sessionId: SessionId,
+    request: WorkspaceScopeRequest,
+    options: {
+      readonly signal?: AbortSignal
+      readonly expected?: VerifiedWorkspaceScope
+      readonly sourceSessionId?: SessionId
+    } = {},
+  ): Promise<PreparedSessionPlacement> {
+    return this.enqueueOperation(async () => {
+      options.signal?.throwIfAborted()
+      const table = this.requireSessionScopes()
+      if (table.get(sessionId) !== undefined || this.ctx.get('sessions')?.get(sessionId) !== undefined
+        || await this.ctx.sessionPersistence.stat(sessionId, options.signal === undefined ? undefined : { signal: options.signal }) !== undefined) {
+        throw new SessionPlacementError(sessionId, 'already-reserved')
+      }
+      const observed = await this.observeSessionScope(sessionId, request, options.expected)
+      const sourceSessionId = options.sourceSessionId
+      if (sourceSessionId !== undefined) this.assertPlacementSource(sourceSessionId, observed)
+      options.signal?.throwIfAborted()
+      const scope = Object.freeze({ ...observed, identity: Object.freeze(observed.identity) })
+      await table.put(sessionId, scope)
+      let attempted = false
+      return {
+        scope,
+        attach: async (signal) => {
+          if (attempted) throw new SessionPlacementError(sessionId, 'already-reserved')
+          attempted = true
+          await this.attachSessionPlacement(sessionId, scope, signal, sourceSessionId)
+        },
+      }
+    })
+  }
+
+  /**
+   * Read the ID of the Workspace a Session reserved, including pending reservations.
+   * @param sessionId - Session identity.
+   * @returns the reserved Workspace, or undefined for an ordinary unbound Session.
+   */
+  sessionPlacementWorkspace(sessionId: SessionId): WorkspaceId | undefined {
+    return this.requireSessionScopes().get(sessionId)?.workspaceId
+  }
+
+  /**
+   * Check the account at a synchronous Agent publication point.
+   * @param sessionId - Session about to activate.
+   * @throws {SessionPlacementError} When a reserved Session is not durably accounted.
+   */
+  assertSessionPlacementAttached(sessionId: SessionId): void {
+    const scope = this.requireSessionScopes().get(sessionId)
+    if (scope === undefined) return
+    if (!this.requireTable().get(scope.workspaceId)?.sessionIds.includes(sessionId)) {
+      throw new SessionPlacementError(sessionId, 'not-attached')
+    }
+  }
+
+  /**
+   * Revalidate the immutable placement against its current registration and directory identity.
+   * @param sessionId - Session whose placement is required.
+   * @returns a fresh Host observation, or undefined when the Session has no reservation.
+   * @throws {SessionPlacementError} When the reserved placement is pending, detached, or no longer verifiable.
+   */
+  async verifySessionPlacement(sessionId: SessionId): Promise<VerifiedWorkspaceScope | undefined> {
+    const scope = this.requireSessionScopes().get(sessionId)
+    if (scope === undefined) return undefined
+    return this.enqueueOperation(async () => {
+      this.assertSessionPlacementAttached(sessionId)
+      const observed = await this.observeSessionScope(sessionId, scope, scope)
+      this.assertSessionPlacementAttached(sessionId)
+      return observed
+    })
+  }
+
+  private attachSessionPlacement(
+    sessionId: SessionId, scope: VerifiedWorkspaceScope, signal?: AbortSignal, sourceSessionId?: SessionId,
+  ): Promise<void> {
+    return this.enqueueOperation(async () => {
+      signal?.throwIfAborted()
+      const workspace = this.entities.get(scope.workspaceId)
+      if (workspace === undefined) throw new SessionPlacementError(sessionId, 'workspace-not-found')
+      await this.readSessionHeader(sessionId)
+      await this.observeSessionScope(sessionId, scope, scope)
+      await workspace.attachPlacedSession(sessionId, () => {
+        signal?.throwIfAborted()
+        if (sourceSessionId !== undefined) this.assertPlacementSource(sourceSessionId, scope)
+      })
+    })
+  }
+
+  private assertPlacementSource(sourceSessionId: SessionId, scope: VerifiedWorkspaceScope): void {
+    const source = this.requireSessionScopes().get(sourceSessionId)
+    if (source === undefined || !sameVerifiedWorkspaceScope(source, scope)) {
+      throw new SessionPlacementError(sourceSessionId, 'identity-changed')
+    }
+    this.assertSessionPlacementAttached(sourceSessionId)
+  }
+
+  private async observeSessionScope(
+    sessionId: SessionId,
+    request: WorkspaceScopeRequest,
+    expected?: VerifiedWorkspaceScope,
+  ): Promise<VerifiedWorkspaceScope> {
+    try {
+      const scope = await this.requireProjects().resolve(this.requireScopeWorkspace(request.workspaceId), request)
+      if (expected !== undefined && !sameVerifiedWorkspaceScope(scope, expected)) {
+        throw new WorkspaceScopeError('identity-changed')
+      }
+      return scope
+    } catch (error: unknown) {
+      if (error instanceof WorkspaceScopeError) throw new SessionPlacementError(sessionId, error.reason, { cause: error })
+      throw error
+    }
   }
 
   /**
@@ -725,6 +896,7 @@ export class WorkspaceRegistry extends Service {
     const state = this.requireState()
     const groupsByPath = new Map<string, SessionHeader[]>()
     for (const header of headers) {
+      if (this.requireSessionScopes().get(header.id) !== undefined) continue
       const path = this.sessionPaths.get(header.id)
       if (path === undefined) continue
       const group = groupsByPath.get(path)
@@ -918,7 +1090,7 @@ export class WorkspaceRegistry extends Service {
     for (const entity of this.entities.values()) {
       const record = this.requireTable().get(entity.id) as WorkspaceRecord
       for (const sessionId of record.sessionIds) {
-        if (this.host.candidateMatches(sessionId, record.path)) continue
+        if (this.host.candidateMatches(sessionId, entity.id, record.path)) continue
         const path = this.sessionPaths.get(sessionId)
         const reason = this.invalidSessionPaths.get(sessionId)
           ?? (this.headers.has(sessionId)
@@ -957,6 +1129,11 @@ export class WorkspaceRegistry extends Service {
   private requireProjects(): WorkspaceProjects {
     if (this.projects === undefined) throw new Error('workspace registry is not started yet')
     return this.projects
+  }
+
+  private requireSessionScopes(): KvTable<SessionId, VerifiedWorkspaceScope> {
+    if (this.sessionScopes === undefined) throw new Error('workspace registry is not started yet')
+    return this.sessionScopes
   }
 
   private requireScopeWorkspace(id: WorkspaceId): Workspace {

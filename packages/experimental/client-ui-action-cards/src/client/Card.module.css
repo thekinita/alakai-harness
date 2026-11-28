@@ -1,7 +1,63 @@
-.card { margin: 16px 0; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); overflow: hidden; background: var(--dsw-alias-bg-layer-1); font-family: var(--dsw-font-family); color: var(--dsw-alias-label-primary); }
-.body { padding: 12px 20px 20px; }
-.title { display: block; font-size: 16px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.text { margin: 8px 0 0; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary); }
-.toggle { margin: 8px 0 0; padding-inline: 0; height: auto; min-height: 24px; font-size: 12px; }
-.status { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
-.footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; }
+.card {
+  min-inline-size: 0;
+  margin-block: var(--gl-spacing-scale-5);
+  border: var(--alakai-hairline-width, 0.5px) solid var(--gl-border-color-default);
+  border-radius: var(--gl-card-border-radius);
+  background: var(--gl-background-color-section);
+  color: var(--gl-text-color-default);
+}
+
+.card:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--gl-focus-ring-outer-color);
+  outline-offset: 2px;
+}
+
+.body {
+  min-inline-size: 0;
+  padding: var(--gl-spacing-scale-5);
+}
+
+.title {
+  display: block;
+  font-size: var(--gl-font-size-lg);
+  font-weight: var(--gl-font-weight-semibold);
+  line-height: var(--gl-line-height-24);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: var(--gl-spacing-scale-3) 0 0;
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-200);
+  line-height: var(--gl-line-height-20);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.toggle { margin-block-start: var(--gl-spacing-scale-2); }
+
+.status,
+.problem {
+  margin: var(--gl-spacing-scale-4) 0 0;
+  font-size: var(--gl-font-size-200);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.status { color: var(--gl-status-neutral-text-color); }
+
+.problem {
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border-inline-start: 2px solid var(--gl-feedback-danger-border-color);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--gl-feedback-danger-background-color);
+  color: var(--gl-feedback-danger-text-color);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--gl-spacing-scale-5);
+  padding-block-start: var(--gl-spacing-scale-4);
+  border-block-start: var(--alakai-hairline-width, 0.5px) solid var(--gl-border-color-default);
+}

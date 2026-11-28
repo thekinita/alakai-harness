@@ -25,12 +25,12 @@ import type { SessionEvent } from '@alakai-harness/alakai-session'
 import {
   assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria,
   compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, recordFixture, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/live-interactions', import.meta.url))
-const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+const FIXTURE = await selectedSessionFixture(join(SNAPSHOT_DIR, 'session.jsonl'))
 // One golden pins the empty mid-turn loading state, one pins the sendable draft
 // state, and the other four capture what remains after cancel, after a
 // non-retryable failure, after retry recovery, and after retry exhaustion.
@@ -489,6 +489,34 @@ describe('web e2e: live-turn interactions (cancel / error / retry)', () => {
       await captureStableAria(page, '[class*="centerCol"]', scaffold!.workspaceCwd), MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
+  }, 120_000)
+
+  it.skipIf(MODE === 'record')('continues a Strict turn with verified placement', async () => {
+    const failure: ReplayEntry = { kind: 'throw', chunks: [], message: 'upstream 503', code: 'SERVER' }
+    const derived = deriveReplayScript(parseSessionLog(await readFile(FIXTURE, 'utf8')))
+    await launch(() => [failure, ...derived], { mode: 'normal', maxRetries: 0 })
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-strict-continuation'))
+    // The recorded response uses no tools. This provider fixtures activation while the Host verifies the real Workspace.
+    scaffold!.ctx.provide('strictWorkspaceActivation', { signal: new AbortController().signal, async prepare() {} })
+    await page.getByRole('button', { name: 'New session', exact: true }).last().click()
+    await page.locator('[data-draft-scope]').click()
+    await page.getByRole('menuitem', { name: 'Workspace root', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Execution mode' }).selectOption('strict')
+    await page.getByRole('button', { name: 'Start a draft', exact: true }).click()
+    await page.locator('[data-session-execution-mode="strict"]').waitFor()
+
+    const { settled } = await sendPrompt()
+    const sessionId = await settled
+    const resume = page.getByRole('button', { name: 'Continue generating', exact: true })
+    await resume.waitFor()
+    const continued = scaffold!.whenTurnSettled()
+    await resume.click()
+    expect(await continued).toBe(sessionId)
+    expect(turnEndReasons(sessionEvents)).toEqual(['error', 'completed'])
+    const retries = sessionEvents.filter(event => event.type === 'user/message' && event.data.source.kind === 'retry')
+    expect(retries).toHaveLength(1)
+    expect(retries[0]?.data).toMatchObject({ content: [], source: { kind: 'retry' } })
+    await resume.waitFor({ state: 'hidden' })
   }, 120_000)
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {

@@ -18,6 +18,31 @@ function source(id: string, search: SearchSource['search'], priority = 0): Searc
 }
 
 describe('search registry', () => {
+  it('keeps partial metadata and retries only failed sources', async () => {
+    const registry = new SearchRegistry({ debounceMs: 0, limit: 20 })
+    registry.registerContext(context({ kind: 'confirmed', workspaceId: workspace('a') }))
+    const metadata = { id: resultId('metadata'), title: 'Metadata', subtitle: '' }
+    const complete = vi.fn<SearchSource['search']>(async () => ({ results: [], hasMore: false }))
+    const chat = vi.fn<SearchSource['search']>()
+      .mockResolvedValueOnce({ results: [metadata], hasMore: undefined, partial: true })
+      .mockResolvedValueOnce({ results: [metadata], hasMore: true })
+    registry.registerSource(source('chat', chat))
+    registry.registerSource(source('other', complete))
+    registry.show()
+    registry.setQuery('query')
+    registry.submit()
+    await flush()
+    expect(registry.getSnapshot().groups[0]).toMatchObject({ status: 'partial', results: [metadata], hasMore: undefined })
+    const settled = registry.getSnapshot().groups[1]
+    registry.retryFailed()
+    expect(registry.getSnapshot().groups[0]?.results).toEqual([metadata])
+    expect(registry.getSnapshot().groups[1]).toBe(settled)
+    await flush()
+    expect(registry.getSnapshot().groups[0]).toMatchObject({ status: 'success', hasMore: true })
+    expect(complete).toHaveBeenCalledOnce()
+    registry.dispose()
+  })
+
   it('requires confirmed scope, orders sources, deduplicates and isolates source failures', async () => {
     const registry = new SearchRegistry({ debounceMs: 0, limit: 2 })
     const scope = context({ kind: 'unselected' })

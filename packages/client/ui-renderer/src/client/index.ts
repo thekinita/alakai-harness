@@ -3,12 +3,12 @@
  * dependencies activate and exposes the mount operation used by the web boot
  * kernel after the complete client roster settles.
  */
-import { createElement, useLayoutEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import type { Context } from '@deepseek-ai/cordis'
 import { createSlotRenderer } from './scoped-slots.tsx'
-import { buildRenderApp } from './app.tsx'
+import { assertApplicationFrame, buildRenderApp } from './app.tsx'
 import { SlotRegistry } from './registry.ts'
 
 export { SlotRegistry } from './registry.ts'
@@ -23,15 +23,21 @@ export type {
 /** Mount operation exposed to the framework-free boot kernel. */
 export interface UiRendererService {
   /**
-   * Mount the assembled application into the supplied element.
+   * Commit the assembled application before replacing any boot page.
    * @param container - Application mount point.
-   * @returns Disposer that unmounts the React root.
+   * @returns Disposer that unmounts React and restores the boot page when present.
+   * @throws If the initial application render fails.
    */
   mount: (container: HTMLElement) => () => void
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
+    /**
+     * The renderer committed its initial application frame.
+     * @mode emit
+     */
+    'ui-renderer/mounted'(): void
     /**
      * An ordinary Slot declaration or entry registration set changed. Factory
      * definitions publish through `subscribeFactory()` instead.
@@ -45,41 +51,50 @@ declare module '@deepseek-ai/cordis' {
     slots: SlotRegistry
     /** Mount face provided after the UI renderer activates. */
     uiRenderer: UiRendererService
+    /** Cold launch intent provided by the served Web carrier. */
+    webLaunch: {
+      /** A requested Session identifier, unchecked until Client catalogs and access are ready. */
+      readonly requestedSession: string | null
+      /** Schedule an action after a committed scene has had a frame to paint. */
+      readonly afterPaint: (callback: () => void) => () => void
+    }
   }
 }
 
 /** Services required before application assembly. */
 export const inject: string[] = []
 
-interface BootSnapshot {
-  className: string
-  html: string
-}
-
-/** Hydrate the kernel-owned loading DOM before replacing it with the application. */
-function BootHandoff(props: { app: () => ReactNode; boot: BootSnapshot }): ReactNode {
-  const [ready, setReady] = useState(false)
-  useLayoutEffect(() => { setReady(true) }, [])
-  if (ready) return props.app()
-  return createElement('div', {
-    className: props.boot.className,
-    'data-alakai-boot': '',
-    dangerouslySetInnerHTML: { __html: props.boot.html },
-  })
-}
-
-/** Mount React while preserving the framework-free boot DOM through hydration. */
-function mountApp(container: HTMLElement, app: () => ReactNode): Root {
+/** Keep the original boot page mounted until React has committed a frame. */
+function mountApp(container: HTMLElement, app: () => ReactNode): () => void {
   const boot = container.querySelector<HTMLElement>(':scope > [data-alakai-boot]')
+  const surface = boot === null ? container : container.ownerDocument.createElement('div')
   if (boot !== null) {
-    return hydrateRoot(container, createElement(BootHandoff, {
-      app,
-      boot: { className: boot.className, html: boot.innerHTML },
-    }))
+    surface.dataset.alakaiApplication = ''
+    container.append(surface)
   }
-  const root = createRoot(container)
-  flushSync(() => { root.render(app()) })
-  return root
+  const root = createRoot(surface)
+  const unmount = (): void => {
+    try {
+      root.unmount()
+    } finally {
+      if (boot !== null) surface.remove()
+    }
+  }
+  try {
+    flushSync(() => { root.render(app()) })
+    if (boot !== null) assertApplicationFrame(surface)
+  } catch (error: unknown) {
+    unmount()
+    throw error
+  }
+  boot?.remove()
+  return () => {
+    try {
+      unmount()
+    } finally {
+      if (boot !== null) container.append(boot)
+    }
+  }
 }
 
 /**
@@ -91,8 +106,9 @@ export function apply(ctx: Context): void {
   slots.install(createSlotRenderer())
   ctx.reflect.provide('uiRenderer', {
     mount: (container: HTMLElement): (() => void) => {
-      const root = mountApp(container, buildRenderApp({ ctx }))
-      return () => { root.unmount() }
+      const dispose = mountApp(container, buildRenderApp({ ctx }))
+      ctx.emit('ui-renderer/mounted')
+      return dispose
     },
   })
 }

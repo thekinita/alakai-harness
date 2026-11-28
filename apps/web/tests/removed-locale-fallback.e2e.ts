@@ -3,7 +3,7 @@ import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import type {} from '@alakai-harness/alakai-settings'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { experimentalBundleDescription, openSettings, saveFailureShot } from './support.ts'
+import { experimentalBundleDescription, openSettings, saveFailureShot , openPluginManager } from './support.ts'
 
 it.each(['zh-CN', 'ja-JP', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR'])(
   'uses English plugin metadata when browser language %s is not shipped', async (language) => {
@@ -21,7 +21,7 @@ it.each(['zh-CN', 'ja-JP', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR'])(
     onTestFailed(() => saveFailureShot(page, `removed-locale-${language}`))
     await page.goto(scaffold.authenticatedUrl)
     await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('en')
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openPluginManager(page, 'en')
     const card = page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-auto-review"]')
     await card.getByText(experimentalBundleDescription('auto-review', 'en'), { exact: true }).waitFor()
     expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')?.value).toEqual({})
@@ -47,7 +47,7 @@ it('resolves an unavailable saved language against the browser without overwriti
   await page.goto(scaffold.authenticatedUrl)
   await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('ru')
   await openSettings(page, 'ru')
-  const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
+  const dialog = page.getByRole('region', { name: 'Настройки', exact: true })
   await dialog.getByRole('button', { name: 'Русский', exact: true }).waitFor()
   expect(scaffold.ctx.settings.describe().find(row => row.ns === 'locale')?.value).toEqual({ preference: 'ja' })
   expect(tripwire.warnings).toEqual([])

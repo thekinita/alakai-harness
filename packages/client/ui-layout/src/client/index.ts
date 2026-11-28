@@ -128,7 +128,7 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
     /** Presentational avatar for the header's account-menu trigger. */
     'shell.header.account': { kind: 'single'; scope: 'root' }
     /** Account and navigation items in the shared avatar menu. */
-    'shell.header.accountActions': { kind: 'list'; scope: 'root' }
+    'shell.header.accountActions': { kind: 'list'; scope: 'root'; owner: HeaderAccountActionOwnerProps }
     /** Ordered header contributions, rendered once with the active placement. */
     'shell.header.contributions': { kind: 'list'; scope: 'root'; owner: HeaderContributionOwnerProps; entryId: HeaderContributionId }
   }
@@ -141,6 +141,12 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
 
 /** Stable identity for a header contribution. */
 export type HeaderContributionId = Branded<'HeaderContributionId'>
+
+/** Presentation supplied to each avatar-menu action. */
+export interface HeaderAccountActionOwnerProps {
+  /** Close the menu and return focus to its trigger after activating an action. */
+  dismiss(): void
+}
 
 /** Placement supplied to each header contribution. */
 export interface HeaderContributionOwnerProps {

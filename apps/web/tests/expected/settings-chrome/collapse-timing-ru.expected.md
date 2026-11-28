@@ -1,3 +1,3 @@
 - menu:
-  - menuitem "回答结束后"
-  - menuitem "下次有新消息时"
+  - menuitem "По завершении"
+  - menuitem "В следующем сообщении"

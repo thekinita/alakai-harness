@@ -1,7 +1,7 @@
 /** Read-only simulation of patch effects; no internal read establishes model observation. */
 import type { Context } from '@deepseek-ai/cordis'
 import { FsError } from '@alakai-harness/alakai-fs'
-import type { FsInfo, FsTarget, FsTargetKey } from '@alakai-harness/alakai-fs'
+import type { FsInfo, FsTarget, FsTargetKey, SessionFileReader } from '@alakai-harness/alakai-fs'
 import { applyHunks } from '@alakai-harness/alakai-fs-patch'
 import type { SandboxExecutionPolicy } from '@alakai-harness/alakai-sandbox'
 import type { ToolExecution } from '@alakai-harness/alakai-tools'
@@ -23,14 +23,15 @@ class Preflight {
   private readonly states = new Map<FsTargetKey, SimulatedFile>()
 
   constructor(
-    private readonly ctx: Context, private readonly sandbox: FsSandboxController, private readonly exec: ToolExecution,
+    private readonly ctx: Context, private readonly filesystem: SessionFileReader,
+    private readonly sandbox: FsSandboxController | undefined, private readonly exec: ToolExecution,
     private readonly policy: SandboxExecutionPolicy | undefined,
   ) {}
 
   private async state(target: FsTarget): Promise<SimulatedFile> {
     const known = this.states.get(target.targetKey)
     if (known) return known
-    const info = await this.ctx.fs.stat(target, this.exec.signal)
+    const info = await this.filesystem.stat(target, this.exec.signal)
     const state = { exists: info !== undefined, info, touched: false }
     this.states.set(target.targetKey, state)
     return state
@@ -64,7 +65,7 @@ class Preflight {
 
   private async content(state: SimulatedFile, target: FsTarget): Promise<string> {
     if (state.content === undefined) {
-      const text = await this.ctx.fs.readText(target, this.exec.signal)
+      const text = await this.filesystem.readText(target, this.exec.signal)
       // readText samples only a prefix for NUL bytes; the mutation path rejects any NUL.
       if (text.includes('\0')) throw new FsError(`cannot patch "${target.displayPath}": binary file`, 'FS_NOT_TEXT')
       state.content = text.replace(/\r\n/g, '\n')
@@ -90,7 +91,7 @@ class Preflight {
     if (operation.kind === 'move' && operation.target.targetKey === operation.destination.targetKey) {
       throw new FsError(`cannot move "${operation.target.displayPath}" to itself`, 'FS_SAME_TARGET')
     }
-    if (operation.kind === 'delete' || operation.kind === 'move') {
+    if (this.sandbox !== undefined && (operation.kind === 'delete' || operation.kind === 'move')) {
       const info = await this.ctx.fs.lstat(operation.rawPath, await sessionResolveOptions(this.ctx, this.exec))
       if (info?.type === 'symlink') return { code: 'PATCH_SYMLINK_SOURCE',
         message: `cannot ${operation.kind} "${operation.target.displayPath}": path is a symbolic link — operate on its target path instead` }
@@ -137,6 +138,7 @@ class Preflight {
  * Collect every independent preflight refusal while simulating only admitted operations.
  * Sandbox containment is the provider's decision at commit, as for write and edit.
  * @param ctx - filesystem service owner; reads never emit observations.
+ * @param filesystem - provider selected for this patch.
  * @param sandbox - model-facing denial mapper.
  * @param exec - observation actor and cancellation signal.
  * @param policy - resolved confinement policy used to label refusals.
@@ -144,10 +146,10 @@ class Preflight {
  * @returns refused operations in patch order; any refusal forbids the commit phase.
  */
 export async function preflightPatch(
-  ctx: Context, sandbox: FsSandboxController, exec: ToolExecution, policy: SandboxExecutionPolicy | undefined,
+  ctx: Context, filesystem: SessionFileReader, sandbox: FsSandboxController | undefined, exec: ToolExecution, policy: SandboxExecutionPolicy | undefined,
   operations: readonly PlannedOperation[],
 ): Promise<PatchRefusal[]> {
-  const preflight = new Preflight(ctx, sandbox, exec, policy)
+  const preflight = new Preflight(ctx, filesystem, sandbox, exec, policy)
   const refusals: PatchRefusal[] = []
   for (const operation of operations) {
     const failure = await preflight.check(operation)

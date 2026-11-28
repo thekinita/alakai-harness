@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold, captureStableAria, compareOrRefreshGolden, webSnapshotMode, watchConsole } from './scaffold.ts'
-import { RU_BROWSER_LOCALE } from './support.ts'
+import { RU_BROWSER_LOCALE , openPluginManager } from './support.ts'
 
 it.each(['network', 'timeout'] as const)('offers a mirror after a GitHub %s, then another way on the mirror, and waits for replacement input', async (failure) => {
   const scratch = await mkdtemp(join(tmpdir(), 'alakai-install-github-'))
@@ -59,8 +59,8 @@ it.each(['network', 'timeout'] as const)('offers a mirror after a GitHub %s, the
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
   await page.waitForSelector('[class*="frame"]')
-  if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
-  await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+  if (await page.getByRole('region', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
+  await openPluginManager(page, 'ru')
   await page.getByRole('button', { name: 'Добавить плагин', exact: true }).click()
   const spec = 'https://github.com/example/dsh-plugin.git'
   const title = failure === 'timeout' ? 'Время ожидания соединения GitHub истекло' : 'Не могу получить доступ к GitHub'
@@ -168,8 +168,8 @@ it("shows the failed check's Git run and complete log in the installation detail
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
   await page.waitForSelector('[class*="frame"]')
-  if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
-  await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+  if (await page.getByRole('region', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
+  await openPluginManager(page, 'ru')
   await page.getByRole('button', { name: 'Добавить плагин', exact: true }).click()
   const spec = 'https://github.com/example/dsh-plugin.git'
   let dialog = page.getByRole('dialog', { name: 'Добавить плагин', exact: true })

@@ -20,3 +20,15 @@ export function buildRenderApp(deps: AssemblyDeps): () => ReactNode {
   const { ctx } = deps
   return () => ctx.slots.renderSlot('root', {})
 }
+
+/**
+ * Reject an empty or failed root Slot before the boot page is withdrawn.
+ * @param surface - Element containing the committed React tree.
+ */
+export function assertApplicationFrame(surface: HTMLElement): void {
+  const frame = surface.querySelector(':scope > [data-slot="root"]')
+  if (frame === null || frame.firstElementChild === null
+    || frame.querySelector(':scope > [data-slot-error="root"]') !== null) {
+    throw new Error('ui-renderer: application frame did not render')
+  }
+}

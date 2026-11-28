@@ -1,22 +1,18 @@
 /* Forge tab body: one scrolling column with the checkout row on top and the
    Session's change request cards below, at the sidebar's 13px row size. */
 .root {
-  --forge-fill: var(--dsw-static-neutral-50);
+  container: forge-panel / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--gl-spacing-scale-3);
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  padding: 12px;
+  padding: var(--gl-spacing-scale-4);
   overflow-y: auto;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   font-size: var(--alakai-content-font-size-secondary, 13px);
   line-height: 20px;
-}
-
-:global(body[data-ds-dark-theme]) .root {
-  --forge-fill: var(--dsw-static-neutral-850);
 }
 
 /* Loading and disconnected states of a panel without state yet. */
@@ -29,30 +25,52 @@
   height: 100%;
   box-sizing: border-box;
   padding: 24px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
   text-align: center;
 }
 
 .disconnected {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  color: var(--dsw-alias-label-secondary);
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border: 1px solid var(--gl-alert-warning-border-color);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--gl-alert-warning-background-color);
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
 }
 
 .checkout {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--gl-spacing-scale-3);
+  border: 1px solid var(--gl-border-color-section);
   border-radius: var(--dsw-radius-sm);
-  background: var(--forge-fill);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--gl-background-color-subtle);
+  color: var(--gl-text-color-subtle);
+  font: inherit;
   font-size: 12px;
   line-height: 18px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.checkout[data-failed] {
+  border-color: var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
+  color: var(--gl-text-color-default);
+  cursor: pointer;
+}
+
+.checkout[data-failed] .checkoutIcon {
+  color: var(--gl-status-warning-text-color);
 }
 
 .checkout:focus-visible {
@@ -63,12 +81,13 @@
 /* The worktree the Session works in is gone. */
 .checkout[data-missing],
 .checkout[data-missing] .checkoutBranch {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-status-warning-text-color);
 }
 
 .checkoutName {
   display: inline-flex;
-  align-items: center;
+  flex: 1 1 14ch;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
   border-radius: var(--dsw-radius-sm);
@@ -76,28 +95,24 @@
 
 .checkoutIcon {
   flex: none;
+  margin-block-start: 2px;
 }
 
 .checkoutBranch {
   min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   font-family: var(--ds-font-family-code);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .checkoutNote {
-  flex: none;
-  margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
 }
 
-/* Smaller than the card actions, with negative block margins, so the row keeps the height of its text;
-   the descendant selector outranks `.iconButton`, which this button also carries. */
 .checkout .checkoutCopy {
-  width: 24px;
-  height: 24px;
-  margin: -3px -4px -3px 0;
+  align-self: flex-start;
 }
 
 .section {
@@ -118,13 +133,11 @@
 .sectionTitle {
   margin: 0;
   min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-heading);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .iconButton {
@@ -138,19 +151,24 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   cursor: pointer;
 }
 
+.iconButton[aria-disabled='true'] {
+  color: var(--gl-button-disabled-foreground-color);
+  cursor: progress;
+}
+
 .iconButton:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
-  .iconButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+  .iconButton:hover:not([aria-disabled='true']) {
+    background: var(--gl-button-default-tertiary-background-color-hover);
+    color: var(--gl-text-color-default);
   }
 }
 
@@ -158,15 +176,22 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border: 1px solid var(--gl-alert-info-border-color);
   border-radius: var(--dsw-radius-sm);
-  background: var(--forge-fill);
-  color: var(--dsw-alias-label-primary);
+  background: var(--gl-alert-info-background-color);
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
+}
+
+.banner[data-tone='warning'] {
+  border-color: var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
 }
 
 .bannerDetail {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
@@ -174,7 +199,7 @@
 
 .bannerCommand {
   max-width: 100%;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-family: var(--ds-font-family-code);
   font-size: 12px;
   line-height: 18px;
@@ -186,18 +211,22 @@
 }
 
 .empty {
-  padding: 32px 16px;
+  padding: var(--gl-spacing-scale-7) var(--gl-spacing-scale-5);
+  border: 1px solid var(--gl-border-color-section);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-background-color-subtle);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .emptyTitle {
   margin: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
 }
 
 .emptyHint {
   margin: 4px 0 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   line-height: 18px;
 }
@@ -213,9 +242,9 @@
 
 .change {
   min-width: 0;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid var(--gl-border-color-section);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--gl-background-color-section);
 }
 
 /* Glyph, title link with the number line below it, then the expanded card's
@@ -239,32 +268,23 @@
 
 .headText {
   display: flex;
-  flex: 1;
+  flex: 1 1 10ch;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--gl-spacing-scale-1);
   min-width: 0;
   padding-top: 1px;
 }
 
 .changeTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-link);
   font-weight: 500;
   line-height: 20px;
   text-decoration: none;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.change:not([data-expanded]) .changeTitle {
-  -webkit-line-clamp: 1;
 }
 
 @media (hover: hover) {
   .changeTitle:hover {
-    color: var(--dsw-alias-label-primary);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -280,11 +300,12 @@
 /* Number line below the title: the status while collapsed, the branches while expanded. */
 .meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
   padding: 1px 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 18px;
@@ -297,29 +318,29 @@
 }
 
 .tinted {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .tinted[data-tone='open'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 /* Orange, because the closed glyph already takes red. */
 .tinted[data-tone='blocked'] {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-status-warning-text-color);
 }
 
 .tinted[data-tone='merged'] {
-  color: var(--dsw-alias-state-done-primary);
+  color: var(--gl-status-brand-text-color);
 }
 
 .tinted[data-tone='closed'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   transition: transform 120ms ease;
 }
 
@@ -329,9 +350,8 @@
 
 .ellipsis {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .diff {
@@ -341,46 +361,47 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 .deleted {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .ci {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .ci[data-tone='error'],
 .flag[data-flag='changesRequested'],
 .flag[data-flag='conflicting'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .flag {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .finished {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .finished[data-tone='merged'] {
-  color: var(--dsw-alias-state-done-primary);
+  color: var(--gl-status-brand-text-color);
 }
 
 /* Read failure or unsupported host below the head, with its one action. */
 .notice {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 0 10px 10px 33px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   line-height: 18px;
 }
@@ -390,10 +411,10 @@
 .rows {
   display: grid;
   /* Edge tracks include each row's padding; labels retain their Chinese width and grow for longer translations. */
-  grid-template-columns: 24px minmax(32px, max-content) minmax(0, 1fr) 22px;
+  grid-template-columns: 24px minmax(0, max-content) minmax(0, 1fr) 22px;
   gap: 2px 10px;
   padding: 4px 6px 6px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--gl-border-color-section);
 }
 
 .row {
@@ -410,7 +431,7 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
   font: inherit;
   text-align: left;
 }
@@ -424,26 +445,26 @@
 }
 
 .rowButton[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--gl-background-color-strong);
 }
 
 @media (hover: hover) {
   .rowButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
 .rowIcon {
   display: inline-flex;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .rowLabel {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .rowChevron {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .rowValue {
@@ -455,19 +476,19 @@
 }
 
 .rowValue[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .rowValue[data-tone='success'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 .rowValue[data-tone='merged'] {
-  color: var(--dsw-alias-state-done-primary);
+  color: var(--gl-status-brand-text-color);
 }
 
 .rowValue[data-tone='closed'] {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 /* The checks menu anchors to the whole row. */
@@ -478,7 +499,7 @@
 }
 
 .checksList {
-  min-width: 280px;
+  min-width: min(280px, calc(100vw - 24px));
 }
 
 .checkItem {
@@ -492,26 +513,26 @@
 .checkTime {
   flex: none;
   margin-left: auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
 }
 
 .checkGlyph {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .pass {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 .fail {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .running {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-status-warning-text-color);
 }
 
 /* The action of an open change request below its rows. */
@@ -529,21 +550,9 @@
   line-height: 20px;
 }
 
-/*
- * The merge action takes the blue button fill, moved toward the label color so its 13px label keeps 4.5:1 contrast
- * in both themes. The doubled class outranks the shared primary fill in any stylesheet order.
- */
 .primaryAction.mergeAction {
-  gap: 6px;
-  padding: 0 10px 0 14px;
-  background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 92%, var(--dsw-alias-label-primary));
-  color: var(--dsw-alias-label-primary-foreground);
-}
-
-@media (hover: hover) {
-  .primaryAction.mergeAction:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 85%, var(--dsw-alias-label-primary));
-  }
+  gap: var(--gl-spacing-scale-2-5);
+  padding-inline-end: var(--gl-spacing-scale-3);
 }
 
 /* A solid caret that points down, and up while the menu is open. */
@@ -566,14 +575,16 @@
 }
 
 .methodNote {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .titleIcon {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .titleText {
@@ -581,4 +592,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@container forge-panel (max-width: 300px) {
+  .changeHead {
+    flex-wrap: wrap;
+  }
+
+  .headText {
+    flex-basis: calc(100% - 28px);
+  }
+
+  .changeHead > .iconButton:first-of-type {
+    margin-inline-start: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .mergeCaret {
+    transition: none;
+  }
 }

@@ -15,7 +15,7 @@ import {
 } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
-const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
+const SEED = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(new URL('./expected/sidebar-alignment/geometry.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
 const ACTION_TARGET_SIZE = 24
@@ -301,7 +301,8 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       else await input.press('Escape')
     }
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
-    await expect.poll(() => page.getByRole('button', { name: 'Account menu', exact: true }).getAttribute('data-collapsed')).toBe('true')
+    const sidebarAccount = page.locator('[data-slot="sidebar"]').getByRole('button', { name: 'Account menu', exact: true })
+    await expect.poll(() => sidebarAccount.getAttribute('data-collapsed')).toBe('true')
     const add = page.getByRole('button', { name: 'Add workspace', exact: true })
     const samples = await add.evaluate(async (button, entry) => {
       const header = button.closest<HTMLElement>('[class*="sectionHeader"]')
@@ -526,7 +527,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     ] : []
     try {
       if (signedIn) await page.reload({ waitUntil: 'load' })
-      const accountButton = page.getByRole('button', { name: 'Account menu', exact: true })
+      const accountButton = page.locator('[data-slot="sidebar"]').getByRole('button', { name: 'Account menu', exact: true })
       await expect.poll(() => accountButton.getAttribute('data-signed-out')).toBe(String(!signedIn))
       const measure = () => accountButton.evaluate((element) => {
         const button = element.getBoundingClientRect()

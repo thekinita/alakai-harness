@@ -33,6 +33,10 @@ export type AgentPresetSettingsKey =
   | 'createPluginChecking'
   | 'createPluginUnavailable'
   | 'createPluginMissing'
+  | 'rosterLoading'
+  | 'rosterEmpty'
+  | 'retryRoster'
+  | 'readDescription'
 
 /** English copy. */
 export const en: Record<AgentPresetSettingsKey, string> = {
@@ -76,6 +80,10 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   createPluginChecking: 'Checking whether Creator mode is available',
   createPluginUnavailable: 'Temporarily unavailable. Reopen this menu to retry',
   createPluginMissing: 'Creator mode is not included in this configuration',
+  rosterLoading: 'Loading agent presets…',
+  rosterEmpty: 'No agent presets are available.',
+  retryRoster: 'Retry loading presets',
+  readDescription: 'Read full description',
 
 }
 
@@ -127,5 +135,9 @@ export const ru = {
   createPluginChecking: 'Проверка доступности режима Creator',
   createPluginUnavailable: 'Временно недоступен. Откройте это меню еще раз, чтобы повторить попытку.',
   createPluginMissing: 'Режим Creator не включен в эту конфигурацию.',
+  rosterLoading: 'Загрузка режимов агента…',
+  rosterEmpty: 'Нет доступных режимов агента.',
+  retryRoster: 'Повторить загрузку режимов',
+  readDescription: 'Читать полное описание',
 
 } satisfies Record<keyof typeof en, string>

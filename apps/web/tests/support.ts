@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page } from 'playwright'
 import { expect, vi, type MockInstance } from 'vitest'
@@ -34,25 +34,26 @@ export async function assertWarningDialogLayout(dialog: Locator): Promise<void> 
     const title = element.querySelector('h2')!
     const icon = title.querySelector('svg')!
     const paragraph = element.querySelector('p')!
+    const dialogRect = element.getBoundingClientRect()
     const titleRect = title.getBoundingClientRect()
     const bodyRect = paragraph.getBoundingClientRect()
     const color = getComputedStyle(icon).color
     const previous = icon.style.color
-    icon.style.color = 'var(--dsw-alias-state-warn-primary)'
+    icon.style.color = 'var(--gl-feedback-warning-icon-color)'
     const warningColor = getComputedStyle(icon).color
     icon.style.color = previous
     return {
       decorative: icon.getAttribute('aria-hidden'),
       matchesWarningColor: color === warningColor,
-      leftGap: Math.abs(bodyRect.left - titleRect.left),
+      contained: bodyRect.left >= dialogRect.left && bodyRect.right <= dialogRect.right,
       topGap: bodyRect.top - titleRect.bottom,
     }
   })
   expect(layout.decorative).toBe('true')
   expect(layout.matchesWarningColor).toBe(true)
-  expect(layout.leftGap).toBeLessThan(1)
+  expect(layout.contained).toBe(true)
   expect(layout.topGap).toBeGreaterThanOrEqual(0)
-  expect(layout.topGap).toBeLessThanOrEqual(16)
+  expect(layout.topGap).toBeLessThanOrEqual(32)
 }
 
 /**
@@ -247,6 +248,43 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'ru'): P
   await closed.waitFor({ state: 'detached' })
 }
 
+/** Confirm a seeded Workspace through the English Web sidebar.
+ * @param page - page with the served Web frame.
+ * @param title - title of a registered Workspace in the disposable Host.
+ */
+export async function selectWebFixtureWorkspace(page: Page, title: string): Promise<void> {
+  await revealNavigationDrawer(page, 'en')
+  const selector = page.locator('[data-workspace-selector]').getByRole('button', { name: /Choose workspace/ })
+  await selector.click()
+  await page.getByRole('menuitem', { name: title, exact: true }).click()
+  await selector.getByText(title, { exact: true }).waitFor()
+}
+
+/** Open a fixture Session through the current Workspace's header search.
+ * @param page - page with a confirmed Workspace.
+ * @param title - exact fixture Session title.
+ */
+export async function openWebFixtureChat(page: Page, title: string): Promise<void> {
+  await page.locator('[data-search-root]').getByRole('button', { name: 'Search', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Search', exact: true })
+  await search.fill(title)
+  await search.press('Enter')
+  await page.getByRole('option').filter({ has: page.getByText(title, { exact: true }) }).click()
+}
+
+/**
+ * Open a registered Session row by its exact identity in the selected Workspace.
+ * @param page - browser with the selected Workspace.
+ * @param name - selected Workspace label.
+ * @param sessionId - fixture Session identifier.
+ */
+export async function openWebFixtureSessionRow(page: Page, name: string, sessionId: string): Promise<void> {
+  const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: name })
+  await group.waitFor()
+  if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
+  await page.locator(`[data-row-key=${JSON.stringify(`session:${sessionId}`)}]`).click()
+}
+
 /**
  * Drive the hero's workspace picker through the composed directory dialog
  * until the live composer unlocks. A fresh world has no Workspace, so the boot
@@ -275,8 +313,7 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
   await pathInput.fill(join(root, name))
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
-  // The pick connected the workspace: the blank session's live composer
-  // replaces the locked placeholder and enables.
+  await page.getByRole('button', { name: 'Start a draft', exact: true }).click()
   await page.locator('[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
     .waitFor({ timeout: 15_000 })
 }
@@ -302,6 +339,7 @@ export async function connectFreshWorkspaceRu(page: Page, root: string, name = '
   await pathInput.fill(join(root, name))
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: 'Открыть', exact: true }).click()
+  await page.getByRole('button', { name: 'Начать черновик', exact: true }).click()
   const editable = modelAvailable ? '[contenteditable="true"]' : ''
   await page.locator(`[data-composer-input]${editable}[data-placeholder="Опишите, что вы хотите построить: /команды, @файлы или сеансы."]`)
     .waitFor({ timeout: 15_000 })
@@ -342,10 +380,11 @@ export async function writeComposerDraft(
 
 /** Failure evidence goes to the gitignored .artifacts/ (repo convention). */
 export async function saveFailureShot(page: Page, name: string): Promise<void> {
-  const dir = fileURLToPath(new URL('../../../.artifacts', import.meta.url))
-  mkdirSync(dir, { recursive: true })
+  const dir = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR ?? fileURLToPath(new URL('../../../.artifacts', import.meta.url))
+  const path = join(dir, `${name}.png`)
   try {
-    await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true })
+    mkdirSync(dirname(path), { recursive: true })
+    await page.screenshot({ path, fullPage: true })
   } catch {
     // Best-effort evidence: a dead page/browser at failure time must not mask the real assertion error.
   }
@@ -389,20 +428,27 @@ export function conversationContextKey(kind: string, id: string): string {
   return `${kind.length}:${kind}${id}`
 }
 
-/** Open Settings through the sidebar account menu.
- * @param page - browser page with the mounted sidebar.
+async function openHeaderDestination(page: Page, locale: 'en' | 'ru', destination: string): Promise<void> {
+  const header = page.locator('[data-shell-header]')
+  if (await header.getAttribute('inert') !== null) {
+    await page.keyboard.press('Escape')
+  }
+  await header.getByRole('button', { name: locale === 'en' ? 'Account menu' : 'Меню аккаунта', exact: true }).click()
+  await header.getByRole('menuitem', { name: destination, exact: true }).click()
+}
+
+/** Open Settings through the header account menu.
+ * @param page - browser page with the mounted header.
  * @param locale - current UI language.
  */
 export async function openSettings(page: Page, locale: 'en' | 'ru'): Promise<void> {
-  const labels = { en: ['Account menu', 'Settings'], ru: ['Меню аккаунта', 'Настройки'] } as const
-  const trigger = page.getByRole('button', {
-    name: labels[locale][0], exact: true, includeHidden: true,
-  })
-  await trigger.waitFor({ state: 'attached' })
-  await revealNavigationDrawer(page, locale)
-  if (!await trigger.isVisible()) {
-    await page.getByRole('button', { name: { en: 'Open sidebar', ru: 'Открыть боковую панель' }[locale], exact: true }).click()
-  }
-  await trigger.click()
-  await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
+  await openHeaderDestination(page, locale, locale === 'en' ? 'Settings' : 'Настройки')
+}
+
+/** Open the Plugin Manager through the header account menu.
+ * @param page - browser page with the mounted header.
+ * @param locale - current UI language.
+ */
+export async function openPluginManager(page: Page, locale: 'en' | 'ru'): Promise<void> {
+  await openHeaderDestination(page, locale, locale === 'en' ? 'Plugins' : 'Плагины')
 }

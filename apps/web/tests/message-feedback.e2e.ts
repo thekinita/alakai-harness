@@ -2,6 +2,7 @@
 // cold-seeded, settled two-turn transcript avoids model calls while exercising
 // message ratings and the Session Header dialog against the Host's canonical log.
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -11,11 +12,11 @@ import {
   acknowledgeReloadConnectionLoss, launchWebScaffold,
   seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, scrollIntoView } from './support.ts'
+import { newEnglishPage, openWebFixtureSessionRow, saveFailureShot, scrollIntoView } from './support.ts'
 
 // Borrowed read-only: this scenario needs any settled assistant message to
 // address, not a new recording (message-actions / sidebar-scrollbar pattern).
-const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
+const SEED = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
 const SEED_ID = 'message-feedback-web-e2e'
 const POSITIVE_NOTE = 'Clear and complete.'
@@ -29,10 +30,14 @@ describe('web e2e: durable per-message feedback', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({})
-    await seedSession(scaffold, await readFile(SEED, 'utf8'), SEED_ID)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Feedback fixture')
+    await workspace.attachSession(await seedSession(scaffold, await readFile(SEED, 'utf8'), SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
   }, 120_000)
@@ -42,19 +47,8 @@ describe('web e2e: durable per-message feedback', () => {
     await scaffold?.close()
   })
 
-  /**
-   * Open the seeded transcript. The first treeitem is the collapsible group
-   * row; the session itself is the row beneath it. The group is already
-   * expanded on a fresh load, so clicking it unconditionally would collapse it
-   * and hide the session row.
-   */
   async function openSeededSession(): Promise<void> {
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    if (await groupRow.getAttribute('aria-expanded') !== 'true') await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 15_000 })
-    await sessionRow.click()
+    await openWebFixtureSessionRow(page, 'Feedback fixture', SEED_ID)
   }
 
   it.skipIf(MODE === 'record')('submits both ratings through the dialog, persists the Dislike, then retracts it', async () => {
@@ -73,9 +67,25 @@ describe('web e2e: durable per-message feedback', () => {
     const dialog = page.getByRole('dialog', { name: 'Submit feedback' })
     await dialog.waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Stability and speed', exact: true }).click()
-    await dialog.getByRole('textbox', { name: 'Feedback details' }).fill(POSITIVE_NOTE)
+    const positiveDetails = dialog.getByRole('textbox', { name: 'Feedback details' })
+    await positiveDetails.fill(POSITIVE_NOTE)
+    await page.route('**/api/messageFeedback/put', async route => {
+      const { rpcId } = route.request().postDataJSON() as { rpcId: string }
+      await route.fulfill({ json: { type: 'server-response', rpcId,
+        result: { ok: false, error: { code: 'gateway/internal', message: 'Synthetic feedback write refusal', details: {} } },
+      } })
+    }, { times: 1 })
     await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+    await dialog.getByRole('alert').filter({ hasText: 'Could not save feedback' }).waitFor()
+    expect(await positiveDetails.inputValue()).toBe(POSITIVE_NOTE)
+    expect(await dialog.getByRole('button', { name: 'Stability and speed', exact: true }).getAttribute('aria-pressed')).toBe('true')
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+    const capture = process.env.ALAKAI_P10_CAPTURE_DIR
+    if (capture !== undefined) await page.screenshot({ path: join(capture, 'message-feedback-retry-en-390-light.png') })
+    await dialog.getByRole('button', { name: 'Retry', exact: true }).press('Enter')
     await expect.poll(() => dialog.count(), { timeout: 10_000 }).toBe(0)
+    await page.setViewportSize({ width: 1680, height: 1000 })
     await page.getByRole('alert').filter({ hasText: 'Thanks for your feedback' }).waitFor({ timeout: 10_000 })
     const rated = page.getByRole('button', { name: 'Remove rating' }).first()
     await expect.poll(() => rated.getAttribute('aria-pressed'), { timeout: 10_000 }).toBe('true')

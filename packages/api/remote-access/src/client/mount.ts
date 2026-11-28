@@ -28,6 +28,8 @@ export type RemoteEndpoint = Extract<keyof TypertRemoteMap, string>
 
 /** Client access answers over the calling Peer's snapshot; it never issues a request. */
 export interface ClientRemoteAccess {
+  /** Changes to the caller's access snapshot, for queries that span several resources. */
+  readonly changes: HostObservable<number>
   /**
    * Whether the current Peer may call `action` on one resource.
    * True for the owner; false without a baseline and after a non-owner
@@ -84,6 +86,7 @@ type IncrementFrame = Exclude<RemoteAccessFrame, { type: 'baseline' }>
 
 /** The `remoteAccess` Client service over one snapshot owner. */
 class ClientRemoteAccessService extends Service implements ClientRemoteAccess {
+  get changes(): HostObservable<number> { return this.state.changes }
   /**
    * @param ctx - Client Context the service is provided on.
    * @param state - snapshot owner answering every source.

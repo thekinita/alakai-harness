@@ -143,6 +143,30 @@ it('opens cyclic raw nodes, contains formatter errors, and permits closing and r
   expect(reopened.getByText('$:').closest('ul')!.textContent).toContain('[Circular]')
 })
 
+it('reaches offscreen rows by keyboard and returns focus after inspecting one', () => {
+  const rows = createSnapshotStore<readonly InspectorRow[]>(Array.from({ length: 1000 }, (_, index) => ({ key: `row-${index}`, depth: 0 })))
+  const ui = render(<InspectorTable title="Virtual rows" flash={false} showTime={false} useRows={bindSnapshotSelector(rows)}
+    useRecord={(key: string) => ({ type: key, identity: key, location: '', value: { message: `Payload for ${key}` } })}
+    typeOf={key => key} useSession={bindSnapshotSelector(createSnapshotStore(sessionSnapshot('row-focus' as SessionId)))}
+    loadOlder={async () => {}} t={makeTranslate(en)} />)
+  const initialRow = ui.getAllByRole('button').find(button => button.textContent?.startsWith('row-'))!
+  act(() => { initialRow.focus() })
+  fireEvent.keyDown(initialRow, { key: 'End' })
+  const last = ui.getByRole('button', { name: 'row-999' })
+  expect(document.activeElement).toBe(last)
+  fireEvent.keyDown(last, { key: 'ArrowUp' })
+  const previous = ui.getByRole('button', { name: 'row-998' })
+  expect(document.activeElement).toBe(previous)
+  fireEvent.click(previous, { detail: 0 })
+  const close = ui.getByRole('button', { name: 'Close' })
+  expect(document.activeElement).toBe(close)
+  expect(ui.getByText('"Payload for row-998"')).toBeTruthy()
+  fireEvent.keyDown(close, { key: 'Escape' })
+  expect(document.activeElement).toBe(ui.getByRole('button', { name: 'row-998' }))
+  expect(ui.queryByRole('button', { name: 'Close' })).toBeNull()
+  expect(ui.getAllByRole('row').length).toBeLessThan(100)
+})
+
 it('shows the complete row identity in a tooltip outside the table clipping area', () => {
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
@@ -162,6 +186,8 @@ it('shows the complete row identity in a tooltip outside the table clipping area
   }
   const ui = render(<InspectorTable {...props} />)
   const id = ui.getByText(identity)
+  Object.defineProperty(id, 'scrollWidth', { value: 200 })
+  Object.defineProperty(id, 'clientWidth', { value: 44 })
   fireEvent.pointerEnter(id)
   const tooltip = ui.getByRole('tooltip', { hidden: true })
   expect(tooltip.textContent).toBe(identity)
@@ -187,7 +213,7 @@ it('handles empty history, pagination retry, loading state, and removal of the s
   const ui = render(<InspectorTable {...props} />)
   expect(ui.getByText(en['table.empty'])).toBeTruthy()
   await act(async () => { fireEvent.click(ui.getByRole('button', { name: en['table.older'] })) })
-  expect(ui.getByRole('alert').textContent).toContain('page unavailable')
+  expect(ui.getByRole('alert').textContent?.trim()).toBe(en['table.loadFailed'])
   fireEvent.click(ui.getByRole('button', { name: en['table.older'] }))
   act(() => { session.set({ ...session.getSnapshot(), loadingOlder: true }) })
   expect((ui.getByRole('button', { name: en['table.loading'] }) as HTMLButtonElement).disabled).toBe(true)

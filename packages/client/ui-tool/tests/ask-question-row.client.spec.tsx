@@ -386,9 +386,10 @@ describe('AskQuestionRow', () => {
   })
 
   it('expands a successful result as paired questions and readable answer lines', () => {
+    const answer = `${'Keep the API small. '.repeat(80)}End of answer.`
     render(<AskQuestionRow {...rowProps(resultNode(READABLE_ARGS, answers([
       { id: 'scope', selected: ['alakai-harness'] },
-      { id: 'goal', selected: ['Develop a feature'], custom: 'Keep the API small' },
+      { id: 'goal', selected: ['Develop a feature'], custom: answer },
       { id: 'notes', selected: [] },
     ])))} />)
 
@@ -396,7 +397,7 @@ describe('AskQuestionRow', () => {
 
     expect(screen.getByText('What do you want to accomplish?')).toBeTruthy()
     expect(screen.getByText('Develop a feature')).toBeTruthy()
-    expect(screen.getByText('Keep the API small')).toBeTruthy()
+    expect(screen.getByText(answer)).toBeTruthy()
     expect(screen.getByText('Which project should this apply to?')).toBeTruthy()
     expect(screen.getByText('alakai-harness')).toBeTruthy()
     expect(screen.getByText('Anything else?')).toBeTruthy()
@@ -627,6 +628,16 @@ describe('AskQuestionRow', () => {
     expect(view.container.querySelector('[data-state="error"]')).not.toBeNull()
     expect(view.container.querySelector('[data-state="error"] svg')).not.toBeNull()
     expect(screen.getByText(ARGS)).toBeTruthy()
+  })
+
+  it('shows a question failure before expansion and retains its complete input and error', () => {
+    const output = `Question service unavailable\n${'recorded failure detail '.repeat(200)}`
+    const view = render(<AskQuestionRow {...rowProps(resultNode(READABLE_ARGS, output, { isError: true }))} />)
+    expect(screen.getByText('Question service unavailable')).toBeTruthy()
+    expect(screen.queryByText(READABLE_ARGS)).toBeNull()
+    fireEvent.keyDown(screen.getByRole('button', { expanded: false }), { key: 'Enter' })
+    expect(view.getByText(/"question": "What do you want to accomplish\?"/)).toBeTruthy()
+    expect(view.container.querySelector('[data-error]')?.textContent).toBe(output)
   })
 
   it('window-truncated result (call head lost) falls back to the callId summary', () => {

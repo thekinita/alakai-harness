@@ -62,7 +62,7 @@
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
+    "@alakai-harness/alakai-agent": "workspace:*",
     "@alakai-harness/alakai-api-gateway": "workspace:*",
     "@alakai-harness/alakai-api-remote-access": "workspace:*",
     "@alakai-harness/alakai-client-connection": "workspace:*",
@@ -73,7 +73,8 @@
     "@alakai-harness/alakai-sandbox-policy": "workspace:*",
     "@alakai-harness/alakai-session": "workspace:*",
     "@alakai-harness/alakai-session-persistence": "workspace:*",
-    "@alakai-harness/alakai-util-workspace-path": "workspace:*"
+    "@alakai-harness/alakai-util-workspace-path": "workspace:*",
+    "@deepseek-ai/cordis": "workspace:~"
   },
   "files": [
     "locale/*.json",

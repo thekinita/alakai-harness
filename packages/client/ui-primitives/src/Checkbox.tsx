@@ -1,13 +1,14 @@
 /** Controlled native checkbox with a caller-owned visible and accessible label. */
 
 import clsx from 'clsx'
+import type { ReactNode } from 'react'
 import css from './Checkbox.module.css'
 
 /**
  * Render a labeled checkbox with native keyboard and form semantics.
  * @param props.checked - current checked state.
  * @param props.onChange - receives the requested checked state.
- * @param props.label - localized visible and accessible label.
+ * @param props.label - localized visible and accessible label with optional noninteractive inline content.
  * @param props.disabled - whether the control refuses changes.
  * @param props.title - optional localized hover text.
  * @param props.className - extra class for the label's placement.
@@ -17,7 +18,7 @@ import css from './Checkbox.module.css'
 export function Checkbox({ checked, onChange, label, disabled = false, title, className, modalAutofocus = false }: {
   checked: boolean
   onChange: (next: boolean) => void
-  label: string
+  label: ReactNode
   disabled?: boolean
   title?: string | undefined
   className?: string | undefined

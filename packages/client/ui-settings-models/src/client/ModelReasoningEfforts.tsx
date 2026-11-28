@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { IconPlusOutlineRegular, IconTrashOutlineRegular, Switch, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconPlusOutlineRegular, IconTrashOutlineRegular, Switch, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { DeepSeekModelDraft } from './DeepSeekModelsEditor.tsx'
 import { modelDrafts } from './DeepSeekModelsEditor.tsx'
 import type { ModelsKey } from './locales.ts'
@@ -231,15 +231,16 @@ export function ModelReasoningEfforts({ model, levels, position, disabled, t, on
             {refused
               ? <p className={styles['error']}>{t('modelReasoningValueRequired')}</p>
               : missingLevel ? <p className={styles['error']}>{t('modelReasoningNeedsLevel')}</p> : null}
-            <button
-              type="button"
-              className={styles['addModelButton']}
+            <Button
+              variant="outline"
+              size="sm"
+              className={styles['addModelAction']}
               disabled={disabled || levels.every(level => used.includes(level))}
               onClick={() => { addLevel(entries) }}
             >
               <IconPlusOutlineRegular size={14} />
               {t('modelReasoningAdd')}
-            </button>
+            </Button>
           </>
         )}
     </div>

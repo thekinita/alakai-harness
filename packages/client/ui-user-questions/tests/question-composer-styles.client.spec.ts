@@ -108,4 +108,11 @@ describe('QuestionComposer long-copy layout', () => {
     ]))
     expect(declarations('.questionTitle')).toContain('flex-shrink: 0')
   })
+
+  it('allows long choice labels and keeps feedback above the actions in narrow cards', () => {
+    expect(declarations('.optionLabel')).toEqual(expect.arrayContaining(['min-width: 0', 'overflow-wrap: anywhere']))
+    const narrow = /@container \(max-width: 400px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
+    expect(narrow).toMatch(/\.feedback\s*\{\s*grid-area: 1 \/ 1 \/ 2 \/ -1;/)
+    expect(narrow).toMatch(/\.footerActions\s*\{\s*grid-area: 2 \/ 2;/)
+  })
 })

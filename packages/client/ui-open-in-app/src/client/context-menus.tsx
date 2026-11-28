@@ -62,9 +62,9 @@ export function registerContextMenus(
   ctx.effect(() => ctx.contextMenus.register({
     id: 'open-in-app.directory', target: 'directory', order: 100,
     resolve: async ({ sessionId, path }, signal) => {
-      await paths.load()
       const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
       const absolutePath = resolveWorkspacePath(cwd, path)
+      await paths.load()
       signal.throwIfAborted()
       return [
         { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
@@ -80,6 +80,8 @@ export function registerContextMenus(
     id: 'open-in-app.file', target: 'file', order: 100,
     resolve: async (target, signal) => {
       const { sessionId, path, line } = target
+      const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
+      const fallbackPath = resolveWorkspacePath(cwd, path)
       await paths.load()
       const absolutePath = await resolvePath(sessionId, path, signal)
       const available = absolutePath !== undefined
@@ -105,8 +107,7 @@ export function registerContextMenus(
           ...absolutePath === undefined || application === undefined ? {} : { run: () => open(absolutePath, 'open', application.id) } },
         { id: 'copyPath', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyPath'),
           run: async () => {
-            const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
-            await navigator.clipboard.writeText(absolutePath ?? resolveWorkspacePath(cwd, path))
+            await navigator.clipboard.writeText(absolutePath ?? fallbackPath)
             ctx.contextMenus.notify(t('menu.copied'), true)
           } },
       ]

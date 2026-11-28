@@ -22,6 +22,8 @@ This low-level Win32 process library is consumed by the Windows ACL sandbox and 
 <a id="behavior"></a>
 ## Behavior
 
+The Session filesystem uses Win32 leases to pin plain directory ancestors and single-link regular files during access. Directory leases withhold delete sharing. Regular-file leases also withhold write sharing. On volumes supporting Transactional NTFS, the filesystem can replace a regular file's default stream, delete the observed file, or publish a destination stream and remove the source in one transaction. Native handles guard the observed revisions. Authority loss before commit discards the change.
+
 - **One reusable ABI owner** — `abi.ts` owns the Win32 constants and x64 layout values consumed by both process paths. `ffi.ts` lazily loads `kernel32.dll` and `advapi32.dll`, verifies `STARTUPINFOW` and `PROCESS_INFORMATION`, exposes typed operations and error formatting, and lets sandbox policy bind its remaining APIs through the same loaded libraries.
 - **Restricted-token creation** — `RestrictedProcessSpawnOptions` requires the sandbox's primary token and uses `CreateProcessAsUserW`. Piped and inherited-stdio paths share command-line quoting, cwd, the restricted-token null-environment policy, checked return values, and handle cleanup.
 - **Piped process primitive** — `spawnPipedProcess()` creates anonymous stdin/stdout/stderr pipes, closes stdin immediately, returns the two read ends, and leaves process waiting and pipe draining to the caller. Every partial failure closes the handles already owned by the operation, and every Koffi out-parameter or struct allocation is freed after its Win32 lifetime.

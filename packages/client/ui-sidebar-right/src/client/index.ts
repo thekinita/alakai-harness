@@ -33,7 +33,8 @@ import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
 import type {} from '@alakai-harness/alakai-client-ui-session/client'
 import type { ILayout } from '@alakai-harness/alakai-client-ui-layout/client'
 import type {} from '@alakai-harness/alakai-client-ui-layout/client'
-import type {} from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { WebStartupState } from '@alakai-harness/alakai-client-ui-conversation/client'
+import type { HostObservable } from '@alakai-harness/alakai-client-ui-slots'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
 import type {} from './contract/slots.ts'
 import { GuideBody, type GuideInjected } from './tabs/guide/GuideBody.tsx'
@@ -115,13 +116,27 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const tabs = new SidebarRightTabRegistry(ctx)
   const views = new SidebarSessionViews(ctx.sessions)
+  const current = ctx.uiSession.adapter.current
+  let workspace: HostObservable<WebStartupState> | undefined
+  const recoveryActive = (): boolean => {
+    const recovery = workspace?.getSnapshot().recoverySessionId
+    return recovery !== undefined && recovery === current.getSnapshot().key
+  }
+  const syncViews = (): void => {
+    views.select(recoveryActive() ? undefined : current.getSnapshot().key as SessionId | undefined)
+  }
   ctx.effect(() => {
-    const current = ctx.uiSession.adapter.current
-    const sync = (): void => { views.select(current.getSnapshot().key as SessionId | undefined) }
-    const unsubscribe = current.subscribe(sync)
-    sync()
+    const unsubscribe = current.subscribe(syncViews)
+    syncViews()
     return () => { unsubscribe(); views.dispose() }
   }, 'ui-sidebar-right: retained Session views')
+  ctx.inject(['uiWorkspace'], (scope) => {
+    const navigation = scope.get('uiWorkspace') as { readonly webStartup?: HostObservable<WebStartupState> } | undefined
+    workspace = navigation?.webStartup
+    const unsubscribe = workspace?.subscribe(syncViews)
+    syncViews()
+    return () => { unsubscribe?.(); workspace = undefined; syncViews() }
+  })
   const layout: ILayout = ctx.layout
   // The automatic fullscreen rule as the seats last rendered it: the frame
   // hands them its width as owner props, and every seat reports the same rule.
@@ -131,6 +146,7 @@ export function apply(ctx: ClientContext): void {
     (address, signal) => { ctx.resources.pin(address, signal) },
     {
       autoFullscreen: () => autoFullscreen,
+      recoveryActive,
       openWithFocus: (sessionId, open) => { openWithPaneFocus(document, sessionId, open) },
       closeWithFocus: (sessionId, paneId, close) => { closeWithPaneFocus(document, sessionId, paneId, close) },
     },

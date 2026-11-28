@@ -7,18 +7,18 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import type {} from '@alakai-harness/alakai-workspace-changes'
-import type { ChangesSummary } from '@alakai-harness/alakai-client-ui-deliverables/src/changes.ts'
+import type { ChangesDiff, ChangesSummary } from '@alakai-harness/alakai-client-ui-deliverables/src/changes.ts'
 import { deriveReplayScript, parseSessionLog } from '@alakai-harness/alakai-llm-replay'
 import { PartialArguments } from '@alakai-harness/alakai-util-values'
 import {
   assertFinalWorkspaceSnapshot, captureExpandedTurnProcessAria, compareOrRefreshGolden,
-  fixtureUserPrompts, launchWebScaffold, recordFixture, watchConsole,
+  fixtureUserPrompts, launchWebScaffold, recordFixture, seedSession, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { openSettings, connectFreshWorkspaceRu, expandOwningTurnProcess, RU_BROWSER_LOCALE } from './support.ts'
+import { openSettings, connectFreshWorkspaceRu, expandOwningTurnProcess, openWebFixtureSessionRow, RU_BROWSER_LOCALE } from './support.ts'
 
 const DIR = fileURLToPath(new URL('../../../snapshots/web/changed-files-turn', import.meta.url))
-const FIXTURE = join(DIR, 'session.v3.jsonl')
+const FIXTURE = join(DIR, 'session.v4.jsonl')
 const MODE = webSnapshotMode()
 const PROMPT = '不用先查看目录，直接做四件事：把 intro.md 里的标题「示例项目」改成「项目说明」，新建 src/util.ts 导出一个两数相加的 add 函数，新建 app.local 写一行 mode=demo，最后用 bash 在 notes.txt 末尾追加一行 done。'
 
@@ -77,8 +77,11 @@ describe('web e2e: a git workspace turn ends with its changed files', () => {
     }
     scaffold = await launchWebScaffold({
       developerTools: false,
-      compareReplaySession: MODE === 'refresh' ? true : 'read-only',
-      extraOverlayPath: fileURLToPath(new URL('./changed-files-turn.overlay.yml', import.meta.url)),
+      compareReplaySession: 'read-only',
+      extraOverlayPath: [
+        fileURLToPath(new URL('./changed-files-turn.overlay.yml', import.meta.url)),
+        fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      ],
       ...(replayOverride === undefined ? {} : { replayFixture: FIXTURE, replayOverride }),
     })
     await seedRepository(join(scaffold.workspaceCwd, 'workspace'))
@@ -206,10 +209,10 @@ describe('web e2e: a git workspace turn ends with its changed files', () => {
     const compactHeight = await header.evaluate(element => element.getBoundingClientRect().height)
     expect(compactHeight).toBeLessThan(60)
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const settings = page.getByRole('region', { name: 'Настройки' })
     await settings.getByRole('switch', { name: 'Показать представление кодирования' }).click()
     await expect.poll(() => settings.getByRole('switch', { name: 'Показать представление кодирования' }).getAttribute('aria-checked')).toBe('true')
-    await settings.getByRole('button', { name: 'Закрыть', exact: true }).click()
+    await settings.getByRole('button', { name: 'Вернуться в чат', exact: true }).click()
     await header.getByRole('tablist').waitFor({ state: 'visible' })
     expect(await header.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(compactHeight)
     await card.waitFor({ state: 'visible' })
@@ -726,24 +729,58 @@ describe('web e2e: a git workspace turn ends with its changed files', () => {
     const aria = await captureExpandedTurnProcessAria(page, '[data-chat-flow]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(join(DIR, 'ui.expected.md'), aria, MODE)
   })
+})
 
+describe('web e2e: changed-files review toolbar', () => {
   it('preserves filename endings when the review narrows and updates the fade after resizing or selecting another file', async () => {
-    const preview = await page.context().newPage()
-    onTestFinished(async () => { await preview.close() })
+    const scaffold = await launchWebScaffold({
+      developerTools: true,
+      extraOverlayPath: fileURLToPath(new URL('./changed-files-turn.overlay.yml', import.meta.url)),
+    })
+    onTestFinished(() => scaffold.close())
+    const workspaceName = 'Review toolbar fixture'
+    const workspaceCwd = join(scaffold.workspaceCwd, 'review-toolbar')
+    await mkdir(workspaceCwd)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, workspaceName)
+    const sessionId = await seedSession(
+      { ...scaffold, workspaceCwd }, await readFile(FIXTURE, 'utf8'), 'changed-files-review-toolbar', 'standard',
+    )
+    await workspace.attachSession(sessionId)
+    const browser = await chromium.launch()
+    onTestFinished(() => browser.close())
+    const preview = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: RU_BROWSER_LOCALE })
     const previewTripwire = watchConsole(preview)
     const prefix = 'src/components/review/' + 'long-filename-'.repeat(8)
-    const names = [`${prefix}before.ts`, `${prefix}after.ts`] as const
-    // Project long display names into a separate page; recorded paths, comparisons, and Session data stay intact.
-    await preview.route('**/api/changes.summary?*', async (route) => {
-      const response = await route.fetch()
-      const summary = await response.json() as ChangesSummary
-      await route.fulfill({ response, json: {
-        ...summary, files: summary.files.map((file, index) => ({ ...file, display: names[index] ?? file.display })),
-      } })
+    const names = [`${prefix}before.ts`, `${prefix}after.ts`, 'src/util.ts'] as const
+    const files = ['app.local', 'intro.md', 'src/util.ts'].map((path, index) => ({
+      path, display: names[index]!, added: 1, deleted: 1,
+    }))
+    const summary: ChangesSummary = { turn: 1, files, total: files.length, added: files.length, deleted: files.length }
+    // A reopened Session retains the change announcement. The summary and diffs are served from live turn snapshots.
+    await preview.route(url => url.pathname.endsWith('/api/changes.summary') && url.searchParams.get('sessionId') === sessionId,
+      route => route.fulfill({ json: summary }))
+    await preview.route(url => url.pathname.endsWith('/api/changes.diff') && url.searchParams.get('sessionId') === sessionId, async (route) => {
+      const index = new URL(route.request().url()).searchParams.get('index')
+      const file = index === null ? undefined : files[Number(index)]
+      if (file === undefined) {
+        await route.fulfill({ status: 404 })
+        return
+      }
+      const diff: ChangesDiff = {
+        kind: 'text', path: file.path, display: file.display, before: true, after: true, coarse: false,
+        hunks: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: ['-old value', `+new value in ${file.path}`] }],
+      }
+      await route.fulfill({ json: diff })
     })
     await preview.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await preview.locator('[data-changed-files]').getByRole('button', { name: 'Просмотрите изменения этого хода на боковой панели.' }).click()
-    const review = preview.locator('[data-changes-review]')
+    const workspaceSelector = preview.locator('[data-workspace-selector]').getByRole('button', { name: /Выбрать рабочую область/ })
+    await workspaceSelector.click()
+    await preview.getByRole('menuitem', { name: workspaceName, exact: true }).click()
+    await workspaceSelector.getByText(workspaceName, { exact: true }).waitFor()
+    await openWebFixtureSessionRow(preview, workspaceName, sessionId)
+    const card = preview.locator('[data-changed-files]')
+    await card.getByRole('button', { name: 'Просмотрите изменения этого хода на боковой панели.', exact: true }).click()
+    const review = preview.locator('[data-rightbar-col] [data-changes-review]')
     const selector = review.getByRole('button', { name: 'Выберите файл для просмотра' })
     const label = selector.locator('[data-path-label]')
     const layout = await preview.addStyleTag({ content: '[data-sidebar-right-panel] { width: 340px !important; }' })
@@ -789,9 +826,17 @@ describe('web e2e: a git workspace turn ends with its changed files', () => {
       })
     })
     expect(controls.every(Boolean)).toBe(true)
+    await review.getByText('new value in app.local', { exact: true }).waitFor()
+    const split = review.locator('[data-review-tool="split"]')
+    await review.locator('[data-review-view="split"]').waitFor()
+    expect(await split.getAttribute('aria-pressed')).toBe('true')
+    await split.click()
+    await review.locator('[data-review-view="unified"]').waitFor()
+    expect(await split.getAttribute('aria-pressed')).toBe('false')
     await selector.click()
     await preview.getByRole('menuitem').filter({ hasText: names[1] }).click()
     await expect.poll(() => label.getAttribute('title')).toBe(names[1])
+    await review.getByText('new value in intro.md', { exact: true }).waitFor()
     expect((await metrics()).suffixVisible).toBe(true)
     await resize(1400)
     await expect.poll(async () => (await metrics()).clipped).toBe(false)

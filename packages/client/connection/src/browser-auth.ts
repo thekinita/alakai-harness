@@ -75,6 +75,13 @@ function header(
   return typeof value === 'string' ? value : undefined
 }
 
+/** Retain one Session address across the credential exchange without retaining the token. */
+function indexLocation(url: URL): string {
+  const sessions = url.searchParams.getAll('session')
+  const id = sessions.length === 1 ? sessions[0] : undefined
+  return id === undefined || id.length === 0 ? './' : `./?${new URLSearchParams({ session: id })}`
+}
+
 /** Protocol-scoped cookie audience; HTTP retains its existing authority-only spelling. */
 function requestAudience(headers: ConnectionTrustRequest['headers'], secure: boolean): string | undefined {
   const host = header(headers, 'host')
@@ -249,9 +256,8 @@ export class BrowserAuth {
 
   /**
    * Authenticate an index request. A valid root query token mints the cookie
-   * and redirects to the directory-relative clean `./`; a valid cookie lets
-   * the caller serve the index; every other request receives the same minimal
-   * 401 response.
+   * and redirects to a directory-relative URL with at most the Session address.
+   * A valid cookie lets the caller serve the index. Other requests receive a 401.
    * @param req - incoming root or configured-index request.
    * @param res - response owned when this method returns false.
    * @param secure - whether the listener receiving this request serves TLS; the
@@ -278,7 +284,7 @@ export class BrowserAuth {
         }, this.secret)
         res.writeHead(303, {
           'cache-control': 'no-store',
-          'location': './',
+          'location': indexLocation(url),
           'referrer-policy': 'no-referrer',
           'set-cookie': sessionCookie(
             cookieName(authority), value, expiresAt, Math.floor(this.maxAgeMilliseconds / 1000), secure,
@@ -290,17 +296,17 @@ export class BrowserAuth {
       if (req.method === 'GET' && url.pathname === '/' && this.isAuthenticated(req, secure)) {
         res.writeHead(303, {
           'cache-control': 'no-store',
-          'location': './',
+          'location': indexLocation(url),
           'referrer-policy': 'no-referrer',
         })
         res.end()
         return false
       }
-      this.writeUnauthorized(req, res)
+      this.writeIndexUnauthorized(req, res)
       return false
     }
     if (this.isAuthenticated(req, secure)) return true
-    this.writeUnauthorized(req, res)
+    this.writeIndexUnauthorized(req, res)
     return false
   }
 
@@ -390,5 +396,26 @@ export class BrowserAuth {
     res.end(req.method === 'HEAD'
       ? undefined
       : 'alakai web authentication required; reopen the URL printed by alakai web.\n')
+  }
+
+  private writeIndexUnauthorized(req: ConnectionIndexRequest, res: ConnectionIndexResponse): void {
+    if (!header(req.headers, 'accept')?.includes('text/html')) {
+      this.writeUnauthorized(req, res)
+      return
+    }
+    const russian = /^ru(?:[-,;]|$)/i.test(header(req.headers, 'accept-language')?.trim() ?? '')
+    const locale = russian ? 'ru' : 'en'
+    const title = russian ? 'Требуется доступ' : 'Access required'
+    const recovery = russian ? 'Откройте URL, который напечатала команда alakai web.' : 'Open the URL printed by alakai web.'
+    res.writeHead(401, {
+      'cache-control': 'no-store',
+      'content-type': 'text/html; charset=utf-8',
+      'referrer-policy': 'no-referrer',
+      'vary': 'Accept, Accept-Language',
+    })
+    res.end(req.method === 'HEAD' ? undefined : `<!doctype html><html lang="${locale}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>${title}</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;font:16px system-ui}main{max-width:32rem;padding:24px}h1{font-size:1.5rem;font-weight:500}</style>
+</head><body><main><h1>${title}</h1><p>${recovery}</p></main></body></html>`)
   }
 }

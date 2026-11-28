@@ -103,6 +103,132 @@ interface PwshForegroundResult {
   sandbox?: { mode: string; denied: boolean; enforcement?: string; runnerFailed?: boolean }
 }
 
+const FOREGROUND_OUTPUT_PROPERTIES = {
+  kind: { type: 'string', required: true, const: 'foreground' },
+  cwd: { type: 'string', required: true },
+  exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
+  signal: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
+  timedOut: { type: 'boolean', required: true },
+  aborted: { type: 'boolean', required: true },
+  stopped: { type: 'string' },
+  timeoutMs: { type: 'number', required: true },
+  stdout: {
+    type: 'object',
+    additionalProperties: false,
+    required: true,
+    properties: {
+      text: { type: 'string', required: true },
+      truncated: { type: 'boolean', required: true },
+      spillPath: { type: 'string' },
+    },
+  },
+  stderr: {
+    type: 'object',
+    additionalProperties: false,
+    required: true,
+    properties: {
+      text: { type: 'string', required: true },
+      truncated: { type: 'boolean', required: true },
+      spillPath: { type: 'string' },
+    },
+  },
+  sandbox: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      mode: { type: 'string', required: true },
+      denied: { type: 'boolean', required: true },
+      enforcement: { type: 'string' },
+      runnerFailed: { type: 'boolean' },
+    },
+  },
+} as const
+
+/* jscpd:ignore-start -- shared with the bash tool presentation by design. */
+function presentPwshCall(args: PwshToolArgs): TerminalCallView | GenericCallView {
+  // Background acknowledgements carry no terminal exit status; the generic
+  // card mirrors the bash tool's background presentation.
+  if (args.run_in_background === true) {
+    return {
+      card: 'generic',
+      title: args.command,
+      kind: 'execute',
+      rawInput: args.command,
+      content: [{ type: 'text', text: args.description }],
+    }
+  }
+  return {
+    card: 'terminal',
+    title: args.command,
+    description: args.description,
+    ...args.workdir !== undefined ? { cwd: args.workdir } : {},
+  }
+}
+
+function presentPwshResult(args: unknown, result: ToolResult): ToolResultView | undefined {
+  const block = result.content.length === 1 ? result.content[0] : undefined
+  if (block === undefined || block.type !== 'text') return undefined
+  const raw = block.text
+  const isBackground = typeof args === 'object' && args !== null && (args as { run_in_background?: unknown }).run_in_background === true
+  const isPromoted = (result as { value?: { kind?: unknown } }).value?.kind === 'promoted'
+  // Background acknowledgements, promotions, and errors have no terminal exit status.
+  if (isBackground || isPromoted || result.isError) {
+    return { card: 'generic', content: [{ type: 'text', text: `\`\`\`console\n${raw.replace(/\n+$/, '')}\n\`\`\`` }] }
+  }
+  // The exit marker becomes the card's exit pill, so it leaves the output body.
+  const { body, ...exit } = parseExitStatus(raw)
+  return { card: 'terminal', output: body, ...exit }
+}
+/* jscpd:ignore-end */
+
+/** A foreground command admitted to the calling Session's process provider. */
+export interface SessionPwshCommand {
+  readonly command: string
+  readonly timeoutMs?: number
+}
+
+/**
+ * Register the foreground PowerShell tool with a Session-owned executor.
+ * @param ctx - Agent scope owning the registration.
+ * @param run - Invocation of the Session's native process provider.
+ * @param persistent - whether successful commands can share one PowerShell scope.
+ * @returns the exact definition to admit to the Session tool registry.
+ */
+export function registerSessionPwshTool(
+  ctx: Context, run: (command: SessionPwshCommand, signal: AbortSignal) => Promise<ShellRunResult & { cwd: string }>,
+  persistent = false,
+): ToolDefinition {
+  const tool = defineTool({
+    name: 'pwsh',
+    description: 'Execute a foreground PowerShell command inside this Session. The shell starts in the Session root. '
+      + 'The native process container applies the Session file policy to the command and its descendants.'
+      + (persistent ? ' Successful calls share shell state while the process is live. Cancellation, expiry or a permission change clears that state.' : ''),
+    parameters: {
+      description: { type: 'string', required: true, description: 'Short description of what the command does.' },
+      command: { type: 'string', required: true, description: 'The PowerShell command to execute.' },
+      timeoutMs: { type: 'number', description: 'Timeout in milliseconds, capped by the Host.' },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: FOREGROUND_OUTPUT_PROPERTIES },
+      render: (_args, value) => [{ type: 'text', text: renderPwshResult(value as RenderablePwshResult) }],
+      presentationMeta: (_args, value) => ({ cwd: value.cwd }),
+    },
+    async execute(args: PwshToolArgs, exec) {
+      validatePwshArgs(args)
+      if (args.workdir !== undefined || args.run_in_background !== undefined
+        || args.sandbox_permissions !== undefined || args.justification !== undefined) {
+        throw new Error('The Session PowerShell tool only accepts foreground commands in the Session root.')
+      }
+      const result = await run(args, exec.signal)
+      return canonicalPwshResult(result, result.cwd)
+    },
+    presentCall: presentPwshCall,
+    presentResult: presentPwshResult,
+  })
+  ctx.effect(() => ctx.tools.register(tool), 'tool-pwsh.session()')
+  return tool
+}
+
 /* jscpd:ignore-start -- minimal mirror of alakai-tool-bash's validation and execute plumbing (Agent Note). */
 function validatePwshArgs(args: PwshToolArgs): void {
   if (args.command.trim().length === 0) {
@@ -441,50 +567,7 @@ export function apply(ctx: Context, config: Config = {}): void {
                 output: { type: 'string', required: true },
               },
             },
-            {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                kind: { type: 'string', required: true, const: 'foreground' },
-                cwd: { type: 'string', required: true },
-                exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
-                signal: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
-                timedOut: { type: 'boolean', required: true },
-                aborted: { type: 'boolean', required: true },
-                stopped: { type: 'string' },
-                timeoutMs: { type: 'number', required: true },
-                stdout: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: true,
-                  properties: {
-                    text: { type: 'string', required: true },
-                    truncated: { type: 'boolean', required: true },
-                    spillPath: { type: 'string' },
-                  },
-                },
-                stderr: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: true,
-                  properties: {
-                    text: { type: 'string', required: true },
-                    truncated: { type: 'boolean', required: true },
-                    spillPath: { type: 'string' },
-                  },
-                },
-                sandbox: {
-                  type: 'object',
-                  additionalProperties: false,
-                  properties: {
-                    mode: { type: 'string', required: true },
-                    denied: { type: 'boolean', required: true },
-                    enforcement: { type: 'string' },
-                    runnerFailed: { type: 'boolean' },
-                  },
-                },
-              },
-            },
+            { type: 'object', additionalProperties: false, properties: FOREGROUND_OUTPUT_PROPERTIES },
           ],
         },
         /* jscpd:ignore-end */
@@ -553,43 +636,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         return canonicalPwshResult(result, spec.workdir)
       },
       /* jscpd:ignore-end */
-      /* jscpd:ignore-start -- the background call card mirrors presentBashCall's by design (Agent Note). */
-      presentCall: (args: PwshToolArgs): TerminalCallView | GenericCallView => {
-        // Background acknowledgements carry no terminal exit status; the generic
-        // card mirrors the bash tool's background presentation.
-        if (args.run_in_background === true) {
-          return {
-            card: 'generic',
-            title: args.command,
-            kind: 'execute',
-            rawInput: args.command,
-            content: [{ type: 'text', text: args.description }],
-          }
-        }
-        return {
-          card: 'terminal',
-          title: args.command,
-          description: args.description,
-          ...args.workdir !== undefined ? { cwd: args.workdir } : {},
-        }
-      },
-      /* jscpd:ignore-end */
-      /* jscpd:ignore-start -- the completed-result presentation mirrors presentBashResult's by design (Agent Note). */
-      presentResult: (args: unknown, result: ToolResult): ToolResultView | undefined => {
-        const block = result.content.length === 1 ? result.content[0] : undefined
-        if (block === undefined || block.type !== 'text') return undefined
-        const raw = block.text
-        const isBackground = typeof args === 'object' && args !== null && (args as { run_in_background?: unknown }).run_in_background === true
-        const isPromoted = (result as { value?: { kind?: unknown } }).value?.kind === 'promoted'
-        // Background acknowledgements, promotions, and errors have no terminal exit status.
-        if (isBackground || isPromoted || result.isError) {
-          return { card: 'generic', content: [{ type: 'text', text: `\`\`\`console\n${raw.replace(/\n+$/, '')}\n\`\`\`` }] }
-        }
-        // The exit marker becomes the card's exit pill, so it leaves the output body.
-        const { body, ...exit } = parseExitStatus(raw)
-        return { card: 'terminal', output: body, ...exit }
-      },
-      /* jscpd:ignore-end */
+      presentCall: presentPwshCall,
+      presentResult: presentPwshResult,
     })
   }
 

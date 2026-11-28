@@ -99,7 +99,8 @@ These limits define the current layout behavior. They are current package constr
 
 - **Panel geometry is transient** — reload restores the sidebar default and the right panel hidden; each dragged width is one frame-wide preference, not a per-Session fact.
 - **Extremely narrow windows** — after the right panel closes, the center may still fall below 400px; browser drawers reserve no sidebar width below 768px.
-- **Account menu contributions** — the header displays a neutral avatar position until a contribution makes the menu interactive. Account state and navigation actions belong to their feature plugins.
+- **Account menu contributions** — the header displays a neutral avatar position until a contribution makes the menu interactive. Account state and navigation actions belong to their feature plugins. An account action can call `dismiss` to close the menu and return focus to the avatar. Widening the shell closes the menu and restores focus to the contribution that moved back into the header, if it is still available.
+- **Page drafts** — a panel can call `selectPanel(id, { keepMounted: true })` to retain its draft while the panel is hidden. When the registration disappears, the layout removes the retained page.
 - **Track and panel travel on one shared curve only while animating** — during a discrete open/close the frame sets `data-animating` and its track transition and the occupant's slide read the same duration and easing variables; an occupant that used its own would detach the panel's edge from the conversation's while squeezing. Drags and instant presentation switches run transition-free, so the curve does not cover them.
 - **No scroll anchoring during squeeze reflow** — layout changes may move the reader's viewport.
 

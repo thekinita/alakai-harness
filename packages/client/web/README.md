@@ -33,11 +33,11 @@ Web and Desktop mathematical rendering requires WOFF2 support. The [Web build](.
 
 ### What boot looks like
 
-Boot runs in two stages: the module stage adopts the parser-loaded bootstrap batch, builds the module system from the Host-provided boot graph, and prefetches the `immediately` tier through the shared application-batch URL, which executes once. The plugin stage then activates every graph entry and waits for all of them before handing the marked boot DOM to the UI renderer, which hydrates it and switches to the complete UI.
+Boot runs in two stages: the module stage adopts the parser-loaded bootstrap batch, builds the module system from the Host-provided boot graph, and prefetches the `immediately` tier through the shared application-batch URL, which executes once. The plugin stage activates the graph and audits readiness. The renderer replaces the boot display only after it commits an application frame. The served Web application opens [New Chat](../ui-workspace/README.md#web-startup) after the handoff.
 
 ### The boot page
 
-The boot page uses plain DOM and local CSS, so bundle and plugin-activation failures remain visible: it shows one spinner node whose CSS arc grows as entries activate. The spinner and its animation phase persist until the full UI replaces the boot page. When a required plugin fails import or activation, the page names every inactive plugin with the reason (missing service, import failure, or activation error) and marks the required ones, instead of a blank page. An optional plugin's failure appears in one console warning and does not stop the application. The console contains the original import error.
+The boot page uses plain DOM, the initial theme and font settings, and English or Russian according to the browser's language order until the active document locale arrives. One status spinner grows as entries activate and stays still with reduced motion. A critical startup error shows a recovery message and an expandable technical report; failures in optional plugins produce a console warning and allow startup. Desktop retains its native recovery callback.
 
 <a id="the-shared-module-table"></a>
 ### The shared module table
@@ -72,7 +72,7 @@ The kernel owns exactly three things: the module system, the Cordis Loader, and 
 
 ### Boot page mechanics
 
-The boot page is plain DOM with local CSS whose fallback fonts and colors match the theme tokens that arrive during loading. `internal/status` events drive one spinner node; a failed entry is not drawn before the audit, because it may be optional. Hydration preserves the node and animation phase through the application commit, and `fail()` renders the thrown reason. React mounting, slot rendering, and assembly live in `ui-renderer`; `ui-layout` owns the assembled browser-title projection.
+The boot page uses local CSS fallbacks if the theme bundle fails. `internal/status` events drive the existing spinner without replacing it. Only the activation audit reports plugin failures to the boot page. The boot page stays mounted while the renderer attempts its first commit, so a mount failure can show recovery on the same surface. The renderer preserves the boot node when its fiber is replaced; entry disposal removes it and the locale observer. React assembly lives in `ui-renderer`; `ui-layout` owns the browser title.
 
 The boot kernel delegates manifest entry creation to Client Modules so live graph synchronization owns the same entry identities after startup. The initial activation audit rejects only required entries; later page-local failures appear in Settings → Plugins → Plugin list.
 

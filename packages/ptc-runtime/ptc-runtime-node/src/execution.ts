@@ -9,6 +9,7 @@ import type { ResolvedConfig } from './config.ts'
 import { validateBindings } from './bindings.ts'
 import type { PolicyProcesses } from './policy-processes.ts'
 import { ProgramWorker } from './worker.ts'
+import type { StrictNodePtcProcess } from './strict-process.ts'
 
 /** Syntax, state retention and model guidance selected during provider construction. */
 export interface ExecutionMode {
@@ -83,7 +84,7 @@ class NodeExecution {
    * @param spec - Resolved request; concurrent calls for one owner are rejected.
    * @returns Captured logs, JSON completion, or a structured execution failure.
    */
-  async run(spec: PtcRunSpec): Promise<PtcRunResult> {
+  async run(spec: PtcRunSpec, strict?: StrictNodePtcProcess): Promise<PtcRunResult> {
     if (spec.sandboxPolicy === undefined) throw new Error('ptc-runtime-node: run requires a resolved sandbox policy')
     if (!isAbsolute(spec.cwd) || (spec.timeoutMs !== null && (!Number.isFinite(spec.timeoutMs) || spec.timeoutMs <= 0 || spec.timeoutMs > this.config.maxTimeoutMs))) throw new Error('ptc-runtime-node: run requires resolved cwd and timeout')
     const bindings = validateBindings(spec)
@@ -104,7 +105,7 @@ class NodeExecution {
         ...spec.sandboxPolicy.additionalWritableRoots === undefined
           ? {}
           : { additionalWritableRoots: [...spec.sandboxPolicy.additionalWritableRoots] },
-      }, this.processes, this.mode, owner !== undefined)
+      }, this.processes, this.mode, owner !== undefined, strict)
       this.workers.add(worker)
       if (owner !== undefined) this.owners.set(owner, worker)
     }

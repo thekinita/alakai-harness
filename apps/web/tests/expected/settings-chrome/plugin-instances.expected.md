@@ -1,16 +1,16 @@
 - list:
   - listitem:
-    - button "子智能体控制工具, tool-subagent-control, 已启用":
-      - strong: 子智能体控制工具
-      - text: 让 AI 向子智能体发送消息或中断其运行。
+    - button "Инструменты управления субагентами, tool-subagent-control, Включено":
+      - strong: Инструменты управления субагентами
+      - text: Позвольте ИИ отправлять сообщения субагентам или прерывать их работу.
       - code: tool-subagent-control
   - listitem:
-    - button "子智能体委派工具, tool-subagent, 已启用":
-      - strong: 子智能体委派工具
-      - text: 让 AI 将任务交给子智能体，并获取运行结果。
+    - button "Инструмент делегирования субагента, tool-subagent, Включено":
+      - strong: Инструмент делегирования субагента
+      - text: Позвольте ИИ назначать задачи субагентам и получать текущие результаты.
       - code: tool-subagent
   - listitem:
-    - button "子智能体委派工具, tool-subagent-fork, 已启用":
-      - strong: 子智能体委派工具
-      - text: 让 AI 将任务交给子智能体，并获取运行结果。
+    - button "Инструмент делегирования субагента, tool-subagent-fork, Включено":
+      - strong: Инструмент делегирования субагента
+      - text: Позвольте ИИ назначать задачи субагентам и получать текущие результаты.
       - code: tool-subagent-fork

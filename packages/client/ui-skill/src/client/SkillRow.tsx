@@ -1,6 +1,6 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  IconChevronDownOutlineRegular, IconInspectOutlineRegular, IconSkillOutlineRegular, TextShimmer,
+  Button, IconChevronDownOutlineRegular, IconInspectOutlineRegular, IconSkillOutlineRegular, TextShimmer,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { StartedToolCallViewProps, ToolCallViewProps } from '@alakai-harness/alakai-client-ui-tool/client'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
@@ -33,7 +33,7 @@ function skillName(argsRaw: string, callId: string): string {
       const name = (parsed as Record<string, unknown>).name
       if (typeof name === 'string' && name !== '') return firstLine(name)
     }
-  } catch {
+  } catch (error) {
     // Streaming can expose a truncated JSON prefix; its first line is still
     // more useful than replacing the call with an unrelated catalog lookup.
   }
@@ -113,6 +113,7 @@ export function SkillRow(props: SkillRowProps) {
 function StartedSkillRow({ block, inspect, t }: Exclude<SkillRowProps, { phase: 'preparing' }>) {
   const model = skillRowModel(block)
   const [expanded, setExpanded] = useState(false)
+  const instructionsId = useId()
   const expandable = model.output !== null
   const open = expanded && expandable
   const status = stateStatus(model.state, t)
@@ -122,14 +123,15 @@ function StartedSkillRow({ block, inspect, t }: Exclude<SkillRowProps, { phase: 
     setExpanded(value => !value)
   }
   const toggleFromKeyboard = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (!expandable || (event.key !== 'Enter' && event.key !== ' ')) return
+    if (!expandable || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
-    toggleExpand()
+    if (!event.repeat) toggleExpand()
   }
   const disclosureProps = expandable ? {
     role: 'button' as const,
     tabIndex: 0,
     'aria-expanded': open,
+    'aria-controls': open ? instructionsId : undefined,
     onClick: toggleExpand,
     onKeyDown: toggleFromKeyboard,
   } : {}
@@ -156,15 +158,14 @@ function StartedSkillRow({ block, inspect, t }: Exclude<SkillRowProps, { phase: 
       </div>
       {open ? (
         <div className={css.bodyWrap}>
-          <section className={css.instructionsCard} aria-label={t('row.instructions')}>
+          <section id={instructionsId} className={css.instructionsCard} aria-label={t('row.instructions')}>
             <div className={css.instructionsHeader}>{t('row.instructions')}</div>
-            <pre className={css.instructions} data-error={model.state === 'error' || undefined}>{model.output}</pre>
+            <pre className={css.instructions} tabIndex={0} data-error={model.state === 'error' || undefined}>{model.output}</pre>
           </section>
           {inspect !== undefined ? (
-            <button type="button" className={css.inspectButton} onClick={inspect}>
-              <IconInspectOutlineRegular />
+            <Button size="sm" variant="outline" className={css.inspectButton} onClick={inspect} icon={<IconInspectOutlineRegular />}>
               {t('row.inspect')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

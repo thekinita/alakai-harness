@@ -6,7 +6,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@alakai-harness/alakai-tools'
-import type { GenericCallView, ReadResultView, ToolResult } from '@alakai-harness/alakai-tools'
+import type { GenericCallView, ReadResultView, ToolDefinition, ToolResult } from '@alakai-harness/alakai-tools'
 import type {} from '@alakai-harness/alakai-fs'
 import { buildWindow, formatReadOutput, langFromPath, readMetaFromMeta } from './read-render.ts'
 import { resolveRegularReadTarget } from './read-target.ts'
@@ -64,8 +64,9 @@ export function parseReadArgs(args: { file_path: string; offset?: number; limit?
  * Register the `read` tool and its scope-aware system-prompt guidance.
  * @param ctx - the plugin context; registrations are effects scoped to it, and execution uses its `fs` service.
  * @param caps - the deployment's resolved read caps (plugin config after defaulting).
+ * @returns the exact registered definition.
  */
-export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
+export function applyReadTool(ctx: Context, caps: ReadToolCaps): ToolDefinition {
   ctx.systemPrompt.section({
     name: 'tool:read',
     order: ctx.systemPrompt.getSectionOrder('TOOL_READ'),
@@ -74,7 +75,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
       : 'Use the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large file.',
   })
 
-  ctx.tools.register(defineTool({
+  const definition = defineTool({
     name: 'read',
     description: 'Read a UTF-8 text file and return line-numbered content.',
     parameters: {
@@ -138,13 +139,13 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
       const input = parseReadArgs(args, caps.limit)
       // One stat: absence observation OR type check + size routing + present version.
       // A concurrent write can only make a later guarded mutation fail stale and require reread.
-      const { target, info } = await resolveRegularReadTarget(ctx, exec, input.filePath)
+      const { reader, target, info } = await resolveRegularReadTarget(ctx, exec, input.filePath)
 
       // Stream when the file is large OR size is unknown, so a size-less backend
       // never buffers an arbitrarily large file.
       const chunks = info.size === undefined || info.size >= caps.streamMinSize
-        ? await ctx.fs.streamText(target, exec.signal)
-        : [await ctx.fs.readText(target, exec.signal)]
+        ? await reader.streamText(target, exec.signal)
+        : [await reader.readText(target, exec.signal)]
       const window = await buildWindow(
         chunks,
         { offset: input.offset, limit: input.limit, maxLineLength: caps.maxLineLength, maxBytes: caps.maxBytes },
@@ -152,7 +153,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
       )
 
       const outcome = {
-        path: ctx.fs.processPath(target),
+        path: reader.processPath(target),
         offset: input.offset,
         lines: window.lines,
         totalLines: window.totalLines,
@@ -206,5 +207,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
         locations: [{ path: args.file_path, line: offset ?? 1 }],
       }
     },
-  }))
+  })
+  ctx.tools.register(definition)
+  return definition
 }

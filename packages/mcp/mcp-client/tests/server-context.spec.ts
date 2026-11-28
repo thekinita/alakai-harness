@@ -57,4 +57,30 @@ describe('MCP server context', () => {
     expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey }))).toContain('Private server instructions.')
     expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain('Private server instructions.')
   })
+
+  it('withholds ambient server instructions and resource names from an admitted Session', async () => {
+    const ctx = await setup()
+    registerServerContext(ctx, 'ambient', {
+      resources: { request: async () => ({ resources: [] }) },
+      instructions: () => 'Ambient MCP instructions.',
+    })
+    const scope = {}
+    const authority = new AbortController()
+    await ctx.inject(['tools'], inner => {
+      const restricted = createScope(inner, scope)
+      const executor = new NativeToolExecutor.NativeToolExecutor(restricted.ctx)
+      restricted.ctx.tools.setExecutor(executor)
+      restricted.ctx.tools.bindSessionTools(executor, [], authority.signal)
+    })
+
+    const ordinary = renderPrompt(await ctx.systemPrompt.assemble())
+    expect(ordinary).toContain('Ambient MCP instructions.')
+    expect(ordinary).toContain('MCP resource servers')
+    for (const revoked of [false, true]) {
+      if (revoked) authority.abort()
+      const strict = renderPrompt(await ctx.systemPrompt.assemble({ scope }))
+      expect(strict).not.toContain('Ambient MCP instructions.')
+      expect(strict).not.toContain('MCP resource servers')
+    }
+  })
 })

@@ -87,6 +87,10 @@ export class FsSandboxController {
    */
   async resolvePolicy(toolName: string, args: FsEscalationArgs, exec: ToolExecution): Promise<SandboxExecutionPolicy | undefined> {
     const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} })
+    if (exec.agent !== undefined && this.ctx.fs.sessionReader(exec.agent) !== undefined
+      && args.sandbox_permissions !== undefined && args.sandbox_permissions !== standingPolicy?.mode) {
+      throw new FsError('A tool request cannot widen the verified Session filesystem policy.', 'FS_SANDBOX_DENIED')
+    }
     if (args.sandbox_permissions !== undefined && args.sandbox_permissions === standingPolicy?.mode) return standingPolicy
     const justification = args.sandbox_permissions === undefined && args.justification?.trim() === ''
       ? undefined

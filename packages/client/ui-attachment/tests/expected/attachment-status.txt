@@ -1,0 +1,6 @@
+{
+  "name": "long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-empty.txt",
+  "content": "long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-empty.txtTXT 0B",
+  "remove": "移除文件 long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-long-name-empty.txt",
+  "busy": "false"
+}

@@ -1099,6 +1099,37 @@ it('distinguishes PDF, Word, Markdown, and code files with compact decorative ca
   expect(new Set(icons).size).toBe(paths.length)
 })
 
+it('keeps previews for every declared file type without enabling unavailable native actions', () => {
+  const paths = ['report.pdf', 'report.docx', 'slides.pptx', 'table.xlsx', 'notes.md', 'page.html', 'image.png', 'audio.mp3', 'archive.zip', 'LICENSE']
+  const preview = vi.fn()
+  const controller = new PresentedOpenController()
+  const props = openProps(controller)
+  const matched = { changes: null, presented: paths.map((path, index) => ({ path, seq: 2, index })) }
+  controller.host.set({ name: 'server', available: false, fileManager: null })
+  const view = render(<Deliverables {...props} matched={matched} openFile={preview} sessionId={SessionId('session')} t={makeTranslate(en)} />)
+  fireEvent.click(view.getByRole('button', { name: 'Show all 10 delivered files' }))
+  for (const path of paths) fireEvent.click(view.getByRole('button', { name: `Preview ${path} in sidebar` }))
+  expect(preview.mock.calls).toEqual(paths.map(path => [path]))
+  expect(view.queryByRole('button', { name: 'Native file action' })).toBeNull()
+  expect(props.openPresented).not.toHaveBeenCalled()
+})
+
+it('removes only the native action for a confirmed unmappable file and preserves its delivery', () => {
+  const controller = new PresentedOpenController()
+  const props = openProps(controller)
+  controller.state.set({ 'api/present.open?sessionId=session&seq=2&index=0': 'nativeUnavailable' })
+  const preview = vi.fn()
+  const view = render(<Deliverables {...props} matched={{ changes: null, presented: [
+    { path: 'report.txt', seq: 2, index: 0 },
+    { path: 'other.txt', seq: 2, index: 1 },
+  ] }} openFile={preview} sessionId={SessionId('session')} t={makeTranslate(en)} />)
+  expect(view.getByRole('status').textContent).toBe(en['presented.nativeUnavailable'])
+  expect(view.getAllByRole('button', { name: 'Native file action' })).toHaveLength(1)
+  fireEvent.click(view.getByRole('button', { name: 'Preview report.txt in sidebar' }))
+  expect(preview).toHaveBeenCalledWith('report.txt')
+  expect(view.container.querySelectorAll('[data-presented-file]')).toHaveLength(2)
+})
+
 it('lets one delivered file span the complete row without an expansion control', () => {
   const view = render(<Deliverables {...openProps()} matched={{ changes: null, presented: [
     { path: 'report.pdf', seq: 2, index: 0 },

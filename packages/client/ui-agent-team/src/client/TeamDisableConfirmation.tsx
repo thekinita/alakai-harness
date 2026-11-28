@@ -1,7 +1,7 @@
 /** Session-targeted confirmation that outlives the model menu which opened it. */
 import { useState } from 'react'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
-import { Button, Modal } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, Modal, StateDot } from '@alakai-harness/alakai-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type {} from '@alakai-harness/alakai-client-ui-layout/client'
 import type { NS } from './locales.ts'
@@ -62,7 +62,7 @@ function DisableConfirmationForm({ sessionId, cancelDisable, disableTeam, t }: {
       footer={(
         <>
           <Button variant="outline" disabled={saving} data-modal-autofocus onClick={cancel}>{t('disable.cancel')}</Button>
-          <Button variant="primary" disabled={saving} onClick={confirm}>{t('disable.confirm')}</Button>
+          <Button variant="primary" disabled={saving} aria-busy={saving} icon={saving ? <StateDot state="ongoing" /> : undefined} onClick={confirm}>{t('disable.confirm')}</Button>
         </>
       )}
     >

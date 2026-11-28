@@ -6,6 +6,7 @@ import type { LocalizedText } from '@alakai-harness/alakai-package-manifest'
 import {
   IconChevronDownOutlineRegular,
   IconSearchOutlineRegular,
+  Button,
   Menu,
   StateDot,
   Tag,
@@ -24,7 +25,11 @@ export interface PluginInventorySettingsTabInjected {
   /** Resolve local package text in the current Client locale at render time. */
   resolveText: (text: LocalizedText) => string
   /** Page-local module synchronization, independent from the Host inventory. */
-  hooks: { clientSync: ObservableSnapshot<ClientEntryState> }
+  hooks: {
+    clientSync: ObservableSnapshot<ClientEntryState>
+    /** Host read invalidation, subscribed only while the tab is mounted. */
+    inventoryRevision: ObservableSnapshot<number>
+  }
   /** Retry the latest client graph without changing the Host composition. */
   retryClient: () => void
   /** Read a current Host inventory snapshot. */
@@ -45,10 +50,11 @@ export type PluginInventorySettingsTabProps =
 
 type Translate = PluginInventorySettingsTabProps['t']
 
-type ViewState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'error' }
-  | { readonly status: 'ready'; readonly snapshot: PluginInventorySnapshot }
+interface ViewState {
+  readonly loading: boolean
+  readonly failed: boolean
+  readonly snapshot?: PluginInventorySnapshot
+}
 
 const PHASE_KEYS = {
   pending: 'pending',
@@ -250,9 +256,10 @@ function StateTag({ kind, label }: { readonly kind: EnablementKind; readonly lab
 
 /** Render the read-only plugin inventory: agent presets first, then the global plane. */
 export function PluginInventorySettingsTab(
-  { list, presetName, resolveText, t, useClientSync, retryClient }: PluginInventorySettingsTabProps,
+  { list, presetName, resolveText, t, useClientSync, useInventoryRevision, retryClient }: PluginInventorySettingsTabProps,
 ): ReactNode {
   const clientSync = useClientSync(snapshot => snapshot)
+  const inventoryRevision = useInventoryRevision(revision => revision)
   const sectionId = useId()
   const [request, setRequest] = useState(0)
   const [query, setQuery] = useState('')
@@ -261,20 +268,21 @@ export function PluginInventorySettingsTab(
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [presetOpen, setPresetOpen] = useState<boolean | null>(null)
   const [globalOpen, setGlobalOpen] = useState<boolean | null>(null)
-  const [state, setState] = useState<ViewState>({ status: 'loading' })
+  const [state, setState] = useState<ViewState>({ loading: true, failed: false })
 
   useEffect(() => {
     let current = true
+    setState(previous => ({ ...previous, loading: true }))
     void Promise.resolve().then(() => list()).then(
-      (snapshot) => { if (current) setState({ status: 'ready', snapshot }) },
-      () => { if (current) setState({ status: 'error' }) },
+      (snapshot) => { if (current) setState({ loading: false, failed: false, snapshot }) },
+      () => { if (current) setState(previous => ({ ...previous, loading: false, failed: true })) },
     )
     return () => { current = false }
-  }, [list, request])
+  }, [list, request, inventoryRevision])
 
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const searching = normalizedQuery.length > 0
-  const snapshot = state.status === 'ready' ? state.snapshot : undefined
+  const snapshot = state.snapshot
   const presets = snapshot?.agentPresets ?? []
   const selected = presets.find(preset => preset.id === chosenPreset) ?? fallbackPreset(presets)
 
@@ -293,19 +301,11 @@ export function PluginInventorySettingsTab(
   }, [presets])
 
   const entries = snapshot?.entries ?? []
-  const failedEntries: PluginInventoryEntry[] = []
-  const regularEntries: PluginInventoryEntry[] = []
-  for (const entry of entries) {
-    if (entry.fiberPhase === 'failed') failedEntries.push(entry)
-    else regularEntries.push(entry)
-  }
-
   const entryMatch = (entry: PluginInventoryEntry): boolean => matches(entry, normalizedQuery, resolveText)
   const rowMatch = (row: AgentPresetRow): boolean => matches(row, normalizedQuery, resolveText)
-  const filteredFailed = failedEntries.filter(entryMatch)
-  const filteredRegular = regularEntries.filter(entryMatch)
-  const globalCount = filteredFailed.length + filteredRegular.length
-  const selectedRows = selected === undefined ? [] : selected.rows.filter(rowMatch)
+  const filteredGlobal = entries.filter(entryMatch).sort((left, right) =>
+    Number(right.fiberPhase === 'failed') - Number(left.fiberPhase === 'failed'))
+  const selectedRows = selected?.rows.map((row, index) => ({ row, index })).filter(({ row }) => rowMatch(row)) ?? []
   const otherPresetMatches = searching
     ? presets.filter(preset => preset !== selected && preset.rows.some(rowMatch))
     : []
@@ -315,11 +315,10 @@ export function PluginInventorySettingsTab(
   // The preset group starts open and the larger global plane folded; a search opens both for as long as it lasts.
   const presetEffectiveOpen = searching || (presetOpen ?? true)
   const globalEffectiveOpen = searching || (globalOpen ?? false)
-  const nothingMatches = searching && globalCount === 0 && selectedRows.length === 0
+  const nothingMatches = searching && filteredGlobal.length === 0 && selectedRows.length === 0
     && otherPresetMatches.length === 0
 
   const retry = (): void => {
-    setState({ status: 'loading' })
     setRequest(value => value + 1)
   }
   const toggleRow = (key: string): void => {
@@ -328,7 +327,7 @@ export function PluginInventorySettingsTab(
 
   /** Trailing status and detail facts for one row of the selected preset. */
   const presetRowCard = (preset: AgentPresetGroup, row: AgentPresetRow, index: number): ReactNode => {
-    const key = `preset:${preset.id}:${String(index)}`
+    const key = `preset:${preset.id}:${row.entryId ?? `${row.moduleName}:${String(index)}`}`
     const { title, description } = pluginText(row, resolveText)
     const failed = row.fiberPhase === 'failed'
     const stateText = failed
@@ -406,6 +405,7 @@ export function PluginInventorySettingsTab(
           </>
         )}
       >
+        {entry.diagnostic === undefined ? null : <p className={css.brokenNote} role="alert">{entry.diagnostic}</p>}
         <CardFacts
           moduleName={entry.moduleName}
           moduleLabel={t('moduleLabel')}
@@ -425,7 +425,7 @@ export function PluginInventorySettingsTab(
   }
 
   return (
-    <div className={css.section} aria-busy={state.status === 'loading'}>
+    <div className={css.section} aria-busy={state.loading}>
       {clientSync.syncing ? (
         <p className={`${css.status} ${css.statusWithDot}`} role="status">
           <StateDot state="ongoing" />{t('clientSyncing')}
@@ -437,10 +437,10 @@ export function PluginInventorySettingsTab(
             <StateDot state="error" />{t('clientSyncFailed')}
           </p>
           <ul>{clientSync.failures.map(failure => <li key={failure.id}>{failure.id}: {failure.message}</li>)}</ul>
-          <button type="button" disabled={clientSync.syncing} onClick={retryClient}>{t('clientSyncRetry')}</button>
+          <Button variant="outline" size="sm" disabled={clientSync.syncing} onClick={retryClient}>{t('clientSyncRetry')}</Button>
         </div>
       )}
-      {state.status === 'loading' ? (
+      {state.loading && snapshot === undefined ? (
         <div className={css.cards} role="status">
           <span className={css.visuallyHidden}>{t('loading')}</span>
           {SKELETON_CARDS.map(slot => (
@@ -451,12 +451,17 @@ export function PluginInventorySettingsTab(
           ))}
         </div>
       ) : null}
-      {state.status === 'error' ? (
+      {state.loading && snapshot !== undefined && !clientSync.syncing ? (
+        <p className={`${css.status} ${css.statusWithDot}`} role="status">
+          <StateDot state="ongoing" />{t('refreshing')}
+        </p>
+      ) : null}
+      {state.failed ? (
         <div className={css.failure}>
           <p className={css.statusWithDot} role="alert">
-            <StateDot state="error" />{t('error')}
+            <StateDot state="error" />{t(snapshot === undefined ? 'error' : 'refreshError')}
           </p>
-          <button type="button" onClick={retry}>{t('retry')}</button>
+          <Button variant="outline" size="sm" disabled={state.loading} onClick={retry}>{t('retry')}</Button>
         </div>
       ) : null}
       {snapshot !== undefined ? (
@@ -524,7 +529,7 @@ export function PluginInventorySettingsTab(
                   ) : null}
                   {selectedRows.length > 0 ? (
                     <ul className={css.cards}>
-                      {selectedRows.map((row, index) => presetRowCard(selected, row, index))}
+                      {selectedRows.map(({ row, index }) => presetRowCard(selected, row, index))}
                     </ul>
                   ) : null}
                   {otherMatchCount > 0 ? (
@@ -562,12 +567,11 @@ export function PluginInventorySettingsTab(
                 </button>
               </div>
               <p className={css.groupSub}>{t('globalSubtitle')}</p>
-              {globalEffectiveOpen && globalCount > 0 ? (
+              {globalEffectiveOpen && filteredGlobal.length > 0 ? (
                 <ul className={css.cards} id={`${sectionId}-global`}>
-                  {filteredFailed.map(entry => globalRowCard(entry))}
-                  {filteredRegular.map(entry => globalRowCard(
+                  {filteredGlobal.map(entry => globalRowCard(
                     entry,
-                    entry.enabled ? undefined : enabledIn.get(entry.moduleName),
+                    entry.enabled || entry.fiberPhase === 'failed' ? undefined : enabledIn.get(entry.moduleName),
                   ))}
                 </ul>
               ) : null}

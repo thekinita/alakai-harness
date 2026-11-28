@@ -67,7 +67,7 @@ export function ViewerSeat({ kind, value, title, note, readOnly, select }: Viewe
   )
   if (readOnly) {
     return (
-      <span className={css.seat} aria-disabled="true" title={title} {...attribute}>{body}</span>
+      <span className={css.seat} aria-disabled="true" aria-description={title} title={title} {...attribute}>{body}</span>
     )
   }
   return (

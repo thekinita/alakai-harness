@@ -19,7 +19,7 @@ export { WorkspaceArchiveError, WorkspaceController, WorkspaceCreateError } from
 export type { IWorkspaces, WorkspaceSource } from './service.ts'
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,
-  WorkspaceView,
+  WorkspaceView, WorkspaceProject, WorkspaceScopeRequest, WorkspaceScopeView,
 } from '../types.ts'
 
 type WorkspaceBaselineFrame = Extract<WorkspaceFollowFrame, { type: 'baseline' }>
@@ -46,17 +46,31 @@ export const inject = ['remote', 'remote.workspace']
  */
 export function apply(ctx: Context): void {
   const model = new ClientWorkspaceModel(ctx.remote.workspace)
-  new WorkspaceController(ctx, model)
-  const control = createWorkspaceStateStream(ctx.remote, {
+  const createStream = () => createWorkspaceStateStream(ctx.remote, {
     accept: model,
     carrierFailed: () => { model.handleCarrierFailure() },
     failed: (error) => { model.handleStreamFailure(error) },
   })
-  control.start()
-  ctx.effect(
-    () => async () => { await control.dispose() },
-    'workspace-controller.client.control',
-  )
+  let control = createStream()
+  let replacement: Promise<void> | undefined
+  let disposed = false
+  new WorkspaceController(ctx, model, () => {
+    if (disposed || replacement !== undefined || model.getSnapshot().state !== 'error') return
+    model.handleCarrierFailure()
+    replacement = control.dispose().then(() => {
+      if (disposed) return
+      control = createStream()
+      control.start()
+    }).finally(() => { replacement = undefined })
+  })
+  ctx.effect(() => {
+    control.start()
+    return async () => {
+      disposed = true
+      await replacement
+      await control.dispose()
+    }
+  }, 'workspace-controller.client.control')
 }
 
 /** Domain sinks used by the Workspace state stream. */

@@ -1,264 +1,210 @@
-// Web e2e scenario: a hand-declared model's `reasoningEfforts` reaches the
-// composer's effort pane — the levels a settings profile declares are exactly
-// what the picker offers, and picking one records it with the Agent default.
-// Zero model calls: declaring, describing, and switching are settings/llm
-// traffic only, so there is no fixture and a stray stream would fail loud.
-import { readFile } from 'node:fs/promises'
+/** The built composer selects a declared model and effort through one popup and the real Host writer. */
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import type { Browser, Page, Request } from 'playwright'
-import { chromium, webkit } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
+import { chromium, webkit, type Page } from 'playwright'
+import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
+  captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents, watchConsole, webSnapshotMode,
 } from './scaffold.ts'
-import { RU_BROWSER_LOCALE, connectFreshWorkspaceRu, saveFailureShot } from './support.ts'
+import { RU_BROWSER_LOCALE, connectFreshWorkspace, connectFreshWorkspaceRu, saveFailureShot } from './support.ts'
 
-/** Starts the shipped default on this scenario's declared reasoning model. */
-const OVERLAY = fileURLToPath(new URL('./declared-reasoning.overlay.yml', import.meta.url))
-const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/declared-reasoning', import.meta.url))
-const UI_EXPECTED = fileURLToPath(new URL('./expected/declared-reasoning/ui.expected.md', import.meta.url))
-const POINTER_EXPECTED = fileURLToPath(new URL('./expected/declared-reasoning/pointer-menu.expected.md', import.meta.url))
-const MODE = webSnapshotMode()
+const defaults = fileURLToPath(new URL('./declared-reasoning.overlay.yml', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
+const expected = fileURLToPath(new URL('./expected/declared-reasoning', import.meta.url))
+const mode = webSnapshotMode()
 
-describe.skipIf(MODE === 'record').each([
+async function capture(page: Page, name: string): Promise<void> {
+  const directory = process.env.ALAKAI_P10_CAPTURE_DIR
+  if (directory !== undefined) await page.screenshot({ path: join(directory, name), animations: 'disabled' })
+}
+
+it.skipIf(mode === 'record').each([
   { name: 'Chromium', engine: chromium },
   { name: 'WebKit', engine: webkit },
-])('web e2e: declared reasoning efforts reach the composer ($name)', ({ engine }) => {
-  let scaffold: WebScaffold
-  let browser: Browser
-  let page: Page
-  let tripwire: ReturnType<typeof watchConsole>
+])('selects and clears real reasoning overrides in one composer popup ($name)', async ({ engine }) => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: [defaults, picker] })
+  onTestFinished(() => scaffold.close())
+  await scaffold.ctx.settings.update('llm-pi-ai', { providers: {
+    'acme-gateway': {
+      displayName: 'Acme Gateway',
+      api: 'openai-completions',
+      baseURL: 'https://gateway.acme.example/v1',
+      reasoning: 'high',
+      models: [
+        { id: 'acme-think', name: 'Acme Think' },
+        { id: 'acme-swift', name: 'Acme Swift' },
+        { id: 'acme-lite', name: 'Acme Lite' },
+        { id: 'acme-long', name: 'Acme Model with a descriptive name that needs more space' },
+      ].map(model => ({ ...model, reasoningEfforts: { off: null, high: 'high', max: 'ultra' } })),
+    },
+    'acme-plain': {
+      displayName: 'Acme Plain',
+      api: 'openai-completions',
+      baseURL: 'https://plain.acme.example/v1',
+      models: [{ id: 'plain', name: 'Acme Without Reasoning', reasoningEfforts: false }],
+    },
+  } })
 
-  beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
-    // The whole reasoning offer is the profile: key = selectable level, value
-    // = the wire spelling dispatch would send (`max: ultra` renames; the
-    // valueless `off` means "supported, send nothing"). The route sets no
-    // deployment default, so the pane leads with the provider-default entry.
-    await scaffold.ctx.settings.update('llm-pi-ai', {
-      providers: {
-        'acme-gateway': {
-          displayName: 'Acme Gateway',
-          api: 'openai-completions',
-          baseURL: 'https://gateway.acme.example/v1',
-          models: [
-            { id: 'acme-think', name: 'Acme Think' },
-            { id: 'acme-swift', name: 'Acme Swift' },
-            { id: 'acme-lite', name: 'Acme Lite' },
-          ].map(model => ({
-            ...model,
-            reasoningEfforts: { off: null, high: 'high', max: 'ultra' },
-          })),
-        },
-      },
-    })
-    browser = await engine.launch()
-    page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: RU_BROWSER_LOCALE })
-    tripwire = watchConsole(page)
-    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    await connectFreshWorkspaceRu(page, scaffold.workspaceCwd)
-  }, 120_000)
+  const browser = await engine.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: RU_BROWSER_LOCALE, colorScheme: 'dark' })
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-declared-reasoning-' + engine.name()))
+  const diagnostics = watchConsole(page)
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspaceRu(page, scaffold.workspaceCwd)
+  const sessionId = (await scaffold.ctx.sessionPersistence.list())[0]!.header.id
+  const deepLink = new URL(scaffold.authenticatedUrl)
+  deepLink.searchParams.set('session', sessionId)
+  const current = { provider: 'acme-gateway', model: 'acme-think' }
+  const lastSelection = async () => (await readPersistedEvents(scaffold, sessionId)).findLast(event => event.type === 'model/selection')?.data
+  const input = page.locator('[data-composer-input][contenteditable="true"]')
+  const trigger = page.getByRole('button', { name: /^Выберите модель/ })
+  const panel = page.locator('[aria-label="Модель и рассуждения"][id$="-menu"]')
+  const effort = panel.getByRole('group', { name: 'Усилие', exact: true })
+  const reset = panel.getByRole('menuitem', { name: 'Сбросить усилие к значению модели по умолчанию' })
+  const modelRow = panel.getByRole('menuitem', { name: /^Модель/ })
+  const open = async () => {
+    await trigger.click()
+    await panel.waitFor()
+  }
 
-  afterAll(async () => {
-    try {
-      await browser?.close()
-    } finally {
-      await scaffold?.close()
-    }
+  await scaffold.ctx.sessionController.selectModel({ sessionId, ...current, reasoningEffort: 'high' })
+  await expect.poll(lastSelection).toEqual({ ...current, reasoningEffort: 'high' })
+  await input.fill('Черновик остаётся в этом чате')
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'draft-note.txt', mimeType: 'text/plain', buffer: Buffer.from('Synthetic draft attachment'),
   })
+  const attachment = page.getByTitle('draft-note.txt')
+  await attachment.waitFor()
+  const lockedScope = await page.locator('[data-session-scope]').first().getAttribute('title')
+  await trigger.press('Enter')
+  await panel.waitFor()
+  expect(await trigger.locator('svg[data-icon="dsw-icon-chevron-down-outline-regular"]').count()).toBe(1)
+  expect(await effort.getByRole('menuitemradio').allTextContents()).toEqual(['Off', 'High', 'Max'])
+  expect(await effort.getByRole('menuitemradio', { name: 'High' }).getAttribute('aria-checked')).toBe('true')
+  expect(await panel.getByText('По умолчанию: High', { exact: true }).isVisible()).toBe(true)
+  await compareOrRefreshGolden(join(expected, 'ui.expected.md'),
+    await captureStableAria(page, '[aria-label="Модель и рассуждения"][id$="-menu"]', scaffold.workspaceCwd), mode)
+  if (engine === chromium) await capture(page, 'model-effort-ru-1440-dark.png')
 
-  it('offers exactly the declared levels and records the picked one', async () => {
-    onTestFailed(() => saveFailureShot(page, `web-e2e-declared-reasoning-${engine.name()}`))
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
-    await trigger.waitFor({ timeout: 15_000 })
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /Уровни рассуждения/ }).click()
-
-    // Declared levels, nothing else: the provider-default entry (the route
-    // configures no `reasoning`), then Off/High/Max — minimal, low, medium,
-    // and xhigh were not declared and must not be offered.
-    const levels = page.getByRole('menuitemradio')
-    await expect.poll(async () => levels.allTextContents(), { timeout: 10_000 })
-      .toEqual(['Default', 'Off', 'High', 'Max'])
-    const snapshot = await captureStableAria(page, '[role="menu"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
-
-    // Keyboard: the clicked cell unmounts with its pane, so the drilled pane's
-    // checked row takes the focus it left behind. ↑↓ walk the rows from there
-    // and Tab settles the focused one exactly as Enter would.
-    await expect.poll(
-      () => levels.nth(0).evaluate(element => element === document.activeElement),
-      { timeout: 10_000 },
-    ).toBe(true)
-    await page.keyboard.press('ArrowDown')
-    await expect.poll(
-      () => levels.nth(1).evaluate(element => element === document.activeElement),
-      { timeout: 10_000 },
-    ).toBe(true)
-    await page.keyboard.press('ArrowDown')
-    await expect.poll(
-      () => levels.nth(2).evaluate(element => element === document.activeElement),
-      { timeout: 10_000 },
-    ).toBe(true)
-
-    // Settling with Tab is the same gesture that saves the default selection, so
-    // the effort lands in the Agent default Settings section beside provider/model.
-    await page.keyboard.press('Tab')
-    await expect.poll(() => levels.count(), { timeout: 10_000 }).toBe(0)
-    await expect.poll(
-      async () => readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8'),
-      { timeout: 10_000 },
-    ).toContain('reasoningEffort: high')
-    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
-      .toBe('Выберите модель, текущую версию Acme Think, аргументацию High')
-
-    // Reopening the drilled pane parks the keyboard on the level in use, and
-    // Shift+Tab walks back out like Escape: to the drilled cell, then closed.
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /Уровни рассуждения/ }).click()
-    const high = page.getByRole('menuitemradio', { name: 'High' })
-    await expect.poll(
-      () => high.evaluate(element => element === document.activeElement),
-      { timeout: 10_000 },
-    ).toBe(true)
-    await page.keyboard.press('Shift+Tab')
-    await expect.poll(
-      () => page.getByRole('menuitem', { name: /Уровни рассуждения/ })
-        .evaluate(element => element === document.activeElement),
-      { timeout: 10_000 },
-    ).toBe(true)
-    await page.keyboard.press('Shift+Tab')
-    await expect.poll(() => page.getByRole('menu').count(), { timeout: 10_000 }).toBe(0)
-    expect(tripwire.pageErrors).toEqual([])
-  }, 60_000)
-
-  it('opens from the pointer with keyboard focus and closes from the trigger in every pane', async () => {
-    onTestFailed(() => saveFailureShot(page, `web-e2e-model-trigger-${engine.name()}`))
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
-    const menu = page.getByRole('menu')
-    for (const pane of ['root', 'model', 'effort']) {
-      await page.locator('[data-composer-input][contenteditable="true"]').focus()
-      await trigger.click()
-      await expect.poll(() => trigger.evaluate(element => element === document.activeElement)).toBe(true)
-      if (pane === 'root') {
-        await page.keyboard.press('ArrowDown')
-        await expect.poll(() => page.getByRole('menuitem', { name: /^Модель/ })
-          .evaluate(element => element === document.activeElement)).toBe(true)
-      } else {
-        await page.getByRole('menuitem', { name: pane === 'model' ? /^Модель/ : /Уровни рассуждения/ }).click()
-        const focused = pane === 'model'
-          ? page.getByRole('searchbox', { name: 'Поиск моделей…' })
-          : page.locator('[role="menuitemradio"][aria-checked="true"]')
-        await expect.poll(() => focused.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-      }
-      await trigger.click()
-      await menu.waitFor({ state: 'detached' })
-      await expect.poll(() => trigger.evaluate(element => element === document.activeElement)).toBe(true)
-    }
-    expect(tripwire.pageErrors).toEqual([])
+  const requests: string[] = []
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname
+    if (pathname === '/api/session/selectModel') requests.push(pathname)
   })
+  const intercepted = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  await page.route('**/api/session/selectModel', async route => {
+    const payload = route.request().postDataJSON() as { rpcId: string }
+    intercepted.resolve()
+    await release.promise
+    await route.fulfill({ json: {
+      type: 'server-response', rpcId: payload.rpcId,
+      result: { ok: false, error: { code: 'session/writer-held', message: 'Synthetic writer refusal', details: { sessionId } } },
+    } })
+  }, { times: 1 })
+  try {
+    await reset.press('Enter')
+    await intercepted.promise
+    expect(await trigger.getAttribute('aria-busy')).toBe('true')
+    expect(await reset.isDisabled()).toBe(true)
+    expect(await effort.getByRole('menuitemradio', { name: 'Max' }).isDisabled()).toBe(true)
+    expect(requests).toHaveLength(1)
+  } finally {
+    release.resolve()
+  }
+  await panel.getByRole('alert').waitFor()
+  expect(await lastSelection()).toEqual({ ...current, reasoningEffort: 'high' })
+  await compareOrRefreshGolden(join(expected, 'pointer-menu.expected.md'),
+    await captureStableAria(page, '[aria-label="Модель и рассуждения"][id$="-menu"]', scaffold.workspaceCwd), mode)
+  await panel.getByRole('button', { name: 'Повторить' }).click()
+  await panel.waitFor({ state: 'detached' })
+  await expect.poll(lastSelection).toEqual(current)
+  await expect.poll(() => trigger.evaluate(node => node === document.activeElement)).toBe(true)
+  expect(requests).toHaveLength(2)
 
-  it('selects model and effort by mouse and keeps keyboard control after cancelled or rejected clicks', async () => {
-    onTestFailed(() => saveFailureShot(page, `web-e2e-model-pointer-${engine.name()}`))
-    let selections = 0
-    const countSelection = (request: Request): void => {
-      if (new URL(request.url()).pathname.endsWith('/session/selectModel')) selections++
-    }
-    page.on('request', countSelection)
-    onTestFinished(() => { page.off('request', countSelection) })
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
-    const menu = page.getByRole('menu')
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /^Модель/ }).click()
-    const current = page.getByRole('menuitemradio', { name: 'Acme Think', exact: true })
-    const target = page.getByRole('menuitemradio', { name: 'Acme Swift', exact: true })
-    const search = page.getByRole('searchbox', { name: 'Поиск моделей…' })
-    await expect.poll(() => search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await current.getAttribute('id'))
+  await open()
+  expect(await reset.isDisabled()).toBe(true)
+  const high = effort.getByRole('menuitemradio', { name: 'High' })
+  const max = effort.getByRole('menuitemradio', { name: 'Max' })
+  await high.press('ArrowRight')
+  await expect.poll(() => max.evaluate(node => node === document.activeElement)).toBe(true)
+  await max.press('Enter')
+  await panel.waitFor({ state: 'detached' })
+  await expect.poll(lastSelection).toEqual({ ...current, reasoningEffort: 'max' })
+  await open()
+  await reset.click()
+  await panel.waitFor({ state: 'detached' })
+  await expect.poll(lastSelection).toEqual(current)
+  expect(await input.innerText()).toBe('Черновик остаётся в этом чате')
+  expect(await attachment.isVisible()).toBe(true)
+  expect(await page.locator('[data-session-scope]').first().getAttribute('title')).toBe(lockedScope)
 
-    // Native mousedown must not blur search and unmount the menu before click in WebKit.
-    await target.getByText('Acme Swift', { exact: true }).hover()
-    await page.mouse.down()
-    try {
-      await expect.poll(() => menu.count()).toBe(1)
-      await expect.poll(() => search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-      await page.getByText('Acme Gateway', { exact: true }).hover()
-    } finally {
-      await page.mouse.up()
-    }
-    // Later selection counts also include any request from this cancelled press.
-    expect(selections).toBe(0)
-    await search.press('ArrowUp')
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await current.getAttribute('id'))
-    await search.press('ArrowDown')
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await target.getAttribute('id'))
-    await expect.poll(() => search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-    await page.keyboard.press('Escape')
-    await page.keyboard.press('Shift+Tab')
-    await menu.waitFor({ state: 'detached' })
+  await open()
+  const onePanel = await panel.elementHandle()
+  await modelRow.click()
+  const search = panel.getByRole('searchbox', { name: 'Поиск моделей…' })
+  await expect.poll(() => search.evaluate(node => node === document.activeElement)).toBe(true)
+  expect(await onePanel!.evaluate(node => node.isConnected && node.getAttribute('role') === 'group')).toBe(true)
+  const swift = panel.getByRole('menuitemradio', { name: 'Acme Swift', exact: true })
+  await swift.hover()
+  await page.mouse.down()
+  try {
+    expect(await search.evaluate(node => node === document.activeElement)).toBe(true)
+    await panel.getByText('Acme Gateway', { exact: true }).hover()
+  } finally {
+    await page.mouse.up()
+  }
+  expect(requests).toHaveLength(4)
+  await panel.getByRole('menuitem', { name: 'Назад', exact: true }).click()
+  await expect.poll(() => modelRow.evaluate(node => node === document.activeElement)).toBe(true)
+  await onePanel!.dispose()
+  await modelRow.click()
+  await swift.click()
+  await expect.poll(lastSelection).toEqual({ provider: 'acme-gateway', model: 'acme-swift' })
+  await open()
+  await modelRow.click()
+  await panel.getByRole('menuitemradio', { name: 'Acme Without Reasoning', exact: true }).click()
+  await expect.poll(lastSelection).toEqual({ provider: 'acme-plain', model: 'plain' })
+  await open()
+  expect(await effort.count()).toBe(0)
+  expect(await reset.count()).toBe(0)
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  await expect.poll(() => trigger.evaluate(node => node === document.activeElement)).toBe(true)
+  expect(await attachment.isVisible()).toBe(true)
 
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /^Модель/ }).click()
-    await target.getByText('Acme Swift', { exact: true }).click()
-    await menu.waitFor({ state: 'detached' })
-    expect(selections).toBe(1)
-    await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection().model, { timeout: 10_000 })
-      .toBe('acme-swift')
+  await page.goto(deepLink.href)
+  await expect.poll(() => trigger.getAttribute('aria-label')).toContain('Acme Without Reasoning')
+  expect(await input.innerText()).toBe('Черновик остаётся в этом чате')
+  expect(diagnostics.pageErrors).toEqual([])
 
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /Уровни рассуждения/ }).click()
-    await page.getByRole('menuitemradio', { name: 'Max', exact: true }).click()
-    await menu.waitFor({ state: 'detached' })
-    expect(selections).toBe(2)
-    await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection().reasoningEffort, { timeout: 10_000 })
-      .toBe('max')
-
-    await page.route('**/api/session/selectModel', async (route) => {
-      const envelope = route.request().postDataJSON() as { rpcId: string }
-      await route.fulfill({
-        json: {
-          type: 'server-response', rpcId: envelope.rpcId,
-          result: {
-            ok: false,
-            error: { code: 'session/writer-held', message: 'writer held', details: { sessionId: 'held-session' } },
-          },
-        },
-      })
-    }, { times: 1 })
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /^Модель/ }).click()
-    await expect.poll(() => search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await target.getAttribute('id'))
-    await current.click()
-    await page.getByRole('alert').waitFor()
-    expect(selections).toBe(3)
-    await compareOrRefreshGolden(POINTER_EXPECTED,
-      await captureStableAria(page, '[role="group"][aria-label="Модель и рассуждения"]', scaffold.workspaceCwd), MODE)
-    await expect.poll(() => trigger.evaluate(element => element === document.activeElement)).toBe(true)
-    await page.keyboard.press('Tab')
-    await expect.poll(() => search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await target.getAttribute('id'))
-    await search.press('ArrowUp')
-    expect(await search.getAttribute('aria-activedescendant')).toBe(await current.getAttribute('id'))
-    expect(await search.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-    await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape')
-    await menu.waitFor({ state: 'detached' })
-
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /^Модель/ }).click()
-    await page.locator('[data-composer-input][contenteditable="true"]').focus()
-    await menu.waitFor({ state: 'detached' })
-    await trigger.click()
-    await page.mouse.click(0, 0)
-    await menu.waitFor({ state: 'detached' })
-    expect(tripwire.pageErrors).toEqual([])
-  })
-
-  it('keeps its snapshot inventory closed', async () => {
-    await assertFixtureInventory(SNAPSHOT_DIR, ['ui.expected.md', 'pointer-menu.expected.md'])
-  })
-})
+  if (engine === chromium) {
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US', colorScheme: 'light', hasTouch: true, isMobile: true })
+    await mobile.goto(scaffold.authenticatedUrl)
+    await connectFreshWorkspace(mobile, scaffold.workspaceCwd, 'Mobile model fixture')
+    const mobileSession = (await scaffold.ctx.sessionPersistence.list()).find(({ header }) => header.id !== sessionId)!.header.id
+    const mobileSelection = async () => (await readPersistedEvents(scaffold, mobileSession)).findLast(event => event.type === 'model/selection')?.data
+    const model = mobile.getByRole('button', { name: /^Select model, current Acme/ })
+    const popup = mobile.locator('[aria-label="Model and reasoning effort"][id$="-menu"]')
+    await model.tap()
+    await popup.getByRole('menuitem', { name: /^Model/ }).tap()
+    const longModel = 'Acme Model with a descriptive name that needs more space'
+    await popup.getByRole('menuitemradio', { name: longModel, exact: true }).tap()
+    await expect.poll(mobileSelection).toEqual({ provider: 'acme-gateway', model: 'acme-long' })
+    await popup.waitFor({ state: 'detached' })
+    await expect.poll(() => model.getAttribute('aria-label')).toContain(longModel)
+    await model.tap()
+    await popup.getByRole('menuitemradio', { name: 'Max' }).tap()
+    await expect.poll(mobileSelection).toEqual({ provider: 'acme-gateway', model: 'acme-long', reasoningEffort: 'max' })
+    await popup.waitFor({ state: 'detached' })
+    await model.tap()
+    const bounds = (await popup.boundingBox())!
+    expect(bounds.x).toBeGreaterThanOrEqual(0)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390)
+    expect(await mobile.locator('html').evaluate(node => node.scrollWidth)).toBe(390)
+    await capture(mobile, 'model-effort-en-390-light.png')
+    await popup.getByRole('menuitem', { name: 'Reset effort to model default' }).tap()
+    await expect.poll(mobileSelection).toEqual({ provider: 'acme-gateway', model: 'acme-long' })
+  }
+}, 120_000)

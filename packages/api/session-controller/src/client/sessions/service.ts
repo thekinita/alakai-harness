@@ -3,7 +3,6 @@ import type { Context, Fiber } from '@deepseek-ai/cordis'
 import type { SubagentAddress } from '@alakai-harness/alakai-subagent/client'
 import { SessionSeq, type SessionId } from '@alakai-harness/alakai-session/types'
 import { workspaceTitleOf } from '@alakai-harness/alakai-util-workspace-path'
-import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
 import type { SessionProjectionSummaryValues } from '@alakai-harness/alakai-session-projection/types'
 import {
@@ -25,6 +24,7 @@ import type { SessionListEntry } from './lineage.ts'
 
 /** Session list row projected from the host list RPC plus live stream increments. */
 export interface SessionSummary {
+  executionMode?: SessionListEntry['executionMode']
   id: SessionId
   /** Latest durable log-backed title, absent until the host projects one. */
   title?: string
@@ -59,6 +59,8 @@ export interface SessionSummary {
 
 /** Catalog metadata and local source counts; catalog membership owns no Client generation. */
 export interface SessionListState {
+  /** The Host offers execution-mode selection for new Workspace drafts. */
+  executionModeSelection?: true
   /** Host list order; every id has a matching byId row in the same snapshot. */
   ids: SessionId[]
   /** Host/catalog rows plus retained subagent fallbacks; only `ids` expresses Host-list membership. */
@@ -173,6 +175,7 @@ interface ScopeRecord {
   binding: SessionBinding
   session: Session
   retention: SessionRetainInfo
+  activationRequests: number
   live: boolean
 }
 
@@ -299,13 +302,14 @@ export class ClientSessions implements ISessions {
   }
 
   retain(target: SessionTarget, options: SessionRetainOptions): SessionReference {
-    const { source, signal } = options
+    const { source, signal, activateAgent = true } = options
     signal?.throwIfAborted()
     if (this.closed) throw new Error('Session Controller is disposed')
     const id = this.manager.resolveTarget(target)
-    const reference = this.retainScope(id, source)
+    const record = this.scopes.get(id) ?? this.materializeScope(id)
+    const reference = this.retainScope(record, source, activateAgent)
     try {
-      reference.attachOpening(this.manager.get(id).open(), signal)
+      reference.attachOpening(record.session.open(record.activationRequests > 0), signal)
       return reference
     } catch (error) {
       reference.release()
@@ -443,16 +447,11 @@ export class ClientSessions implements ISessions {
   /**
    * Create a Host Session and publish its catalog row before resolving.
    * Callers retain the returned identity before borrowing its binding.
-   * @param opts - target workspace or directory, an optional blank Session to reuse, and an optional Agent preset.
+   * @param opts - target Workspace, directory, or explicit Host-verified placement, an optional blank Session to reuse, and an optional Agent preset.
    * @returns the created or reused session id.
    * @throws {SessionCreateError} with the requested id.
    */
-  async create(opts: {
-    workspaceId?: WorkspaceId
-    cwd?: string
-    sessionId?: SessionId
-    agentPreset?: string
-  } = {}): Promise<SessionId> {
+  async create(opts: NonNullable<Parameters<ISessions['create']>[0]> = {}): Promise<SessionId> {
     const result = await this.manager.create(opts)
     if (!result.ok) throw new SessionCreateError(result.error, opts.sessionId)
     this.projectList()
@@ -517,7 +516,7 @@ export class ClientSessions implements ISessions {
    */
   retainAgentScope(id: SessionId): SessionReference {
     if (this.closed) throw new Error('Session Controller is disposed')
-    return this.retainScope(id, 'gateway')
+    return this.retainScope(this.scopes.get(id) ?? this.materializeScope(id), 'gateway', false)
   }
 
   /**
@@ -559,8 +558,9 @@ export class ClientSessions implements ISessions {
     return this.scopes.get(id)?.binding
   }
 
-  private retainScope(id: SessionId, source: SessionReferenceSource): ClientSessionReference {
-    const record = this.scopes.get(id) ?? this.materializeScope(id)
+  private retainScope(record: ScopeRecord, source: SessionReferenceSource, activateAgent: boolean): ClientSessionReference {
+    const id = record.binding.sessionId
+    if (activateAgent) record.activationRequests++
     const previous = record.retention
     record.retention = Object.freeze({
       referenceCount: previous.referenceCount + 1,
@@ -569,6 +569,10 @@ export class ClientSessions implements ISessions {
     const reference = new ClientSessionReference(id, record, () => {
       if (!record.live) return
       const count = record.retention.referenceCount - 1
+      if (activateAgent) {
+        record.activationRequests -= 1
+        if (record.activationRequests === 0) record.session.setHistoryActivation(false)
+      }
       const { [source]: sourceCount = 0, ...otherSources } = record.retention.retainedBy
       const retainedBy = sourceCount > 1 ? { ...otherSources, [source]: sourceCount - 1 } : otherSources
       record.retention = count === 0
@@ -627,6 +631,7 @@ export class ClientSessions implements ISessions {
       binding,
       session,
       retention: EMPTY_RETAIN_INFO,
+      activationRequests: 0,
       live: true,
     }
     this.scopes.set(id, record)
@@ -638,7 +643,7 @@ export class ClientSessions implements ISessions {
   private projectList(): void {
     const previousById = this.list.getSnapshot().byId
     const {
-      items, phase, projectionsBySession,
+      items, phase, projectionsBySession, executionModeSelection,
     } = this.manager.getListSnapshot()
     const ids: SessionId[] = []
     const byId: Record<SessionId, SessionSummary> = {}
@@ -652,6 +657,7 @@ export class ClientSessions implements ISessions {
         blank: entry.blank,
         updatedAt: entry.updatedAt,
         formatStatus: entry.formatStatus,
+        ...(entry.executionMode === undefined ? {} : { executionMode: entry.executionMode }),
         ...(entry.projectionValues === undefined
           ? {}
           : { projectionValues: entry.projectionValues }),
@@ -707,7 +713,7 @@ export class ClientSessions implements ISessions {
         ...(title === undefined ? {} : { title, displayTitle: title }),
       }
     }
-    this.list.set({ ids, byId, phase, projectionsBySession })
+    this.list.set({ ids, byId, phase, projectionsBySession, ...(executionModeSelection === undefined ? {} : { executionModeSelection }) })
   }
 
   private startScopeDrop(

@@ -97,6 +97,17 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.root.collapsed')?.get('padding')).toBe('18px 10px 6px')
   })
 
+  it('aligns the Web brand row with the frame header and fixes the collapse row outside scrolling', () => {
+    expect(declarations('.root.web:not(.collapsed)')?.get('padding-block-start')).toBe('0')
+    expect(declarations('.web:not(.collapsed) .logoRow')?.get('height')).toBe('var(--alakai-frame-header-height, 48px)')
+    expect(declarations('.footArea')?.get('flex')).toBe('none')
+    expect(declarations('.footerToggle')?.get('min-height')).toBe('36px')
+  })
+
+  it('omits workspace selector spacing when its slot outlet is empty', () => {
+    expect(declarations(".workspaceSelector:has(> [data-slot='sidebar.workspace.selector']:empty)")?.get('display')).toBe('none')
+  })
+
   it('moves the four upper controls while the settings seat only fades', () => {
     const animation = 'rail-in 150ms var(--ds-ease-in-out) backwards'
     for (const selector of [

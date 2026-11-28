@@ -39,7 +39,7 @@
   margin: 0;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 510;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -316,6 +316,23 @@
   padding-right: 120px;
   font-size: 12px;
   line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.errorNotice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 0;
+  max-height: 40%;
+  padding-right: 120px;
+  overflow-y: auto;
+}
+
+.errorNotice .error,
+.createBody .error {
+  padding-right: 4px;
 }
 
 .status {
@@ -411,13 +428,15 @@
   flex-direction: column;
   gap: 12px;
   padding: 22px 24px 20px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .createTitle {
   margin: 0;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 510;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -426,6 +445,7 @@
   font-size: 14px;
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
 }
 
 .createInput {
@@ -440,6 +460,12 @@
   font-size: 14px;
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
+  flex: none;
+}
+
+.createInput:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 .createInput::placeholder {
@@ -452,4 +478,12 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  .pathInput,
+  .createInput {
+    font-size: 16px;
+  }
 }

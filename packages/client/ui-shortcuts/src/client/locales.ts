@@ -3,6 +3,7 @@
 export const en = {
   'edit-label': 'Edit shortcut for {command}',
   record: 'Press a shortcut', 'record-help': 'Release the keys to save. Tab moves between actions; Esc cancels.',
+  'desktop-help': 'Release the keys to save. The recorder captures Tab and Esc. Use Cancel recording to exit.',
   'web-help': 'Browser combinations: Mod+/, Mod+Shift+,, Mod+Shift+.. Mod is Command on Mac and Ctrl elsewhere.',
   'unsupported-key': 'This key is not supported.', reserved: 'This combination is reserved for system or text editing actions.',
   'modifier-required': 'Include Command, Ctrl, or Alt in the combination.',
@@ -15,6 +16,7 @@ export const en = {
   'reset-title': 'Restore all default shortcuts?',
   'reset-description': 'Restore the default shortcuts for this platform. All modified or removed shortcuts will be restored. Other platforms are unaffected.',
   cancel: 'Cancel', 'reset-saved': 'Default shortcuts restored',
+  'cancel-recording': 'Cancel recording',
   'close-confirmation': 'Close confirmation', 'reset-failed': 'Could not restore defaults. Your shortcuts are unchanged. Please retry.',
   review: 'I have reviewed the latest configuration',
   stale: 'Shortcut configuration or available commands changed. Review the latest bindings before saving.',
@@ -31,7 +33,7 @@ export const en = {
   title: 'Keyboard shortcuts', open: 'Open keyboard shortcuts', settings: 'Keyboard shortcuts', view: 'Edit shortcuts',
   description: 'View and edit available shortcuts and input actions', search: 'Search shortcuts', close: 'Close keyboard shortcuts',
   application: 'Application', input: 'Message input', menus: 'Menus and dialogs', approval: 'Approval area', unbound: 'No shortcut',
-  empty: 'No matching shortcuts',
+  loading: 'Loading shortcuts…', empty: 'No matching shortcuts',
   move: 'Move menu selection', select: 'Select menu item', dismiss: 'Close menu or top dialog',
 }
 
@@ -39,6 +41,7 @@ export const en = {
 export const ru = {
   'edit-label': 'Изменить ярлык для {command}',
   record: 'Нажмите ярлык', 'record-help': 'Отпустите клавиши для сохранения. Tab перемещается между действиями; Esc отменяет.',
+  'desktop-help': 'Отпустите клавиши, чтобы сохранить сочетание. Рекордер перехватывает Tab и Esc. Чтобы выйти, нажмите «Отменить запись».',
   'web-help': 'Комбинации браузера: Mod+/, Mod+Shift+, Mod+Shift+.. Mod — это команда на Mac, а в других местах — Ctrl.',
   'unsupported-key': 'Этот ключ не поддерживается.', reserved: 'Эта комбинация зарезервирована для системных действий или действий по редактированию текста.',
   'modifier-required': 'Включите в комбинацию Command, Ctrl или Alt.',
@@ -51,6 +54,7 @@ export const ru = {
   'reset-title': 'Восстановить все ярлыки по умолчанию?',
   'reset-description': 'Восстановите ярлыки по умолчанию для этой платформы. Все измененные или удаленные ярлыки будут восстановлены. Другие платформы не затронуты.',
   cancel: 'Отмена', 'reset-saved': 'Ярлыки по умолчанию восстановлены.',
+  'cancel-recording': 'Отменить запись',
   'close-confirmation': 'Закрыть подтверждение', 'reset-failed': 'Не удалось восстановить настройки по умолчанию. Ваши ярлыки не изменились. Пожалуйста, повторите попытку.',
   review: 'Я рассмотрел последнюю конфигурацию',
   stale: 'Конфигурация ярлыка или доступные команды изменены. Перед сохранением просмотрите последние привязки.',
@@ -67,6 +71,6 @@ export const ru = {
   title: 'Сочетания клавиш', open: 'Открытие сочетаний клавиш', settings: 'Сочетания клавиш', view: 'Редактировать ярлыки',
   description: 'Просмотр и редактирование доступных ярлыков и действий ввода', search: 'Поиск ярлыков', close: 'Закрыть сочетания клавиш',
   application: 'Приложение', input: 'Ввод сообщения', menus: 'Меню и диалоги', approval: 'Область утверждения', unbound: 'Нет ярлыка',
-  empty: 'Нет подходящих ярлыков',
+  loading: 'Загрузка сочетаний клавиш…', empty: 'Нет подходящих ярлыков',
   move: 'Переместить выбор меню', select: 'Выберите пункт меню', dismiss: 'Закрыть меню или верхний диалог',
 } satisfies Record<keyof typeof en, string>

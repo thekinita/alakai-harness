@@ -458,13 +458,20 @@ it('removes a stale emulator when the Host confirms the terminal is missing', ()
 
 it('keeps the screen on a temporary disconnect and presents reconnection without transport diagnostics', () => {
   const h = mount({ ...idle, info, phase: 'disconnected', error: 'Remote mux WebSocket closed: 1006' })
+  const screen = h.view.getByRole('textbox')
   expect(h.view.queryByRole('alert')).toBeNull()
   expect(h.view.getByRole('status').textContent).toContain(en.disconnected)
-  expect(h.view.getByRole('textbox')).toBeDefined()
   expect(h.view.queryByRole('button', { name: en.new })).toBeNull()
   fireEvent.click(h.view.getByRole('button', { name: en.reconnect }))
   expect(h.model.connect).toHaveBeenCalledOnce()
   expect(h.openTab).not.toHaveBeenCalled()
+  h.update({ ...idle, info, phase: 'connecting' })
+  expect(h.view.getByRole('status').textContent).toBe(en.connecting)
+  expect(h.view.getByRole('textbox')).toBe(screen)
+  h.update({ ...idle, info, phase: 'connected', writable: true })
+  expect(h.view.queryByRole('status')).toBeNull()
+  expect(h.view.getByRole('textbox')).toBe(screen)
+  expect(fake.terminals[0]!.focus).toHaveBeenCalledOnce()
 })
 
 it('offers a new terminal after process exit while preserving its final output for reading', () => {

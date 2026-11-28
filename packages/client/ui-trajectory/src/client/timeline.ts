@@ -59,7 +59,10 @@ function finite(value: number | null | undefined): value is number {
 }
 
 function cellRange(cell: TrajectoryCellProps): TrajectoryTimeRange | null {
-  if (!finite(cell.startedAt)) return null
+  if (!finite(cell.startedAt)) {
+    const completed = cell.assistantMetrics?.completedTime
+    return finite(completed) ? { start: completed, end: completed } : null
+  }
   const durationMs = finite(cell.timeSeconds)
     ? Math.max(0, cell.timeSeconds * 1_000)
     : 0

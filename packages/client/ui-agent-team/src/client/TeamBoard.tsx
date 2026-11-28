@@ -1,3 +1,5 @@
+/** Read-only shared tasks contributed to the root Session's subagent panel. */
+
 import { useState } from 'react'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
 import type { TeamTaskView, TeamTaskId } from '@alakai-harness/alakai-agent-team/client'
@@ -68,9 +70,7 @@ function TaskRow({ task, rootId, expanded, onToggle, t }: Pick<TeamBoardProps, '
           {task.description && <p className={css.description}>{task.description}</p>}
           <p className={css.owner} data-team-task-owner>
             <span className={css.ownerLabel}>{t('owner')}: </span>
-            <Tooltip label={owner} onlyWhenClipped delayMs={500} portal side="top">
-              <span className={css.ownerValue}>{owner}</span>
-            </Tooltip>
+            <span className={css.ownerValue}>{owner}</span>
           </p>
         </div>
       )}
@@ -78,7 +78,11 @@ function TaskRow({ task, rootId, expanded, onToggle, t }: Pick<TeamBoardProps, '
   )
 }
 
-/** Render read-only tasks in source order; the enclosing subagent menu owns scrolling. */
+/**
+ * Render read-only tasks in source order; the enclosing subagent menu owns scrolling.
+ * @param props - current Session projections and localized task labels.
+ * @returns the task section or failure notice; empty and disabled boards stay hidden.
+ */
 export function TeamBoard({ sessionId, useProjection, useSessions, t }: TeamBoardProps) {
   const team = useProjection('agentTeam')
   const hasMembers = useSessions(state => (state.projectionsBySession[sessionId]?.values.subagentCatalog?.length ?? 0) > 0)

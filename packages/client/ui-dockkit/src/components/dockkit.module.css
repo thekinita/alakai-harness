@@ -4,14 +4,8 @@
  * name matches one in the embedding package would be dropped silently. Keeping
  * a single `dockkit.module.css` makes that collision impossible.
  *
- * Colours come from the embedder's token layer; the kit names no literal. Type
- * follows the embedder's content axis (`--alakai-content-font-size` and its
- * secondary step) so a surface reads at the same size as the page around it.
- * Emphasis — the drop caret, the drop-zone hint — takes the platform's accent
- * (`--dsw-alias-brand-primary-new-colorprimary-new-color`), not
- * `--dsw-alias-brand-primary`, which this platform binds to its near-black
- * (light) or near-white (dark) foreground. A hovered divider takes the
- * caption label ink instead, reading as a handle rather than a highlight.
+ * Tab, divider and drag feedback colours come from the theme. Labels follow
+ * the embedder's secondary content size.
  */
 
 .split {
@@ -57,7 +51,7 @@
 }
 
 .divider::before {
-  background: var(--dsw-alias-border-l4);
+  background: var(--gl-border-color-default);
 }
 
 .splitRow > .divider {
@@ -98,10 +92,7 @@
   bottom: -4px;
 }
 
-/* Hover: a 1px grip fades in over the hairline, its caption ink deepest at
-   its middle and fading toward both ends. The grip is painted on the `::after`
-   hit target, centred on the seam, and crossfaded through opacity, because a
-   gradient cannot transition from the hairline's solid colour. */
+/* The hover grip fades in over the seam without changing the hit area. */
 .divider::after {
   opacity: 0;
   transition: opacity 120ms ease-out;
@@ -114,11 +105,11 @@
 }
 
 .splitRow > .divider::after {
-  background: linear-gradient(to bottom, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
+  background: linear-gradient(to bottom, transparent, var(--gl-icon-color-subtle) 50%, transparent) center / 1px 100% no-repeat;
 }
 
 .splitColumn > .divider::after {
-  background: linear-gradient(to right, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 100% 1px no-repeat;
+  background: linear-gradient(to right, transparent, var(--gl-icon-color-subtle) 50%, transparent) center / 100% 1px no-repeat;
 }
 
 /* Both floors: a flex item's minimum is its content's, and a body's longest
@@ -167,21 +158,21 @@
   pointer-events: auto;
 }
 
-.tabHost:not(.float),
-.emptyTabHost {
-  background: var(--alakai-action-surface, var(--dsw-alias-bg-base));
-}
-
-/* Cover content when the dock overlaps the centre or fills the frame. */
+/* The AppFrame action surface backs the dock in its track. An opaque surface
+   covers content when the dock overlaps the centre or fills the frame. */
 :global([data-rightbar-collapsed]) .tabHost:not(.float),
 :global([data-rightbar-collapsed]) .emptyTabHost,
 :global([data-rightbar-fullscreen]) .tabHost:not(.float),
 :global([data-rightbar-fullscreen]) .emptyTabHost {
-  background: var(--dsw-alias-bg-base);
+  background: var(--gl-background-color-default);
 }
 
-.tabCell[data-dockkit-host='dock'][data-dockkit-column='0'] > .tabHost {
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
+.tabLayout > :is(.tabCell[data-dockkit-host='dock'], .emptyTabHost)[data-dockkit-column='0'] > .pane {
+  border-inline-start: 0.5px solid var(--gl-border-color-default);
+}
+
+:global([data-rightbar-fullscreen]) .tabLayout > :is(.tabCell[data-dockkit-host='dock'], .emptyTabHost)[data-dockkit-column='0'] > .pane {
+  border-inline-start-color: transparent;
 }
 
 .tabHostHeader {
@@ -212,7 +203,7 @@
   bottom: 0;
   left: -4px;
   right: -4px;
-  background: linear-gradient(to bottom, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
+  background: linear-gradient(to bottom, transparent, var(--gl-icon-color-subtle) 50%, transparent) center / 1px 100% no-repeat;
 }
 
 /* A body that overflows scrolls inside its pane; nothing escapes the pane. */
@@ -236,10 +227,8 @@
    centre line, so chip text and control glyphs never sit at different heights.
    The 10px above is the strip's own top margin, inside its box so the hit
    area stays one element; the 10px at the start is the first chip's inset
-   from the edge, and the 6px at the end puts the last control's glyph 12px
-   from the edge. The strip draws no border: a body
-   that wants a rule under it draws its own. A floating panel's header is
-   this same row.
+   from the edge. The inset separator meets the selected tab indicator and
+   leaves the body flush with the strip. Floats use the same row.
 
    The strip never clips: the chip box below is its one shrinking part, and
    every control after it is `flex: none`, so a narrow pane costs chips, never
@@ -254,6 +243,7 @@
      against window chrome (the right sidebar fullscreen under macOS traffic
      lights) can widen it per pane; the fallback is the design's own 10px. */
   padding: 10px 6px 0 var(--alakai-dockkit-strip-inline-start, 10px);
+  box-shadow: inset 0 calc(-1 * var(--alakai-hairline-width, 0.5px)) 0 var(--gl-border-color-default);
   touch-action: none;
 }
 
@@ -332,9 +322,7 @@
   -webkit-app-region: no-drag;
 }
 
-/* The slot between two chips: a 10px box with a hairline down its centre.
-   Targeted by a drag, the same box draws the caret instead, so the chips
-   around it never move. */
+/* Dragging paints a caret in the existing gap between tabs. */
 .slot {
   display: flex;
   flex: none;
@@ -344,25 +332,11 @@
   height: 28px;
 }
 
-.slot::before {
-  content: '';
-  width: 0.5px;
-  height: 14px;
-  background: var(--dsw-alias-border-l4);
-}
-
-/* The active chip is a filled tab and needs no rule against it: the two
-   slots beside it go blank, so the row reads as the tab between bare
-   chips. A caret in either slot still draws. */
-.tabActive + .slot:not(.slotCaret)::before,
-.slot:not(.slotCaret):has(+ .tabActive)::before {
-  background: transparent;
-}
-
 .slotCaret::before {
+  content: '';
   width: 2px;
   height: 20px;
-  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  background: var(--gl-focus-ring-outer-color);
 }
 
 /* The chip: a 28px tab whose title runs to the right inset. The close
@@ -378,25 +352,17 @@
   max-width: 170px;
   height: 28px;
   padding: 0 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
   line-height: 1;
   white-space: nowrap;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--dsw-radius-xs) var(--dsw-radius-xs) 0 0;
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
 
-/* A flex row with a 5px gap, so an embedder's leading glyph (`renderTabTitle`)
-   centres on the text's line rather than sitting on its baseline and keeps
-   one distance from it. The clip is horizontal in intent; the line box must
-   hold the descenders it would otherwise cut, hence a line-height above the
-   chip's own 1. No ellipsis: a title wider than its box (`TabTitle` sets
-   `data-dockkit-tab-clipped`) fades out over its last 16px instead. A mask on
-   the title rather than a painted gradient: the chip's fill is bare,
-   translucent hover, or the active tag colour, and a mask matches every one
-   without naming it. */
+/* The title mask fades a clipped label over its last 16px and keeps descenders visible. */
 .tabTitle {
   display: flex;
   flex: 1 1 auto;
@@ -411,12 +377,7 @@
   mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
 }
 
-/* While the close shows, the title is gone under the close's circle and fades
-   out over the 16px before it: the circle spans the chip's last 24px and the
-   title ends 10px inside the chip, so the title's last 14px are under it.
-   Later than the clipped mask, so a clipped chip showing its close fades
-   under the close. A floating panel's header chip has no close, so it keeps
-   the clipped mask alone. */
+/* Fade the title before the close button, which covers the last 14px of its box. */
 .tab:not(.floatTitle):focus-within .tabTitle,
 .tabActive .tabTitle {
   mask-image: linear-gradient(to right, black calc(100% - 30px), transparent calc(100% - 14px));
@@ -428,28 +389,22 @@
   }
 }
 
-/* A 20px icon button inset 4px from the chip's end, holding a 14px glyph in
-   the tertiary ink, so it sits back from the title beside it. */
-.tabClose {
+/* The close button overlays the tab title without changing its width. */
+.tabClose[data-dockkit-tab-close] {
   position: absolute;
   top: 4px;
   right: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 20px;
-  height: 20px;
+  min-block-size: 20px;
   padding: 0;
-  color: var(--dsw-alias-label-tertiary);
-  line-height: 1;
-  background: transparent;
-  border: none;
-  border-radius: var(--dsw-radius-sm);
-  cursor: pointer;
   opacity: 0;
   /* Hidden means untouchable too: without this a touch press on the chip's
      trailing 20px would close the tab instead of activating it. */
   pointer-events: none;
+}
+
+.tabClose[data-dockkit-tab-close]:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Shown while the chip is hovered or holds focus, and always on the active
@@ -465,62 +420,35 @@
     opacity: 1;
     pointer-events: auto;
   }
-}
 
-/* The chip's height and corner, so it reads as one more tab in the row. */
-.addTab {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: var(--dsw-alias-label-secondary);
-  line-height: 1;
-  background: transparent;
-  border: none;
-  border-radius: var(--dsw-radius-sm);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .addTab:hover {
-    color: var(--dsw-alias-label-primary);
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-
-  .tabClose:hover {
-    color: var(--dsw-alias-label-primary);
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-
-  .tab:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+  .tab:not(.tabQuiet, .floatTitle):hover {
+    color: var(--gl-text-color-default);
+    background: var(--gl-action-neutral-background-color-hover);
   }
 }
 
-/* The active chip is the filled tab, in the tag fill; the rest are bare text. */
+.tab:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--gl-focus-ring-outer-color));
+  outline-offset: -3px;
+}
+
 .tabActive {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-tag);
+  color: var(--gl-text-color-heading);
 }
 
-/* A pane's lone unclosable chip is a label, not a choice: no tab, no
-   hover fill — the primary ink on the pane's own ground. Its title never
-   yields to a close control, so it keeps the clipped fade alone. */
+.tabActive:not(.tabQuiet)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--gl-tab-selected-indicator-color-default);
+  pointer-events: none;
+}
+
+/* A lone unclosable tab uses the pane title treatment. */
 .tab.tabQuiet {
-  color: var(--dsw-alias-label-primary);
-  background: transparent;
+  font-weight: var(--gl-font-weight-semibold);
   cursor: default;
-}
-
-@media (hover: hover) {
-  .tab.tabQuiet:hover {
-    color: var(--dsw-alias-label-primary);
-    background: transparent;
-    cursor: default;
-  }
 }
 
 .tab.tabQuiet .tabTitle,
@@ -542,38 +470,16 @@
   opacity: 0.5;
 }
 
-/* The geometry of a message's action row button (ui-chat MessageIconActions):
-   a 28px circle around a 15px glyph. */
-.iconButton {
-  display: inline-flex;
+/* Keep the shared compact Button square with a single glyph. */
+.iconButton:is(button) {
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: 28px;
-  height: 28px;
-  padding: 6px;
-  color: var(--dsw-alias-label-secondary);
-  line-height: 1;
-  background: transparent;
-  border: none;
-  border-radius: var(--dsw-radius-sm);
-  cursor: pointer;
+  padding: 0;
 }
 
 .iconButton svg {
-  width: 15px;
-  height: 15px;
-}
-
-@media (hover: hover) {
-  .iconButton:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
-.iconButton:disabled {
-  opacity: 0.4;
-  cursor: default;
+  width: 16px;
+  height: 16px;
 }
 
 .iconButton[data-dockkit-split-blocked] {
@@ -592,8 +498,10 @@
   display: flex;
   flex-direction: column;
   min-width: 96px;
-  padding: 4px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  padding: var(--gl-spacing-scale-2);
+  border: 0;
+  --dsw-elevation-stroke-color: var(--gl-dropdown-border-color);
+  box-shadow: var(--dsw-elevation-prominent);
 }
 
 .menu:not(:has([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'])) {
@@ -601,19 +509,20 @@
 }
 
 .menuItem {
-  padding: 4px 7px;
-  color: var(--dsw-alias-label-primary);
-  font-size: calc(var(--alakai-content-font-size-secondary, 13px) - 1px);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  color: var(--gl-text-color-default);
+  font-size: var(--alakai-content-font-size-secondary, 13px);
+  line-height: 1.4;
   text-align: left;
   background: transparent;
   border: none;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--dsw-radius-sm);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .menuItem:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-dropdown-option-background-color-unselected-hover);
   }
 }
 
@@ -634,9 +543,10 @@
 
 .empty {
   margin: 0;
-  padding: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  padding: var(--gl-spacing-scale-4);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
+  line-height: 1.4;
 }
 
 /* The drop hint is a scrim and, over it, one box pair per landing region.
@@ -656,10 +566,7 @@
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  /* The ground the panes sit on, not a raised layer: in dark mode `bg-layer-2`
-     is a lighter bluish step than the column's `bg-base`, which tinted the
-     whole scrim away from the content beneath it. */
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
+  background: color-mix(in srgb, var(--gl-background-color-default) 72%, transparent);
   backdrop-filter: blur(6px);
   animation: dockScrimIn 140ms ease-out;
 }
@@ -712,19 +619,17 @@
   min-height: 0;
   padding: 12px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  border: 1.5px dashed var(--dsw-alias-border-l2);
+  color: var(--gl-text-color-subtle);
+  border: 1px dashed var(--gl-border-color-strong);
   border-radius: var(--dsw-radius-lg);
   transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
   animation: dockHintIn 140ms ease-out;
 }
 
-/* The card under the pointer takes the accent: a tinted ground over the scrim,
-   an accent dashed frame, and secondary ink for the glyph and caption. */
 .dockHint[data-dockkit-drop-active] .dockHintCard {
-  color: var(--dsw-alias-label-secondary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 8%, transparent);
-  border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  color: var(--gl-text-color-default);
+  background: color-mix(in srgb, var(--gl-focus-ring-outer-color) 8%, transparent);
+  border-color: var(--gl-focus-ring-outer-color);
 }
 
 .dockHintCard svg {
@@ -807,12 +712,9 @@
   /* The body inside is unpadded and reaches the edges, so the frame clips it
      to its own corners. */
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--gl-background-color-overlap);
   border-radius: var(--dsw-radius-panel);
-  /* The menu's shadow with the stroke rebound one step lighter than the
-     default (l2): the panel reads as the same kind of raised surface, and the
-     shadow's hairline outlines it, so the frame draws no border of its own. */
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+  --dsw-elevation-stroke-color: var(--gl-border-color-default);
   box-shadow: var(--dsw-elevation-prominent);
   pointer-events: auto;
 }
@@ -828,17 +730,12 @@
   user-select: none;
 }
 
-/* The one tab, drawn as its chip would be in a strip but never selected,
-   hovered, or closable from here: the frame's controls do that. */
+/* A floating tab supplies the header title. The frame holds its controls. */
 .floatTitle {
   flex: 0 1 auto;
+  color: var(--gl-text-color-heading);
+  font-weight: var(--gl-font-weight-semibold);
   cursor: inherit;
-}
-
-@media (hover: hover) {
-  .tab.floatTitle:hover {
-    background: transparent;
-  }
 }
 
 /* Mirrored so the filled pane sits at the right, where the docked surface is. */
@@ -876,8 +773,8 @@
   bottom: 4px;
   width: calc(var(--dsw-radius-panel) - 4px);
   height: calc(var(--dsw-radius-panel) - 4px);
-  border-right: 1.5px solid var(--dsw-alias-label-caption);
-  border-bottom: 1.5px solid var(--dsw-alias-label-caption);
+  border-right: 1.5px solid var(--gl-border-color-strong);
+  border-bottom: 1.5px solid var(--gl-border-color-strong);
   border-bottom-right-radius: calc(var(--dsw-radius-panel) - 4px);
   opacity: 0;
   transition: opacity 120ms ease-out;
@@ -893,6 +790,6 @@
   }
 
   .floatResize:hover::after {
-    border-color: var(--dsw-alias-label-tertiary);
+    border-color: var(--gl-icon-color-subtle);
   }
 }

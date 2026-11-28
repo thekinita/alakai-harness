@@ -244,8 +244,12 @@ describe('MessageFeedbackController', () => {
 
     controller.dispose()
     const puts = mock.remote.messageFeedback.put.mock.calls.length
+    const lists = mock.remote.messageFeedback.list.mock.calls.length
 
+    expect(await controller.ensure()).toMatchObject({ ok: false, error: { code: 'disposed' } })
+    expect(await controller.refresh()).toMatchObject({ ok: false, error: { code: 'disposed' } })
     expect(await controller.rate(MSG, 'positive')).toMatchObject({ ok: false, error: { code: 'disposed' } })
+    expect(mock.remote.messageFeedback.list).toHaveBeenCalledTimes(lists)
     expect(mock.remote.messageFeedback.put).toHaveBeenCalledTimes(puts)
     expect(listener).not.toHaveBeenCalled()
   })
@@ -292,7 +296,7 @@ describe('MessageFeedbackController', () => {
     controller.dispose()
     release()
 
-    expect(await pending).toEqual({ ok: true })
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'disposed' } })
     expect(controller.getSnapshot().items.has(MSG)).toBe(false)
     expect(listener).not.toHaveBeenCalled()
   })
@@ -332,15 +336,15 @@ describe('MessageFeedbackController', () => {
   })
 
   it('ignores a conflict reconciliation that lands after disposal', async () => {
-    // The mutate() guard only refuses work admitted after disposal, so this
-    // exercises commit()'s own guard: the call is already in flight when the
-    // fiber unloads, and its authoritative item must not be published.
     let release = (): void => {}
+    let started = (): void => {}
     const gate = new Promise<void>((resolve) => { release = resolve })
+    const putStarted = new Promise<void>((resolve) => { started = resolve })
     mock.remote.messageFeedback.list.mockResolvedValueOnce(ok({
       ok: true, value: { items: [item({ version: version('v1') })] },
     }))
     mock.remote.messageFeedback.put.mockImplementationOnce(async () => {
+      started()
       await gate
       return ok({
         ok: false,
@@ -349,37 +353,44 @@ describe('MessageFeedbackController', () => {
     })
     const controller = new MessageFeedbackController(mock.remote.messageFeedback, SESSION)
     await controller.ensure()
+    const before = controller.getSnapshot()
     const listener = vi.fn()
     controller.subscribe(listener)
     const pending = controller.rate(MSG, 'negative')
 
+    await putStarted
     controller.dispose()
     release()
     await pending
 
-    // publish() drops its listener set on dispose, so no subscriber is told.
+    expect(controller.getSnapshot()).toBe(before)
     expect(listener).not.toHaveBeenCalled()
   })
 
   it('drops a delete conflict reconciliation once disposed mid-flight', async () => {
     let release = (): void => {}
+    let started = (): void => {}
     const gate = new Promise<void>((resolve) => { release = resolve })
+    const deleteStarted = new Promise<void>((resolve) => { started = resolve })
     mock.remote.messageFeedback.list.mockResolvedValueOnce(ok({ ok: true, value: { items: [item()] } }))
     mock.remote.messageFeedback.delete.mockImplementationOnce(async () => {
+      started()
       await gate
       return ok({ ok: false, error: { code: 'version-conflict', current: null } })
     })
     const controller = new MessageFeedbackController(mock.remote.messageFeedback, SESSION)
     await controller.ensure()
+    const before = controller.getSnapshot()
     const pending = controller.retract(MSG, 'positive')
 
     const listener = vi.fn()
     controller.subscribe(listener)
+    await deleteStarted
     controller.dispose()
     release()
     await pending
 
-    // The reconciliation still computes, but no subscriber is notified.
+    expect(controller.getSnapshot()).toBe(before)
     expect(listener).not.toHaveBeenCalled()
   })
 

@@ -3,27 +3,37 @@
 .card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .row {
   position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
-  height: calc(24px + var(--alakai-content-font-delta, 0px));
+  min-height: calc(24px + var(--alakai-content-font-delta, 0px));
   min-width: 0;
-  color: var(--dsw-alias-label-tertiary);
-  transition: color 100ms ease;
+  color: var(--gl-text-color-subtle);
+  transition: color var(--ds-transition-duration-fast) ease;
 }
 
 @media (hover: hover) {
   .row:hover {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--gl-text-color-default);
   }
 }
 
 .row[data-expandable] {
   cursor: pointer;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.row:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.row[data-expandable]:active {
+  background: var(--gl-action-neutral-background-color-active);
 }
 
 .leading {
@@ -34,7 +44,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 6px;
+  margin-inline-end: var(--gl-spacing-scale-2-5);
   color: inherit;
 }
 
@@ -61,6 +71,14 @@
   transition: opacity 100ms ease;
 }
 
+.row:focus-visible .iconIdle {
+  opacity: 0;
+}
+
+.row:focus-visible .chevronHover {
+  opacity: 1;
+}
+
 @media (hover: hover) {
   .row:hover .iconIdle {
     opacity: 0;
@@ -82,70 +100,74 @@
   width: 2px;
   height: 2px;
   border-radius: 1px;
-  margin: 0 8px;
-  background: var(--dsw-alias-label-caption);
+  margin: 0 var(--gl-spacing-scale-3);
+  background: var(--gl-text-color-subtle);
 }
 
 .summary {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   font-size: var(--alakai-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--alakai-content-font-delta, 0px));
 }
 
 .errorSummary {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-text-color-danger);
 }
 
 .stoppedSummary {
-  color: var(--dsw-alias-state-warn-label);
+  color: var(--gl-text-color-warning);
 }
 
 .bodyWrap {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .instructionsCard {
   display: flex;
   flex-direction: column;
   max-height: 260px;
-  margin: 4px 0 4px 4px;
+  min-width: 0;
+  margin: var(--gl-spacing-scale-2) 0;
   overflow: hidden;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-markdown-code-block);
+  border: 1px solid var(--gl-border-color-default);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-background-color-default);
 }
 
 .instructionsHeader {
   flex: none;
-  padding: 8px 12px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-markdown-code-block-banner);
-  font-size: 11px;
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border-bottom: 1px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-subtle);
+  font-size: var(--gl-font-size-sm);
   font-weight: 500;
-  line-height: 16px;
-  color: var(--dsw-alias-label-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  line-height: var(--gl-line-height-16);
+  color: var(--gl-text-color-subtle);
 }
 
 .instructions {
   min-height: 0;
   margin: 0;
-  padding: 10px 12px 12px;
+  padding: var(--gl-spacing-scale-4);
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: var(--dsw-font-markdown-code-block-small);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-default);
 }
 
 .instructions[data-error] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-text-color-danger);
+}
+
+.instructions:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 .instructions::-webkit-scrollbar-thumb {
@@ -159,37 +181,8 @@
 }
 
 .inspectButton {
-  display: inline-flex;
   align-self: flex-start;
-  align-items: center;
-  gap: 4px;
-  margin: 4px 0 2px 4px;
-  padding: 2px 8px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 100ms ease;
-}
-
-.inspectButton:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .card:hover .inspectButton {
-    opacity: 1;
-  }
-
-  .inspectButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover-solid);
-    color: var(--dsw-alias-label-primary);
-  }
+  margin-block: var(--gl-spacing-scale-2);
 }
 
 .visuallyHidden {
@@ -204,12 +197,18 @@
 @media (prefers-reduced-motion: reduce) {
   .row,
   .iconIdle,
-  .chevronHover,
-  .inspectButton {
+  .chevronHover {
     transition: none;
   }
 }
 
 @media (hover: none) {
-  .inspectButton { opacity: 1; }
+  .row[data-expandable] .iconIdle { opacity: 0; }
+  .row[data-expandable] .chevronHover { opacity: 1; }
+}
+
+@media (pointer: coarse) {
+  .row[data-expandable] {
+    min-height: max(32px, calc(24px + var(--alakai-content-font-delta, 0px)));
+  }
 }

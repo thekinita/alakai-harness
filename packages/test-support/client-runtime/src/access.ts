@@ -41,6 +41,8 @@ const REFUSED: HostObservable<boolean> = { getSnapshot: () => false, subscribe: 
  * refused action's effects.
  */
 export class StaticRemoteAccess extends Service implements ClientRemoteAccess {
+  /** An immutable access snapshot. */
+  readonly changes: HostObservable<number> = { getSnapshot: () => 0, subscribe: () => () => {} }
   /**
    * @param ctx - Context the service is provided on.
    * @param allows - the fixed answer for each action; allows everything when omitted.

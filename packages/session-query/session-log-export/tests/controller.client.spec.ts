@@ -13,6 +13,51 @@ afterEach(() => {
 })
 
 describe('SessionLogDownloadController', () => {
+  it('fences cancelled preparation from an immediate retry and leaves started downloads intact', async () => {
+    const first = Promise.withResolvers<Response>(), second = Promise.withResolvers<Response>()
+    const signals: AbortSignal[] = []
+    const fetcher = vi.fn((_input: string | URL, init?: RequestInit) => {
+      if (init?.signal === undefined || init.signal === null) throw new Error('Missing cancellation signal')
+      signals.push(init.signal)
+      return signals.length === 1 ? first.promise : second.promise
+    })
+    const save = vi.fn()
+    const controller = new SessionLogDownloadController(fetcher, save)
+    const cancelled = controller.download(SID)
+    controller.cancel(SID)
+    expect(signals[0]?.aborted).toBe(true)
+    expect(controller.store.getSnapshot().bySession[SID]).toBeUndefined()
+    const retry = controller.download(SID)
+    first.resolve(new Response('stale ZIP'))
+    await cancelled
+    expect(save).not.toHaveBeenCalled()
+    expect(controller.download(SID)).toBe(retry)
+    expect(controller.store.getSnapshot().bySession[SID]).toMatchObject({ status: 'downloading', order: 1 })
+    second.resolve(new Response('current ZIP'))
+    await retry
+    expect(save).toHaveBeenCalledOnce()
+    controller.cancel(SID)
+    expect(controller.store.getSnapshot().bySession[SID]?.status).toBe('success')
+    controller.cancel('absent' as SessionId)
+    await controller.dispose()
+  })
+
+  it('awaits cancelled preparation on disposal even when its carrier ignores abort', async () => {
+    const response = Promise.withResolvers<Response>()
+    const controller = new SessionLogDownloadController(() => response.promise, vi.fn())
+    const pending = controller.download(SID)
+    controller.cancel(SID)
+    let disposed = false
+    const disposal = controller.dispose().then(() => { disposed = true })
+    await Promise.resolve()
+    expect(disposed).toBe(false)
+    response.reject(new Error('late cancelled response'))
+    await pending
+    await disposal
+    expect(disposed).toBe(true)
+    expect(controller.store.getSnapshot().bySession[SID]).toBeUndefined()
+  })
+
   it('downloads the host ZIP and publishes one shared success state', async () => {
     const fetcher = vi.fn(async () => new Response('zip', { status: 200 }))
     const save = vi.fn()
@@ -60,12 +105,12 @@ describe('SessionLogDownloadController', () => {
       order: 0,
       open: true,
       status: 'error',
-      error: 'Export failed: HTTP 500 backend unavailable',
+      error: null,
     })
 
     const transport = new SessionLogDownloadController(async () => { throw 'offline' }, vi.fn())
     await transport.download(SID)
-    expect(transport.store.getSnapshot().bySession[SID]?.error).toBe('offline')
+    expect(transport.store.getSnapshot().bySession[SID]).toMatchObject({ status: 'error', error: null })
 
     transport.dismiss('absent' as SessionId)
 
@@ -76,7 +121,7 @@ describe('SessionLogDownloadController', () => {
       vi.fn(),
     )
     await emptyDetail.download(SID)
-    expect(emptyDetail.store.getSnapshot().bySession[SID]?.error).toBe('Export failed: HTTP 503')
+    expect(emptyDetail.store.getSnapshot().bySession[SID]).toMatchObject({ status: 'error', error: null })
   })
 
   it('aborts active fetches on disposal and rejects later requests', async () => {

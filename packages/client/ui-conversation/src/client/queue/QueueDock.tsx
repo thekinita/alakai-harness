@@ -188,7 +188,7 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
           </button>
         )}
         <ul id={listId} className={css.list} hidden={!listVisible}>
-          {listVisible && queue.map((row) => {
+          {listVisible && queue.map((row, index) => {
             const attachments = queueAttachments(row.content)
             const text = textOf(row.content)
             return (
@@ -264,6 +264,26 @@ export function QueueDock({ useSession, useProjection, updateQueue, notify, load
                     )
                     : (
                       <>
+                        {queue.length > 1 && ([
+                          { position: 'before', anchor: queue[index - 1], label: t('queue.moveUp'), Icon: IconChevronUpOutlineRegular },
+                          { position: 'after', anchor: queue[index + 1], label: t('queue.moveDown'), Icon: IconChevronDownOutlineRegular },
+                        ] as const).map(({ position, anchor, label, Icon }) => (
+                          <Tooltip key={position} portal label={label} side="bottom" delayMs={500}>
+                            <button
+                              type="button"
+                              className={css.action}
+                              aria-label={label}
+                              aria-disabled={busy !== null || anchor === undefined}
+                              tabIndex={anchor === undefined ? -1 : undefined}
+                              onClick={() => {
+                                if (busy !== null || anchor === undefined) return
+                                void applyAction(row.id, { kind: 'reorder', anchorId: anchor.id, position }, t('queue.reorderFailed'))
+                              }}
+                            >
+                              <Icon size={14} />
+                            </button>
+                          </Tooltip>
+                        ))}
                         <Tooltip portal label={t('queue.edit')} side="bottom" delayMs={500} disabled={text === null}>
                           <button
                             type="button"

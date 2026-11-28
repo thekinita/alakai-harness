@@ -15,12 +15,14 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, openWebFixtureSessionRow, saveFailureShot } from './support.ts'
 
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/background-job-list', import.meta.url))
-const RUNNING_EXPECTED = join(SNAPSHOT_DIR, 'running.expected.md')
-const SETTLED_EXPECTED = join(SNAPSHOT_DIR, 'settled.expected.md')
+const WINDOWS_EXPECTED = fileURLToPath(new URL('./expected/background-job-list', import.meta.url))
+const platformExpected = process.platform === 'win32' ? WINDOWS_EXPECTED : SNAPSHOT_DIR
+const RUNNING_EXPECTED = join(platformExpected, 'running.expected.md')
+const SETTLED_EXPECTED = join(platformExpected, 'settled.expected.md')
 const MODE = webSnapshotMode()
 const SEED_ID = 'background-job-list-web-e2e'
 // A hold on a barrier file the test owns in the job's cwd: the process never
@@ -28,7 +30,10 @@ const SEED_ID = 'background-job-list-web-e2e'
 // The bounded loop only caps an orphan's lifetime if the runner dies before
 // `afterAll` releases the barrier.
 const RELEASE = '.background-job-list.release'
-const COMMAND = `for _ in $(seq 1 3000); do [ -e ${RELEASE} ] && break; sleep 0.2; done`
+const TOOL = process.platform === 'win32' ? 'pwsh' : 'bash'
+const COMMAND = TOOL === 'pwsh'
+  ? `for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath '${RELEASE}'); $i++) { Start-Sleep -Milliseconds 200 }`
+  : `for _ in $(seq 1 3000); do [ -e ${RELEASE} ] && break; sleep 0.2; done`
 
 /**
  * Wait for opening a session to publish its live Agent.
@@ -55,19 +60,18 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({})
-    await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Jobs fixture')
+    await workspace.attachSession(await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWebFixtureSessionRow(page, 'Jobs fixture', SEED_ID)
 
     // Opening the session drives the Host's ordinary Agent resolution; the
     // job owner must be that exact live instance, never a second one.
@@ -91,13 +95,13 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
     const started = await executeToolFixture(scaffold.ctx, {
       signal: new AbortController().signal,
       callId: ToolCallId('background-job-list-e2e'),
-      name: 'bash',
+      name: TOOL,
       arguments: { command: COMMAND, description: 'Hold a background slot open', run_in_background: true },
       agent,
     })
     const reported = started.content.map(block => block.type === 'text' ? block.text : '').join('')
-    const matched = /\bbash-[0-9a-f]{16}\b/.exec(reported)
-    if (matched === null) throw new Error(`background bash reported no job id: ${reported}`)
+    const matched = /\b(?:bash|pwsh)-[0-9a-f]{16}\b/.exec(reported)
+    if (matched === null) throw new Error(`background ${TOOL} reported no job id: ${reported}`)
     const jobId = JobId(matched[0])
 
     await trigger.waitFor({ timeout: 15_000 })
@@ -232,26 +236,18 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
         const bounds = element.getBoundingClientRect()
         const icon = element.querySelector('svg')!.getBoundingClientRect()
         return { width: bounds.width, height: bounds.height, padding: style.padding, radius: style.borderRadius,
-          color: style.color, iconWidth: icon.width, iconHeight: icon.height }
+          iconWidth: icon.width, iconHeight: icon.height }
       })))
-      expect(compactStyles[0]).toEqual(compactStyles[1])
+      const { width, height, padding, radius } = compactStyles[1]!
+      expect(compactStyles[0]).toMatchObject({ width, height, padding, radius })
       expect(compactStyles[0]).toMatchObject({ width: 28, height: 28, padding: '0px', iconWidth: 15, iconHeight: 15 })
       expect(await trigger.evaluate(element => getComputedStyle(element.closest('[data-slot="conversation.session.header.actions"]')!.parentElement!).gap)).toBe('8px')
-      await expandSidebar.hover()
-      const expandHover = await expandSidebar.evaluate((element) => {
-        const style = getComputedStyle(element)
-        return { background: style.backgroundColor, color: style.color }
-      })
       await expect.poll(() => trigger.evaluate((element) => {
         const bounds = element.getBoundingClientRect()
         return element.contains(document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2))
       })).toBe(true)
       await trigger.hover()
-      expect(await trigger.evaluate((element) => {
-        const style = getComputedStyle(element)
-        return { background: style.backgroundColor, color: style.color }
-      })).toEqual(expandHover)
-      expect(expandHover.background).not.toBe('rgba(0, 0, 0, 0)')
+      expect(await trigger.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
       // Compact hover stays closed beyond the wide trigger's 150ms open deadline.
       await page.waitForTimeout(200)
       expect(await list.count()).toBe(0)

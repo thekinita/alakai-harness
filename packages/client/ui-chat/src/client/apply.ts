@@ -270,6 +270,7 @@ export function apply(ctx: Context): void {
           // its top or at line 400, so the same tab is revealed and told where
           // to land.
           openFile: async (path, options) => {
+            if (ctx.uiWorkspace.webStartup.getSnapshot().recoverySessionId === sessionId) throw new Error(t('fileOpen.recoveredHistory'))
             const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
             const current = session.projections.faceOf('workingDirectory').getSnapshot() as string | null | undefined
             const url = fileAddressFor(sessionId, cwd, resolveWorkspacePath(current ?? undefined, path))
@@ -279,7 +280,8 @@ export function apply(ctx: Context): void {
           },
           resolveFilePath: sessionFilePath(ctx, sessionId),
           openExternalLink: (url) => {
-            if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
+            if (ctx.uiWorkspace.webStartup.getSnapshot().recoverySessionId !== sessionId
+              && linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
               ctx.sidebarRight.openTab('browser', { params: { url } })
             } else {
               window.open(url, '_blank', 'noopener,noreferrer')
@@ -299,6 +301,7 @@ export function apply(ctx: Context): void {
             read: () => chatScrollPositions.get(sessionId) ?? null,
           },
           forkAt: (seq) => {
+            if (ctx.uiWorkspace.webStartup.getSnapshot().recoverySessionId === sessionId) return
             const turn = [...chat.getSnapshot().timeline.turns.values()].find(turn => turn.end?.seq === seq)
             const messageId = turn?.data.get('turn-tail')?.closing?.finalNode.messageId
             ctx.sessions.fork({ sessionId, atSeq: seq, increaseTitle: true, onCreated: (childId) => {

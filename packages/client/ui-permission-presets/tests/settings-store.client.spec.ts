@@ -18,7 +18,7 @@ const SCHEMA = {
 }
 
 const catalog = { options: [], defaultPreset: 'read-only', defaultOptions: [{ value: 'read-only', name: 'read-only' }, { value: 'workspace-write', name: 'Workspace' }] }
-const directory = { store: createSnapshotStore({ value: catalog }), load: () => Promise.resolve(catalog) }
+const directory = { store: createSnapshotStore({ value: catalog, status: 'ready' as const }), load: () => Promise.resolve(catalog) }
 
 function resolveDefault(view: SettingsNamespaceView) {
   return permissionDefaultOf(view, catalog)
@@ -51,7 +51,7 @@ function permissionController(api: object) {
 describe('permission settings store', () => {
   it('derives configured options from the permission catalog and preserves the inferred default', () => {
     expect(resolveDefault(view('read-only'))).toEqual({ currentValue: 'read-only', options: [
-      { id: 'read-only', label: 'Read Only' }, { id: 'workspace-write', label: 'Workspace' },
+      { id: 'read-only', label: 'Read only' }, { id: 'workspace-write', label: 'Workspace' },
     ] })
     expect(resolveDefault({ ...view('read-only'), value: {} }).currentValue).toBe('read-only')
     expect(() => resolveDefault(view('missing'))).toThrow('does not advertise')
@@ -231,17 +231,41 @@ describe('permission settings store', () => {
 it('waits for the catalog, follows catalog changes, and contains invalid defaults', async () => {
   const ctx = { remote: { settings: { describe: async () => ok({ writable: true, hasDocument: true, namespaces: [view('read-only')] }) } } } as never
   const mirror = new SettingsDescribeMirror(ctx)
-  const store = createSnapshotStore<{ value: typeof catalog | null }>({ value: null })
+  const store = createSnapshotStore<{ value: typeof catalog | null; status: 'loading' | 'ready' | 'error' | 'unavailable' }>({ value: null, status: 'loading' })
   const controller = new PermissionPresetSettingsController(mirror, ctx, { store, load: async () => catalog })
   await controller.load()
   expect(controller.store.getSnapshot().status).toBe('loading')
-  store.set({ value: catalog })
+  store.set({ value: catalog, status: 'ready' })
   expect(controller.store.getSnapshot().status).toBe('ready')
-  store.set({ value: { ...catalog, defaultOptions: [] } })
+  store.set({ value: { ...catalog, defaultOptions: [] }, status: 'ready' })
   expect(controller.store.getSnapshot().status).toBe('error')
   controller.dispose()
   const failed = new PermissionPresetSettingsController(mirror, ctx, { store, load: async () => { throw 'catalog unavailable' } })
   await failed.load()
   expect(failed.store.getSnapshot()).toMatchObject({ status: 'error', error: 'catalog unavailable' })
   failed.dispose()
+})
+
+it('contains disconnected writes without changing the confirmed default and ignores duplicate submissions', async () => {
+  const mutation = Promise.withResolvers<never>()
+  const mutate = vi.fn(() => mutation.promise)
+  const { controller } = permissionController({
+    describe: () => Promise.resolve(ok({
+      writable: true, hasDocument: true, namespaces: [view('read-only', 4)],
+    })),
+    mutate,
+  })
+  await controller.load()
+  const writing = controller.select('workspace-write')
+  await controller.select('workspace-write')
+  expect(mutate).toHaveBeenCalledOnce()
+  expect(controller.store.getSnapshot()).toMatchObject({
+    currentValue: 'read-only', revision: 4, status: 'saving',
+  })
+  mutation.reject(new Error('transport disconnected'))
+  await expect(writing).resolves.toBeUndefined()
+  expect(controller.store.getSnapshot()).toMatchObject({
+    currentValue: 'read-only', revision: 4, status: 'error', error: 'transport disconnected',
+  })
+  controller.dispose()
 })

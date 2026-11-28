@@ -21,7 +21,7 @@ import { apply, inject } from '../src/client/viewer-share-path.tsx'
 
 const SESSION = 'reader' as SessionId
 const ADDRESS = `alakai-resource://file/session/${SESSION}/src/a.ts`
-const UNAVAILABLE = '此页面无法打开工作区文件：分享提供的是文件路径，不是文件内容。'
+const UNAVAILABLE = ru['viewer.sharePath.unavailable']
 const SHORTCUT_CATALOG: readonly never[] = []
 let runtime: SlotTestRuntime | undefined
 
@@ -94,8 +94,9 @@ describe('viewer share-path claim', () => {
     const h = await boot()
     act(() => { h.rt.ctx.sidebarRight.openResource(ADDRESS) })
     await waitFor(() => {
-      expect(h.view.container.querySelector(`[data-liveshare-share-path="${ADDRESS}"]`)?.textContent)
-        .toBe(UNAVAILABLE)
+      const notice = h.view.container.querySelector(`[data-liveshare-share-path="${ADDRESS}"]`)
+      expect(notice?.querySelector('h2')?.textContent).toBe(ru['viewer.sharePath.title'])
+      expect(notice?.querySelector('p')?.textContent).toBe(UNAVAILABLE)
     })
   })
 })

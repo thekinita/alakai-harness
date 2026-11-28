@@ -58,6 +58,8 @@ import type {
   SessionRenameValue,
   SessionSearchRequest,
   SessionSearchValue,
+  WorkspaceSessionSearchRequest,
+  WorkspaceSessionSearchValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionProjectionsRequest,
@@ -281,7 +283,11 @@ export class SessionController extends TypertRemoteService {
   @Remote('list')
   async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue> {
     const items = await this.listState.list(signal)
-    return { items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }
+    return {
+      items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })),
+      ...(!this.ctx.agents.strictWorkspaceIsolation && this.ctx.get('strictWorkspaceHistory') !== undefined
+        ? { executionModeSelection: true as const } : {}),
+    }
   }
 
   /**
@@ -299,13 +305,26 @@ export class SessionController extends TypertRemoteService {
   }
 
   /**
+   * Search accessible members of one Workspace without resuming an Agent.
+   * @param request - Workspace, literal query, and result limit.
+   * @param signal - cancellation for the current search.
+   * @returns ranked Sessions and completeness of the content search.
+   */
+  @Remote({ resources: { workspace: (request: WorkspaceSessionSearchRequest) => request.workspaceId } })
+  searchWorkspace(request: WorkspaceSessionSearchRequest, signal: AbortSignal): Promise<WorkspaceSessionSearchValue> {
+    const access = this.ctx.remoteAccess
+    return this.listState.searchWorkspace(request, signal, resource => access.allows(resource))
+  }
+
+  /**
    * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
    * @param request - optional blank Session to reuse, location, and Agent preset.
+   * @param signal - caller cancellation before commit.
    * @returns the created or reused Session identity and its preset when configured.
    */
-  @Remote('create')
-  create(request: SessionCreateRequest): Promise<SessionCreateValue> {
-    return this.commands.create(request)
+  @Remote({ resources: { workspace: (request: SessionCreateRequest) => request.placement?.workspaceId ?? request.workspaceId } })
+  create(request: SessionCreateRequest, signal?: AbortSignal): Promise<SessionCreateValue> {
+    return this.commands.create(request, signal)
   }
 
   /**
@@ -443,10 +462,20 @@ export class SessionController extends TypertRemoteService {
    * boundary selects the latest completed-turn prefix; an open cut receives
    * synthetic fork closers.
    * @param request - source Session, optional exact inclusive event boundary, and migration preflight choice.
+   * @param signal - caller cancellation before commit.
    * @returns the new Session identity.
    */
   @Remote('fork')
-  async fork(request: SessionForkRequest): Promise<SessionForkValue> {
+  async fork(request: SessionForkRequest, signal?: AbortSignal): Promise<SessionForkValue> {
+    signal?.throwIfAborted()
+    const refusal = this.agents.isolationRefusal()
+    if (refusal !== undefined) throw refusal
+    const workspaceId = this.ctx.get('workspaceSessionPlacements')?.sessionPlacementWorkspace(request.sessionId)
+    if (workspaceId !== undefined && !this.ctx.remoteAccess.allows({ kind: 'workspace', id: workspaceId })) {
+      throw new RemoteError('remote-access/denied', 'Access to the Session workspace is unavailable.', {
+        action: 'session/fork', reason: 'no-allow',
+      })
+    }
     if (request.allowMigration === false && this.ctx.sessions.get(request.sessionId) === undefined) {
       const stored = await this.ctx.get('sessionPersistence')?.stat(request.sessionId)
       if (stored?.formatStatus === 'migration-required' && this.ctx.sessions.get(request.sessionId) === undefined) {
@@ -455,7 +484,7 @@ export class SessionController extends TypertRemoteService {
         })
       }
     }
-    return this.commands.fork(request)
+    return this.commands.fork(request, signal)
   }
 
   /**
@@ -488,17 +517,18 @@ export class SessionController extends TypertRemoteService {
       ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
       ...(principal === undefined ? {} : { principal }),
     }
-    return this.commands.prompt(request, source)
+    return this.commands.prompt(request, source, signal)
   }
 
   /**
    * Read one image from the attachment store after gateway authorization.
-   * @param request - image reference and gateway permission scope; Session existence is not checked.
+   * @param request - image reference and gateway permission scope.
+   * @param signal - caller cancellation.
    * @returns the durable attachment reference and base64-encoded bytes.
    */
   @Remote('attachment')
-  attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue> {
-    return this.commands.attachment(request)
+  attachment(request: SessionAttachmentRequest, signal?: AbortSignal): Promise<SessionAttachmentValue> {
+    return this.commands.attachment(request, signal)
   }
 
   /**

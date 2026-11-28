@@ -23,14 +23,17 @@ export async function executePatch(
   ctx: Context, sandbox: FsSandboxController, exec: ToolExecution, request: PatchExecutionRequest,
 ): Promise<PatchExecutionReport> {
   let plan
-  try { plan = await planPatch(ctx, sandbox, exec, request) } catch (error) {
+  const scoped = exec.agent === undefined ? undefined : ctx.fs.sessionReader(exec.agent)
+  const filesystem = scoped ?? ctx.fs
+  const denialMapper = scoped === undefined ? sandbox : undefined
+  try { plan = await planPatch(ctx, filesystem, denialMapper, exec, request) } catch (error) {
     if (!(error instanceof PatchParseError)) throw error
     return { phase: 'syntax', failure: { code: 'PATCH_SYNTAX', message: error.message } }
   }
   const [first, ...rest] = [
     ...plan.refusals,
-    ...await preflightPatch(ctx, sandbox, exec, request.sandboxPolicy, plan.operations),
+    ...await preflightPatch(ctx, filesystem, denialMapper, exec, request.sandboxPolicy, plan.operations),
   ].sort((left, right) => left.operation.index - right.operation.index)
   if (first !== undefined) return { phase: 'preflight', refusals: [first, ...rest] }
-  return commitPatch(ctx, sandbox, exec, request.sandboxPolicy, plan.operations)
+  return commitPatch(ctx, filesystem, denialMapper, exec, request.sandboxPolicy, plan.operations)
 }

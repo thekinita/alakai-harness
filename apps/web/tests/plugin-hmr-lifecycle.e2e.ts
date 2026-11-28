@@ -10,7 +10,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { ChangeResult } from '@alakai-harness/alakai-plugin-manager'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { PLUGIN_TOGGLE_SETTLE_MS, RU_BROWSER_LOCALE } from './support.ts'
+import { PLUGIN_TOGGLE_SETTLE_MS, RU_BROWSER_LOCALE , openPluginManager } from './support.ts'
 
 const NAME = 'e2e-hmr-addon'
 
@@ -75,12 +75,12 @@ export function apply(ctx) {
   }
 
   async function openPanel(): Promise<Locator> {
-    if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
+    if (await page.getByRole('region', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
     const panel = page.locator('[data-plugin-panel]')
     const list = panel.getByRole('heading', { name: 'Плагины', exact: true })
     // The sidebar entry toggles the page, so it is pressed only while the page is closed.
     if (await panel.count() === 0) {
-      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(page, 'ru')
     } else if (!await list.isVisible()) {
       await panel.getByRole('button', { name: 'Вернуться к плагинам', exact: true }).click()
     }
@@ -236,8 +236,8 @@ describe('web e2e: plugin installation without HMR', () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: RU_BROWSER_LOCALE })
       await page.goto(scaffold.authenticatedUrl)
       await page.waitForSelector('[class*="frame"]')
-      if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
-      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      if (await page.getByRole('region', { name: 'Настройки' }).count() > 0) await page.keyboard.press('Escape')
+      await openPluginManager(page, 'ru')
       const panel = page.locator('[data-plugin-panel]')
       await panel.getByRole('button', { name: 'Добавить плагин', exact: true }).click()
       const dialog = page.getByRole('dialog')

@@ -619,6 +619,27 @@
   padding: 0 16px 0 20px;
 }
 
+.fixedScope {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding-inline: var(--gl-spacing-scale-3);
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.executionMode {
+  min-block-size: 28px;
+  padding-inline: var(--gl-spacing-scale-3);
+  border: 0;
+  border-radius: var(--gl-border-radius-sm);
+  background: transparent;
+  color: var(--gl-text-color-default);
+  font: inherit;
+  font-size: var(--gl-font-size-md);
+}
+
 /* Plugin options share the row, pushed to its right edge. */
 .heroOptions {
   display: flex;
@@ -626,6 +647,7 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
+  max-inline-size: 100%;
   margin-left: auto;
 }
 
@@ -646,4 +668,10 @@
 .root[data-phase='settling'] .composerSeat,
 .embeddedBody[data-content-phase='settling'] .composerSeat {
   visibility: hidden;
+}
+.recoveryMessage {
+  margin: 0;
+  padding: var(--gl-spacing-scale-4);
+  color: var(--gl-text-color-subtle);
+  text-align: center;
 }

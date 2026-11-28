@@ -361,8 +361,8 @@ describe('QueueDock', () => {
 
     fireEvent.click(header)
     expect(header.getAttribute('aria-expanded')).toBe('true')
-    // Expanded renders one Edit/Remove/Steer group per row, plus the header.
-    expect(view.getAllByRole('button')).toHaveLength(1 + 2 * 3)
+    expect(view.getAllByRole('button', { name: 'Переместить сообщение вверх' })).toHaveLength(2)
+    expect(view.getAllByRole('button', { name: 'Переместить сообщение вниз' })).toHaveLength(2)
     expect(view.getByText('one')).toBeTruthy()
     expect(view.getByText('two')).toBeTruthy()
 
@@ -515,7 +515,8 @@ describe('QueueDock', () => {
     fireEvent.click(getByRole('button', { name: 'Сообщения в очереди 2' }))
     expect([...container.querySelectorAll('li')].map(item => item.textContent))
       .toEqual(['第一条排队消息', 'image'])
-    expect(container.querySelectorAll('button')).toHaveLength(7)
+    expect(container.querySelectorAll('[aria-label="Переместить сообщение вверх"][aria-disabled="false"]')).toHaveLength(1)
+    expect(container.querySelectorAll('[aria-label="Переместить сообщение вниз"][aria-disabled="false"]')).toHaveLength(1)
     expect(container.querySelectorAll('[aria-label="Изменить сообщение в очереди"]')).toHaveLength(2)
     expect(container.querySelectorAll('[aria-label="Удалить сообщение из очереди"]')).toHaveLength(2)
     expect(container.querySelectorAll('[aria-label="Направить сообщение из очереди"]')).toHaveLength(2)

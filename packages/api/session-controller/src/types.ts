@@ -1,6 +1,8 @@
 /** Browser-safe request, result, and lifecycle vocabulary for the Session Remote service. */
 
 import type {} from '@alakai-harness/alakai-agent/types'
+import type { SessionExecutionMode } from '@alakai-harness/alakai-session/types'
+export type { SessionExecutionMode } from '@alakai-harness/alakai-session/types'
 import type { NativeFileApplication } from '@alakai-harness/alakai-native-command/types'
 import type {
   ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
@@ -12,7 +14,7 @@ import type { SessionId, SessionSeq, SessionSeqCursor } from '@alakai-harness/al
 import type { SessionProjectionMap, SessionProjectionSummaryExcluded, SessionProjectionSummaryValues } from '@alakai-harness/alakai-session-projection/types'
 import type { Principal } from '@alakai-harness/alakai-typert-protocol'
 import type { JsonValue } from '@alakai-harness/alakai-util-values'
-import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
+import type { SessionPlacementRefusal, WorkspaceId, WorkspaceScopeRequest } from '@alakai-harness/alakai-workspace/types'
 
 declare module '@alakai-harness/alakai-session-projection/types' {
   interface SessionProjectionMap {
@@ -25,12 +27,17 @@ declare module '@alakai-harness/alakai-session-projection/types' {
      * constant, excluded from Session summary payloads: every Session shares
      * it, so a list row would repeat one host-wide fact.
      */
-    imageLimits: SessionProjectionSummaryExcluded<ImageAttachmentLimits>
+    imageLimits: SessionProjectionSummaryExcluded<ImageAttachmentLimits & {
+      /** The composer selects paths through the Session filesystem when set. */
+      projectImagesOnly?: true | undefined
+    }>
   }
 }
 
 /** Persisted hints used to summarize a cold Session. */
 export interface SessionListMetadata {
+  /** Immutable mode from the first Session event, when recorded. */
+  readonly executionMode?: SessionExecutionMode | undefined
   /** Whether the folded prefix contains no turn. */
   readonly blank: boolean
   /** Latest human-authored prompt time in the folded prefix. */
@@ -75,7 +82,8 @@ export type SessionProjectionValues = Partial<SessionProjectionMap>
  * Browser-submitted prompt content; the Host promotes image bytes to durable
  * references. File parts carry the opaque receipt returned by a preceding
  * upload on the same Session; the receipt of an image upload enters the
- * message as that image.
+ * message as that image. Strict Sessions accept project image paths read by
+ * the Host's verified Session filesystem.
  */
 export type PromptContentPart =
   | { readonly type: 'text'; readonly text: string }
@@ -86,6 +94,7 @@ export type PromptContentPart =
     readonly name?: string
   }
   | { readonly type: 'file'; readonly receiptId: Branded<'file-upload-receipt-id'> }
+  | { readonly type: 'project-image'; readonly path: string }
 
 /** Complete model selection for one Session. */
 export interface ModelSelection {
@@ -149,9 +158,17 @@ export type QueueAction =
   }
   | { readonly kind: 'remove' }
   | { readonly kind: 'steer' }
+  | {
+    readonly kind: 'reorder'
+    /** A different item that still awaits its own turn in the same Session. */
+    readonly anchorId: MessageId
+    readonly position: 'before' | 'after'
+  }
 
 /** One Session list entry. */
 export interface SessionSummary {
+  /** Execution mode, or unknown when a legacy placement cannot identify it. */
+  readonly executionMode?: SessionExecutionMode | 'unknown'
   /** Whether this Session currently owns a live Agent. */
   readonly agentAvailable: boolean
   /** Current for attached Sessions; otherwise the persistence format status when reported. */
@@ -194,9 +211,13 @@ declare module '@alakai-harness/alakai-typert-protocol' {
     }
     'session/projections-unavailable': Record<string, never>
     'session/writer-held': { readonly sessionId: SessionId }
+    /** This Host requires strict isolation and has no verified execution provider. */
+    'session/isolation-unavailable': Record<never, never>
     'session/agent-busy': { readonly reason: string }
     'session/invalid-time-zone': { readonly value: string }
     'session/workspace-attach-failed': { readonly sessionId: SessionId; readonly workspaceId: string }
+    /** A reserved Workspace or project placement could not be verified. */
+    'session/placement-unavailable': { readonly sessionId?: SessionId; readonly reason: SessionPlacementRefusal }
     'agent-preset/conflict': {
       readonly sessionId: SessionId
       readonly requestedPreset: string
@@ -204,6 +225,7 @@ declare module '@alakai-harness/alakai-typert-protocol' {
     'session/attachment-invalid': { readonly reason: string }
     'session/queue-item-not-found': { readonly itemId: MessageId }
     'session/steer-unavailable': { readonly itemId: MessageId }
+    'session/queue-reorder-unavailable': { readonly itemId: MessageId; readonly anchorId: MessageId }
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/migration-required': { readonly sessionId: SessionId }
@@ -251,6 +273,8 @@ export interface SessionListRequest {
 /** Session list response value. */
 export interface SessionListValue {
   readonly items: readonly SessionSummary[]
+  /** The Host accepts an independent execution-mode choice for Workspace drafts. */
+  readonly executionModeSelection?: true
 }
 
 /** Session search request. */
@@ -264,12 +288,42 @@ export interface SessionSearchValue {
   readonly hasMore: boolean
 }
 
+/** Literal search within a single confirmed Workspace. */
+export interface WorkspaceSessionSearchRequest {
+  readonly workspaceId: WorkspaceId
+  readonly query: string
+  readonly limit: number
+  /** Include archived Sessions from this Workspace's account. */
+  readonly includeArchived?: boolean
+  /** Restrict results to archived Sessions. */
+  readonly archivedOnly?: boolean
+}
+
+/** One authorized Workspace Session matched by title or current message content. */
+export interface WorkspaceSessionSearchItem {
+  readonly sessionId: SessionId
+  readonly title: string
+  readonly updatedAt: number
+  readonly pinned: boolean
+  readonly archived: boolean
+  readonly snippet?: string
+}
+
+/** A bounded search page, or available title matches after a content failure. */
+export type WorkspaceSessionSearchValue =
+  | { readonly status: 'complete'; readonly items: readonly WorkspaceSessionSearchItem[]; readonly hasMore: boolean }
+  | { readonly status: 'partial'; readonly items: readonly WorkspaceSessionSearchItem[]; readonly error: 'content-unavailable' }
+
 /** Request for a Session for a new conversation. */
 export interface SessionCreateRequest {
+  /** Immutable execution mode. Omission uses the Host default. */
+  readonly executionMode?: SessionExecutionMode
   /** Workspace the Session joins; exclusive with `cwd`. */
   readonly workspaceId?: WorkspaceId
   /** Directory the Session owns when no Workspace is named. */
   readonly cwd?: string
+  /** Host-verified ordinary placement for a new Session; exclusive with `workspaceId` and `cwd`. */
+  readonly placement?: WorkspaceScopeRequest
   /** Blank Session to reuse while it is reusable, or the identity of a new Session when none is stored under it. */
   readonly sessionId?: SessionId
   /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
@@ -278,6 +332,8 @@ export interface SessionCreateRequest {
 
 /** Session creation response value. */
 export interface SessionCreateValue {
+  /** Execution mode selected for the Session. */
+  readonly executionMode?: SessionExecutionMode
   /** The created or reused Session, which may differ from the requested `sessionId`. */
   readonly sessionId: SessionId
   /** Preset the Session runs, when the deployment composes a preset roster. */
@@ -338,7 +394,7 @@ export interface SessionPromptValue {
 
 /** Durable image read request. */
 export interface SessionAttachmentRequest {
-  /** Gateway permission scope only; neither Session existence nor its image references are checked. */
+  /** Gateway permission scope. A strict Host also verifies the live placement and the Session's image reference. */
   readonly sessionId: SessionId
   readonly attachment: ImageAttachmentRef
 }

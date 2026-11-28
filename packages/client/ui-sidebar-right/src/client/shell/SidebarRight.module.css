@@ -130,33 +130,11 @@
   }
 }
 
-/* The geometry of a message's action row button (ui-chat MessageIconActions),
-   shared with the kit's split control beside it: a 28px circle around a 15px glyph. */
-.iconButton {
-  display: inline-flex;
+/* Keep the compact Buttons square like the adjacent Dockkit controls. */
+.iconButton:is(button) {
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: 28px;
-  height: 28px;
-  padding: 6px;
-  color: var(--dsw-alias-label-secondary);
-  line-height: 1;
-  background: transparent;
-  border: none;
-  border-radius: var(--dsw-radius-sm);
-  cursor: pointer;
-}
-
-.iconButton svg {
-  width: 15px;
-  height: 15px;
-}
-
-@media (hover: hover) {
-  .iconButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
+  padding: 0;
 }
 
 /* The expand button's glyph, so collapse and expand share one affordance. */
@@ -179,9 +157,10 @@
 
 .unavailable {
   margin: 0;
-  padding: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  padding: var(--gl-spacing-scale-4);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
+  line-height: 1.4;
 }
 
 /* Keep the title's icon and text in dockkit's flex row while retaining occurrence markers. */
@@ -199,11 +178,7 @@
 }
 
 /*
- * An open that reveals an existing tab makes the pane holding it glow once
- * (`flash.ts`), a softer, tighter version of the files navigator card's glow
- * (ui-sidebar-files FilesBody `.push`): brand-colored in light mode, white in
- * dark mode. Only a reveal of a tab already on screen glows; a reveal that
- * switches tabs or expands the column is visible on its own. The
+ * Revealing a tab already on screen highlights its pane (`flash.ts`). The
  * marker alternates between two values with their own keyframes, so a
  * repeated reveal restarts the glow; the marker goes when the animation ends.
  * Reduced motion holds the glow steady for the same duration instead of
@@ -218,15 +193,10 @@
  */
 .panel :global([data-dockkit-pane][data-sidebar-right-flash]),
 .panel :global([data-dockkit-float][data-sidebar-right-flash]) {
-  --sidebar-right-flash-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  --sidebar-right-flash-color: var(--gl-focus-ring-outer-color);
   --sidebar-right-flash-ring: color-mix(in srgb, var(--sidebar-right-flash-color) 48%, transparent);
   --sidebar-right-flash-near: color-mix(in srgb, var(--sidebar-right-flash-color) 16%, transparent);
   --sidebar-right-flash-far: color-mix(in srgb, var(--sidebar-right-flash-color) 10%, transparent);
-}
-
-:global(body[data-ds-dark-theme]) .panel :global([data-dockkit-pane][data-sidebar-right-flash]),
-:global(body[data-ds-dark-theme]) .panel :global([data-dockkit-float][data-sidebar-right-flash]) {
-  --sidebar-right-flash-color: var(--dsw-static-neutral-00);
 }
 
 .panel :global([data-dockkit-pane][data-sidebar-right-flash]) {

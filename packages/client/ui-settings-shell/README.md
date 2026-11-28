@@ -25,6 +25,8 @@ Open **Plugins** in the sidebar and select **Shell** in the Official group to se
 
 The **Shell** card in the Official group opens the page. **Command timeout (ms)** ends a command that runs longer; **Output cap per stream (bytes)** spills output beyond it to a temporary file. Both render the effective value — the user's override over the composed default — and a field the user overrode carries an **Overridden** badge with **Reset to default** beside it. Nothing is written until **Save**; leaving the page drops the drafts, an empty field saves as a reset, and text that is not a number blocks the save and says so under the field.
 
+In a read-only deployment, both values remain visible and the editing controls are disabled. During a save, the form shows progress and lets you continue editing. If the deployment refuses a save, the form keeps the draft and offers **Retry save**. If another write changed an override you edited, reopen the page to review the current values.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -44,7 +46,7 @@ The Host half is an empty `apply`, present only so the package holds a Loader ro
 
 - [ui-plugin-manager](../ui-plugin-manager/README.md) — the Plugins page and the `plugins.item` slot the page registers into.
 - [ui-settings](../ui-settings/README.md) — the settings scope and the served-namespace watch the page rides.
-- [ui-primitives](../ui-primitives/README.md) — the settings form model and fields the page renders.
+- [ui-primitives](../ui-primitives/README.md#component-catalog) — the shared Pajamas settings form, fields, and save feedback.
 - [bash-local](../../shell/bash-local/README.md) — the executor that registers the `shell` namespace.
 
 -----

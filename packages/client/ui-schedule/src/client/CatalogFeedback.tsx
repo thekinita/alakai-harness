@@ -13,6 +13,8 @@ export type CatalogFeedbackProps = PropsLocale<'schedule.manager'> & {
    * failure notice beside it, while an empty panel centers its states.
    */
   readonly populated: boolean
+  /** Show row placeholders for an empty catalog list; detail panels keep a spinner. */
+  readonly list?: boolean
   /** Reload the catalog after a query failure. */
   readonly onRetry: () => Promise<void>
 }
@@ -20,18 +22,22 @@ export type CatalogFeedbackProps = PropsLocale<'schedule.manager'> & {
 /**
  * Render the catalog's loading and query-failure states.
  *
- * An empty panel centers a bare spinner while loading and the failure with its
- * retry; a panel that already shows content keeps a compact notice for a failed
+ * An empty list shows row placeholders while detail panels center a spinner;
+ * an empty failed view shows the error and retry. A populated panel keeps a compact notice for a failed
  * refresh, and stays silent while a refresh loads, so the retained rows remain
  * readable. Deletion outcomes are not catalog states: the app-wide toast
  * announces them.
  * @param props - query state, whether content is shown, the retry action, and localized copy.
  * @returns the applicable states, or nothing while the catalog is ready.
  */
-export function CatalogFeedback({ status, populated, onRetry, t }: CatalogFeedbackProps): ReactNode {
+export function CatalogFeedback({ status, populated, list = false, onRetry, t }: CatalogFeedbackProps): ReactNode {
   return <>
-    {status === 'loading' && !populated && <div className={css.empty} role="status" aria-label={t('list.loading')}>
-      <StateDot state="ongoing" />
+    {status === 'loading' && !populated && <div className={list ? css.listSkeleton : css.empty} role="status" aria-label={t('list.loading')}>
+      {list ? [0, 1, 2].map(index => <div key={index} className={css.skeletonRow} aria-hidden="true">
+        <span className={css.skeletonIcon} /><span className={css.skeletonLines}>
+          <span className={css.skeletonTitle} /><span className={css.skeletonSummary} />
+        </span>
+      </div>) : <StateDot state="ongoing" />}
     </div>}
     {status === 'error' && (populated
       ? <div className={css.notice}>

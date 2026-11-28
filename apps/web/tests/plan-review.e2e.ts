@@ -22,10 +22,11 @@ import {
   compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot , openPluginManager } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/plan-review', import.meta.url))
-const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+const FIXTURE = join(SNAPSHOT_DIR, 'session.v4.jsonl')
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 // The waiting golden owns the decision card; the approved golden owns the
 // transcript the approval leaves behind — the state the card cannot see.
 const REVIEW_EXPECTED = join(SNAPSHOT_DIR, 'review.expected.md')
@@ -54,7 +55,9 @@ describe('web e2e: plan review takeover round trip', () => {
   let reviewedSession: SessionId
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 15, compareReplaySession: true })
+    scaffold = await launchWebScaffold({ extraOverlayPath: picker, ...MODE === 'record' ? {} : {
+      replayFixture: FIXTURE, paceMs: 15, compareReplaySession: 'read-only',
+    } })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
     browser = await chromium.launch()
     // English page: the decision copy is the surface under test, and the
@@ -228,7 +231,7 @@ describe('web e2e: plan review takeover round trip', () => {
     // review arrives while neither is mounted; returning mounts both in one
     // commit, and the review's automatic open runs before the Sidebar's own
     // effects. A crash there retires the opener for the rest of the page.
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openPluginManager(page, 'en')
     await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(0)
     const crashes: string[] = []
     const onConsole = (message: ConsoleMessage): void => {
@@ -276,7 +279,7 @@ describe('web e2e: plan review takeover round trip', () => {
 describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar seat changes', () => {
   // Two recorded Sessions seeded side by side; opening one in the page gives it
   // a live Agent, so a review can be delivered to it while it is off screen.
-  const OTHER_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
+  const OTHER_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
   let scaffold: WebScaffold
   let browser: Browser
   let page: Page
@@ -308,7 +311,7 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
   }
 
   async function showPlugins(): Promise<void> {
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openPluginManager(page, 'en')
     await expect.poll(() => page.locator('[data-composer-input]').count(), { timeout: 10_000 }).toBe(0)
   }
 
@@ -351,8 +354,14 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
     scaffold = await launchWebScaffold({})
     planned = await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), 'plan-review-seat-planned')
     other = await seedSession(scaffold, await readFile(OTHER_FIXTURE, 'utf8'), 'plan-review-seat-other')
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Plan review fixtures')
+    await workspace.attachSession(planned)
+    await workspace.attachSession(other)
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     tripwire = watchConsole(page)
     page.on('console', (message: ConsoleMessage) => {
       if (message.type() === 'error' && /slot entry crashed/i.test(message.text())) crashes.push(message.text())
@@ -373,9 +382,13 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
     // Returning mounts the review in the commit that brings its Session back on
     // screen and swaps the Sidebar seats; the review's automatic open runs
     // before either seat's effects.
-    await whileReviewing(planned, '# Session review\n\nSubmitted while another Session was on screen.', async () => {
+    const longPlan = Array.from({ length: 70 }, (_, index) => `## Step ${index + 1}\n\nVerify the Session remains visible while scrolling a plan.`).join('\n\n')
+    await whileReviewing(planned, `# Session review\n\nSubmitted while another Session was on screen.\n\n${longPlan}`, async () => {
       await row(planned).click()
       await expectOpened('Submitted while another Session was on screen.')
+      const end = page.locator('[data-plan-preview^="alakai-resource://plan-review/"]').getByRole('heading', { name: 'Step 70', exact: true })
+      await end.scrollIntoViewIfNeeded()
+      expect(await end.isVisible()).toBe(true)
     })
   })
 
@@ -404,7 +417,7 @@ describe('web e2e: dismissed plan history', () => {
     const replayOverride = join(replayRoot, 'replay.override.json')
     const script = deriveReplayScript(parseSessionLog(await readFile(FIXTURE, 'utf8')))
     await writeFile(replayOverride, JSON.stringify(script.slice(0, 1)))
-    const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, replayOverride, compareReplaySession: false, paceMs: 15 })
+    const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, replayOverride, compareReplaySession: false, paceMs: 15, extraOverlayPath: picker })
     let browser: Browser | undefined
     const events: SessionEvent[] = []
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { events.push(event) })

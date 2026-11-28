@@ -879,11 +879,20 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote('search') async search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue>
 
 /**
+ * Search accessible members of one Workspace without resuming an Agent.
+ * @param request - Workspace, literal query, and result limit.
+ * @param signal - cancellation for the current search.
+ * @returns ranked Sessions and completeness of the content search.
+ */
+@Remote({ resources: { workspace: (request: WorkspaceSessionSearchRequest) => request.workspaceId } }) searchWorkspace(request: WorkspaceSessionSearchRequest, signal: AbortSignal): Promise<WorkspaceSessionSearchValue>
+
+/**
  * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
  * @param request - optional blank Session to reuse, location, and Agent preset.
+ * @param signal - caller cancellation before commit.
  * @returns the created or reused Session identity and its preset when configured.
  */
-@Remote('create') create(request: SessionCreateRequest): Promise<SessionCreateValue>
+@Remote({ resources: { workspace: (request: SessionCreateRequest) => request.placement?.workspaceId ?? request.workspaceId } }) create(request: SessionCreateRequest, signal?: AbortSignal): Promise<SessionCreateValue>
 
 /**
  * Select one Session-local model after explicitly resuming the Session; save the default in the background.
@@ -946,9 +955,10 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * boundary selects the latest completed-turn prefix; an open cut receives
  * synthetic fork closers.
  * @param request - source Session, optional exact inclusive event boundary, and migration preflight choice.
+ * @param signal - caller cancellation before commit.
  * @returns the new Session identity.
  */
-@Remote('fork') async fork(request: SessionForkRequest): Promise<SessionForkValue>
+@Remote('fork') async fork(request: SessionForkRequest, signal?: AbortSignal): Promise<SessionForkValue>
 
 /**
  * Admit one prompt after explicitly resuming its Session.
@@ -960,10 +970,11 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 
 /**
  * Read one image from the attachment store after gateway authorization.
- * @param request - image reference and gateway permission scope; Session existence is not checked.
+ * @param request - image reference and gateway permission scope.
+ * @param signal - caller cancellation.
  * @returns the durable attachment reference and base64-encoded bytes.
  */
-@Remote('attachment') attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue>
+@Remote('attachment') attachment(request: SessionAttachmentRequest, signal?: AbortSignal): Promise<SessionAttachmentValue>
 
 /**
  * Mutate one still-pending queue occurrence, resuming a cold Agent first.

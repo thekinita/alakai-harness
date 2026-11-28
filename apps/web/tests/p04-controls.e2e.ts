@@ -2,22 +2,22 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { expect, it, onTestFinished } from 'vitest'
+import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold } from './scaffold.ts'
-import { openSettings, RU_BROWSER_LOCALE } from './support.ts'
+import { openSettings, RU_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
 const labels = {
   en: {
     dialog: 'Settings', general: 'General', toggle: 'Show coding view',
     light: 'Light', dark: 'Dark', models: 'Models', add: 'Add model provider',
     modes: 'How to add', catalog: 'Third-party model provider',
-    custom: 'Custom model API', displayName: 'Display name', create: 'Create provider',
+    custom: 'Custom model API', displayName: 'Display name', create: 'Create provider', back: 'Back to chat', cancel: 'Cancel',
   },
   ru: {
     dialog: 'Настройки', general: 'Общие', toggle: 'Показать представление кодирования',
     light: 'Светлая', dark: 'Тёмная', models: 'Модели', add: 'Добавить поставщика моделей',
     modes: 'Как добавить', catalog: 'Сторонний поставщик моделей',
-    custom: 'Пользовательская модель API', displayName: 'Отображаемое имя', create: 'Создать поставщика',
+    custom: 'Пользовательская модель API', displayName: 'Отображаемое имя', create: 'Создать поставщика', back: 'Вернуться в чат', cancel: 'Отмена',
   },
 } as const
 
@@ -38,7 +38,7 @@ it.each(['en', 'ru'] as const)('keeps localized settings controls usable in both
       const page = await context.newPage()
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await openSettings(page, locale)
-      const dialog = page.getByRole('dialog', { name: names.dialog, exact: true })
+      const dialog = page.getByRole('region', { name: names.dialog, exact: true })
       const select = async (name: string) => {
         const button = dialog.getByRole('button', { name, exact: true })
         if (hasTouch) await button.tap()
@@ -95,7 +95,7 @@ it.each(['en', 'ru'] as const)('keeps localized settings controls usable in both
         expect(await tabs.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
         expect(await field.evaluate((node) => {
           const fieldBounds = node.getBoundingClientRect()
-          const dialogBounds = node.closest('[role="dialog"]')?.getBoundingClientRect()
+          const dialogBounds = node.closest('section[aria-labelledby]:has(> h1)')?.getBoundingClientRect()
           return dialogBounds !== undefined && fieldBounds.left >= dialogBounds.left && fieldBounds.right <= dialogBounds.right
         })).toBe(true)
         if (captureDir) await page.screenshot({
@@ -105,10 +105,18 @@ it.each(['en', 'ru'] as const)('keeps localized settings controls usable in both
         expect(await field.inputValue()).toBe(draft)
         expect(await field.evaluate(node => node === document.activeElement)).toBe(true)
         await page.setViewportSize({ width, height: 900 })
-        await page.keyboard.press('Escape')
+        await select(names.back)
         await dialog.waitFor({ state: 'hidden' })
-        if (theme === 'light') await openSettings(page, locale)
+        if (theme === 'light') {
+          await openSettings(page, locale)
+          expect(await field.inputValue()).toBe(draft)
+          await select(names.cancel)
+        }
       }
+    } catch (error) {
+      const page = context.pages()[0]
+      if (page !== undefined) await saveFailureShot(page, `p04-settings-${locale}-${width}`)
+      throw error
     } finally {
       await context.close()
     }
@@ -129,10 +137,11 @@ it.each([
     viewport: { width: scene.width, height: 900 }, locale: scene.locale === 'ru' ? RU_BROWSER_LOCALE : 'en-US',
     colorScheme: scene.colorScheme,
   })
+  onTestFailed(() => saveFailureShot(page, `p04-permission-${scene.locale}`))
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await openSettings(page, scene.locale)
   const names = labels[scene.locale]
-  const settings = page.getByRole('dialog', { name: names.dialog, exact: true })
+  const settings = page.getByRole('region', { name: names.dialog, exact: true })
   await settings.getByRole('button', { name: names.general, exact: true }).click()
   const permission = settings.getByRole('button', { name: scene.current, exact: true })
   const settingsWrites: string[] = []

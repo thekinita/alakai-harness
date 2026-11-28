@@ -52,6 +52,7 @@ export interface ToolDefinition extends ToolSchema {
    * snapshots this callback when execution starts and invokes it exactly once
    * for every normalized outcome, including pipeline failures that bypass
    * `tools/post-execute`, immediately before lossless materialization.
+   * Session admission must still authorize the definition when the callback runs.
    * Returning `undefined` preserves the content; every other result field
    * remains executor-owned. The callback must be total and must not throw.
    * @param exec - immutable execution identity and arguments.

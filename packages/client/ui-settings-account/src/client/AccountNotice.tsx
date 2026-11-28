@@ -1,5 +1,5 @@
 /**
- * Sidebar bonus notice. The card reports a display once it has a position, the
+ * Account bonus notice. The card reports a display once it has a position, the
  * document is visible, and it has painted one frame: that is the whole signal,
  * and the card measures no cover, so a painted card behind the open Settings
  * overlay reports the same way as any other. Closing counts as a display too,
@@ -46,12 +46,12 @@ function afterPaint(run: () => void): () => void {
   }
 }
 
-/** @param props - server-ordered notices, localized fallback copy, anchor, and display callbacks.
+/** @param props - server-ordered notices, localized fallback copy, optional Desktop anchor, and display callbacks.
  * @returns a non-modal stack whose foreground card alone can report display or be closed.
  */
 export function AccountNoticeStack({ notices, anchor, title, closeLabel, onShown, onDismiss }: {
   notices: readonly BonusNotice[]
-  anchor: RefObject<HTMLElement>
+  anchor?: RefObject<HTMLElement>
   title: string
   closeLabel: string
   /** Called after the foreground card has passed a visible presented frame. */
@@ -59,13 +59,13 @@ export function AccountNoticeStack({ notices, anchor, title, closeLabel, onShown
   /** Called when the user closes the foreground card. */
   onDismiss: (orderId: BonusNotice['orderId']) => void
 }) {
-  const [position, setPosition] = useState<{ left: number; bottom: number }>()
+  const [anchorPosition, setAnchorPosition] = useState<{ left: number; bottom: number }>()
   useLayoutEffect(() => {
-    if (!anchor.current) return
+    if (!anchor?.current) return
     const element = anchor.current
     const update = () => {
       const rect = element.getBoundingClientRect()
-      setPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 288)),
+      setAnchorPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 288)),
         bottom: Math.max(8, window.innerHeight - rect.top + 4) })
     }
     update()
@@ -79,6 +79,7 @@ export function AccountNoticeStack({ notices, anchor, title, closeLabel, onShown
       window.removeEventListener('scroll', update, true)
     }
   }, [anchor])
+  const position = anchor === undefined ? { insetInlineEnd: 8, bottom: 8 } : anchorPosition
   const liveNotices = notices.filter(notice => live(notice.expiresAt))
   return createPortal(<div className={css.stack} style={position ?? { visibility: 'hidden' }}>
     {liveNotices.map((notice, depth) => <NoticeCard key={notice.orderId} notice={notice} depth={depth}

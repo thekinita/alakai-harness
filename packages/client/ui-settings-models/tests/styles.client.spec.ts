@@ -19,6 +19,8 @@ const css = readFileSync(fileURLToPath(new URL('../src/client/ModelsSection.modu
 const tokens = readdirSync(fileURLToPath(new URL('../../ui-theme/src/styles/', import.meta.url)))
   .filter(name => name.endsWith('.css'))
   .map(name => readFileSync(fileURLToPath(new URL(`../../ui-theme/src/styles/${name}`, import.meta.url)), 'utf8'))
+  .concat(['tokens.css', 'tokens.dark.css'].map(name =>
+    readFileSync(fileURLToPath(new URL(`../../ui-theme/src/pajamas-pilot/${name}`, import.meta.url)), 'utf8')))
   .join('\n')
 
 /** The declarations of one top-level rule, by selector. */
@@ -37,7 +39,7 @@ describe('ModelsSection theme styles', () => {
     // Every theme-variable prefix the sheets actually use, not just `--dsw-`:
     // a `--alakai-` name reads as a plausible sibling and would otherwise slip
     // past this gate into a fallback literal.
-    const named = [...css.matchAll(/var\((--(?:dsw|alakai|ds)-[a-z0-9-]+)/g)].map(match => match[1])
+    const named = [...css.matchAll(/var\((--(?:dsw|alakai|ds|gl)-[a-z0-9-]+)/g)].map(match => match[1])
     const undeclared = [...new Set(named)].filter(name => !tokens.includes(`  ${String(name)}:`))
     expect(undeclared).toEqual([])
     expect(css).not.toMatch(/var\(--(?:surface|text-|border|accent-strong)/)

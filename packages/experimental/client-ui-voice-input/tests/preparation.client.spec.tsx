@@ -32,18 +32,18 @@ it('collapses by default, expands all steps, and shows details only for the acti
   vi.useFakeTimers(); vi.setSystemTime(5000)
   const b = fixture({ phase: 'checking', step: 'verify', startedAt: 0, steps })
   expect(screen.queryByRole('list')).toBeNull()
-  expect(screen.getByText('已等待 5 秒')).toBeTruthy()
+  expect(screen.getByText(t('elapsed', { seconds: 5 }))).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /校验模型文件/ }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(ru['step.verify']) }))
   expect(screen.getAllByRole('listitem')).toHaveLength(5)
   expect(b.container.querySelectorAll('[data-step-state="complete"] [data-state="done"]')).toHaveLength(3)
   expect(b.container.querySelectorAll('[data-step-state="pending"] [data-state="idle"]')).toHaveLength(1)
-  expect(screen.getAllByText('已等待 5 秒')).toHaveLength(1)
+  expect(screen.getAllByText(t('elapsed', { seconds: 5 }))).toHaveLength(1)
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-  expect(screen.getByText('已等待 6 秒')).toBeTruthy()
+  expect(screen.getByText(t('elapsed', { seconds: 6 }))).toBeTruthy()
   b.unmount()
   fixture({ phase: 'checking', step: 'verify', startedAt: 0, steps })
-  expect(screen.getByText('已等待 6 秒')).toBeTruthy()
+  expect(screen.getByText(t('elapsed', { seconds: 6 }))).toBeTruthy()
   expect(screen.queryByRole('list')).toBeNull()
 })
 it('uses measured byte progress in both the collapsed summary and expanded active step', () => {
@@ -52,9 +52,9 @@ it('uses measured byte progress in both the collapsed summary and expanded activ
     steps: steps.map(step => ({ ...step, status: step.kind === 'model' ? 'running' : step.kind === 'verify' ? 'complete' : step.status })),
   }
   const b = fixture(state)
-  expect(screen.getByRole('status').textContent).toContain('638.0 / 936.0 MB，68%')
+  expect(screen.getByRole('status').textContent).toContain('638.0 / 936.0 MB, 68%')
   expect(screen.getByRole('progressbar').getAttribute('value')).toBe('638000000')
-  fireEvent.click(screen.getByRole('button', { name: /准备语音识别模型/ }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(ru['step.model']) }))
   expect(screen.getByRole('progressbar').getAttribute('max')).toBe('936000000')
   expect(screen.getByText('model.pt')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: ru.cancelPrepare }))
@@ -63,7 +63,7 @@ it('uses measured byte progress in both the collapsed summary and expanded activ
 it('keeps unknown download totals indeterminate and disables commands while disconnected', () => {
   const b = fixture({ phase: 'downloading', resource: 'model.pt', completedBytes: 638_000_000 })
   expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.getByRole('status').textContent).toBe('已下载 638.0 MB')
+  expect(screen.getByRole('status').textContent).toBe(t('downloadUnknown', { completed: '638.0' }))
   b.rerender(<PreparationCard {...b.props} connected={false} />)
   fireEvent.click(screen.getByRole('button', { name: ru.cancelPrepare }))
   expect(b.cancelPreparation).not.toHaveBeenCalled()
@@ -78,16 +78,16 @@ it('starts preparation and offers retry without showing progress for completed o
   await waitFor(() => { expect(screen.getByRole<HTMLButtonElement>('button', { name: ru.retryPrepare }).disabled).toBe(false) })
   b.prepare.mockRejectedValueOnce(new Error('offline'))
   fireEvent.click(screen.getByRole('button', { name: ru.retryPrepare }))
-  await screen.findByText('语音识别失败：offline')
+  await screen.findByText(t('failed', { message: 'offline' }))
   b.prepare.mockRejectedValueOnce('network closed')
   fireEvent.click(screen.getByRole('button', { name: ru.retryPrepare }))
-  await screen.findByText('语音识别失败：network closed')
+  await screen.findByText(t('failed', { message: 'network closed' }))
   fireEvent.click(screen.getByRole('button', { name: ru['short.failed'] }))
   expect(screen.queryByRole('progressbar')).toBeNull()
 })
 it('shows waking without an explicit preparation cancellation control', () => {
   fixture({ phase: 'waking', startedAt: Date.now() - 5000 })
-  expect(screen.getByText('已等待 5 秒')).toBeTruthy()
+  expect(screen.getByText(t('elapsed', { seconds: 5 }))).toBeTruthy()
   expect(screen.queryByRole('button', { name: ru.cancelPrepare })).toBeNull()
 })
 it('explains download failures on the Host machine and retains an actionable retry', () => {
@@ -95,10 +95,10 @@ it('explains download failures on the Host machine and retains an actionable ret
     resource: 'model.int8.onnx', source: 'https://mirror.example', reason: 'dns', code: 'ENOTFOUND',
   } })
   const alert = screen.getByRole('alert')
-  expect(alert.textContent).toContain('无法下载 model.int8.onnx：无法解析下载地址。')
-  expect(alert.textContent).toContain('运行 ALAKAI 的机器的 DNS 和代理设置')
-  expect(alert.textContent).toContain('下载来源：https://mirror.example')
-  expect(alert.textContent).toContain('错误码：ENOTFOUND')
+  expect(alert.textContent).toContain(t('download.dns', { resource: 'model.int8.onnx' }))
+  expect(alert.textContent).toContain(ru['downloadAdvice.dns'])
+  expect(alert.textContent).toContain(t('downloadSource', { source: 'https://mirror.example' }))
+  expect(alert.textContent).toContain('Код ошибки: ENOTFOUND')
   expect(alert.textContent).not.toContain('fetch failed')
   expect(alert.textContent).not.toContain('Hugging Face')
   fireEvent.click(screen.getByRole('button', { name: ru.retryPrepare }))
@@ -108,11 +108,11 @@ it('explains download failures on the Host machine and retains an actionable ret
       resource: 'tokens.txt', source: 'https://huggingface.co', reason: 'http', status: 503,
     },
   } }} />)
-  expect(screen.getByRole('alert').textContent).toContain('无法下载 tokens.txt：下载服务返回 HTTP 503。')
-  expect(screen.getByRole('alert').textContent).not.toContain('错误码')
+  expect(screen.getByRole('alert').textContent).toContain(t('download.http', { resource: 'tokens.txt', status: 503 }))
+  expect(screen.getByRole('alert').textContent).not.toContain('Код ошибки')
   b.rerender(<PreparationCard {...b.props} provider={{ ...b.props.provider,
     preparation: { phase: 'failed', message: 'runtime missing' } }} />)
-  expect(screen.getByRole('alert').textContent).toBe('准备失败：runtime missing')
+  expect(screen.getByRole('alert').textContent).toBe(t('preparationFailed', { message: 'runtime missing' }))
 })
 it('persists settings and reports disconnection in the detail card', async () => {
   const store = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
@@ -130,7 +130,7 @@ it('persists settings and reports disconnection in the detail card', async () =>
     ], preparation: { phase: 'ready' } }],
   } })
   const configure = vi.fn<VoiceInputProps['configure']>(async () => {})
-  const props = { useSpeechReadiness: bindSnapshotSelector(store), configure, t,
+  const props = { active: true, useSpeechReadiness: bindSnapshotSelector(store), configure, t,
     useMicrophoneDevice: bindSnapshotSelector(createSnapshotStore({ id: '', label: '' })),
     selectMicrophone: vi.fn(), createRecording: () => new Recording(() => {}),
     prepare: vi.fn(async () => {}), cancelPreparation: vi.fn(async () => {}) }
@@ -151,10 +151,10 @@ it('persists settings and reports disconnection in the detail card', async () =>
   expect(within(screen.getByLabelText(ru.language)).getByRole('option', { name: 'it' })).toBeTruthy()
   configure.mockRejectedValueOnce(new Error('settings are read-only'))
   fireEvent.change(screen.getByLabelText(ru.language), { target: { value: 'ru' } })
-  await screen.findByText('语音识别失败：settings are read-only')
+  await screen.findByText(t('failed', { message: 'settings are read-only' }))
   configure.mockRejectedValueOnce('settings are locked')
-  fireEvent.change(screen.getByLabelText(ru.language), { target: { value: 'ja' } })
-  await screen.findByText('语音识别失败：settings are locked')
+  fireEvent.change(screen.getByLabelText(ru.language), { target: { value: 'it' } })
+  await screen.findByText(t('failed', { message: 'settings are locked' }))
   act(() => { store.set({ catalog: null, connected: false, error: 'disconnected' }) })
   view.rerender(<VoicePreparation {...props} />)
   expect(screen.getByText(ru.loading)).toBeTruthy()
@@ -172,9 +172,9 @@ it('shows provider-specific installation estimates before preparation and remove
   } }
   b.rerender(<PreparationCard {...b.props} provider={provider} />)
   expect(screen.getByText(ru['setup.local'])).toBeTruthy()
-  expect(screen.getByText(/建议预留约 5 GB/)).toBeTruthy()
-  expect(screen.getByText(/模型加载后约 2 GB/)).toBeTruthy()
-  expect(screen.getByText(/参考 5–30 分钟/)).toBeTruthy()
+  expect(screen.getByText(t('setup.diskValue', { gb: 5 }))).toBeTruthy()
+  expect(screen.getByText(t('setup.memoryValue', { gb: 2 }))).toBeTruthy()
+  expect(screen.getByText(t('setup.timeValue', { min: 5, max: 30 }))).toBeTruthy()
   b.rerender(<PreparationCard {...b.props} provider={{ ...provider, preparation: { phase: 'checking', startedAt: Date.now() } }} />)
   expect(screen.queryByText(ru['setup.local'])).toBeNull()
 })
@@ -233,12 +233,12 @@ it('locks source changes while a preparation request is pending and hides them d
 })
 
 it('gives each speech recognition language a distinct localized name', () => {
-  for (const dictionary of [ru, en, en, en, en, en, ru, en]) {
+  for (const dictionary of [ru, en]) {
     const names = [
-      dictionary.ru, dictionary.en, dictionary.yue, dictionary.en, dictionary.en,
-      dictionary.en, dictionary.en, dictionary.ru, dictionary.en, dictionary.ko,
+      dictionary.zh, dictionary.en, dictionary.yue, dictionary.ja, dictionary.es,
+      dictionary.fr, dictionary.de, dictionary.ru, dictionary.pt, dictionary.ko,
     ]
     expect(new Set(names).size).toBe(names.length)
   }
-  expect(ru.en).toBe('французский')
+  expect(ru.fr).toBe('французский')
 })

@@ -101,25 +101,42 @@ describe('ShellCard', () => {
     expect(actions.discard).toHaveBeenCalledOnce()
   })
 
-  it('blocks the save while a draft is invalid and says why, reports a save in flight, and a save the deployment refused', () => {
+  it('associates validation with the invalid field and blocks save', () => {
     renderCard({ dirty: true, invalid: true, timeoutMs: field('soon', { invalid: true }) })
+
     expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', true)
-    expect(screen.getByText(en.invalidNumber)).toBeTruthy()
-    cleanup()
+    const timeout = screen.getByRole('textbox', { name: en.timeoutMs, description: en.invalidNumber })
+    expect(timeout.getAttribute('aria-invalid')).toBe('true')
+    expect(timeout).toHaveProperty('value', 'soon')
+    expect(screen.getByRole('textbox', { name: en.maxOutputBytes, description: en.maxOutputBytesHint })).toBeTruthy()
+  })
 
-    renderCard({ dirty: true, saving: true })
-    expect(screen.getByRole('button', { name: en.saving })).toHaveProperty('disabled', true)
-    cleanup()
+  it('reports a pending save and keeps the fields editable', () => {
+    const actions = renderCard({ dirty: true, saving: true })
 
-    renderCard({ dirty: true, failed: true })
-    expect(screen.getByText(en.saveFailed)).toBeTruthy()
-    expect(screen.getByLabelText(en.timeoutMs)).toBeTruthy()
+    const save = screen.getByRole('button', { name: en.saving, busy: true })
+    expect(save).toHaveProperty('disabled', true)
+    fireEvent.change(screen.getByLabelText(en.timeoutMs), { target: { value: '9000' } })
+    expect(actions.edit).toHaveBeenCalledWith('timeoutMs', '9000')
+    expect(actions.save).not.toHaveBeenCalled()
+  })
+
+  it('reports a refused save, keeps the staged value, and offers retry', () => {
+    const actions = renderCard({ dirty: true, failed: true, timeoutMs: field('9000', { overridden: true }) })
+
+    expect(screen.getByRole('status')).toHaveProperty('textContent', en.saveFailed)
+    expect(screen.getByRole('textbox', { name: en.timeoutMs })).toHaveProperty('value', '9000')
+    fireEvent.click(screen.getByRole('button', { name: en.retrySave }))
+    expect(actions.save).toHaveBeenCalledOnce()
   })
 
   it('says the document is read-only and disables its controls', () => {
-    renderCard({ writable: false })
+    renderCard({ writable: false, timeoutMs: field('9000', { overridden: true }) })
 
     expect(screen.getByRole('status')).toHaveProperty('textContent', en.readOnly)
     expect(screen.getByLabelText(en.timeoutMs)).toHaveProperty('disabled', true)
+    expect(screen.getByLabelText(en.maxOutputBytes)).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: en.reset })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', true)
   })
 })

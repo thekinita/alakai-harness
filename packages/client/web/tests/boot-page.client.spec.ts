@@ -1,21 +1,28 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BootPage } from '../src/boot-page.ts'
 
-afterEach(() => { document.body.innerHTML = '' })
+const pages: BootPage[] = []
+afterEach(() => {
+  for (const page of pages.splice(0)) page.dispose()
+  vi.restoreAllMocks()
+  document.body.innerHTML = ''
+})
 
 function mount() {
   const el = document.createElement('div')
   document.body.append(el)
-  return { el, page: new BootPage(el) }
+  const page = new BootPage(el)
+  pages.push(page)
+  return { el, page }
 }
 
 describe('BootPage', () => {
   it('draws the loading skeleton before any plugin state arrives', () => {
     const { el } = mount()
     expect(el.firstElementChild?.getAttribute('data-alakai-boot')).toBe('')
-    expect(el.textContent).toContain('HARNESS')
-    expect(el.textContent).toContain('Loading plugins…')
+    expect(el.textContent).toContain('Alakaʻi Harness')
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Loading plugins…')
   })
 
   it('keeps loading while entries are active or loading', () => {
@@ -30,7 +37,7 @@ describe('BootPage', () => {
     page.setState('b', 'active')
     expect(spinner?.style.getPropertyValue('--alakai-boot-arc')).toBe('288deg')
     expect(el.textContent).toContain('Loading plugins…')
-    expect(el.textContent).not.toContain('Failed to load plugins')
+    expect(el.querySelector('[role="alert"]')).toBeNull()
   })
 
   it('lists failed entries', () => {
@@ -51,6 +58,17 @@ describe('BootPage', () => {
     page.setState('a', 'active')
     expect(el.textContent).toContain(report)
     expect(el.textContent).not.toContain('Loading plugins…')
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Reload the page to try again.')
+    expect(el.querySelector('details:not([open]) summary')?.textContent).toBe('Technical details')
+  })
+
+  it('shows Russian status and recovery before the locale plugin loads', () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'ru-RU', 'en-US'])
+    const { el, page } = mount()
+    expect(el.querySelector('[data-alakai-boot]')?.getAttribute('lang')).toBe('ru')
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Загрузка плагинов…')
+    page.fail('unavailable')
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Не удалось запустить Alakaʻi Harness')
   })
 
   it('detaches on disposal', () => {

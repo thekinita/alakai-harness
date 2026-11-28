@@ -18,9 +18,8 @@ function declarations(selector: string, sheet = declarationText): string[] {
 
 describe('expanded command wrapping', () => {
   it.each([
-    ['../src/client/tool/toolviews/bash-sample.module.css', '.terminal', '--dsl-terminal-command-whitespace'],
-    ['../src/client/tool/toolviews/bash-sample.module.css', '.commandInput', '--dsl-command-whitespace'],
     ['../src/client/tool/components/ToolRow.module.css', '.terminalBody', '--dsl-terminal-command-whitespace'],
+    ['../src/client/tool/components/ToolRow.module.css', '.commandInput', '--dsl-command-whitespace'],
   ] as const)('%s opts %s into command wrapping only', (path, selector, property) => {
     const sheet = readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -35,7 +34,6 @@ describe('expanded command wrapping', () => {
 describe('ToolRow.module.css summary line', () => {
   it.each([
     ['ToolRow', '../src/client/tool/components/ToolRow.module.css'],
-    ['BashRow', '../src/client/tool/toolviews/bash-sample.module.css'],
   ] as const)('%s leaves row text color to the shared disclosure header', (_name, path) => {
     // The header supplies tertiary at rest and secondary on hover; a tool sheet
     // that restates a row text color, or brightens the row text on hover, would

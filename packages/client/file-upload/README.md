@@ -56,6 +56,8 @@ The Host plugin provides `ctx.fileUploads`. It owns the authenticated streaming 
 
 Each upload receipt belongs to one exact Session, and each request uses one selected carrier. Unsupported stream carriers fail before the body is sent.
 
+Strict Sessions reject both upload carriers before storage. [Session prompt admission](../../api/session-controller/README.md) provides the Host-read path for project images.
+
 -----
 
 <a id="further-exploration"></a>

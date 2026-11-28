@@ -3,7 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { useCallback, useId, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
-import { Button, IconCloseOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconCloseOutlineRegular, StateDot, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type { ShortcutCommandId } from '@alakai-harness/alakai-client-shortcuts/client'
 import type {} from '@alakai-harness/alakai-client-ui-layout/client'
@@ -17,6 +17,7 @@ import css from './page.module.css'
 
 const ID = 'inspector.toggle' as ShortcutCommandId
 type PanelState = 'unopened' | 'visible' | 'hidden'
+type FrameStatus = 'loading' | 'ready' | 'failed'
 
 interface InspectorPanelInjected {
   readonly frontendUrl: string
@@ -29,24 +30,49 @@ function InspectorPage({ t, frontendUrl, close, bindFrame, usePanel }:
   PropsRuntime<'shell.bottom'> & PropsLocale<'inspectorPanel'> & InjectFace<InspectorPanelInjected>) {
   const state = usePanel(value => value)
   const [height, setHeight] = useState(45)
+  const [navigation, setNavigation] = useState<{ attempt: number; status: FrameStatus }>({ attempt: 0, status: 'loading' })
   const panelId = useId()
+  const closeRef = useRef<HTMLButtonElement>(null)
   const release = useRef<() => void>()
   const frameRef = useCallback((frame: HTMLIFrameElement | null) => {
     release.current?.()
     release.current = frame === null ? undefined : bindFrame(frame)
   }, [bindFrame])
+  const settle = (status: FrameStatus): void => {
+    setNavigation(current => current.attempt === navigation.attempt ? { attempt: current.attempt, status } : current)
+  }
+  const retry = (): void => {
+    closeRef.current?.focus()
+    setNavigation(current => ({ attempt: current.attempt + 1, status: 'loading' }))
+  }
+  const frameReady = navigation.status === 'ready'
   return <section id={panelId} className={css.panel} style={{ '--inspector-height': `${height}dvh` } as CSSProperties}
     hidden={state !== 'visible'} aria-label={t('title')} data-inspector-panel>
     {state === 'visible' && <InspectorResizeHandle height={height} onResize={setHeight} label={t('resize')} panelId={panelId} />}
     <header className={css.header}>
-      <span>{t('title')}</span>
-      <Tooltip label={t('close')} side="top" portal>
-        <Button variant="ghost" size="sm" className={css.close} aria-label={t('close')} onClick={close}
-          icon={<IconCloseOutlineRegular size={14} />} />
+      <span className={css.title}>{t('title')}</span>
+      <Tooltip label={t('collapsePanel')} side="top" portal>
+        <Button ref={closeRef} variant="ghost" size="sm" className={css.close} aria-label={t('collapsePanel')} onClick={close}
+          icon={<IconCloseOutlineRegular />} />
       </Tooltip>
     </header>
-    {state !== 'unopened' && <iframe ref={frameRef} className={css.page} src={frontendUrl} title={t('frameTitle')}
-      name="alakai-nodejs-inspector" referrerPolicy="no-referrer" data-inspector-devtools />}
+    {state !== 'unopened' && <div className={css.content}>
+      <iframe key={navigation.attempt} ref={frameRef} className={css.page} src={frontendUrl} title={t('frameTitle')}
+        name="alakai-nodejs-inspector" referrerPolicy="no-referrer" data-inspector-devtools
+        aria-hidden={frameReady ? undefined : true} tabIndex={frameReady ? undefined : -1}
+        onLoad={(event) => {
+          // Browsers also dispatch iframe load for error responses. The packaged entry includes this bootstrap script.
+          const bootstrap = event.currentTarget.contentDocument?.querySelector('script[type="module"][src="./connect.js"]')
+          settle(bootstrap == null ? 'failed' : 'ready')
+        }} />
+      {navigation.status === 'loading' && <div className={css.feedback} role="status" aria-label={t('frameLoading')}>
+        <StateDot state="ongoing" size={24} />
+      </div>}
+      {navigation.status === 'failed' && <div className={css.feedback}>
+        <p className={css.error} role="alert">{t('frameLoadFailed')}</p>
+        <Button variant="outline" size="sm" onClick={retry}>{t('retryFrame')}</Button>
+      </div>}
+    </div>}
   </section>
 }
 

@@ -1,5 +1,5 @@
 /**
- * Plugin manager, browser half: the **Plugins** entry of the sidebar and the
+ * Plugin manager, browser half: the **Plugins** entry in the account menu and the
  * management page it opens in the main column. The page installs, enables,
  * disables, and removes the bundles of the Host's profile through the
  * `pluginManager` Remote and switches their rows in the profile's user layer.
@@ -9,12 +9,7 @@
 import type {} from '@alakai-harness/alakai-client-product-analytics/client'
 import type {} from '@alakai-harness/alakai-client-locale/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-// Type-only: the root `main` keyed slot the page registers into, declared by
-// ui-layout with the panel id brand, and the `sidebar.panellist` list the
-// entry registers into, declared by ui-sidebar.
 import type { HostObservable } from '@alakai-harness/alakai-client-ui-slots'
-import type { MainPanelId } from '@alakai-harness/alakai-client-ui-layout/client'
-import type {} from '@alakai-harness/alakai-client-ui-sidebar/client'
 import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
 // Type-only: the ctx.remoteAccess Context merge.
 import type {} from '@alakai-harness/alakai-api-remote-access/client'
@@ -23,10 +18,10 @@ import type {} from '@alakai-harness/alakai-api-remotes/client'
 // Type-only: the forwarded events' own declaration (`$on`'s key face resolves
 // through the owning package's client-safe types subpath).
 import type {} from '@alakai-harness/alakai-plugin-manager/types'
-import { PluginManagerPage } from './PluginManagerPage.tsx'
+import { PANEL_ID, PluginManagerPage } from './PluginManagerPage.tsx'
 import { createPluginHeaderRef } from './header-scroll.ts'
-import { PluginRefreshToast, type PluginRefreshToastFace } from './PluginRefreshToast.tsx'
-import { PluginsPanelIcon } from './PluginsPanelIcon.tsx'
+import { PluginManagerToast, type PluginManagerToastFace } from './PluginRefreshToast.tsx'
+import { PluginsMenuItem } from './PluginsMenuItem.tsx'
 import { configLedgerSource } from './config-ledger.ts'
 import { tabLedgerSource } from './tab-ledger.ts'
 import { PluginManagerController } from './manager-store.ts'
@@ -61,6 +56,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export type { PluginManagerPageProps } from './PluginManagerPage.tsx'
+export { PANEL_ID } from './PluginManagerPage.tsx'
 export type { ConfigLedger, OfficialItem } from './config-ledger.ts'
 export type { PluginManagerFace } from './manager-store.ts'
 export type { PluginManagerLocaleKey } from './locales.ts'
@@ -79,30 +75,23 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'pluginManager'
 
-/** The id shared by the sidebar entry and the main panel it opens. */
-export const PANEL_ID = 'plugins' as MainPanelId
-
-/** Services required by the sidebar registration, the Remote methods, and access; the inventory says whether the Host manages a profile. */
+/** Services for Plugins navigation, management, configuration, and Remote access. */
 export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms', 'layout', 'remoteAccess']
 
 /**
- * Contribute the Plugins entry to the sidebar with the management page it
+ * Contribute the Plugins entry to the account menu with the management page it
  * opens, and keep it current on the Host's change events, while the current
  * Peer may list the installed bundles.
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, ru }), 'ui-plugin-manager: dictionaries')
-  const t = ctx.locale.bind(NS)
   const controller = new PluginManagerController(ctx)
   ctx.effect(() => () => { controller.dispose() }, 'ui-plugin-manager: controller')
   ctx.provide('pluginChanges', { bundle: packageName => controller.observeChanges(packageName) })
-  // The page is a global panel: it belongs to the profile, not to a Session,
-  // and the sidebar's entry selects it. What is installed and switched on is
-  // the page's own; a plugin's configuration arrives through the slots the
-  // page declares here, so the page never names a configurable plugin.
   const configLedger = configLedgerSource(ctx)
   const face = controller.inject(configLedger, tabLedgerSource(ctx), text => ctx.locale.resolveText(text))
+  const open = (): void => { ctx.layout.selectPanel(PANEL_ID, { keepMounted: true }) }
   ctx.remoteAccess.whenAccess('pluginManager/listBundles', function* () {
     // The Host says when what is installed, enabled, or composed changed — from
     // this page, the CLI, or another browser — and streams install output.
@@ -120,12 +109,12 @@ export function apply(ctx: ClientContext): void {
     yield ctx.remote.$on('plugin-manager/update-state', (progress) => { controller.updateProgress(progress) })
     yield ctx.on('connection/reset', refresh)
     yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-      name: 'shell.overlay', id: 'plugin-manager.refresh-toast', locale: NS,
-      inject: (): PluginRefreshToastFace => ({
+      name: 'shell.overlay', id: 'plugin-manager.toast', locale: NS,
+      inject: (): PluginManagerToastFace => ({
         hooks: { pluginManager: face.hooks.pluginManager },
         dismissNotice: face.dismissNotice,
       }),
-    }, PluginRefreshToast))
+    }, PluginManagerToast))
     yield ctx.slots.inject('main', function* () {
       const handle = createNavigationStore(), instance = handle.create()
       const store: typeof handle = { ...handle, create: () => instance }
@@ -147,29 +136,26 @@ export function apply(ctx: ClientContext): void {
           'plugins.detail.section': { kind: 'list', scope: 'root' },
         },
       }, PluginManagerPage)
-      yield ctx.layout.panelInfo.subscribe(() => {
-        if (ctx.layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID) instance.actions.setView({ kind: 'list' })
-      })
       const disposeNavigation = ctx.reflect.provide('pluginNavigation', {
         openList: () => {
-          ctx.layout.selectPanel(PANEL_ID)
+          open()
           instance.actions.setTab('installed')
           instance.actions.setView({ kind: 'list' })
         },
         openBundle: (packageName: string) => {
-          ctx.layout.selectPanel(PANEL_ID)
+          open()
           instance.actions.setTab('installed')
           instance.actions.setView({ kind: 'package', name: packageName })
         },
       })
       yield () => { void disposeNavigation() }
     })
-    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-      name: 'sidebar.panellist',
+    yield ctx.slots.inject('shell.header.accountActions', () => ctx.slots.register({
+      name: 'shell.header.accountActions',
       id: PANEL_ID,
-      order: 0,
-      label: () => t('panel'),
+      order: 10,
       locale: NS,
-    }, PluginsPanelIcon))
+      inject: () => ({ open }),
+    }, PluginsMenuItem))
   })
 }

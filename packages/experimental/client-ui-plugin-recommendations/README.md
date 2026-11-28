@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Users see one plugin recommendation below the completed answer, with the plugin's current title and description in the interface language. The title and description form one target that highlights on hover; clicking it opens that plugin's details in Plugins without enabling it or changing the current Session. Enable and Not now remain separate choices. Decisions and the details link remain available after reconnecting.
+Users see one plugin recommendation below the completed answer, with the plugin's title and description in the interface language. View details opens the plugin in Plugins and keeps the current Session. Enable requests the profile change through Plugin Manager. The user can also choose Not now. Recorded decisions and View details remain available after reconnecting.
 
 ## Table of Contents
 
@@ -33,9 +33,9 @@ Enable the [Personalized recommendations bundle](../personalized-recommendations
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The plugin mounts its catalog-text Remote, then registers its body with the shared card frame, which places the card after its Turn and supplies the card, its recorded decision and card-bound actions. The body asks the Host for the plugin's current catalog text and selection and renders the header with the Official badge, the details target, status, and Enable and Not now through the frame's action. The details target is named View details with the plugin title, and the catalog description remains its accessible description. A refused lookup shows its reason and a lost reply says the details could not be loaded; both offer Not now and Try again, which repeats the lookup, but no Enable. A recorded outcome stays as recorded even after its plugin leaves the catalog. While an action runs, only its own button reads Working, and both stay disabled. The plugin keeps returned catalog text by plugin name for its lifetime, so a revisited card renders it at once while its own lookup refreshes the selection. Until a plugin's first lookup returns, the card shows the proposed title, a placeholder description line and the disabled actions, so its layout holds. The Remote, the body registration and its dictionaries share one plugin lifetime.
+The plugin mounts its catalog-text Remote and registers the body with the shared card frame. View details names the plugin and uses the catalog description as its accessible description when present. Cards with no plugin name show the frame's summary. The Remote, body registration and dictionaries share one plugin lifetime.
 
-Cards use the application font, a distinct title and compact body scale, and a separate action footer. The built entry supplies generated Remote descriptors to the source-tested mount lifecycle.
+The body reuses catalog text by plugin name for the plugin's lifetime. Each card fetches the current selection before Enable becomes available. A refused lookup or lost reply shows an inline message and offers Try again and Not now. Settled cards retain their recorded decision when the plugin leaves the catalog. When an action runs, its button reads Working and the card's other decision actions are disabled. If the focused action disappears after the card updates, focus returns to View details. The built entry supplies generated Remote descriptors to the mount lifecycle.
 
 - [Source](src/client/index.ts)
 - [Tests](tests/)

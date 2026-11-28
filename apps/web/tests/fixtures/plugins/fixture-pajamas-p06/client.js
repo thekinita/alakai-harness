@@ -15,8 +15,20 @@ window.__ModuleLoader__.load({
 
     function AccountAction({ t }) { return h(Button, { size: 'sm', role: 'menuitem' }, t('account')) }
 
-    function Contribution({ placement, t, label }) {
+    function Contribution({ placement, t, label, controlled }) {
       const [count, setCount] = React.useState(0)
+      const [pending, setPending] = React.useState(false)
+      const [access, setAccess] = React.useState(true)
+      React.useEffect(() => {
+        if (!controlled) return
+        function updateAccess(event) {
+          setAccess(event.detail)
+          if (!event.detail) setPending(false)
+        }
+        document.addEventListener('p06-contribution-access', updateAccess)
+        return () => document.removeEventListener('p06-contribution-access', updateAccess)
+      }, [controlled])
+      if (!access) return null
       return h(Button, {
         type: 'button',
         size: 'sm',
@@ -24,7 +36,11 @@ window.__ModuleLoader__.load({
         role: placement === 'menu' ? 'menuitem' : undefined,
         'data-p06-contribution': label,
         'data-p06-placement': placement,
-        onClick: () => setCount(previous => previous + 1),
+        'data-p06-pending': pending || undefined,
+        onClick: () => {
+          if (controlled) setPending(true)
+          else setCount(previous => previous + 1)
+        },
       }, `${t(label)} ${count}`)
     }
 
@@ -68,12 +84,20 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'uiSearch', 'remote', 'remote.workspace'],
       apply(ctx) {
+        const headerOnly = window.sessionStorage.getItem('p06-fixture') === 'header'
+        ctx.effect(() => ctx.locale.register('fixtureP06', { en, ru }))
+        for (const [id, label] of [['fixture-b', 'second'], ['fixture-a', 'first']]) {
+          ctx.slots.inject('shell.header.contributions', () => ctx.slots.register({
+            name: 'shell.header.contributions', id, order: 10, locale: 'fixtureP06',
+            inject: () => ({ label, controlled: headerOnly && label === 'first' }),
+          }, Contribution))
+        }
+        if (headerOnly) return
         const stale = new Set()
         const releaseStale = () => {
           for (const release of stale) release()
           stale.clear()
         }
-        ctx.effect(() => ctx.locale.register('fixtureP06', { en, ru }))
         ctx.effect(() => setup(ctx))
         ctx.effect(() => {
           document.addEventListener('p06-release-stale', releaseStale)
@@ -100,11 +124,6 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('shell.header.accountActions', () => ctx.slots.register({
           name: 'shell.header.accountActions', id: 'fixture-account', locale: 'fixtureP06',
         }, AccountAction))
-        for (const [id, label] of [['fixture-b', 'second'], ['fixture-a', 'first']]) {
-          ctx.slots.inject('shell.header.contributions', () => ctx.slots.register({
-            name: 'shell.header.contributions', id, order: 10, locale: 'fixtureP06', inject: () => ({ label }),
-          }, Contribution))
-        }
         for (const [id, priority, title] of [['fixture-notes', 20, 'notes'], ['fixture-documents', 10, 'documents']]) {
           const t = ctx.locale.bind('fixtureP06')
           ctx.effect(() => ctx.uiSearch.registerSource({

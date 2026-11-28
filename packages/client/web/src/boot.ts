@@ -9,6 +9,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type {
   BootManifest, ClientModuleCreateOptions, ClientModuleSystem, AlakaiWindow,
 } from '@alakai-harness/alakai-client-modules/client'
+import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
 import { bootClient } from './boot-client.ts'
 import { BootPage } from './boot-page.ts'
 import { mountClient } from './mount.ts'
@@ -25,6 +26,7 @@ export class AppWebEntry {
   private readonly seams: BootSeams | undefined
   private readonly page: BootPage
   private ctx: Context | undefined
+  private disposed = false
   private stopDragRecall: (() => void) | undefined
   private modules!: ClientModuleSystem
   private manifest!: BootManifest
@@ -49,6 +51,12 @@ export class AppWebEntry {
    * @returns Resolves after application mount or failure reporting.
    */
   async run(onFailure?: (reason: unknown) => void): Promise<void> {
+    const fail = (reason: unknown): void => {
+      if (this.disposed) return
+      console.error(reason)
+      if (onFailure !== undefined) onFailure(reason)
+      else this.page.fail(reason instanceof Error ? reason.message : String(reason))
+    }
     try {
       // Boot-readiness gate: whichever bootstrap applies the injection table
       // settles this deferred once every row has taken effect — the served
@@ -57,6 +65,7 @@ export class AppWebEntry {
       // row, or rejects it into the failure rendering below. An absent global
       // means no bootstrap owns the document and there is nothing to wait for.
       await (globalThis as { __ALAKAI_BOOT_READY__?: { promise: Promise<void> } }).__ALAKAI_BOOT_READY__?.promise
+      if (this.disposed) return
       const win = globalThis as AlakaiWindow
       const moduleLoader = win.__ModuleLoader__
       if (moduleLoader === undefined) {
@@ -82,8 +91,20 @@ export class AppWebEntry {
       const prefetching = this.prefetchImmediateTier()
       const ctx = new Context()
       this.ctx = ctx
+      const window = this.container.ownerDocument.defaultView
+      if (window !== null && !('alakaiDesktopBoot' in window) && /^https?:$/.test(window.location.protocol)) {
+        const requested = new URL(window.location.href).searchParams.getAll('session')
+        ctx.provide('webLaunch', {
+          requestedSession: requested.length === 0 ? null : requested.length === 1 ? requested[0] ?? '' : '',
+          afterPaint: (callback) => {
+            let frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(callback) })
+            return () => { window.cancelAnimationFrame(frame) }
+          },
+        })
+      }
       this.page.setTotal(this.manifest.plugins.length)
       await prefetching
+      if (this.disposed) return
       await bootClient({
         ctx,
         modules: this.modules,
@@ -93,27 +114,31 @@ export class AppWebEntry {
           if (state !== 'failed') this.page.setState(name, state)
         },
       })
+      if (this.disposed) return
+      if (ctx.get('uiRenderer') === undefined) throw new Error('web boot: no UI renderer provided')
       // The shell owns the one watcher that keeps Electron's window drag rects in
       // step with the rows that own them (electron#32341), so no chrome row has to
       // know that trap. It installs before the first mount, so the surface the
       // renderer draws is the one the first frame measures.
       this.stopDragRecall = installWindowDragRecall({ document: this.container.ownerDocument })
-      await mountClient(ctx, this.container)
+      await mountClient(ctx, this.container, fail)
     } catch (reason) {
-      console.error(reason)
-      if (onFailure !== undefined) onFailure(reason)
-      else this.page.fail(reason instanceof Error ? reason.message : String(reason))
+      fail(reason)
     }
   }
 
   /** Dispose the client plugin tree and whichever page owns the mount point. */
   async dispose(): Promise<void> {
+    this.disposed = true
     this.stopDragRecall?.()
     this.stopDragRecall = undefined
     const ctx = this.ctx
     this.ctx = undefined
-    if (ctx !== undefined) await ctx.fiber.dispose()
-    this.page.dispose()
+    try {
+      if (ctx !== undefined) await ctx.fiber.dispose()
+    } finally {
+      this.page.dispose()
+    }
   }
 
   /** Prefetch stage-one bundles and their dynamic requests before concurrent plugin imports. */

@@ -12,7 +12,7 @@
     - row "4 Collapse children turn/start 1 {{time}} 1":
       - cell "4"
       - cell "Collapse children turn/start":
-        - button "Collapse children" [expanded]: ▾
+        - button "Collapse children" [expanded]
         - button "turn/start"
       - cell "1"
       - cell "{{time}}"
@@ -21,7 +21,7 @@
     - 'row "6 Collapse children step/start 1/1 {{time}} turn: 1 · step: 1"':
       - cell "6"
       - cell "Collapse children step/start":
-        - button "Collapse children" [expanded]: ▾
+        - button "Collapse children" [expanded]
         - button "step/start"
       - cell "1/1"
       - cell "{{time}}"

@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { AnimatedRows, IconPlusOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
+import { AnimatedRows, Button, IconPlusOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import type { en } from './locales.ts'
 import { ModelRow } from './ModelRow.tsx'
 import { useModelRows } from './useModelRows.ts'
@@ -205,14 +205,14 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
         </div>
         {props.overridden
           ? (
-            <button
-              type="button"
-              className={styles['linkButton']}
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={props.disabled}
               onClick={reset}
             >
               {props.t('resetModels')}
-            </button>
+            </Button>
           )
           : null}
       </div>
@@ -242,15 +242,16 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
           />
         ))}
       </AnimatedRows>
-      <button
-        type="button"
-        className={styles['addModelButton']}
+      <Button
+        variant="outline"
+        size="sm"
+        className={styles['addModelAction']}
         disabled={props.disabled}
         onClick={() => { props.onChange([...props.models.map(model => ({ ...model })), { id: '' }]) }}
       >
         <IconPlusOutlineRegular size={14} />
         {props.t('addModel')}
-      </button>
+      </Button>
     </section>
   )
 }

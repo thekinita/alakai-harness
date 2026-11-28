@@ -8,10 +8,15 @@
 import { Context, FiberState, getTraceable, Service, symbols } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { createHash } from 'node:crypto'
+import type { Hash } from 'node:crypto'
 import { isPromise } from 'node:util/types'
+import { z } from 'zod'
 import { scopeTarget } from '@alakai-harness/alakai-scope'
 import type { Scoped } from '@alakai-harness/alakai-scope'
-import type { Session, SessionEvent, SessionId, SessionLogOffset } from '@alakai-harness/alakai-session'
+import { SessionLogOffset } from '@alakai-harness/alakai-session'
+import type { Session, SessionEvent, SessionExecutionMode, SessionHeader, SessionId } from '@alakai-harness/alakai-session'
+import type { UserMessage } from '@alakai-harness/alakai-llm/types'
 import type { ProjectionHandle } from '@alakai-harness/alakai-session-projection'
 import { installTurnArchiveAdmission } from './archive-admission.ts'
 import type { Agent, TurnBoundaryProjection } from './types.ts'
@@ -30,7 +35,97 @@ export type { AgentEventDispatch, AgentSubjectEvent } from './dispatch.ts'
 declare module '@deepseek-ai/cordis' {
   interface Context {
     agents: AgentRegistry
+    /** Trusted Host provider for the complete strict execution composition. */
+    strictWorkspaceActivation: StrictWorkspaceActivation
+    /** Host reader for legacy strict checkpoints, independent of provider availability. */
+    strictWorkspaceHistory: StrictWorkspaceHistory
   }
+}
+
+/** Deployment policy for Agent activation. */
+export interface Config {
+  /** Require verified workspace isolation before activating an Agent. */
+  readonly strictWorkspaceIsolation?: boolean
+}
+
+/** No execution provider is approved for strict workspace isolation. */
+export class WorkspaceIsolationUnavailableError extends Error {
+  constructor() {
+    super('This host cannot verify strict workspace isolation. Session history is available for reading.')
+    this.name = 'WorkspaceIsolationUnavailableError'
+  }
+}
+
+/** Lifetime of a live, physically verified Workspace or Project placement. */
+export interface SessionWorkspaceAuthority {
+  readonly root: string
+  readonly signal: AbortSignal
+  /**
+   * Revalidate placement and revoke this authority if membership or identity has been lost.
+   * @param signal - cancellation for the current operation.
+   * @returns after revalidation succeeds.
+   */
+  verify(signal: AbortSignal): Promise<void>
+}
+
+/** Provider-owned preparation of all verified capabilities for a strict Agent. */
+export interface StrictWorkspaceActivation {
+  readonly signal: AbortSignal
+  /** Whether this activation composition supports local child Agents. */
+  readonly localChildren?: boolean
+  /** Host-owned records outside every Session's executable filesystem scope. */
+  readonly history?: StrictWorkspaceHistory
+  /**
+   * Install the complete confined composition in the unpublished Agent scope.
+   * @param agent - exact Agent whose scope and capabilities are being prepared.
+   * @param authority - verified Session placement and lifetime, including provider withdrawal.
+   * @returns only after filesystem, tools, process execution and model input are ready.
+   * @throws if any model-visible path has no verified enforcement.
+   */
+  prepare(agent: Agent, authority: SessionWorkspaceAuthority): Promise<void>
+}
+
+/** Stores the exact logical journal and placement fingerprint admitted by a strict Host. */
+export interface StrictWorkspaceHistory {
+  /**
+   * Classify a legacy checkpoint without treating a damaged record as ordinary.
+   * @param sessionId - identity of the stored Session.
+   * @returns Whether this Session has a record, only other strict records exist, or the directory is absent.
+   */
+  legacyRecord?(sessionId: SessionId): Promise<'session' | 'directory' | 'absent'>
+  /**
+   * Load the last admitted fingerprint. Missing records do not authorize execution.
+   * @param sessionId - identity of the stored Session.
+   * @returns trusted fingerprint, or undefined when the Host has never recorded one.
+   */
+  load(sessionId: SessionId): Promise<string | undefined>
+  /**
+   * Replace the Host record for an owned, durably flushed journal prefix.
+   * @param sessionId - identity of the Session holding the writer.
+   * @param fingerprint - fingerprint produced from the verified placement and exact journal prefix.
+   */
+  save(sessionId: SessionId, fingerprint: string): Promise<void>
+}
+
+interface PreparedWorkspaceAuthority extends SessionWorkspaceAuthority {
+  readonly placementKey: string
+}
+
+function strictHistoryJson(value: unknown): string {
+  return JSON.stringify(value, (_key, field: unknown) => {
+    if (field === null || typeof field !== 'object' || Array.isArray(field)) return field
+    return Object.fromEntries(Object.entries(field).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0))
+  })
+}
+
+function strictHistoryHash(placementKey: string, header: SessionHeader): Hash {
+  // The stored header materializes the top-level delegation depth.
+  const normalizedHeader = { ...header, delegationDepth: header.delegationDepth ?? 0 }
+  return createHash('sha256').update('alakai-strict-session-v1\n').update(strictHistoryJson([placementKey, normalizedHeader])).update('\n')
+}
+
+function hashStrictEvents(hash: Hash, events: readonly SessionEvent[]): void {
+  for (const event of events) hash.update(strictHistoryJson(event)).update('\n')
 }
 
 /**
@@ -49,11 +144,13 @@ export interface AgentSetupCommit {
  * Compose an unpublished Agent scope and optionally return its publication commit.
  * @param agentCtx - unpublished Agent scope.
  * @param agent - unpublished Agent being composed.
+ * @param signal - factory activation lifetime, when supplied by the implementation.
  * @returns an optional synchronous commit invoked after setup awaits settle and immediately before publication.
  */
 export type AgentSetup = (
   agentCtx: Context,
   agent: Agent,
+  signal?: AbortSignal,
 ) => AgentSetupCommit | Promise<AgentSetupCommit | void> | void
 
 /**
@@ -66,6 +163,8 @@ export type AgentSetup = (
 export interface CreateAgentOptions {
   /** The live agent/session identity. */
   readonly sessionId: SessionId
+  /** Execution mode to record in a new Session. Strict requires verified placement. */
+  readonly executionMode?: SessionExecutionMode
   /**
    * Session creation metadata: validated absolute `cwd`, `parentSession`
    * fork lineage, the `isSeeded` fork marker, the coarse `origin`
@@ -245,19 +344,31 @@ interface FactorySlot {
  */
 export class AgentRegistry extends Service {
   static inject = ['sessionProjections']
+  static Config = z.object({ strictWorkspaceIsolation: z.boolean().optional() }).default({})
 
+  /** Whether this Host requires strict Workspace isolation for Agent activation. */
+  readonly strictWorkspaceIsolation: boolean
+  private readonly strictWorkspaceCreates = new WeakSet<CreateAgentOptions>()
+  private readonly strictSessions = new WeakSet<Session>()
   private turnBoundaryProjectionHandle!: ProjectionHandle<TurnBoundaryProjection>
   private store = new Map<SessionId, AgentEntry>()
   private factory: FactorySlot | undefined
   private readonly initiators = new AsyncLocalStorage<Agent | undefined>()
   private readonly initiatorRuns = new AsyncLocalStorage<InitiatorRun>()
+  private readonly preparedStrictAgents = new WeakMap<Agent, {
+    readonly activation: StrictWorkspaceActivation
+    readonly authority: PreparedWorkspaceAuthority
+  }>()
+  private readonly strictJournalDigests = new WeakMap<Agent, { hash: Hash; offset: number }>()
+  private readonly strictAttachmentInputs = new WeakMap<Agent, Map<UserMessage['id'], string>>()
   private initiatorState: 'active' | 'closing' | 'disposed' = 'active'
   private activeInitiatorRuns = 0
   private initiatorDrain: PromiseWithResolvers<void> | undefined
   private initiatorDisposal: Promise<void> | undefined
 
-  constructor(ctx: Context) {
+  constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'agents')
+    this.strictWorkspaceIsolation = config.strictWorkspaceIsolation === true
     ctx.inject(['typert'], (typeCtx) => {
       typeCtx.typert.lookups.register('agent', {
         parameter: 'agent',
@@ -286,12 +397,215 @@ export class AgentRegistry extends Service {
     // Archive admission: the Workspace registry asks what still runs for a
     // Session before hiding it; a running turn answers here, for every Agent.
     installTurnArchiveAdmission(ctx, sessionId => this.get(sessionId))
+    ctx.on('agent/inbox/discarded', ({ agent, message }) => {
+      this.strictAttachmentInputs.get(agent)?.delete(message.id)
+    })
   }
 
   protected async [Service.init](): Promise<void> {
     this.turnBoundaryProjectionHandle = await this.ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
   }
 
+  /**
+   * Check deployment policy before opening a Session for Agent execution.
+   * @param agent - exact Agent to check; defaults to the current initiator.
+   * @throws WorkspaceIsolationUnavailableError when the host requires strict isolation.
+   */
+  assertExecutionAvailable(agent?: Agent): void {
+    if (this.requiresStrictExecution(agent)) {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+  }
+
+  /**
+   * Check capability calls that can name a different owner than the initiating Agent.
+   * @param owner - explicit Agent that would own the operation.
+   * @returns whether the owner, initiator, or Host requires strict execution.
+   */
+  requiresStrictExecution(owner?: Agent): boolean {
+    const initiator = this.currentInitiator()
+    return this.strictWorkspaceIsolation
+      || (owner !== undefined && this.isStrictSession(owner.session))
+      || (initiator !== undefined && this.isStrictSession(initiator.session))
+  }
+
+  /**
+   * Admit creation only from the strict registry's prepared setup path.
+   * @param options - exact creation request passed to the registered factory.
+   * @throws on a strict Host if the factory was called directly or the request was reused.
+   */
+  assertAgentCreationAvailable(options: CreateAgentOptions): void {
+    const opening = options.seed?.[0]
+    if (opening?.type === 'session/execution-mode' && opening.data.mode === 'strict') {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    if ((this.strictWorkspaceIsolation || options.executionMode === 'strict') && !this.strictWorkspaceCreates.delete(options)) {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+  }
+
+  /**
+   * Remember the execution policy of a prepared Session before any listeners can use it.
+   * @param session - unpublished Session.
+   */
+  markStrictSession(session: Session): void {
+    this.strictSessions.add(session)
+  }
+
+  /**
+   * Check which execution policy governs an attached Session or its Agent.
+   * @param session - exact Session whose policy applies.
+   * @returns whether execution requires a verified Workspace grant.
+   */
+  isStrictSession(session: Session): boolean {
+    return this.strictWorkspaceIsolation || this.strictSessions.has(session)
+  }
+
+  /**
+   * Resolve a persisted Session's mode from recorded metadata and legacy checkpoints.
+   * @param sessionId - exact stored Session identity.
+   * @param recorded - mode recorded in the Session's own events, when available.
+   * @returns the stored mode, or unknown for a placed legacy Session of uncertain origin.
+   */
+  async sessionExecutionMode(sessionId: SessionId, recorded?: SessionExecutionMode): Promise<SessionExecutionMode | 'unknown'> {
+    if (recorded !== undefined) return recorded
+    if (this.strictWorkspaceIsolation) return 'strict'
+    const history = this.ctx.get('strictWorkspaceHistory') ?? this.ctx.get('strictWorkspaceActivation')?.history
+    const record = await history?.legacyRecord?.(sessionId)
+    if (record === 'session' || (record === undefined && await history?.load(sessionId) !== undefined)) return 'strict'
+    if (record === 'directory' && this.hasSessionPlacement(sessionId)) return 'unknown'
+    return 'ordinary'
+  }
+
+  /** Whether a live provider can prepare a newly placed strict Session. */
+  get canPrepareStrictWorkspaceAgent(): boolean {
+    return this.ctx.get('strictWorkspaceActivation')?.signal.aborted === false
+  }
+
+  /**
+   * Require the exact prepared Agent and verify its current placement before execution.
+   * @param agent - live or unpublished Agent being checked.
+   * @param signal - cancellation for the pending operation.
+   * @returns the current verification, or undefined for an ordinary Host.
+   */
+  verifyStrictWorkspaceAgent(agent: Agent, signal: AbortSignal): Promise<void> | undefined {
+    if (!this.isStrictSession(agent.session)) return undefined
+    return this.strictAuthority(agent).verify(signal)
+  }
+
+  /**
+   * Require the current strict grant for an exact prepared Agent.
+   * @param agent - Agent whose native capabilities were prepared by this Host.
+   * @returns The authority to verify around scoped work.
+   * @throws If the authority has expired or belongs to another activation.
+   */
+  strictAuthority(agent: Agent): SessionWorkspaceAuthority {
+    const prepared = this.preparedStrictAgents.get(agent)
+    if (prepared === undefined || prepared.activation !== this.ctx.get('strictWorkspaceActivation')
+      || prepared.authority.signal.aborted) throw new WorkspaceIsolationUnavailableError()
+    return prepared.authority
+  }
+
+  /**
+   * Register exact input produced by a verified Host attachment reader.
+   * @param agent - Agent whose placement was used to read the attachment.
+   * @param authority - Same placement authority used throughout the read.
+   * @param message - Complete message to enqueue immediately after admission.
+   */
+  admitStrictAttachmentInput(agent: Agent, authority: SessionWorkspaceAuthority, message: UserMessage): void {
+    if (this.strictAuthority(agent) !== authority || message.source.kind !== 'user'
+      || message.content.some(part => part.type !== 'text' && part.type !== 'image')) {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    let inputs = this.strictAttachmentInputs.get(agent)
+    if (inputs === undefined) {
+      inputs = new Map()
+      this.strictAttachmentInputs.set(agent, inputs)
+    }
+    inputs.set(message.id, strictHistoryJson(message))
+  }
+
+  /**
+   * Consume the live Host admission of an exact claimed attachment message.
+   * @param agent - Agent that claimed the pending input.
+   * @param message - Complete message proposed for the model.
+   * @returns Whether this Agent received the same message from the verified attachment reader.
+   */
+  claimStrictAttachmentInput(agent: Agent, message: UserMessage): boolean {
+    const inputs = this.strictAttachmentInputs.get(agent)
+    const expected = inputs?.get(message.id)
+    inputs?.delete(message.id)
+    return expected !== undefined && expected === strictHistoryJson(message)
+  }
+
+  /**
+   * Check whether a new Session has opted into durable ordinary placement.
+   * @param sessionId - Session about to be created.
+   * @returns whether its blank log must be saved before publication.
+   */
+  hasSessionPlacement(sessionId: SessionId): boolean {
+    return this.ctx.get('workspaceSessionPlacements')?.sessionPlacementWorkspace(sessionId) !== undefined
+  }
+
+  /**
+   * Revalidate Workspace placement before an Agent can publish or resume.
+   * @param sessionId - Session to activate.
+   * @param agent - exact unpublished strict Agent, required by a strict Host.
+   * @returns the verification for a reserved placement, or undefined for an unbound Session.
+   * @throws when the strict Agent is unprepared or an ordinary reservation is unverified.
+   */
+  verifySessionPlacement(sessionId: SessionId, agent?: Agent): Promise<void> | undefined {
+    if (this.strictWorkspaceIsolation || (agent !== undefined && this.isStrictSession(agent.session))) {
+      if (agent === undefined || agent.id !== sessionId) throw new WorkspaceIsolationUnavailableError()
+      const authority = this.strictAuthority(agent)
+      return authority.verify(authority.signal)
+    }
+    const placements = this.ctx.get('workspaceSessionPlacements')
+    if (placements?.sessionPlacementWorkspace(sessionId) === undefined) return undefined
+    return placements.verifySessionPlacement(sessionId).then(() => undefined)
+  }
+
+  /**
+   * Prepare a revocable authority for the Session's attached placement.
+   * Execution providers separately establish which operations they can confine.
+   * @param sessionId - exact Session with persisted Workspace membership.
+   * @param lifetime - the activation owner's disposal signal.
+   * @returns the current placement authority.
+   * @throws WorkspaceIsolationUnavailableError when no verified placement is available.
+   */
+  async prepareSessionWorkspaceAuthority(sessionId: SessionId, lifetime: AbortSignal): Promise<PreparedWorkspaceAuthority> {
+    lifetime.throwIfAborted()
+    const placements = this.ctx.get('workspaceSessionPlacements')
+    const scope = await placements?.verifySessionPlacement(sessionId)
+    lifetime.throwIfAborted()
+    if (scope === undefined || placements === undefined) throw new WorkspaceIsolationUnavailableError()
+    const revoked = new AbortController()
+    const signal = AbortSignal.any([lifetime, revoked.signal])
+    return Object.freeze({
+      root: scope.root,
+      placementKey: JSON.stringify([scope.kind, scope.workspaceId, scope.kind === 'project' ? scope.projectId : null,
+        scope.root, scope.identity.device, scope.identity.inode, scope.identity.birthtimeNs]),
+      signal,
+      verify: async (operationSignal: AbortSignal): Promise<void> => {
+        signal.throwIfAborted()
+        operationSignal.throwIfAborted()
+        try {
+          const current = await this.ctx.get('workspaceSessionPlacements')?.verifySessionPlacement(sessionId)
+          if (current === undefined || current.kind !== scope.kind || current.workspaceId !== scope.workspaceId
+            || current.root !== scope.root || current.identity.device !== scope.identity.device
+            || current.identity.inode !== scope.identity.inode || current.identity.birthtimeNs !== scope.identity.birthtimeNs
+            || (current.kind === 'project' && (scope.kind !== 'project' || current.projectId !== scope.projectId))) {
+            throw new WorkspaceIsolationUnavailableError()
+          }
+        } catch (error: unknown) {
+          revoked.abort(error)
+          throw error
+        }
+        signal.throwIfAborted()
+        operationSignal.throwIfAborted()
+      },
+    })
+  }
   /**
    * Read the turn and step positions recorded in a Session.
    * @param session - Session whose committed events are read.
@@ -408,6 +722,82 @@ export class AgentRegistry extends Service {
    * @returns the handle after setup, rollback-covered publication, and loop start complete.
    */
   async create(options: CreateAgentOptions): Promise<AgentHandle> {
+    const parent = this.currentInitiator()
+    if (parent !== undefined && this.isStrictSession(parent.session)) throw new WorkspaceIsolationUnavailableError()
+    return await this.createPrepared(options)
+  }
+
+  /**
+   * Create a fresh local child with the exact live parent's durable placement.
+   * @param parent - Delegating Agent and current initiator.
+   * @param options - Fresh child identity and local setup.
+   * @returns The child after both placements and the strict provider were verified.
+   * @throws If inheritance, placement, or the current initiator cannot be verified.
+   */
+  async createStrictChild(parent: Agent, options: CreateAgentOptions): Promise<AgentHandle> {
+    const placements = this.ctx.get('workspaceSessionPlacements')
+    const activation = this.ctx.get('strictWorkspaceActivation')
+    if (!this.isStrictSession(parent.session) || activation?.localChildren !== true || placements === undefined
+      || this.get(parent.id) !== parent || this.currentInitiator() !== parent || options.seed !== undefined
+      || options.meta?.parentSession !== parent.id || options.meta.origin !== 'subagent') {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    const authority = this.strictAuthority(parent)
+    const signal = options.signal === undefined ? authority.signal : AbortSignal.any([authority.signal, options.signal])
+    await authority.verify(signal)
+    const scope = await placements.verifySessionPlacement(parent.id)
+    if (scope === undefined || scope.root !== authority.root || options.meta.cwd !== authority.root) {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    const placement = await placements.prepareSessionPlacement(options.sessionId, scope, {
+      expected: scope, sourceSessionId: parent.id, signal,
+    })
+    const setup = options.setup
+    return await this.createPrepared({
+      ...options, signal, executionMode: 'strict',
+      setup: async (ctx, child, canceled = signal) => {
+        await authority.verify(canceled)
+        const commit = await setup?.(ctx, child, canceled)
+        await placement.attach(canceled)
+        return commit
+      },
+    }, authority)
+  }
+
+  private async createPrepared(options: CreateAgentOptions, inherited?: SessionWorkspaceAuthority): Promise<AgentHandle> {
+    if (this.strictWorkspaceIsolation || options.executionMode === 'strict') {
+      const activation = this.ctx.get('strictWorkspaceActivation')
+      if (activation === undefined || activation.signal.aborted || !this.hasSessionPlacement(options.sessionId)
+        || options.seed !== undefined || (inherited === undefined
+          && (options.meta?.parentSession !== undefined || options.meta?.origin !== undefined))) {
+        throw new WorkspaceIsolationUnavailableError()
+      }
+      const setup = options.setup
+      options = {
+        ...options,
+        executionMode: 'strict',
+        setup: async (agentCtx, agent, signal) => {
+          const commit = await setup?.(agentCtx, agent, signal)
+          const lifetime = new AbortController()
+          agentCtx.effect(() => () => { lifetime.abort() }, 'agents.strictWorkspaceAuthority()')
+          const combined = AbortSignal.any([lifetime.signal, activation.signal, ...signal === undefined ? [] : [signal],
+            ...inherited === undefined ? [] : [inherited.signal]])
+          const placement = await this.prepareSessionWorkspaceAuthority(agent.id, combined)
+          const authority = inherited === undefined ? placement : Object.freeze({
+            ...placement,
+            async verify(operation: AbortSignal) {
+              await inherited.verify(operation)
+              await placement.verify(operation)
+            },
+          })
+          await activation.prepare(agent, authority)
+          await authority.verify(combined)
+          this.preparedStrictAgents.set(agent, { activation, authority })
+          return commit
+        },
+      }
+      this.strictWorkspaceCreates.add(options)
+    }
     const ownerCtx = this.ctx
     // Re-trace a Service-backed factory through the accessing context
     // explicitly. This preserves AgentLoop's dependency origin while binding
@@ -427,11 +817,90 @@ export class AgentRegistry extends Service {
    * @returns the handle after setup, rollback-covered publication, and loop start complete.
    */
   async resume(options: ResumeAgentOptions): Promise<AgentHandle> {
+    const initiator = this.currentInitiator()
+    if (initiator !== undefined && this.isStrictSession(initiator.session)) throw new WorkspaceIsolationUnavailableError()
+    if (this.strictWorkspaceIsolation && !this.canPrepareStrictWorkspaceAgent) throw new WorkspaceIsolationUnavailableError()
     const ownerCtx = this.ctx
     const { target } = this.requireFactory()
     const receiver = getTraceable(ownerCtx, target)
     // oxlint-disable-next-line typescript/unbound-method -- Reflect.apply intentionally supplies the caller-traced receiver
     return Reflect.apply(target.resume, receiver, [ownerCtx, options])
+  }
+
+  /**
+   * Admit recorded execution before the factory repairs or publishes recovered history.
+   * @param options - requested Session and composition.
+   * @param header - exact persisted Session metadata.
+   * @param events - events read under the Session writer.
+   * @param signal - lifetime of the recovery read.
+   * @returns scoped setup and whether the recovered Session requires strict execution.
+   */
+  async prepareResume(
+    options: ResumeAgentOptions, header: SessionHeader, events: readonly SessionEvent[], signal: AbortSignal,
+  ): Promise<{ strict: boolean; setup: AgentSetup | undefined }> {
+    const marker = events[0]
+    const recorded = marker?.type === 'session/execution-mode' ? marker.data?.mode : undefined
+    if (marker?.type === 'session/execution-mode' && recorded !== 'strict' && recorded !== 'ordinary') {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    const mode = await this.sessionExecutionMode(options.resumeSessionId, recorded)
+    if (mode === 'ordinary') {
+      if (this.strictWorkspaceIsolation) throw new WorkspaceIsolationUnavailableError()
+      await this.verifySessionPlacement(options.resumeSessionId)
+      return { strict: false, setup: options.setup }
+    }
+    if (mode === 'unknown') throw new WorkspaceIsolationUnavailableError()
+    const activation = this.ctx.get('strictWorkspaceActivation')
+    const history = activation?.history
+    if (activation === undefined || activation.signal.aborted || history === undefined) throw new WorkspaceIsolationUnavailableError()
+    const expected = await history.load(options.resumeSessionId)
+    if (expected === undefined) throw new WorkspaceIsolationUnavailableError()
+    signal.throwIfAborted()
+    const lifetime = new AbortController()
+    const authority = await this.prepareSessionWorkspaceAuthority(options.resumeSessionId,
+      AbortSignal.any([lifetime.signal, activation.signal]))
+    await authority.verify(signal)
+    const hash = strictHistoryHash(authority.placementKey, header)
+    hashStrictEvents(hash, events)
+    if (header.id !== options.resumeSessionId || header.cwd !== authority.root || header.isSeeded
+      || header.parentSession !== undefined || header.origin !== undefined || expected !== hash.digest('hex')) {
+      throw new WorkspaceIsolationUnavailableError()
+    }
+    const setup = options.setup
+    return {
+      strict: true,
+      setup: async (agentCtx, agent, signal) => {
+        agentCtx.effect(() => () => { lifetime.abort() }, 'agents.strictWorkspaceAuthority()')
+        const commit = await setup?.(agentCtx, agent, signal)
+        await authority.verify(signal ?? authority.signal)
+        await activation.prepare(agent, authority)
+        await authority.verify(signal ?? authority.signal)
+        this.preparedStrictAgents.set(agent, { activation, authority })
+        return commit
+      },
+    }
+  }
+
+  /**
+   * Capture a checkpoint for this exact prepared Agent before flushing its writer.
+   * @param agent - published strict Agent whose events were issued under the recorded placement.
+   * @returns a recorder to call after the owned writer flushes, if the provider supports resume.
+   */
+  strictHistoryCheckpoint(agent: Agent): (() => Promise<void>) | undefined {
+    const prepared = this.preparedStrictAgents.get(agent)
+    const history = prepared?.activation.history
+    if (prepared === undefined || history === undefined) return undefined
+    let cursor = this.strictJournalDigests.get(agent)
+    if (cursor === undefined) {
+      cursor = { hash: strictHistoryHash(prepared.authority.placementKey, agent.session.header), offset: 0 }
+      this.strictJournalDigests.set(agent, cursor)
+    }
+    // oxlint-disable-next-line typescript/no-deprecated -- Exact journal prefix for admission, including non-rendered events.
+    const events = agent.session.snapshotEvents(SessionLogOffset(cursor.offset))
+    hashStrictEvents(cursor.hash, events)
+    cursor.offset += events.length
+    const fingerprint = cursor.hash.copy().digest('hex')
+    return () => history.save(agent.id, fingerprint)
   }
 
   /**
@@ -472,7 +941,9 @@ export class AgentRegistry extends Service {
    *   creation dispatch settles.
    */
   enter(agent: Agent): () => void {
+    if (this.isStrictSession(agent.session)) this.strictAuthority(agent)
     const id = agent.id
+    this.ctx.get('workspaceSessionPlacements')?.assertSessionPlacementAttached(id)
     if (id !== agent.session.id) {
       throw new Error(`agent id "${id}" does not match session id "${agent.session.id}"`)
     }

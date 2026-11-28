@@ -66,7 +66,7 @@ describe('bootstrap failure rendering', () => {
     await entry.run(failure)
     expect(failure).toHaveBeenCalledWith(new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing'))
     expect(container.textContent).toContain('Loading plugins')
-    expect(container.textContent).not.toContain('Failed to load plugins')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
     expect(container.querySelector('[data-alakai-boot-spinner]')).not.toBeNull()
     await entry.dispose()
   })
@@ -93,10 +93,10 @@ describe('bootstrap failure rendering', () => {
         expect(report).toHaveBeenCalledOnce()
         expect(String(report.mock.calls[0]![0])).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
         expect(container.querySelector('[data-alakai-boot-spinner]')).not.toBeNull()
-        expect(container.textContent).not.toContain('Failed to load plugins')
+        expect(container.querySelector('[role="alert"]')).toBeNull()
       } else {
         expect(report).not.toHaveBeenCalled()
-        expect(container.textContent).toContain('Failed to load plugins')
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not start Alakaʻi Harness')
         expect(container.textContent).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
       }
     } finally {
@@ -135,7 +135,7 @@ describe('bootstrap failure rendering', () => {
       expect(mounted).toHaveBeenCalledExactlyOnceWith(container)
       expect(report).not.toHaveBeenCalled()
       expect(warn).toHaveBeenCalledExactlyOnceWith('web boot: warning: 1 entry did not activate\nbroken: failed: Error: plugin activation failed')
-      expect(container.textContent).not.toContain('Failed to load plugins')
+      expect(container.querySelector('[role="alert"]')).toBeNull()
     } finally {
       await entry.dispose()
     }
@@ -171,6 +171,36 @@ describe('bootstrap failure rendering', () => {
         batches: [{ phase: 'application', url: '/batch.js', rev: 'batch', entries: ['duplicate'] }],
       }
     }, 'duplicate graph entry "duplicate"')
+  })
+
+  it('leaves the framework-free error visible when the renderer cannot mount', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const container = document.createElement('div')
+    document.body.append(container)
+    const target = installFacade()
+    win.__ALAKAI_BOOT__ = {
+      rev: 'graph',
+      entries: [{ id: 'renderer', url: '/renderer.js', rev: '1' }],
+      batches: [{ phase: 'application', url: '/application.js', rev: '1', entries: ['renderer'] }],
+    }
+    const entry = new AppWebEntry(container, {
+      loadBundle: async () => {
+        target.load({ id: 'renderer', factory: () => ({
+          apply: (ctx: Context) => {
+            ctx.reflect.provide('uiRenderer', { mount: () => { throw new Error('application frame did not render') } })
+          },
+        }) })
+      },
+    })
+    const fallback = container.querySelector('[data-alakai-boot]')
+    try {
+      await entry.run()
+      expect(container.querySelector('[data-alakai-boot]')).toBe(fallback)
+      expect(fallback?.querySelector('[role="alert"]')).not.toBeNull()
+      expect(fallback?.querySelector('details')?.textContent).toContain('application frame did not render')
+    } finally {
+      await entry.dispose()
+    }
   })
 })
 

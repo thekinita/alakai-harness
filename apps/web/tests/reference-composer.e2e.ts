@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
@@ -32,6 +32,7 @@ import {
 import { connectFreshWorkspace, newEnglishPage, pinBrowserClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/reference-composer', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const MENU_EXPECTED = join(SNAPSHOT_DIR, 'menu.expected.md')
 const ORDER_EXPECTED = join(SNAPSHOT_DIR, 'order.expected.md')
 const MODE = webSnapshotMode()
@@ -144,7 +145,7 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({ extraOverlayPath: picker })
     const targetCreatedAt = WEB_FIXTURE_TIME - 60_000
     await seedSession(scaffold, sourceSessionFixture(), SOURCE_SESSION_ID, undefined, { createdAt: targetCreatedAt - 1 })
     await seedSession(scaffold, targetSessionFixture(), TARGET_SESSION_ID, undefined, { createdAt: targetCreatedAt })
@@ -186,7 +187,10 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     const snapshot = await captureStableAria(
       page, '[role="listbox"]', scaffold.workspaceCwd, {
         normalizeAge: true,
-        replacements: [[abbreviateHomePath(scaffold.workspaceCwd, homedir()), '{{cwd}}']],
+        replacements: [
+          [JSON.stringify(scaffold.workspaceCwd).slice(1, -1), '{{cwd}}'],
+          [abbreviateHomePath(scaffold.workspaceCwd, homedir()), '{{cwd}}'],
+        ],
       },
     )
     await compareOrRefreshGolden(MENU_EXPECTED, snapshot, MODE)
@@ -227,6 +231,21 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
 
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
+  })
+
+  it('inserts a keyboard-selected reference after IME commits the composer query', async () => {
+    const input = page.locator('[data-composer-input]').first()
+    const menu = page.getByRole('listbox', { name: 'Trigger suggestions' })
+    await writeComposerDraft(page, input, '@reference.txt')
+    await menu.getByRole('option', { name: /reference\.txt/ }).waitFor()
+    await input.dispatchEvent('compositionstart', { data: '候補' })
+    await input.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true, bubbles: true, cancelable: true })
+    expect(await input.locator('[data-composer-chip]').count()).toBe(0)
+    expect((await input.textContent())?.replaceAll('\u200b', '')).toBe('@reference.txt')
+    await input.dispatchEvent('compositionend', { data: '候補' })
+    await input.press('ArrowDown')
+    await input.press('Enter')
+    await expect.poll(() => input.locator('[data-composer-chip]').textContent()).toBe('reference.txt')
   })
 
   it('typing a trigger directly ahead of a chip inserts without disturbing it', async () => {
@@ -394,16 +413,14 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
 
   it('renders the direct message followed by its logged recall as a collapsed Context row', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-reference-order'))
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    // Both logs were written behind the running Host and have no cache rows, so
-    // cold listing uses their shared Workspace fallback. Explicit creation
-    // times keep the target first without opening either body for a title.
-    const groupSection = group.locator('xpath=ancestor::*[contains(@class, "groupSection")][1]')
-    const target = groupSection.locator('[role="treeitem"]').nth(1)
-    await target.waitFor({ timeout: 15_000 })
-    await target.click()
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Reference history')
+    await workspace.attachSession(SessionId(TARGET_SESSION_ID))
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
+    }, workspace.id)
+    const url = new URL(scaffold.authenticatedUrl)
+    url.searchParams.set('session', TARGET_SESSION_ID)
+    await page.goto(url.href, { waitUntil: 'load' })
     await page.locator('[data-chat-flow-kind="user"]').filter({ hasText: 'Research notes' }).waitFor({ timeout: 15_000 })
     const events = await readPersistedEvents(scaffold, SessionId(TARGET_SESSION_ID))
     const inputs = events.filter(event => event.type === 'user/message')
@@ -418,7 +435,9 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     expect(await page.locator('[data-chat-flow-kind="user"], [data-chat-flow-kind="context"]')
       .evaluateAll(rows => rows.map(row => row.getAttribute('data-chat-flow-kind')))).toEqual(['user', 'context'])
 
-    const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
+    const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd, {
+      replacements: [[basename(scaffold.workspaceCwd), '{{workspace}}']],
+    }))
       .split(TARGET_SESSION_ID).join('{{targetId}}')
     await compareOrRefreshGolden(ORDER_EXPECTED, snapshot, MODE)
     expect(snapshot).toContain('Research notes what changed?')

@@ -58,7 +58,7 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
 
   if (cwd === undefined) {
     return (
-      <div className={css.status} data-files-state="no-workspace">
+      <div className={css.status} data-files-state="no-workspace" role="status">
         <p className={css.statusLine}>{t('noWorkspace')}</p>
       </div>
     )

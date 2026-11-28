@@ -346,13 +346,18 @@ describe('WebSearchCard', () => {
     expect(searchMenu().getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('closes an open menu and reports it collapsed when the menus lock', () => {
+  it('keeps a menu closed when an invalid draft is corrected after locking it', () => {
     const { store } = renderPage()
     fireEvent.click(searchMenu())
     expect(screen.getAllByRole('menuitem')).toHaveLength(2)
     act(() => { store.set({ ...shipped(), invalid: true, selectionBlocked: true }) })
     expect(screen.queryByRole('menuitem')).toBeNull()
     expect(searchMenu().getAttribute('aria-expanded')).toBe('false')
+    act(() => { store.set(shipped()) })
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    expect(searchMenu().getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(searchMenu())
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
   })
 
   it('explains the supported result count and blocks saving an invalid draft', () => {

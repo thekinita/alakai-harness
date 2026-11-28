@@ -12,13 +12,22 @@ import type {} from '@alakai-harness/alakai-client-ui-renderer/client'
  * reinstalls when it is replaced.
  * @param ctx - booted root Context.
  * @param container - application mount point.
+ * @param onFailure - Reports a failed mount without withdrawing the boot surface.
  * @returns resolves once the dependency fiber exists; with `uiRenderer`
  * already provided (as after `bootClient`) the mount effect is installed by
  * then, otherwise it installs when the service arrives.
  */
-export async function mountClient(ctx: Context, container: HTMLElement): Promise<void> {
+export async function mountClient(ctx: Context, container: HTMLElement, onFailure?: (reason: unknown) => void): Promise<void> {
   const mounted = ctx.inject(['uiRenderer'], (scope) => {
-    scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')
+    scope.effect(() => {
+      try {
+        return scope.uiRenderer.mount(container)
+      } catch (reason: unknown) {
+        if (onFailure === undefined) throw reason
+        onFailure(reason)
+        return () => {}
+      }
+    }, 'web boot: application mount')
   })
   await mounted
 }

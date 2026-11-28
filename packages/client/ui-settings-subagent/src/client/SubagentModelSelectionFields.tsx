@@ -1,6 +1,6 @@
 /** User control for model-selectable subagent delegation in new sessions. */
 
-import { Switch } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, Checkbox, Switch } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import type {
   SubagentModelCandidate,
@@ -16,11 +16,12 @@ export type SubagentModelSelectionFieldsProps = PropsLocale<'settings.subagent'>
 
 /**
  * Render the default-off preference and its exact adapter-route choices.
- * @param props - locale copy, the card snapshot, and its toggle action.
- * @returns the model permission and route choices inside the shared card.
+ * @param props - Locale copy, the staged selection, and the actions for editing it or retrying the catalog.
+ * @returns The permission switch and exact provider routes, including removable unavailable selections.
  */
 export function SubagentModelSelectionFields(props: SubagentModelSelectionFieldsProps) {
   const { t, state } = props
+  const disabled = !state.writable || state.saving
   const availableGroups = new Map<string, {
     providerName: string
     candidates: SubagentModelCandidate[]
@@ -42,21 +43,22 @@ export function SubagentModelSelectionFields(props: SubagentModelSelectionFields
     }
   }
   const renderCandidate = (candidate: SubagentModelCandidate) => (
-    <label key={candidate.key} className={css.model}>
-      <input
-        type="checkbox"
-        checked={candidate.selected}
-        disabled={!state.writable || state.saving}
-        onChange={() => { props.toggleModel(candidate.key) }}
-      />
-      <span>
-        <span className={css.modelName}>{candidate.modelName}</span>
-        <span className={css.route}>{`${candidate.providerName} · ${candidate.provider}/${candidate.model}`}</span>
-      </span>
-      {!candidate.available
-        ? <span className={css.unavailable}>{t('subagentModelSelectionUnavailable')}</span>
-        : null}
-    </label>
+    <Checkbox
+      key={candidate.key}
+      className={css.model}
+      checked={candidate.selected}
+      disabled={disabled}
+      onChange={() => { props.toggleModel(candidate.key) }}
+      label={(
+        <>
+          <span className={css.modelName}>{candidate.modelName}</span>
+          <span className={css.modelMetadata}>{`${candidate.providerName} · ${candidate.provider}/${candidate.model}`}</span>
+          {!candidate.available
+            ? <span className={css.modelMetadata}>{t('subagentModelSelectionUnavailable')}</span>
+            : null}
+        </>
+      )}
+    />
   )
   return (
     <>
@@ -66,7 +68,7 @@ export function SubagentModelSelectionFields(props: SubagentModelSelectionFields
           <Switch
             checked={state.enabled}
             label={t('subagentModelSelectionToggle')}
-            disabled={!state.writable || state.saving}
+            disabled={disabled}
             onChange={props.toggleEnabled}
           />
         </div>
@@ -84,14 +86,14 @@ export function SubagentModelSelectionFields(props: SubagentModelSelectionFields
               ? (
                 <div className={css.catalogError} role="alert">
                   <span>{t('subagentModelSelectionLoadFailed')}</span>
-                  <button type="button" disabled={state.saving} onClick={props.retryCatalog}>
+                  <Button variant="outline" size="sm" disabled={state.saving} onClick={props.retryCatalog}>
                     {t('subagentModelSelectionRetry')}
-                  </button>
+                  </Button>
                 </div>
               )
               : null}
             {state.catalogPartial
-              ? <p className={css.notice}>{t('subagentModelSelectionPartial')}</p>
+              ? <p className={css.partial} role="status">{t('subagentModelSelectionPartial')}</p>
               : null}
             {state.candidates.length > 0
               ? (

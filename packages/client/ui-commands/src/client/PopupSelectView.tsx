@@ -11,7 +11,7 @@
  * null; the overlay slot stays mounted. The card height clamps to the space
  * above the composer.
  */
-import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@alakai-harness/alakai-client-ui-primitives'
+import { MenuGroup, MenuSurface, observeComposition, observeStickyMenuGroups } from '@alakai-harness/alakai-client-ui-primitives'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { useSyncExternalStore } from 'react'
 import clsx from 'clsx'
@@ -48,6 +48,7 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
+  const composition = useRef<ReturnType<typeof observeComposition> | null>(null)
   const rows = useMemo(() => filterOptions(state.options, state.search, state.searchMode),
     [state.options, state.search, state.searchMode])
   const groups = useMemo(() => groupOptions(rows), [rows])
@@ -60,6 +61,17 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
   // the space above it, re-measured on every store update.
   const maxHeight = useAnchoredMaxHeight(cardRef, MAX_HEIGHT, state)
   const active = state.open ? state.active : null
+
+  useEffect(() => {
+    const owner = cardRef.current?.ownerDocument
+    if (owner === undefined || state.confirming !== null) return
+    const observer = observeComposition(owner)
+    composition.current = observer
+    return () => {
+      composition.current = null
+      observer.dispose()
+    }
+  }, [state.open, state.confirming])
 
   // The search input keeps focus while arrows move a virtual highlight, so
   // the browser never scrolls the active row into view — do it here.
@@ -97,6 +109,7 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
     : state.options.length === 0 ? state.searchLabels.empty : state.searchLabels.noResults
 
   const onKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (composition.current?.guards(ev.nativeEvent)) return
     // ArrowLeft/ArrowRight fall through on purpose: the search input keeps
     // its native caret movement.
     switch (ev.key) {
@@ -176,7 +189,12 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
             <div className={css.error} role="alert">
               <span className={css.errorText}>{state.error}</span>
               {state.status === 'failed' && (
-                <button type="button" className={css.retry} onClick={() => { popup.retry() }}>{t('retry')}</button>
+                <button
+                  type="button"
+                  className={css.retry}
+                  onKeyDown={(event) => { if (event.key === 'Enter') event.stopPropagation() }}
+                  onClick={() => { popup.retry() }}
+                >{t('retry')}</button>
               )}
             </div>
           )}

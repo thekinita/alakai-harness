@@ -1,4 +1,4 @@
-import AgentRegistry from '@alakai-harness/alakai-agent'
+import AgentRegistry, { WorkspaceIsolationUnavailableError } from '@alakai-harness/alakai-agent'
 /**
  * Consumer API tests over a fake provider and the real policy collaborator: schemas,
  * validation, formatting, typed errors, intent dispatch, and observation-driven authorization.
@@ -142,6 +142,21 @@ function text(result: { content: { type: string; text?: string }[] }): string {
 }
 
 describe('current directory resolution', () => {
+  it('refuses strict Session file tools before querying the working directory', async () => {
+    const ctx = new Context()
+    const ensure = vi.fn(async () => '/current/project')
+    ctx.provide('workingDirectory', { ensure })
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
+    try {
+      const exec = { agent: { id: SessionId('strict-file-call') }, signal: testToolSignal }
+      await expect(sessionResolveOptions(ctx, exec as never)).rejects.toThrow(WorkspaceIsolationUnavailableError)
+      expect(ensure).not.toHaveBeenCalled()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('uses the directory service and keeps non-agent provider defaults', async () => {
     const ctx = new Context()
     const ensure = vi.fn(async () => '/current/project')

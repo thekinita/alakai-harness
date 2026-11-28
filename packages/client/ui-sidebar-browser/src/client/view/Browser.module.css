@@ -8,6 +8,12 @@
   background: var(--dsw-alias-bg-base);
 }
 
+.root[data-browser-web] {
+  min-width: 0;
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-default);
+}
+
 .toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -19,7 +25,40 @@
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
-.tool {
+.navigation,
+.addressControls {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.addressControls {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-browser-web] .toolbar {
+  flex-wrap: wrap;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  height: auto;
+  padding: var(--gl-spacing-scale-2-5) var(--gl-spacing-scale-4);
+  border-bottom: 1px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-subtle);
+}
+
+[data-browser-web] .navigation,
+[data-browser-web] .addressControls,
+[data-browser-web] .addressBox {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+[data-browser-web] .addressControls {
+  flex-basis: 240px;
+  gap: var(--gl-spacing-scale-3);
+}
+
+.root:not([data-browser-web]) .tool {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -35,20 +74,33 @@
 }
 
 @media (hover: hover) {
-  .tool:hover:not(:disabled) {
+  .root:not([data-browser-web]) .tool:hover:not(:disabled) {
     color: var(--dsw-alias-label-primary);
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
-.tool:disabled {
+.root:not([data-browser-web]) .tool:disabled {
   color: var(--dsw-alias-label-quaternary);
   cursor: default;
 }
 
-.sandboxOff {
-  color: var(--dsw-alias-state-error-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
+[data-browser-web] .tool {
+  flex: none;
+  inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+}
+
+@media (pointer: coarse) {
+  [data-browser-web] .tool {
+    inline-size: 40px;
+    min-block-size: 40px;
+  }
+
+  [data-browser-web] .address {
+    --input-height: 40px;
+  }
 }
 
 .addressBox {
@@ -57,7 +109,19 @@
   min-width: 0;
 }
 
-.address {
+[data-browser-web] .addressBox {
+  display: flex;
+  flex-basis: min(100%, 9rem);
+  gap: var(--gl-spacing-scale-2);
+  align-items: center;
+}
+
+[data-browser-web] .address {
+  flex: 1 1 min(100%, 5rem);
+  min-inline-size: 0;
+}
+
+.root:not([data-browser-web]) .address {
   width: 100%;
   height: 28px;
   box-sizing: border-box;
@@ -69,7 +133,7 @@
   border-radius: var(--dsw-radius-sm);
 }
 
-.addressGo {
+.root:not([data-browser-web]) .addressGo {
   position: absolute;
   top: 0;
   right: 0;
@@ -77,42 +141,12 @@
   opacity: 0;
 }
 
-.addressBox:focus-within .addressGo {
+.root:not([data-browser-web]) .addressBox:focus-within .addressGo {
   visibility: visible;
   opacity: 1;
 }
 
-.addressUnknown {
-  --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-
-  color: var(--dsw-alias-label-tertiary);
-  background: var(--dsw-alias-bg-layer-2);
-}
-
-.addressUnknown:focus {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.addressChanged {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  padding-left: 8px;
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxxs-11);
-  line-height: 16px;
-  pointer-events: none;
-  background: var(--dsw-alias-bg-layer-2);
-}
-
-.addressBox:focus-within .addressChanged {
-  visibility: hidden;
-  opacity: 0;
-}
-
-.address:focus {
+.root:not([data-browser-web]) .address:focus {
   outline: 1px solid var(--dsw-alias-state-business-primary);
   outline-offset: -1px;
 }
@@ -187,6 +221,23 @@
   margin-bottom: auto;
 }
 
+[data-browser-web] .restore {
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-6) var(--gl-spacing-scale-4);
+}
+
+[data-browser-web] .restoreLabel,
+[data-browser-web] .restoreUrl {
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-sm);
+  line-height: var(--gl-line-height-16);
+}
+
+[data-browser-web] .restoreTitle {
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+}
+
 .webview {
   display: flex;
   flex: 1 1 auto;
@@ -215,6 +266,19 @@
   text-align: center;
 }
 
+[data-browser-web] .start {
+  flex-direction: column;
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-4);
+  color: var(--gl-text-color-subtle);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+}
+
+[data-browser-web] .start > svg {
+  flex: none;
+}
+
 .failure {
   flex: 0 0 auto;
   padding: 6px 12px;
@@ -223,27 +287,64 @@
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
 }
 
-.sandboxWarning {
+.root[data-browser-web] :is(.failure, .sandboxWarning, .limit) {
+  display: flex;
+  gap: var(--gl-spacing-scale-3);
+  align-items: start;
   flex: 0 0 auto;
-  padding: 6px 12px;
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-xxxs-11);
-  background: var(--dsw-alias-state-warn-tertiary);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  color: var(--gl-text-color-default);
+  font-size: var(--gl-font-size-sm);
+  line-height: var(--gl-line-height-16);
+  overflow-wrap: anywhere;
+}
+
+.root[data-browser-web] .failure {
+  color: var(--gl-text-color-danger);
+  background: var(--gl-feedback-danger-background-color);
+}
+
+.sandboxWarning {
+  background: var(--gl-feedback-warning-background-color);
+}
+
+:is(.failure, .sandboxWarning) > svg {
+  flex: none;
+}
+
+.sandboxWarning > svg {
+  color: var(--gl-icon-color-warning);
 }
 
 .limit {
   flex: 0 0 auto;
-  margin: 0;
-  padding: 4px 10px;
-  overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxxs-11);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  border-top: 1px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-subtle);
+}
+
+.root[data-browser-web] .limit {
+  display: grid;
+  gap: var(--gl-spacing-scale-1);
+  color: var(--gl-text-color-subtle);
+}
+
+.limit > strong {
+  color: var(--gl-text-color-default);
+  font-weight: 500;
 }
 
 .titleIcon {
   flex: 0 0 auto;
-  margin-right: 4px;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:global(html[data-platform]) .titleIcon {
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 4px;
+}
+
+.titleText {
+  flex: 0 0 auto;
 }

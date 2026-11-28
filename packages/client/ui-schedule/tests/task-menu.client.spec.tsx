@@ -288,33 +288,17 @@ describe('TaskMenu', () => {
     expect(fireEvent.keyDown(trigger, { key: 'Tab' })).toBe(true)
   })
 
-  it('Tab settles the focused row', () => {
+  it.each([false, true])('Tab leaves without selecting, including backward traversal (%s)', (shiftKey) => {
     const onSelect = vi.fn()
     render(<OpenMenu onSelect={onSelect} />)
-    screen.getByRole('button', { name: 'trigger' }).focus()
-    expect(fireEvent.keyDown(screen.getByRole('button', { name: 'trigger' }), { key: 'Tab' })).toBe(false)
-    const alpha = screen.getByRole('menuitem', { name: 'Alpha' })
-    expect(document.activeElement).toBe(alpha)
-    expect(fireEvent.keyDown(alpha, { key: 'Tab' })).toBe(false)
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith('a')
-  })
-
-  it('Shift+Tab closes back to the anchor', () => {
-    const onClose = vi.fn()
-    render(<TaskMenu
-      open
-      anchor={<button type="button">trigger</button>}
-      items={ITEMS}
-      onSelect={() => {}}
-      onClose={onClose}
-    />)
     const trigger = screen.getByRole('button', { name: 'trigger' })
     trigger.focus()
-    fireEvent.keyDown(trigger, { key: 'Tab' })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     const alpha = screen.getByRole('menuitem', { name: 'Alpha' })
     expect(document.activeElement).toBe(alpha)
-    expect(fireEvent.keyDown(alpha, { key: 'Tab', shiftKey: true })).toBe(false)
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(fireEvent.keyDown(alpha, { key: 'Tab', shiftKey })).toBe(true)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.queryByRole('menu')).toBeNull()
     expect(document.activeElement).toBe(trigger)
   })
 

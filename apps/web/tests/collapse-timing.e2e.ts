@@ -85,7 +85,7 @@ describe.skipIf(MODE === 'record')('web e2e: recorded collapse timing', () => {
 
   async function selectPreference(title: string, choice: string): Promise<void> {
     await openSettings(page, 'en')
-    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+    const dialog = page.getByRole('region', { name: 'Settings', exact: true })
     const row = dialog.getByText(title, { exact: true }).locator('../..')
     await row.getByRole('button').click()
     await page.getByRole('menuitem', { name: choice, exact: true }).click()
@@ -94,7 +94,7 @@ describe.skipIf(MODE === 'record')('web e2e: recorded collapse timing', () => {
       await expect.poll(() => scaffold.ctx.settings.describe().find(row => row.ns === 'ui-chat')?.value, UI_WAIT)
         .toMatchObject({ transcriptView: choice.toLowerCase() })
     }
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
   }
 
   async function capture(name: string): Promise<void> {

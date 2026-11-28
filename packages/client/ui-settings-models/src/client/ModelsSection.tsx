@@ -291,9 +291,10 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
     setCustomBusy(false)
   }
 
-  const closeEditor = (changed: boolean, target: ProviderIdentity): void => {
+  const closeEditor = (changed: boolean, target: ProviderIdentity, settingsApplied?: true): void => {
     closeAdd()
     if (changed) announceSaved(target)
+    else if (settingsApplied) void controller.load()
   }
 
   /**
@@ -303,9 +304,10 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
    * the provider falls back to an ordinary row for the rest of the session,
    * and reopens through Edit.
    */
-  const closeSetup = (changed: boolean, target: ProviderIdentity): void => {
+  const closeSetup = (changed: boolean, target: ProviderIdentity, settingsApplied?: true): void => {
     setDismissedSetup(previous => new Set([...previous, target.provider]))
     if (changed) announceSaved(target)
+    else if (settingsApplied) void controller.load()
   }
 
   const closeDelete = (): void => {
@@ -337,9 +339,9 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
     return (
       <div className={styles['section']}>
         <p className={styles['error']}>{`${t('loadFailed')}: ${errorText}`}</p>
-        <button type="button" className={styles['secondaryButton']} onClick={() => { void controller.load() }}>
+        <Button variant="outline" onClick={() => { void controller.load() }}>
           {t('retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -446,7 +448,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   operations,
                   t,
                   readOnly: !state.writable,
-                  onClose: (changed) => { closeSetup(changed, target) },
+                  onClose: (changed, applied) => { closeSetup(changed, target, applied) },
                 })}
                 {renderSlot(
                   'settings.models.provider-card',
@@ -510,9 +512,9 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   {row.entry.provider === 'deepseek-account'
                     ? null
                     : (
-                      <button
-                        type="button"
-                        className={styles['secondaryButton']}
+                      <Button
+                        variant="outline"
+                        size="sm"
                         aria-label={providerCopy(t('editProvider'), target)}
                         disabled={!open && state.status !== 'ready'}
                         onClick={() => {
@@ -526,12 +528,13 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                         }}
                       >
                         {t('edit')}
-                      </button>
+                      </Button>
                     )}
                   {row.removable
                     ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className={styles['dangerButton']}
                         aria-label={providerCopy(t('removeProvider'), target)}
                         disabled={!state.writable || state.status !== 'ready'}
@@ -543,7 +546,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                         }}
                       >
                         {t('remove')}
-                      </button>
+                      </Button>
                     )
                     : null}
                 </span>
@@ -563,7 +566,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   operations,
                   t,
                   readOnly: !state.writable,
-                  onClose: (changed) => { closeEditor(changed, target) },
+                  onClose: (changed, applied) => { closeEditor(changed, target, applied) },
                 })
                 : null}
             </li>
@@ -640,6 +643,15 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                         ))}
                       </select>
                     </div>
+                    {addRow?.authorization === undefined ? null : <ProviderAuthorization
+                      key={`authorization-${draft.target.provider}`}
+                      scope={draft.target.settingsNs}
+                      provider={draft.target.provider}
+                      authorization={addRow.authorization}
+                      operations={operations}
+                      t={t}
+                      onChanged={() => { void controller.load() }}
+                    />}
                     <ProviderEditor
                       key={draft.target.provider}
                       provider={draft.target.provider}
@@ -655,7 +667,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                       {...addRow?.credentialChecks === undefined ? {} : { credentialChecks: addRow.credentialChecks }}
                       t={t}
                       readOnly={!state.writable}
-                      onClose={(changed) => { closeEditor(changed, draft.target) }}
+                      onClose={(changed, applied) => { closeEditor(changed, draft.target, applied) }}
                       onBusyChange={setCatalogBusy}
                     />
                     {addRow === undefined
@@ -700,8 +712,8 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
               // One entry for both ways to gain a provider; the card behind it
               // splits them. Full width, so it lines up with the rows above.
               <div className={styles['addActions']}>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   className={styles['addButton']}
                   disabled={!state.writable || state.status !== 'ready' || (!catalogEnabled && !customEnabled)}
                   onClick={() => {
@@ -717,7 +729,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                 >
                   <IconPlusOutlineRegular size={14} />
                   {t('add')}
-                </button>
+                </Button>
               </div>
             )
             : null}

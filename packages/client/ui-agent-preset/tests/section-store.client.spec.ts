@@ -30,7 +30,9 @@ describe('the preset roster', () => {
     expect(remote.agentPresets.list).toHaveBeenCalledOnce()
     expect(state()).toMatchObject({ status: 'ready', rows: [{ id: 'standard', isDefault: true }], view: null })
     remote.agentPresets.list.mockRejectedValueOnce(new Error('offline'))
-    await controller.load()
+    const refresh = controller.load()
+    expect(state()).toMatchObject({ status: 'loading', rows: [{ id: 'standard', isDefault: true }] })
+    await refresh
     expect(state()).toMatchObject({ status: 'error', error: 'offline' })
     remote.agentPresets.list.mockResolvedValueOnce({ ok: false, error: { message: 'refused' } } as never)
     await controller.load()

@@ -531,6 +531,23 @@ describe('BashRow terminal card', () => {
     expect(view.getByText('a.ts  b.ts', RAW)).toBeTruthy()
   })
 
+  it('uses one shared keyboard disclosure and ignores held activation keys', () => {
+    const view = render(<BashRow {...rowProps(settled())} />)
+    const row = view.getByRole('button', { expanded: false })
+    expect(row.matches('[data-disclosure-row][data-sample="bash"]')).toBe(true)
+    expect(view.container.querySelectorAll('[role="button"]')).toHaveLength(1)
+    row.focus()
+    fireEvent.keyDown(row, { key: 'Enter', repeat: true })
+    expect(row.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.keyDown(row, { key: 'Enter' })
+    expect(row.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(row)
+    fireEvent.keyDown(row, { key: ' ', repeat: true })
+    expect(row.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(row, { key: ' ' })
+    expect(row.getAttribute('aria-expanded')).toBe('false')
+  })
+
   // The row's running state and the card's run-state dot describe the same
   // command, so a running row whose card claimed 'done' would contradict itself.
   it('agrees with the summary row about the run state', () => {

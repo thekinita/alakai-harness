@@ -125,19 +125,25 @@ export async function readViewerContext(basePath: string, shareId: string, signa
       const capabilities = typeof rawCapabilities === 'object' && rawCapabilities !== null && !Array.isArray(rawCapabilities)
         ? rawCapabilities as Record<string, unknown> : undefined
       const readable = capabilities !== undefined
+      const authenticationRequired = result.kind === 'refused' && result.status === 401
+      const shareNotFound = result.kind === 'refused' && result.status === 404
       publishViewerCapabilities(readable ? answer : undefined)
       noteViewerStatusFacts({
         ...(typeof capabilities?.['online'] === 'boolean' ? { ownerOnline: capabilities['online'] } : {}),
         unconfirmed: !readable,
         ...(readable ? {
           reason: readText(capabilities, 'sessionModeReason'),
-          feedFailed: false,
           unauthenticated: false,
           notFound: false,
           unreachable: false,
         } : {}),
-        ...(result.kind === 'refused' && result.status === 404 ? { notFound: true } : {}),
-        ...(result.kind === 'refused' && result.status === 401 ? { unauthenticated: true } : {}),
+        ...(authenticationRequired || shareNotFound ? {
+          reason: undefined,
+          ownerOnline: undefined,
+          unauthenticated: authenticationRequired,
+          notFound: shareNotFound,
+          unreachable: false,
+        } : {}),
         ...(result.kind === 'unreadable' ? { unreachable: true } : {}),
       })
       const owner = readText(answer, 'ownerDisplayName') ?? readText(capabilities, 'ownerDisplayName')

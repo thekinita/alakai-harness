@@ -15,6 +15,7 @@ import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
 import { RemoteError, TestRemote } from '@alakai-harness/alakai-client-test-runtime'
+import type { RemoteResult } from '@alakai-harness/alakai-typert-protocol'
 import type { ModelSelection } from '@alakai-harness/alakai-agent/types'
 import type { ModelSelectionProjection } from '@alakai-harness/alakai-agent/types'
 import { ReasoningEffortId } from '@alakai-harness/alakai-llm/brand'
@@ -78,6 +79,7 @@ async function bench(locale: 'ru' | 'en' = 'ru') {
   let catalogFailure = false
   let groups = GROUPS
   let selectionFailure: RemoteError<'session/writer-held'> | undefined
+  let heldSelection: Promise<RemoteResult<{ selected: ModelSelection }>> | undefined
   const sessionRemote = {
     modelCatalog: () => {
       calls.models += 1
@@ -94,6 +96,11 @@ async function bench(locale: 'ru' | 'en' = 'ru') {
     },
     selectModel: (payload: { sessionId: SessionId; provider: string; model: string; reasoningEffort?: string }) => {
       calls.select += 1
+      if (heldSelection !== undefined) {
+        const response = heldSelection
+        heldSelection = undefined
+        return response
+      }
       if (selectionFailure !== undefined) return Promise.resolve({ ok: false as const, error: selectionFailure })
       selected = {
         provider: payload.provider,
@@ -190,6 +197,11 @@ async function bench(locale: 'ru' | 'en' = 'ru') {
     },
     seat: () => seats.get('conversation.input.model')!,
     hostCurrent: () => selected,
+    holdSelection: () => {
+      const response = Promise.withResolvers<RemoteResult<{ selected: ModelSelection }>>()
+      heldSelection = response.promise
+      return response
+    },
     rejectSelection: () => {
       selectionFailure = new RemoteError('session/writer-held', 'writer held', { sessionId: sid('owned') })
     },
@@ -292,6 +304,40 @@ describe('ui-model-selection dual entry', () => {
     // The POPUP's next options pass reflects it without a seat-side reload.
     const options = await b.popup().options(projection('s1'), new AbortController().signal)
     expect(options.find((o: SelectOption) => o.label === 'DeepSeek-V4-Pro')).toMatchObject({ active: true })
+  })
+
+  it('admits one shared write and drops its reply after the directory resets', async () => {
+    const b = await bench()
+    b.mint('s1')
+    const directory = b.ctx.modelDirectories.directoryFor(sid('s1'))
+    await directory.load()
+    const response = b.holdSelection()
+    const selection = { provider: 'deepseek-official', model: 'deepseek-v4-flash' }
+
+    const first = directory.select(selection)
+    await expect(directory.select(selection)).resolves.toBeUndefined()
+    expect(b.calls.select).toBe(1)
+    directory.resetConnected()
+    response.resolve({ ok: true, value: { selected: selection } })
+
+    await expect(first).resolves.toBeUndefined()
+    expect(directory.store.getSnapshot()).toMatchObject({ status: 'ready', pending: null })
+    expect(b.track).not.toHaveBeenCalled()
+  })
+
+  it('releases the shared selection lock after a transport rejection', async () => {
+    const b = await bench()
+    b.mint('s1')
+    const directory = b.ctx.modelDirectories.directoryFor(sid('s1'))
+    await directory.load()
+    const response = b.holdSelection()
+    const selection = { provider: 'deepseek-official', model: 'deepseek-v4-pro' }
+    const first = directory.select(selection)
+    response.reject(new Error('Connection closed'))
+    await expect(first).rejects.toThrow('Connection closed')
+    expect(directory.store.getSnapshot().pending).toBeNull()
+    await expect(directory.select(selection)).resolves.toEqual({ ok: true, value: undefined })
+    expect(directory.store.getSnapshot().current).toEqual(selection)
   })
 
   it('a popup selection lands on the seat store — the reverse direction of the same state', async () => {

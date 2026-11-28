@@ -1,13 +1,10 @@
-/* Shared-session attribution above a user bubble: one quiet line that ellipsizes a long subject
-   instead of widening the bubble's row. Chat's user row right-aligns and stacks its children. */
-
+/* Attribution remains readable on touch devices without a hover-only expansion. */
 .origin {
   align-self: flex-end;
   max-width: 100%;
-  overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: var(--alakai-content-font-size-secondary, 13px);
   line-height: calc(18px + var(--alakai-content-font-delta-secondary, 0px));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: end;
 }

@@ -92,6 +92,7 @@
   width: 420px;
   max-width: calc(100vw - 24px);
   max-height: 60vh;
+  box-sizing: border-box;
   overflow: hidden;
   border: 0;
   border-radius: 12px;
@@ -143,6 +144,18 @@
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.readFailure {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.readFailure .readError {
+  flex: 1;
+  min-width: 0;
 }
 
 .readError {
@@ -156,8 +169,6 @@
   font-weight: 500;
   line-height: 16px;
   color: var(--dsw-alias-label-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .rows {
@@ -183,29 +194,28 @@
 }
 
 .rowHead {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px;
 }
 
 .rowId {
-  flex: none;
+  grid-column: 1 / -1;
   color: var(--dsw-alias-label-tertiary);
   font-family: var(--alakai-font-mono, monospace);
   font-size: 11px;
   line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .rowName {
-  flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowStatus {
@@ -213,15 +223,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 20px;
+  max-width: 160px;
+  min-width: 0;
   font-size: 11px;
   line-height: 20px;
   color: var(--dsw-alias-label-caption);
+  overflow-wrap: anywhere;
+}
+
+.rowStatus > svg {
+  flex: none;
 }
 
 .rowDetail {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 28px;
 }
@@ -248,47 +265,52 @@
 }
 
 .rowPurpose {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
-  overflow: hidden;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowError {
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
+  overflow-wrap: anywhere;
 }
 
 .rowActions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .transition {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
   color: var(--dsw-alias-label-caption);
   font-size: 11px;
   line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
 .transitionActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-left: auto;
 }
 
-.transitionActions button {
-  padding: 2px 8px;
+.transitionActions button,
+.retryButton {
+  min-height: 28px;
+  padding: 4px 8px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: 999px;
   corner-shape: round;
@@ -299,7 +321,8 @@
 }
 
 @media (hover: hover) {
-  .transitionActions button:hover:not(:disabled) {
+  .transitionActions button:hover:not(:disabled),
+  .retryButton:hover:not(:disabled) {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
@@ -313,12 +336,14 @@
   color: var(--dsw-alias-label-caption);
   font-size: 11px;
   line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* Matches GoalBar's action controls: compact circular icons whose visible copy
    lives in a tooltip and accessible name. */
 .actionButton {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -342,6 +367,32 @@
 .actionButton:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.badge:focus-visible,
+.actionButton:focus-visible,
+.transitionActions button:focus-visible,
+.retryButton:focus-visible,
+.versionPicker select:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .actionButton {
+    width: 36px;
+    height: 36px;
+  }
+
+  .versionPicker select {
+    min-height: 36px;
+    font-size: 16px;
+  }
+
+  .transitionActions button,
+  .retryButton {
+    min-height: 36px;
+  }
 }
 
 .doubleCheck {

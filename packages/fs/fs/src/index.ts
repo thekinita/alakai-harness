@@ -49,6 +49,30 @@ export type {
   FsWriteOutcome,
 } from './types.ts'
 
+/** Verified Session placement and the lifetime of its current access. */
+export interface SessionReadAuthority {
+  readonly root: string
+  readonly signal: AbortSignal
+  /**
+   * Verify current membership and physical directory identity.
+   * @param signal - cancellation for this operation.
+   * @returns after the trusted placement owner revalidates the scope.
+   */
+  verify(signal: AbortSignal): Promise<void>
+  /**
+   * Read a verified plain file through the deployment's confined process provider.
+   * @param path - absolute filename with all directory and file leases held.
+   * @param signal - cancellation for the read.
+   * @returns the complete UTF-8 text within the provider's output limit.
+   */
+  readonly readPinnedText?: (path: string, signal: AbortSignal) => Promise<string>
+}
+
+/** File operations of a filesystem provider bound to one Session. */
+export type SessionFileReader = Pick<FileSystem,
+  'resolve' | 'processPath' | 'fileUrl' | 'contains' | 'stat' | 'lstat' | 'readText' | 'streamText'
+  | 'readBytes' | 'readByteRange' | 'listDir' | 'watch' | 'writeText' | 'editText' | 'patchText' | 'deleteFile' | 'moveFile'>
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     fs: FileSystem
@@ -103,6 +127,38 @@ declare module '@deepseek-ai/cordis' {
 export abstract class FileSystem extends Service {
   constructor(ctx: Context) {
     super(ctx, 'fs')
+  }
+
+  private readonly sessionReaders = new WeakMap<object, SessionFileReader>()
+
+  /**
+   * Bind verified file access to one live Agent identity.
+   * @param owner - exact Agent receiving the authority.
+   * @param authority - placement revalidation and revocation from the trusted Host.
+   */
+  bindSessionReader(owner: object, authority: SessionReadAuthority): void {
+    authority.signal.throwIfAborted()
+    if (this.sessionReaders.has(owner)) throw new FsError('Session filesystem access is already bound.', 'FS_SANDBOX_DENIED')
+    this.sessionReaders.set(owner, this.createSessionReader(authority))
+  }
+
+  /**
+   * Select the reader for the exact Agent, without falling back to Host filesystem access.
+   * @param owner - Agent whose scope supplies the read.
+   * @returns the bound reader, if an authority has been installed.
+   */
+  sessionReader(owner: object): SessionFileReader | undefined {
+    return this.sessionReaders.get(owner)
+  }
+
+  /**
+   * Construct the provider's isolated reader.
+   * @param authority - trusted filesystem authority for this Session.
+   * @returns a reader that cannot outlive or exceed the authority.
+   */
+  protected createSessionReader(authority: SessionReadAuthority): SessionFileReader {
+    void authority
+    throw new FsError('This filesystem has no verified Session read provider.', 'FS_SANDBOX_DENIED')
   }
 
   /**

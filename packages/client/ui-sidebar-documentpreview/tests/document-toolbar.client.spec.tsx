@@ -93,7 +93,7 @@ describe('document toolbar', () => {
     expect(view.container.querySelector('[data-code-preview]')).toBeNull()
     expect(body?.firstElementChild).toBe(view.getByRole('status'))
     expect(view.getByRole('status').getAttribute('aria-label')).toBe('loading')
-    expect(view.getByRole('status').textContent).toBe('loading')
+    expect(view.getByRole('status').textContent).toBe('')
     expect(view.container.querySelector('[data-textpreview-more]')).toBeNull()
 
     await act(async () => { first.resolve(page(1, ['const prefix = 1;'], false)); await first.promise })
@@ -102,6 +102,8 @@ describe('document toolbar', () => {
     expect(renderer?.querySelector('pre')?.textContent).toBe('const prefix = 1;')
     expect(view.queryByRole('status')).toBeNull()
     fireEvent.click(view.getByRole('button', { name: 'loadMore' }))
+    expect(view.getByRole('button', { name: 'loadMore' }).getAttribute('aria-busy')).toBe('true')
+    expect(view.getByRole('button', { name: 'loadMore' }).hasAttribute('disabled')).toBe(true)
     expect(view.container.querySelector('[data-code-preview]')).toBe(renderer)
     expect(renderer?.querySelector('pre')?.textContent).toBe('const prefix = 1;')
     expect(view.getByRole('status').closest('[data-textpreview-more]')).not.toBeNull()
@@ -280,11 +282,42 @@ describe('document toolbar', () => {
       ...props.useDocumentPreviews(value => value), textBodyDefinition(() => 'viewer.text'),
     ])} />)
     await settle()
-    fireEvent.click(view.container.querySelector('[data-document-viewer-menu]')!)
+    const picker = view.getByRole('button', { name: 'openWith' })
+    expect(picker.getAttribute('aria-haspopup')).toBe('menu')
+    expect(picker.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(picker)
+    expect(picker.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('menuitem', { name: 'viewer.text' })).toBeDefined()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
+    expect(picker.getAttribute('aria-expanded')).toBe('false')
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.rendererId).toBeUndefined()
+    h.controller.abort()
+  })
+
+  it('keeps a long viewer name available in the portaled menu and dismisses outside without replacing content', async () => {
+    const h = harness({ 1: page(1, ['held source'], true) })
+    const base = codeProps(h)
+    const title = 'Средство просмотра документа с длинным названием для узкой панели'
+    const definitions = [
+      ...base.useDocumentPreviews(value => value).map(definition => ({ ...definition, title: () => title })),
+      textBodyDefinition(() => 'Plain text'),
+    ]
+    const view = render(<TextPreview {...base} useDocumentPreviews={selector => selector(definitions)} />)
+    await settle()
+    const content = view.container.querySelector('[data-code-preview]')
+    const picker = view.getByRole('button', { name: 'openWith' })
+    expect(picker.textContent).toBe(title)
+    fireEvent.click(picker)
+    const menu = screen.getByRole('menu')
+    expect(view.container.contains(menu)).toBe(false)
+    expect(screen.getByRole('menuitem', { name: title })).toBeDefined()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(picker.getAttribute('aria-expanded')).toBe('false')
+    expect(view.container.querySelector('[data-code-preview]')).toBe(content)
+    expect(content?.querySelector('pre')?.textContent).toBe('held source')
+    expect(h.read).toHaveBeenCalledTimes(1)
     h.controller.abort()
   })
 

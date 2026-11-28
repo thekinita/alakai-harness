@@ -23,8 +23,9 @@ it('registers the plugin body, its copy and Remote for the plugin lifetime and s
   ctx.provide('actionCards', { register })
   const openBundle = vi.fn()
   ctx.provide('pluginNavigation', { openBundle })
-  const describe = vi.fn().mockResolvedValue({ ok: true, value: { status: 'available', title: { en: 'Session search' },
-    description: { en: 'Search past conversations' }, enabled: false } })
+  const available = { status: 'available', title: { en: 'Session search', ru: 'Поиск по разговорам' },
+    description: { en: 'Search past conversations', ru: 'Ищет по прошлым разговорам' }, enabled: false }
+  const describe = vi.fn().mockResolvedValue({ ok: true, value: available })
   const unmount = vi.fn(async () => {})
   ctx.provide('remote', { pluginRecommendations: { describe }, $mount: vi.fn(async () => unmount) })
   ctx.provide('remote.pluginRecommendations', { describe })
@@ -36,23 +37,35 @@ it('registers the plugin body, its copy and Remote for the plugin lifetime and s
   expect(locale.bind('pluginRecommendations')('heading')).toBe('Recommended plugin')
   const proposal = { callId: ToolCallId('card'), turn: 1, action: 'enable_official_plugin', title: 'Search', brief: 'Find old sessions.',
     details: { name: 'official-search' } }
-  const card = () => <descriptor.Body proposal={proposal} decision={undefined} sessionId={SessionId('session-one')} summary={null}
-    Folded={FoldedText} act={vi.fn()} t={locale.bind('pluginRecommendations')} />
-  render(card())
+  const decide = vi.fn()
+  const card = (session = 'session-one') => <descriptor.Body proposal={proposal} decision={undefined} sessionId={SessionId(session)} summary={null}
+    Folded={FoldedText} act={decide} t={locale.bind('pluginRecommendations')} />
+  const view = render(card())
   await act(async () => {})
   expect(describe).toHaveBeenCalledWith('session-one', 'card')
   screen.getByRole('button', { name: 'View details: Session search' }).click()
   expect(openBundle).toHaveBeenCalledWith('official-search')
+  expect(decide).not.toHaveBeenCalled()
+
+  const pending = Promise.withResolvers<{ ok: true; value: typeof available }>()
+  describe.mockReturnValueOnce(pending.promise)
+  act(() => { locale.setLocale('ru') })
+  view.rerender(card('session-two'))
+  expect(describe).toHaveBeenLastCalledWith('session-two', 'card')
+  expect(screen.getByText('Ищет по прошлым разговорам')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Включить' }).hasAttribute('disabled')).toBe(true)
+  await act(async () => { pending.resolve({ ok: true, value: { ...available, enabled: true } }) })
+  expect(screen.getByRole('status').textContent).toContain('Уже выбран в разделе')
+  expect(screen.queryByRole('button', { name: 'Включить' })).toBeNull()
+
   cleanup()
-  describe.mockReturnValueOnce(new Promise(() => {}))
-  render(card())
-  expect(screen.getByText('Search past conversations')).toBeTruthy()
-  cleanup()
+  locale.setLocale('en')
   describe.mockResolvedValueOnce({ ok: false })
   render(card())
   await act(async () => {})
   // A lost catalog lookup asks for another lookup rather than reporting an action result.
   expect(screen.getByRole('alert').textContent).toBe('Could not load this plugin’s details. Try again.')
+  expect(screen.getByText('Search past conversations')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   await fiber.dispose()
   expect(unregister).toHaveBeenCalledOnce()

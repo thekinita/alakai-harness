@@ -25,6 +25,63 @@ function transfer(): DataTransfer {
     setData: (key: string, value: string) => { data.set(key, value) }, getData: (key: string) => data.get(key) ?? '' })
 }
 
+it('starts one native drag per prepared handle and waits for it before releasing', async () => {
+  const desktop = native()
+  const pending = Promise.withResolvers<boolean>()
+  vi.mocked(desktop.start).mockReturnValue(pending.promise)
+  const files = new FileTransfers(desktop, vi.fn())
+  const prepared = await files.prepare(blobSource(), signal())
+  const source = document.createElement('div')
+  prepared.start(transfer(), source)
+  prepared.start(transfer(), source)
+  expect(desktop.start).toHaveBeenCalledOnce()
+  prepared.release()
+  expect(desktop.release).not.toHaveBeenCalled()
+  pending.resolve(true)
+  await pending.promise
+  await Promise.resolve()
+  expect(desktop.release).toHaveBeenCalledExactlyOnceWith('handle')
+  files.dispose()
+  expect(desktop.release).toHaveBeenCalledOnce()
+})
+
+it.each(['clear', 'data'])('cancels a browser-refused %s mutation and retires its bytes exactly once', async (mutation) => {
+  const failed = vi.fn()
+  const files = new FileTransfers(undefined, failed)
+  const prepared = await files.prepare(blobSource(), signal())
+  const data = transfer()
+  if (mutation === 'clear') data.items.clear = () => { throw new Error('Read-only transfer') }
+  else data.setData = () => { throw new Error('Read-only transfer') }
+  const source = document.createElement('div')
+  expect(prepared.start(data, source)).toBe(false)
+  expect(files.read(data)).toBeUndefined()
+  expect(failed).toHaveBeenCalledOnce()
+  prepared.release()
+  prepared.release()
+  source.dispatchEvent(new Event('dragend'))
+  window.dispatchEvent(new Event('drop'))
+  await Promise.resolve()
+  files.dispose()
+  expect(revokeUrl).toHaveBeenCalledOnce()
+})
+
+it('keeps zero-byte file bytes and its complete export name during an internal browser transfer', async () => {
+  const files = new FileTransfers(undefined, vi.fn())
+  const name = 'long-name-'.repeat(12) + 'empty.txt'
+  const prepared = await files.prepare({ kind: 'blob', blob: new Blob([], { type: 'text/plain' }), name, mediaType: 'text/plain' }, signal())
+  const data = transfer()
+  const source = document.createElement('div')
+  expect(prepared.start(data, source)).toBe(true)
+  expect(files.read(data)?.name).toBe(name)
+  expect(files.read(data)?.size).toBe(0)
+  expect(await files.read(data)?.text()).toBe('')
+  prepared.release()
+  source.dispatchEvent(new Event('dragend'))
+  expect(files.read(data)).toBeUndefined()
+  expect(revokeUrl).toHaveBeenCalledOnce()
+  files.dispose()
+})
+
 it('borrows an authorized resource before fetching URL bytes', async () => {
   const desktop = native()
   const fetcher = vi.fn<typeof fetch>()

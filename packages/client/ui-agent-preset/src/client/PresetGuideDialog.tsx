@@ -33,25 +33,6 @@ export function presetGuide(id: string, trust: string): PresetGuide | undefined 
   return trust === 'system' ? guides.get(id) : undefined
 }
 
-/** Keep keyboard focus inside a preset reader while Tab moves through its controls.
- * @param event Keyboard event from the active reader.
- */
-export function trapPresetReaderTab(event: KeyboardEvent<HTMLDivElement>): void {
-  if (event.key !== 'Tab') return
-  const targets = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-    'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]',
-  )).filter(element => !element.closest('[hidden]'))
-  const first = targets[0]
-  const last = targets[targets.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last?.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first?.focus()
-  }
-}
-
 /** Curated usage dictionaries contain only level-three example sections. */
 function GuideUsage({ text, t }: {
   text: string
@@ -98,14 +79,13 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
     content.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
   }, [])
 
-  // This reader sits above Settings. Keep keyboard navigation in the reader,
-  // and let Escape dismiss only this layer before returning to its trigger.
+  // Escape dismisses only this reader, preserving Settings underneath.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
       onClose()
-    } else trapPresetReaderTab(event)
+    }
   }
 
   return (
@@ -136,7 +116,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
             id={`${guideId}-${section}-panel`}
             role="tabpanel"
             aria-labelledby={`${guideId}-${section}-tab`}
-            className={css.guidePanel}
+            className={`${css.guidePanel} scrollable`}
             data-guide-page={section}
             hidden={page !== section}
             tabIndex={0}

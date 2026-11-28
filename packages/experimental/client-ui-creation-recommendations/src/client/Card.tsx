@@ -88,6 +88,7 @@ export function PageCardBody({ proposal, decision, summary, Folded, act, infoDis
   const infoOpen = info ?? (offer && !noticeDismissed)
   const installed = phase === 'installed' || phase === 'kept'
   const run = async (verb: CardVerb) => {
+    if (busy) return
     setPending(verb)
     setError(undefined)
     if (verb === 'create' || verb === 'dismiss') { infoDismissed.set(true); setInfo(false) }
@@ -95,8 +96,9 @@ export function PageCardBody({ proposal, decision, summary, Folded, act, infoDis
     try {
       const result = await act(verb, verb === 'create' || verb === 'dismiss' ? placement : undefined)
       if (result === undefined) setError('transport')
-      else if (result.status === 'refused' || result.status === 'unconfirmed') setError(keyOf(REASON_KEYS, result.reason) ?? 'unavailable')
-    } catch {
+      else if (result.status === 'unconfirmed') setError('unconfirmed')
+      else if (result.status === 'refused') setError(keyOf(REASON_KEYS, result.reason) ?? 'unavailable')
+    } catch (error) {
       // A lost reply does not prove failure; replay supplies the durable decision.
       setError('transport')
     } finally { setPending(undefined) }
@@ -129,7 +131,7 @@ export function PageCardBody({ proposal, decision, summary, Folded, act, infoDis
       </div>}
       {data?.application !== undefined && data.application !== 'applied' && phase !== 'failed'
         && <p role="status" className={css.status}>{t(APPLICATION_KEYS[data.application])}</p>}
-      {error !== undefined && <p role="alert" className={css.status}>{t(error)}</p>}
+      {error !== undefined && <p role="alert" className={css.problem}>{t(error)}</p>}
       {offer ? <div className={css.controls}>
         <div className={css.locationRow}>
           <span className={css.locationLabel}>{t('location')}</span>
@@ -142,17 +144,18 @@ export function PageCardBody({ proposal, decision, summary, Folded, act, infoDis
         </div>}
         <footer className={css.footer}>
           <div className={css.actions}>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => { void run('dismiss') }}>{t('dismiss')}</Button>
-            <Button variant="primary" size="sm" disabled={busy || location === 'custom' && customLocation.trim() === ''} onClick={() => { void run('create') }}>
+            <Button variant="ghost" size="sm" aria-disabled={busy || undefined} onClick={() => { void run('dismiss') }}>{t('dismiss')}</Button>
+            <Button variant="primary" size="sm" aria-busy={pending === 'create'} aria-disabled={busy || undefined}
+              disabled={location === 'custom' && customLocation.trim() === ''} onClick={() => { void run('create') }}>
               {t(pending === 'create' ? 'starting' : decision === undefined ? 'create' : 'retry')}
             </Button>
           </div>
         </footer>
       </div> : <div className={css.placement}>
         <p className={css.description}>{t('location')} · {data?.customLocation ?? t(data?.slot ?? details.data.slot)}</p>
-        {phase === 'creating' && <Button variant="ghost" size="sm" disabled={busy} onClick={() => { void run('cancel') }}>{t(pending === 'cancel' ? 'cancelling' : 'cancel')}</Button>}
-        {installed && <Button variant="ghost" size="sm" disabled={busy} onClick={() => { void run('undo') }}>{t('undo')}</Button>}
-        {phase === 'removed' && <Button variant="primary" size="sm" disabled={busy} onClick={() => { void run('restore') }}>{t(pending === 'restore' ? 'restoring' : 'restore')}</Button>}
+        {phase === 'creating' && <Button variant="ghost" size="sm" aria-disabled={busy || undefined} onClick={() => { void run('cancel') }}>{t(pending === 'cancel' ? 'cancelling' : 'cancel')}</Button>}
+        {installed && <Button variant="ghost" size="sm" aria-disabled={busy || undefined} onClick={() => { void run('undo') }}>{t('undo')}</Button>}
+        {phase === 'removed' && <Button variant="primary" size="sm" aria-disabled={busy || undefined} onClick={() => { void run('restore') }}>{t(pending === 'restore' ? 'restoring' : 'restore')}</Button>}
       </div>}
     </div>
   </>

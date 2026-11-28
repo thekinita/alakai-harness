@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type {
-  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerAttachmentsProps,
+  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerAttachmentsProps, ComposerImageAttachment,
 } from '@alakai-harness/alakai-client-ui-conversation/client'
 import { ComposerAttachments } from '../src/client/ComposerAttachments.tsx'
 
@@ -57,7 +57,7 @@ const t = ((key: string, params?: Readonly<Record<string, unknown>>): string => 
   return messages[key] ?? key
 }) as ComposerAttachmentsProps['t']
 
-function attachment(id: string, name = `${id}.png`): ComposerAttachment {
+function attachment(id: string, name = `${id}.png`): ComposerImageAttachment {
   return {
     kind: 'image',
     id: id as ComposerAttachment['id'],
@@ -185,6 +185,22 @@ describe('ComposerAttachments', () => {
     expect(view.queryByRole('status')).toBeNull()
   })
 
+  it('clears an external drag invitation on Escape or window blur without editing the draft', () => {
+    const onAddFiles = vi.fn()
+    const view = render(<ComposerAttachments {...props({ onAddFiles })} />)
+    const dataTransfer = { types: ['Files'], files: [], items: [], dropEffect: 'none' }
+    fireEvent.dragEnter(document.body, { dataTransfer })
+    expect(view.getByRole('status')).toBeTruthy()
+    expect(fireEvent.keyDown(document, { key: 'Escape', isComposing: true })).toBe(true)
+    expect(view.getByRole('status')).toBeTruthy()
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true)
+    expect(view.queryByRole('status')).toBeNull()
+    fireEvent.dragEnter(document.body, { dataTransfer })
+    fireEvent.blur(window)
+    expect(view.queryByRole('status')).toBeNull()
+    expect(onAddFiles).not.toHaveBeenCalled()
+  })
+
   it('routes rail removal and closes previews on Escape or attachment removal', () => {
     const onRemoveAttachment = vi.fn()
     const image = attachment('draft-1', 'pixel.png')
@@ -303,6 +319,60 @@ describe('ComposerAttachments image uploads', () => {
 })
 
 describe('ComposerAttachments file drafts', () => {
+  it('exposes named measured and indeterminate progress for files and images', () => {
+    const view = render(<ComposerAttachments {...props({
+      attachments: [fileDraft('measured'), fileDraft('unknown'), attachment('image')],
+      uploads: {
+        measured: { status: 'uploading', loaded: 1, total: 4 },
+        unknown: { status: 'uploading', loaded: 0 },
+        image: { status: 'uploading', loaded: 1, total: 2 },
+      },
+    })} />)
+    const measured = view.getByRole('progressbar', { name: '上传中… measured.pdf' })
+    expect(measured.getAttribute('aria-valuemin')).toBe('0')
+    expect(measured.getAttribute('aria-valuemax')).toBe('100')
+    expect(measured.getAttribute('aria-valuenow')).toBe('25')
+    expect(view.getByRole('progressbar', { name: '上传中… unknown.pdf' }).getAttribute('aria-valuenow')).toBeNull()
+    expect(view.getByRole('progressbar', { name: '上传中… image.png' }).getAttribute('aria-valuenow')).toBe('50')
+  })
+
+  it('explains a Host-refused generic file without retrying it, and keeps removal available', () => {
+    const onRetryFile = vi.fn()
+    const onRemoveAttachment = vi.fn()
+    const view = render(<ComposerAttachments {...props({
+      attachments: [fileDraft('refused')],
+      uploads: { refused: { status: 'error', message: 'Expired upload', reason: 'FILE_NOT_STAGED' } },
+      onRetryFile, onRemoveAttachment,
+    })} />)
+    expect(view.queryByRole('button', { name: '重试上传 refused.pdf' })).toBeNull()
+    const explanation = view.getByRole('button', { name: 'refused:FILE_NOT_STAGED' })
+    fireEvent.click(explanation)
+    expect(view.getByRole('tooltip', { hidden: true }).textContent).toBe('refused:FILE_NOT_STAGED')
+    expect(onRetryFile).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole('button', { name: '移除文件 refused.pdf' }))
+    expect(onRemoveAttachment).toHaveBeenCalledWith('refused')
+  })
+
+  it('preserves a zero-byte file and its complete long name in the ready card', async () => {
+    const name = 'long-name-'.repeat(12) + 'empty.txt'
+    const empty = { ...fileDraft('empty', name), file: new File([], name, { type: 'text/plain' }) }
+    const onRemoveAttachment = vi.fn()
+    const view = render(<ComposerAttachments {...props({
+      attachments: [empty],
+      uploads: { empty: { status: 'ready', receiptId: 'receipt-empty' as never,
+        file: { attachmentId: 'file-empty' as never, name, bytes: 0 } } },
+      onRemoveAttachment,
+    })} />)
+    const card = view.getByTitle(name)
+    expect(card.textContent).toContain('TXT 0B')
+    expect(card.textContent).toContain(name)
+    const remove = view.getByRole('button', { name: `移除文件 ${name}` })
+    await expect(`${JSON.stringify({ name: card.title, content: card.textContent, remove: remove.getAttribute('aria-label'),
+      busy: card.getAttribute('aria-busy') }, null, 2)}\n`).toMatchFileSnapshot('./expected/attachment-status.txt')
+    fireEvent.click(remove)
+    expect(onRemoveAttachment).toHaveBeenCalledWith('empty')
+    expect(empty.file.size).toBe(0)
+  })
   it('renders uploading, ready, and failed cards with remove and retry affordances', () => {
     const onRemoveAttachment = vi.fn()
     const onRetryFile = vi.fn()

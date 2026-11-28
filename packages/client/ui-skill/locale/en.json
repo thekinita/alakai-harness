@@ -1,5 +1,6 @@
 {
   "meta": {
-    "title": "ui-skill"
+    "title": "Skill references",
+    "description": "Provides skill references and displays skill calls in sessions."
   }
 }

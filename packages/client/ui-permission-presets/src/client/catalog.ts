@@ -7,7 +7,9 @@ import type { PermissionCatalog } from '@alakai-harness/alakai-permission-preset
 
 /** Observable complete catalog for the current Host generation. */
 export interface PermissionCatalogState {
-  /** Last complete catalog for this generation, or null before one succeeds. */
+  /** Catalog read or connection state; only ready choices may be submitted. */
+  status: 'loading' | 'ready' | 'error' | 'unavailable'
+  /** Complete current catalog, or null while loading, disconnected or failed. */
   value: PermissionCatalog | null
 }
 
@@ -16,6 +18,7 @@ export class PermissionCatalogDirectory {
   /** Complete snapshot consumed by both the slash popup and composer seat. */
   readonly store: SnapshotStore<PermissionCatalogState> = createSnapshotStore({
     value: null,
+    status: 'loading',
   })
 
   /**
@@ -123,24 +126,25 @@ export class PermissionCatalogDirectory {
     ++this.epoch
     this.pending = undefined
     this.failure = new Error('permission catalog has no complete value')
-    this.store.set({ value: null })
+    this.store.set({ value: null, status: generationId === undefined ? 'unavailable' : 'loading' })
     if (generationId !== undefined) this.startRead(generationId)
   }
 
   /** Start one independent read; the newest epoch in the same generation wins. */
   private startRead(generationId: number): void {
     const epoch = ++this.epoch
+    this.store.set({ value: null, status: 'loading' })
     this.failure = new Error('permission catalog has no complete value')
     const operation = this.ctx.remote.permissionPresets.catalog()
       .then((result) => {
         if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
         if (!this.accepts(epoch, generationId)) return
-        this.store.set({ value: result.value })
+        this.store.set({ value: result.value, status: 'ready' })
       })
       .catch((error: unknown) => {
         if (!this.accepts(epoch, generationId)) return
         this.failure = error instanceof Error ? error : new Error(String(error))
-        this.store.set({ value: null })
+        this.store.set({ value: null, status: 'error' })
       })
       .finally(() => {
         if (this.pending === operation) this.pending = undefined

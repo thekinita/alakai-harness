@@ -83,8 +83,7 @@ export function foldConsumedWork(events: readonly SessionEvent[]): ConsumedWork 
       case 'agent/inbox/spliced': {
         const { removedCount, outcome, inserted } = event.data
         if (removedCount === undefined) break
-        // A replacement keeps the work pending under a new identity, so only a
-        // cancellation that leaves nothing behind drops it.
+        // A replacement leaves work pending. A cancellation without insertions drops it.
         if (outcome === 'canceled') droppedUnrun ||= inserted.length === 0
         // Claims are the loop's own step-boundary reads, always inside a turn.
         else if (open !== undefined) claimed.add(open)

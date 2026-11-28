@@ -2,7 +2,7 @@
 import type { Agent } from '@alakai-harness/alakai-agent'
 import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@alakai-harness/alakai-llm'
-import type { PtcProgramFormat } from '@alakai-harness/alakai-ptc-runtime'
+import type { PtcProgramFormat, PtcRuntime } from '@alakai-harness/alakai-ptc-runtime'
 import { RUN_CODE_NAME, ToolNotFoundError, projectToolSchema } from '@alakai-harness/alakai-tools'
 import type { ToolDefinition, ToolExecutor, ToolModelInput, ToolPromptSection, ToolBatchInput, ToolBatchResult } from '@alakai-harness/alakai-tools'
 import { ToolExecutionPipeline, executeToolBatch, toolErrorMessage } from '@alakai-harness/alakai-tools/pipeline'
@@ -28,7 +28,8 @@ export class PtcExecutor implements ToolExecutor {
   private ptcTransport: ToolDefinition | undefined
   private readonly calls: PtcCalls
 
-  constructor(private readonly ctx: Context, config: Partial<Config> = {}, private readonly maxParallel: () => number = () => 10) {
+  constructor(private readonly ctx: Context, config: Partial<Config> = {},
+    private readonly maxParallel: () => number = () => 10, private readonly fixedRuntime?: PtcRuntime) {
     this.config = Config(config)
     this.calls = new PtcCalls(ctx)
     const tools = ctx.tools
@@ -49,7 +50,7 @@ export class PtcExecutor implements ToolExecutor {
   }
 
   private renderSdk(tools: readonly ToolDefinition[]): string {
-    const runtime = requirePtcRuntime(this.ctx)
+    const runtime = requirePtcRuntime(this.ctx, this.fixedRuntime)
     const render = SDK_RENDERERS[runtime.language]
     return render(tools.map(definition => ({
       ...projectToolSchema(definition, false),
@@ -71,7 +72,7 @@ export class PtcExecutor implements ToolExecutor {
    * or if cleanup or notice admission fails, blocking programs until a reset retry succeeds.
    */
   async reset(agent: Agent): Promise<void> {
-    const runtime = requirePtcRuntime(this.ctx)
+    const runtime = requirePtcRuntime(this.ctx, this.fixedRuntime)
     if (!runtime.retainsState) throw new CodeResetFailedError('The PTC runtime does not retain an environment')
     try {
       await this.calls.reset(agent.session.id, () => runtime.release(agent), () => {
@@ -87,8 +88,16 @@ export class PtcExecutor implements ToolExecutor {
 
   /** Keep the reserved transport outside registered capabilities and their restrictions. */
   private requirePtcTransport(): ToolDefinition {
-    this.ptcTransport ??= createRunCodeTool(this.ctx, this.pipeline, this.config, this.calls)
+    this.ptcTransport ??= createRunCodeTool(this.ctx, this.pipeline, this.config, this.calls, this.fixedRuntime)
     return this.ptcTransport
+  }
+
+  /**
+   * Return the transport identity to a Host that has verified this executor's runtime.
+   * @returns The exact reserved tool used by this executor's pipeline.
+   */
+  sessionTransport(): ToolDefinition {
+    return this.requirePtcTransport()
   }
 }
 

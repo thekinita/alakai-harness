@@ -1,14 +1,16 @@
 /** Authored Session rendering of compact recorded Tool results. */
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
+import { captureP11 } from './p11-evidence.ts'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, scrollIntoView } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, openWebFixtureSessionRow, saveFailureShot, scrollIntoView } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/tool-details', import.meta.url))
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/tool-details/session.v3.jsonl', import.meta.url))
@@ -27,20 +29,20 @@ describe.skipIf(MODE === 'record')('web e2e: compact Tool details', () => {
     const fixture = await readFile(FIXTURE, 'utf8')
     expect(fixtureUserPrompts(fixture)).toEqual([PROMPT])
     scaffold = await launchWebScaffold({})
-    await seedSession(scaffold, fixture, SEED_ID)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Tool history fixtures')
+    await workspace.attachSession(await seedSession(scaffold, fixture, SEED_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWebFixtureSessionRow(page, 'Tool history fixtures', SEED_ID)
     const skillRow = page.locator('[data-tool="create_goal"]')
+    await skillRow.waitFor({ state: 'attached', timeout: 15_000 })
     await expandOwningTurnProcess(page, skillRow)
     await skillRow.waitFor({ timeout: 15_000 })
   }, 120_000)
@@ -56,8 +58,10 @@ describe.skipIf(MODE === 'record')('web e2e: compact Tool details', () => {
     // one of the keyed call views this case walks.
     const rows = page.locator('[data-chat-call-id] [data-tool]')
     expect(await rows.count()).toBe(50)
-    for (const row of await rows.all()) {
-      await row.getByRole('button', { expanded: false }).first().click()
+    for (const [index, row] of (await rows.all()).entries()) {
+      const expand = row.getByRole('button', { expanded: false }).first()
+      if (index === 0) await expand.press('Enter')
+      else await expand.click()
       expect(await row.getByRole('listitem').count()).toBeGreaterThan(0)
       expect(await row.locator('[class*="ioCard"]').count()).toBe(0)
       expect(await row.getByRole('button', { name: 'Inspect', exact: true }).count()).toBe(1)
@@ -79,7 +83,10 @@ describe.skipIf(MODE === 'record')('web e2e: compact Tool details', () => {
     const snapshots = await Promise.all(callIds.map(id =>
       captureStableAria(page, `[data-chat-call-id="${id}"] [data-tool]`, scaffold.workspaceCwd)))
     const snapshot = snapshots.join('\n')
+    await captureP11(page, 'tool-details-en-wide-light.png')
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
+    const capture = process.env.ALAKAI_P10_CAPTURE_DIR
+    if (capture !== undefined) await page.screenshot({ path: join(capture, 'tool-details-en-wide-light.png') })
     await page.setViewportSize({ width: 360, height: 800 })
     const cards = page.locator('[data-chat-call-id] [data-tool="schedule_create"]')
     expect(await cards.count()).toBe(2)
@@ -104,6 +111,8 @@ describe.skipIf(MODE === 'record')('web e2e: compact Tool details', () => {
     })
     expect(geometry.verticalOverlap).toBeGreaterThan(0)
     expect(geometry.horizontalGap).toBeGreaterThanOrEqual(0)
+    await captureP11(page, 'tool-details-en-360-light.png')
+    if (capture !== undefined) await page.screenshot({ path: join(capture, 'tool-details-en-360-light.png') })
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   }, 60_000)

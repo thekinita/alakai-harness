@@ -1,0 +1,10 @@
+version: 1
+scenario: strict-file-edit
+profile: web
+composition: web-strict-file-edit
+recording: live
+header:
+  class: web-strict-file-edit
+  pin: true
+workspace:
+  final: true

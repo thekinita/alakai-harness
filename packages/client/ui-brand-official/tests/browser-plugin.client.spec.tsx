@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
 import { apply, inject } from '../src/client/index.ts'
-import { OfficialBrandMark, OfficialBrandName } from '../src/client/Brand.tsx'
+import { HeroBrandMark, OfficialBrandMark } from '../src/client/Brand.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
 afterEach(() => {
@@ -16,7 +16,6 @@ afterEach(() => {
 
 const HOLES = [
   'sidebar.brand.mark',
-  'sidebar.brand.name',
   'conversation.hero.frame',
   'conversation.hero.brand.mark',
 ] as const
@@ -29,7 +28,7 @@ async function bench(declare = true) {
   const slots = ctx.get('slots') as SlotRegistry
   const declareHoles = () => slots.register({
     name: 'root',
-    children: Object.fromEntries(HOLES.map(name => [name, {
+    children: Object.fromEntries([...HOLES, 'sidebar.brand.name'].map(name => [name, {
       kind: name === 'conversation.hero.frame' ? 'hoc' : 'single',
       scope: 'root',
     }])),
@@ -47,18 +46,15 @@ describe('official browser-brand plugin', () => {
     expect(inject).toEqual(['slots'])
   })
 
-  it('renders marks with the local-build name and blank-home feedback', async () => {
-    vi.stubEnv('ALAKAI_CLIENT_BUILD_PROFILE', 'local')
+  it.each([undefined, 'local', 'official'])('leaves the sidebar name to its host for profile %s', async (profile) => {
+    vi.stubEnv('ALAKAI_CLIENT_BUILD_PROFILE', profile)
     const subject = await bench()
     await subject.ctx.plugin({ inject: [...inject], apply }).await()
-    expect(subject.slots.entries('sidebar.brand.mark')).toHaveLength(1)
     expect(subject.slots.entries('sidebar.brand.name')).toHaveLength(0)
-    expect(subject.slots.entries('conversation.hero.frame')).toHaveLength(1)
-    expect(subject.slots.entries(HERO_HOLE)).toHaveLength(1)
+    for (const hole of HOLES) expect(subject.slots.entries(hole)).toHaveLength(1)
   })
 
   it('fills declarations before or after apply and removes every occupant on teardown', async () => {
-    vi.stubEnv('ALAKAI_CLIENT_BUILD_PROFILE', 'official')
     const before = await bench()
     const fiber = before.ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
@@ -81,15 +77,7 @@ describe('official browser-brand plugin', () => {
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(1)
   })
 
-  it('registers the conversation hero mark in official builds', async () => {
-    vi.stubEnv('ALAKAI_CLIENT_BUILD_PROFILE', 'official')
-    const subject = await bench()
-    await subject.ctx.plugin({ inject: [...inject], apply }).await()
-    expect(subject.slots.entries(HERO_HOLE)).toHaveLength(1)
-  })
-
   it('registers the whale as a self-contained frame layer alongside the hero mark', async () => {
-    vi.stubEnv('ALAKAI_CLIENT_BUILD_PROFILE', 'official')
     const subject = await bench()
     const fiber = subject.ctx.plugin({ inject: [...inject], apply })
     try {
@@ -103,14 +91,13 @@ describe('official browser-brand plugin', () => {
     }
   })
 
-  it('renders the official name independently from both requested mark sizes', () => {
-    const name = render(<OfficialBrandName />)
-    expect(name.container.querySelector('svg')?.getAttribute('viewBox')).toBe('26 0 156 24')
-    name.unmount()
-
-    const mark = render(<OfficialBrandMark size={34} />)
-    expect(mark.container.querySelector('img')?.getAttribute('width')).toBe('34')
-    mark.rerender(<OfficialBrandMark size={24} />)
-    expect(mark.container.querySelector('img')?.getAttribute('width')).toBe('24')
+  it('renders the sidebar and Hero marks as separate decorative images', () => {
+    const sidebar = render(<OfficialBrandMark size={24} />).getByAltText('')
+    const hero = render(<HeroBrandMark size={34} className="hero-mark" />).container.querySelector('img')
+    expect(sidebar.getAttribute('width')).toBe('24')
+    expect(hero?.getAttribute('width')).toBe('34')
+    expect(hero?.getAttribute('alt')).toBe('')
+    expect(hero?.getAttribute('class')).toBe('hero-mark')
+    expect(hero?.getAttribute('src')).toBe(sidebar.getAttribute('src'))
   })
 })

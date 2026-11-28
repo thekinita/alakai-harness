@@ -3,6 +3,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { AnonymousEntries, NamedEntries, ScopedLayers, scopeOf, scopeChainOf } from '@alakai-harness/alakai-scope'
 import type { ScopeKey, ScopeLayer } from '@alakai-harness/alakai-scope'
+import type { SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import { ToolExecutorUnavailableError } from './executor.ts'
 import type { ToolExecutor, ToolBatchInput, ToolBatchResult } from './executor.ts'
 import './events.ts'
@@ -45,6 +46,15 @@ interface CompiledToolRestriction {
 interface ToolRegistration {
   readonly definition: ToolDefinition
   readonly when: ToolRegistrationOptions['when']
+}
+
+/** Immutable approval of one Session's executor and exact tool registrations. */
+interface SessionToolAdmission {
+  readonly executor: ToolExecutor
+  readonly registrations: ReadonlySet<ToolRegistration>
+  readonly transport: ToolDefinition | undefined
+  readonly signal: AbortSignal
+  readonly verify: SessionWorkspaceAuthority['verify'] | undefined
 }
 
 /** One scope's complete registry view, derived in a single layer traversal. */
@@ -107,6 +117,7 @@ export class ToolsService extends Service {
   private readonly scoped = new WeakMap<ScopeKey, Registration>()
   private root: Registration | undefined
   private readonly guards = new ScopedLayers(() => new GuardLayer(), () => {})
+  private readonly sessionAdmissions = new WeakMap<ScopeKey, SessionToolAdmission>()
 
   constructor(ctx: Context) {
     super(ctx, 'tools')
@@ -115,6 +126,105 @@ export class ToolsService extends Service {
       const description = executor.describe(this.definitions(scope, toolSet))
       return { ...description, knownNames: description.knownNames ?? [...this.view(scope).knownNames] }
     })
+  }
+
+  /**
+   * Pin the exact registrations certified by Session setup before the Agent is published.
+   * Call through the unpublished Agent's context. Scope disposal or revocation leaves
+   * the scope denied for the rest of that Agent's lifetime.
+   * @param executor - certified executor selected in this Session.
+   * @param definitions - approved definitions currently visible in the Session scope.
+   * @param authority - Session authority, or its lifetime when every admitted capability verifies placement itself.
+   * @param transport - Exact reserved program transport of the certified PTC executor, when enabled.
+   * @throws when called outside a scope, rebound, or given an unavailable registration.
+   */
+  bindSessionTools(
+    executor: ToolExecutor, definitions: readonly ToolDefinition[],
+    authority: AbortSignal | SessionWorkspaceAuthority, transport?: ToolDefinition,
+  ): void {
+    const scope = scopeOf(this.ctx)
+    if (scope === undefined || this.sessionAdmissions.has(scope)) {
+      throw new Error('Session tool admission requires a fresh Agent scope')
+    }
+    const signal = authority instanceof AbortSignal ? authority : authority.signal
+    signal.throwIfAborted()
+    if (this.selectExecutor(scope) !== executor) {
+      throw new Error('Cannot admit a tool executor that is unavailable in this Session')
+    }
+    if (transport !== undefined && transport.name !== RUN_CODE_NAME) throw new Error('Invalid Session program transport')
+    const { registrations } = this.view(scope)
+    const approved = new Set<ToolRegistration>()
+    for (const definition of definitions) {
+      const registration = registrations.get(definition.name)
+      if (registration?.definition !== definition) {
+        throw new Error(`Cannot admit an unavailable Session tool "${definition.name}"`)
+      }
+      approved.add(registration)
+    }
+    const lifetime = new AbortController()
+    this.ctx.effect(() => () => lifetime.abort(), 'tools.bindSessionTools()')
+    this.sessionAdmissions.set(scope, {
+      executor,
+      registrations: approved,
+      transport,
+      signal: AbortSignal.any([signal, lifetime.signal, ...this.admissions(scope).map(admission => admission.signal)]),
+      verify: authority instanceof AbortSignal ? undefined : authority.verify.bind(authority),
+    })
+  }
+
+  /**
+   * Revalidate any trusted Workspace authorities that bound this tool scope.
+   * @param scope - Agent performing the call.
+   * @param signal - cancellation for the call.
+   * @returns the check, if active tool admission carries a Workspace authority.
+   */
+  verifySessionToolAuthority(scope: ScopeKey | undefined, signal: AbortSignal): Promise<void> | undefined {
+    const checks = this.admissions(scope).flatMap(admission =>
+      admission.verify === undefined ? [] : [admission.verify(signal)])
+    if (checks.length > 0) return Promise.all(checks).then(() => undefined)
+  }
+
+  /**
+   * Check whether a Session has an exact admitted tool roster, including after revocation.
+   * @param scope - Agent or enclosing registration scope.
+   * @returns Whether ambient providers must defer to explicit Session admission.
+   */
+  hasSessionToolAdmission(scope: ScopeKey | undefined): boolean {
+    return this.admissions(scope).length > 0
+  }
+
+  /**
+   * Include the Session's authority lifetime in cooperative tool cancellation.
+   * @param scope - scope performing the call.
+   * @param signal - original caller signal.
+   * @returns cancellation for the caller and all applicable Session authorities.
+   */
+  withSessionToolLifetime(scope: ScopeKey | undefined, signal: AbortSignal): AbortSignal {
+    const admissions = this.admissions(scope)
+    return admissions.length === 0 ? signal : AbortSignal.any([signal, ...admissions.map(admission => admission.signal)])
+  }
+
+  private admissions(scope: ScopeKey | undefined): SessionToolAdmission[] {
+    return scopeChainOf(scope).flatMap(key => {
+      const admission = this.sessionAdmissions.get(key)
+      return admission === undefined ? [] : [admission]
+    })
+  }
+
+  /**
+   * Check a shared-pipeline dispatch against Session admission, including executor-supplied tools.
+   * @param scope - Agent performing the call.
+   * @param definition - currently resolved definition, or undefined for an unavailable call.
+   * @param name - invocation name.
+   * @returns whether the invocation may reach policy and tool callbacks.
+   */
+  permitsSessionTool(scope: ScopeKey | undefined, definition: ToolDefinition | undefined, name: string): boolean {
+    const admissions = this.admissions(scope)
+    if (name === RUN_CODE_NAME && admissions.length > 0) {
+      return definition !== undefined && admissions.every(admission =>
+        !admission.signal.aborted && admission.transport === definition)
+    }
+    return admissions.length === 0 || (definition !== undefined && this.view(scope, admissions).visible.get(name) === definition)
   }
 
 
@@ -194,9 +304,10 @@ export class ToolsService extends Service {
    * scope's own registrations remain exempt. Nearer registrations shadow
    * farther ones. Pre-restriction names support restriction and prompt-order validation.
    * @param scope - the viewing scope (the agent), or undefined for the global view.
+   * @param admissions - Session authorities applicable to that scope.
    * @returns the complete derived view for that scope.
    */
-  private view(scope?: ScopeKey): ToolView {
+  private view(scope?: ScopeKey, admissions = this.admissions(scope)): ToolView {
     const layers = this.layers.chainLayers(scope)
     const own = this.layers.peek(scope)
     const inherited = new Map(this.layers.global.tools.entries())
@@ -223,6 +334,12 @@ export class ToolsService extends Service {
         registrations.set(name, registration)
       }
     }
+    for (const [name, registration] of registrations) {
+      if (admissions.some(admission => admission.signal.aborted || !admission.registrations.has(registration))) {
+        visible.delete(name)
+        registrations.delete(name)
+      }
+    }
     return { visible, registrations, knownNames, restrictableNames }
   }
 
@@ -237,7 +354,7 @@ export class ToolsService extends Service {
    * @returns the definition the scope resolves, or undefined when none is visible.
    */
   get(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined {
-    return toolSet === undefined ? this.view(scope).visible.get(name) : toolSet.view(scope).get(name)
+    return toolSet === undefined ? this.view(scope).visible.get(name) : this.executable(name, scope, toolSet)
   }
 
   /**
@@ -249,7 +366,10 @@ export class ToolsService extends Service {
    * @returns the executable definition, or undefined when the call must fail as `UNKNOWN_TOOL`.
    */
   executable(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined {
-    if (toolSet !== undefined) return toolSet.view(scope).get(name)
+    if (toolSet !== undefined) {
+      const definition = toolSet.view(scope).get(name)
+      return this.permitsSessionTool(scope, definition, name) ? definition : undefined
+    }
     const view = this.view(scope)
     return view.registrations.get(name)?.when === undefined ? view.visible.get(name) : undefined
   }
@@ -264,10 +384,13 @@ export class ToolsService extends Service {
   async resolve(context: ToolActivationContext): Promise<ResolvedToolSet> {
     const { agent, signal } = context
     signal.throwIfAborted()
+    const authority = this.verifySessionToolAuthority(agent, signal)
+    if (authority !== undefined) await authority
     const view = this.view(agent)
     const admitted = new Map<string, ToolDefinition>()
     for (const [name, definition] of view.visible) {
       const registration = view.registrations.get(name)
+      if (!this.permitsSessionTool(agent, definition, name)) continue
       let enabled: boolean
       try {
         enabled = registration?.when === undefined || await registration.when(context)
@@ -303,7 +426,8 @@ export class ToolsService extends Service {
    * @returns definitions after scoped shadowing and restrictions, limited to the step's admission when given.
    */
   definitions(scope?: ScopeKey, toolSet?: ResolvedToolSet): readonly ToolDefinition[] {
-    return toolSet === undefined ? [...this.view(scope).visible.values()] : [...toolSet.view(scope).values()]
+    if (toolSet === undefined) return [...this.view(scope).visible.values()]
+    return [...toolSet.view(scope)].flatMap(([name, definition]) => this.permitsSessionTool(scope, definition, name) ? [definition] : [])
   }
 
   /**
@@ -362,7 +486,9 @@ export class ToolsService extends Service {
     }
     record ??= this.root
     const executor = record?.executor
-    if (executor === undefined) throw new ToolExecutorUnavailableError()
+    if (executor === undefined || this.admissions(scope).some(admission => admission.executor !== executor)) {
+      throw new ToolExecutorUnavailableError()
+    }
     return executor
   }
 

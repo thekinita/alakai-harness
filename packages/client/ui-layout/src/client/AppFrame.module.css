@@ -1,7 +1,8 @@
 .frame {
   position: relative; /* anchors the drag handles, which straddle column borders */
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr) auto;
+  --alakai-frame-header-height: 48px;
+  grid-template-rows: var(--alakai-frame-header-height) minmax(0, 1fr) auto;
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
@@ -84,7 +85,8 @@
   border-radius: var(--dsw-radius-lg) 0 0 0;
 }
 
-.mainPanel {
+.mainPanel,
+.retainedPanel:not([hidden]) {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -306,7 +308,7 @@
 .frame[data-sidebar-drawer] .sidebarCol {
   position: absolute;
   grid-area: auto;
-  inset: 48px auto 0 0;
+  inset: var(--alakai-frame-header-height) auto 0 0;
   z-index: 71;
   box-sizing: border-box;
   background: var(--dsw-specific-sidebar-fill);

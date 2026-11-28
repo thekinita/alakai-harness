@@ -1,12 +1,14 @@
 - button "Вернуться к плагинам": Плагины
+- heading "@fixture/missing-bundle" [level=1]
+- text: Проблема Не установлено Включён в профиле
+- paragraph:
+  - code: "@fixture/missing-bundle"
 - button "Удалить @fixture/missing-bundle": Удалить
 - status
 - switch "Включить @fixture/missing-bundle" [checked]
-- heading "@fixture/missing-bundle" [level=3]
-- text: Проблема Не установлено
-- paragraph:
-  - code: "@fixture/missing-bundle"
 - status: "Причина: alakai: cannot resolve profile bundle \"@fixture/missing-bundle\" from the alakai installation or {{home}}/profiles/scaffold; run 'alakai plugin --profile scaffold install' if its dependency is not installed"
-- heading "Источник" [level=4]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Выбран в профиле
 - term: Источник кода
 - definition: Не установлено

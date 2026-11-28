@@ -1,15 +1,15 @@
 - button "Вернуться к плагинам": Плагины
-- status
-- switch "Включить Запросы на изменение и рабочие деревья"
-- heading "Запросы на изменение и рабочие деревья" [level=3]
-- text: v{{version}} Экспериментальный
+- heading "Запросы на изменение и рабочие деревья" [level=1]
+- text: v{{version}} Экспериментальный В комплекте с ALAKAI Выключен в профиле
 - paragraph:
   - code: "@alakai-harness/alakai-experimental-forge-bundle"
 - paragraph: "Следите за связанными с беседой pull request GitHub: проверками, рецензиями и различиями в коде, а затем передавайте замечания агенту. Просматривайте локальные изменения и изолируйте задачи в отдельных рабочих деревьях. Для функций GitHub требуется установить CLI gh и войти в аккаунт на хосте."
+- status
+- switch "Включить Запросы на изменение и рабочие деревья"
 - region "Подробности":
   - paragraph:
     - 'img "Беседа, связанная с pull request GitHub: проверки, рецензии, различия в коде и отдельное рабочее дерево"'
-- heading "Компоненты" [level=4]
+- heading "Компоненты" [level=2]
 - text: 7 всего · 7 выкл.
 - list:
   - listitem:
@@ -47,7 +47,9 @@
     - code: forge-panel
     - code: "@alakai-harness/alakai-experimental-client-ui-forge"
     - text: Выкл.
-- heading "Источник" [level=4]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Установка ALAKAI
 - term: Источник кода
 - definition: Встроенный
 - term: Текущая версия

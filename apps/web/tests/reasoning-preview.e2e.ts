@@ -13,7 +13,7 @@ const SUMMARY = `Next paragraph: ${'inspect the loaded context and pending tools
 const DELTAS = ['First paragraph', `\nDetails\n\n\n${SUMMARY}`, '\nMore detail', '\n\nExpanded update']
 const UI_EXPECTED = fileURLToPath(new URL('./expected/reasoning-preview/running.expected.md', import.meta.url))
 /** Computed mask of the animated whale: the ui-chat package asset URL, whose `@` is percent-encoded. */
-const WHALE_MASK = /^url\("([^"]*\/plugins\/@deepseek-ai\/alakai-client-ui-chat\/assets\/running-whale%402x-[0-9a-f]{12}\.png)"\)$/
+const WHALE_MASK = /^url\("([^"]*\/plugins\/@alakai-harness\/alakai-client-ui-chat\/assets\/running-whale%402x-[0-9a-f]{12}\.png)"\)$/
 
 class PausedReasoningAdapter extends LlmAdapter {
   constructor(private readonly prefix: string) { super() }

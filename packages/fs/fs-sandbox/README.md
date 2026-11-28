@@ -9,6 +9,10 @@ kind: "package-reference"
 
 `alakai-fs-sandbox` confines model file writes, edits, patches, deletions, and moves according to each session's sandbox mode while preserving the local filesystem's read behavior. In `read-only`, it rejects every mutation; in `workspace-write`, it permits targets only inside the session workspace or a platform temporary root; in `danger-full-access`, it does not restrict mutations. Use it instead of `fs-local` with `ctx.sandboxPolicy` when sessions need workspace-confined file changes. Denied operations return `FS_SANDBOX_DENIED`, which filesystem tools present with the active mode and a same-turn escalation hint.
 
+The Windows Strict provider binds reads, whole-file writes, and literal edits to a verified Session root. A literal edit reads one pinned regular file, checks the observed revision and UTF-8 content, and commits only that revision through the provider's transactional write. The provider preserves the file's line-ending style and applies `diffBasisMaxBytes` to the input and replacement. Strict `read-only` refuses the mutation before the provider reads the edit basis.
+
+The same provider applies guarded text hunks and deletes only the observed regular file. A move verifies both parent chains and native revisions, then updates the destination and removes the source in one NTFS transaction. It creates an absent destination exclusively and replaces an existing destination only with a matching observed revision. A stale path or unsupported transaction refuses the operation.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)
@@ -24,6 +28,8 @@ kind: "package-reference"
 ## Use this package
 
 The fence covers `writeText`, `editText`, `patchText`, `deleteFile`, and `moveFile`. A move checks both source and destination before either effect, so a denied path leaves both files untouched.
+
+On Windows, trusted Session setup can bind file reads, metadata, listing, observation, creation, and version-checked replacement to a verified placement. The scoped provider pins plain directory ancestors and rejects linked file reads. Creation writes a staging handle and publishes it into an unused name. Replacement uses a native NTFS transaction to compare the observed version under a write lock and commit the new stream while preserving the entry and its access controls. Both operations require an existing parent directory and a mutation-enabled permission preset. Volumes without transactional support reject replacement.
 
 Mount this backend instead of `fs-local` when the model's file writes and edits must be confined by the session's sandbox mode, while reads stay unconfined. The fence applies per call: the tool layer resolves the calling session's mode and workspace root into the same policy the bash runner receives, so the filesystem and shell families never confine to different roots.
 

@@ -6,16 +6,15 @@ import { WHALE_ARTWORK } from './artwork.ts'
 import { attachPixelWhale, type PixelWhaleHandle } from './renderer.ts'
 import css from './PixelWhale.module.css'
 
-/** Interactive descendants whose clicks belong to the control, not to blank home space. */
-const CONTROLS = 'button, a, input, textarea, select, label, [contenteditable], [role="button"], [role="dialog"], [role="menu"], [role="listbox"], [data-composer-card]'
+/** Controls and overlay surfaces that own clicks within the frame. */
+const CONTROLS = 'button, a, input, textarea, select, label, summary, dialog, [contenteditable], [popover], [role="button"], [role="dialog"], [role="menu"], [role="listbox"], [data-composer-card]'
 
 /** Frame owner state and the wrapped content. */
 export type PixelWhaleProps = HeroFrameOwnerProps & { children: ReactNode }
 
 /**
- * Classify a click that bubbled to the frame. React bubbles portaled overlays through their React parent, so a
- * target outside the frame's DOM subtree is excluded. A click that ends a text selection made inside the frame is
- * not a blank click; a selection elsewhere in the document does not block playback.
+ * Classify a click that bubbled to the frame. Portaled overlays can bubble from outside the DOM subtree.
+ * A text selection that intersects the frame blocks playback regardless of selection direction.
  * @param event - the click observed on the frame.
  * @returns whether the click is a primary click on blank home space.
  */
@@ -23,11 +22,9 @@ function isBlankClick(event: MouseEvent<HTMLDivElement>): boolean {
   // React reports element targets; text-node targets resolve to their parent element.
   const target = event.target as Element
   const frame = event.currentTarget
+  if (event.button !== 0 || event.defaultPrevented || !frame.contains(target) || target.closest(CONTROLS) !== null) return false
   const selection = window.getSelection()
-  return event.button === 0
-    && frame.contains(target)
-    && target.closest(CONTROLS) === null
-    && !(selection !== null && !selection.isCollapsed && frame.contains(selection.anchorNode))
+  return selection === null || selection.isCollapsed || !selection.getRangeAt(0).intersectsNode(frame)
 }
 
 /**

@@ -1,4 +1,4 @@
-/** A bundle's long description on its page: the Markdown document the Host reads for it. */
+/** Connect bundle details from the Host to the shared Markdown document region. */
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { DetailDocument, detailDocumentState, useDetailDocumentLabels, type MarkdownPathImages } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
@@ -30,7 +30,7 @@ export interface BundleDetailSectionProps {
 }
 
 /**
- * Read and render a bundle's detail document in the active language; relative images load from the Host beside it.
+ * Read and render a bundle's detail document in the active language. The shared document omits raw HTML and resolves relative images through the Host.
  * @param props - the bundle, the language, the reads, and the page's callbacks.
  * @returns the section, or null when the bundle has no document.
  */
@@ -38,7 +38,7 @@ export function BundleDetailSection(props: BundleDetailSectionProps): ReactNode 
   const { name, version, fromNpm, language, details, t, load, retry, image } = props
   const key = bundleDetailKey(name, version, language)
   const state = details[key]
-  useEffect(() => { load(name, version, language, fromNpm) }, [key, details])
+  useEffect(() => { load(name, version, language, fromNpm) }, [details, fromNpm, language, load, name, version])
   const labels = useDetailDocumentLabels({
     title: t('detailTitle'), loading: t('detailLoading'), retry: t('retry'), copy: t('copy'), copied: t('copied'),
     codeBlock: t('codeBlock.title'), wrap: t('codeBlock.wrap'), unwrap: t('codeBlock.unwrap'), footnotes: t('detailFootnotes'),

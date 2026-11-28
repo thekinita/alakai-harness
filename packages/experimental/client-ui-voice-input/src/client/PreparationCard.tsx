@@ -1,7 +1,8 @@
 /** Provider-owned preparation steps and persisted recognition preferences. */
 import { useEffect, useState } from 'react'
 import { Button, DisclosureRow, IconChevronDownOutlineRegular, StateDot, type StateDotState } from '@alakai-harness/alakai-client-ui-primitives'
-import type { InjectFace, PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
+import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type { SpeechPreparationState, SpeechProviderId, SpeechProviderView, SpeechSelectionPatch } from '@alakai-harness/alakai-experimental-speech-to-text/types'
 import type { VoiceInputInjected } from './VoiceInput.tsx'
 import { MicrophonePicker } from './MicrophonePicker.tsx'
@@ -128,9 +129,14 @@ export function PreparationCard({ provider, connected, prepare, cancelPreparatio
   </section>
 }
 
-/** Recognition preferences and preparation cards shared by plugin details and Settings. */
-export function VoicePreparation({ useSpeechReadiness, ...props }: Pick<InjectFace<VoiceInputInjected>,
-  'useSpeechReadiness' | 'configure' | 'prepare' | 'cancelPreparation' | 'createRecording' | 'useMicrophoneDevice' | 'selectMicrophone'> & PropsLocale<typeof NS>) {
+/**
+ * Keep recognition preferences and preparation cards in the retained Plugins panel.
+ * @param props - panel selection, speech readiness and actions, and localized copy.
+ * @returns settings and preparation controls, with microphone preview limited to the active panel.
+ */
+export function VoicePreparation({ active, useSpeechReadiness, ...props }: Pick<InjectFace<VoiceInputInjected>,
+  'useSpeechReadiness' | 'configure' | 'prepare' | 'cancelPreparation' | 'createRecording' | 'useMicrophoneDevice' | 'selectMicrophone'>
+  & PropsLocale<typeof NS> & Pick<PropsRuntime<'plugins.bundle.config'>, 'active'>) {
   const readiness = useSpeechReadiness(value => value), catalog = readiness.catalog
   const [saving, setSaving] = useState(false), [error, setError] = useState('')
   const configure = async (patch: SpeechSelectionPatch): Promise<void> => {
@@ -144,7 +150,7 @@ export function VoicePreparation({ useSpeechReadiness, ...props }: Pick<InjectFa
   }
   return <div>
     {catalog && <div className={css.preferences}>
-      <MicrophonePicker {...props} />
+      <MicrophonePicker active={active} {...props} />
       <label>{props.t('provider')}<select value={catalog.selection.providerId} disabled={!readiness.connected || saving}
         onChange={(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }}>
         {catalog.providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}

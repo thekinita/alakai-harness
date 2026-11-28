@@ -54,7 +54,7 @@ export function registerInspectorTab(ctx: Context): void {
           },
           resolveChatTargets: target => resolveChatRevealTargets(target, conversation.snapshot.getSnapshot().views.get('chat')?.nodes.values() ?? []),
           recordType: (key, mode) => (mode === 'chat-node' ? chat.row(key) : log.row(key))?.getSnapshot()?.type,
-          loadOlder: () => binding.session.loadOlder(), objects: chat.objects(sessionId), logChatTarget: (key) => {
+          loadOlder: async () => { await binding.session.loadOlder() }, objects: chat.objects(sessionId), logChatTarget: (key) => {
             const anchor = log.chatAnchor(key)
             if (anchor === undefined) return undefined
             return sessionLogChatTarget(anchor)

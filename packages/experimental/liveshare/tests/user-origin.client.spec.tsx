@@ -102,7 +102,7 @@ describe('shared-session origin chain', () => {
       matched: { subjectId: 'subject-42' }, t: translate('ru'),
     } as never))
     expect(view.container.querySelector('[data-liveshare-origin="subject-42"]')?.textContent)
-      .toBe('来自会话分享【subject-42】')
+      .toBe(ru['inputOrigin.sharedSession'].replace('{subjectId}', 'subject-42'))
     view.unmount()
     const named = render(createElement(SharedSessionOrigin, {
       matched: { subjectId: 'subject-42', displayName: '许翰翔' }, t: translate('en'),

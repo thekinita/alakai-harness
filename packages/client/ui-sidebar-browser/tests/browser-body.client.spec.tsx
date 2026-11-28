@@ -87,6 +87,32 @@ afterEach(async () => {
 })
 
 describe('BrowserBody', () => {
+  it('offers Go from an unfocused Web address and announces loading until the iframe loads', async () => {
+    const { view } = mountBrowser()
+    const input = view.getByRole('textbox', { name: ru['address.placeholder'] })
+    const go = view.getByRole('button', { name: ru.go })
+    expect(view.getByText(ru.start)).toBeDefined()
+    expect(input).toHaveProperty('inputMode', 'url')
+    expect(input.getAttribute('enterkeyhint')).toBe('go')
+    fireEvent.change(input, { target: { value: 'example.com/page' } })
+    act(() => { go.focus() })
+    expect(document.activeElement).toBe(go)
+    fireEvent.click(go)
+    const frame = await waitFor(() => {
+      const frame = view.container.querySelector('iframe')
+      expect(frame?.getAttribute('src')).toBe('https://example.com/page')
+      return frame!
+    })
+    expect(view.getByRole('status', { name: ru.loading })).toBeDefined()
+    expect(frame.parentElement?.getAttribute('aria-busy')).toBe('true')
+    expect(view.queryByText(ru.start)).toBeNull()
+    expect(view.getByRole('textbox')).toBe(input)
+    expect(document.activeElement).toBe(go)
+    fireEvent.load(frame)
+    expect(view.queryByRole('status', { name: ru.loading })).toBeNull()
+    expect(frame.parentElement?.getAttribute('aria-busy')).toBe('false')
+  })
+
   it('displays the effective browser refresh accelerator', () => {
     const mounted = mountBrowser(undefined, { refreshShortcut: { id: 'page.refresh' as never,
       label: 'Refresh', aliases: [], binding: null, keys: ['Ctrl', 'R'], aria: 'Control+R',
@@ -133,10 +159,16 @@ describe('BrowserBody', () => {
     fireEvent.submit(input.closest('form')!)
     await waitFor(() => { expect(mounted.view.getByRole('alert').textContent).toBe(ru['error.protocol']) })
     expect(input).toHaveProperty('value', 'javascript:alert(1)')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe(mounted.view.getByRole('alert').id)
     expect(mounted.view.container.querySelector('iframe')).toBeNull()
     fireEvent.change(input, { target: { value: 'file:///work/index.html' } })
     fireEvent.submit(input.closest('form')!)
     expect(mounted.view.getByRole('alert').textContent).toBe(ru['error.protocol'])
+    fireEvent.change(input, { target: { value: 'https://example.com/' } })
+    fireEvent.submit(input.closest('form')!)
+    await waitFor(() => { expect(input.getAttribute('aria-invalid')).toBeNull() })
+    expect(input.getAttribute('aria-describedby')).toBeNull()
   })
 
   it('renders HTTPS in the fixed sandbox and follows controller history', async () => {
@@ -156,11 +188,17 @@ describe('BrowserBody', () => {
     const protectedMark = disableSandbox.querySelector('svg path:last-child')?.getAttribute('d')
     fireEvent.click(disableSandbox)
     await waitFor(() => { expect(mounted.view.container.querySelector('iframe')?.getAttribute('sandbox')).toBeNull() })
-    expect(mounted.view.getByRole('status').textContent).toBe(ru['sandbox.warning'])
+    const warning = mounted.view.getByText(ru['sandbox.warning']).closest('[role="status"]')
+    expect(warning).not.toBeNull()
     const enableSandbox = mounted.view.getByRole('button', { name: ru['sandbox.enable'] })
+    expect(enableSandbox).toBe(disableSandbox)
+    expect(enableSandbox.getAttribute('aria-pressed')).toBe('true')
+    expect(enableSandbox.getAttribute('aria-describedby')).toBe(warning?.id)
     expect(enableSandbox.querySelector('svg path:last-child')?.getAttribute('d')).not.toBe(protectedMark)
     fireEvent.click(enableSandbox)
     await waitFor(() => { expect(mounted.view.container.querySelector('iframe')?.getAttribute('sandbox')).toBe(WEB_BROWSER_SANDBOX) })
+    expect(enableSandbox.getAttribute('aria-pressed')).toBe('false')
+    expect(enableSandbox.getAttribute('aria-describedby')).toBeNull()
     expect(mounted.view.getByRole('button', { name: ru['sandbox.disable'] }).querySelector('svg path:last-child')?.getAttribute('d')).toBe(protectedMark)
 
     fireEvent.change(input, { target: { value: 'https://example.com/two' } })
@@ -204,6 +242,8 @@ describe('BrowserBody', () => {
     fireEvent.load(frame)
     expect(mounted.store.getSnapshot().byTab[TAB]?.navigation).toEqual({ status: 'unknown', revision })
     expect(mounted.view.getByText(ru['address.changed'])).toBeDefined()
+    const description = mounted.view.getByText(ru['address.unknown'])
+    expect(input.getAttribute('aria-describedby')).toBe(description.id)
     expect(mounted.view.getByRole('button', { name: ru.back })).toHaveProperty('disabled', true)
     expect(mounted.view.getByRole('button', { name: ru.forward })).toHaveProperty('disabled', true)
     expect(mounted.view.getByRole('button', { name: ru.external })).toHaveProperty('disabled', true)
@@ -213,6 +253,7 @@ describe('BrowserBody', () => {
 
     fireEvent.click(mounted.view.getByRole('button', { name: ru.reload }))
     expect(mounted.store.getSnapshot().byTab[TAB]?.navigation).toEqual({ status: 'loading', revision: revision + 1 })
+    expect(input.getAttribute('aria-describedby')).toBeNull()
   })
 
   it('shows a best-effort iframe error notice until the next controlled load', async () => {
@@ -226,6 +267,7 @@ describe('BrowserBody', () => {
     fireEvent.error(failedFrame)
     expect(mounted.injected.keyedHooks.browserState(TAB)?.getSnapshot().frame.error).toBeDefined()
     await waitFor(() => { expect(mounted.view.getByText(ru['load.failed'])).toBeDefined() })
+    expect(mounted.view.queryByRole('status', { name: ru.loading })).toBeNull()
     fireEvent.click(mounted.view.getByRole('button', { name: ru.reload }))
     await waitFor(() => { expect(mounted.view.queryByText(ru['load.failed'])).toBeNull() })
     fireEvent.error(failedFrame)

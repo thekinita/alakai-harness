@@ -12,7 +12,7 @@ import {
   type SessionSeq as SessionSeqType,
 } from '@alakai-harness/alakai-session'
 import {
-  eventLines, generationLogFilename, projectKey, toHeaderLine,
+  eventLines, generationLogFilename, toHeaderLine,
 } from '@alakai-harness/alakai-session-persistence-jsonl/src/format.ts'
 import { projectionCacheDomainSpec } from '@alakai-harness/alakai-session-projection-cache'
 import { scheduleDomain } from '@alakai-harness/alakai-schedule'
@@ -57,6 +57,7 @@ export const VFS_EXAMPLE_SCHEDULE_IDS = {
 } as const
 
 const WORKSPACE = '/alakai/workspace'
+const WORKSPACE_ID = 'c5b09d08-abdb-4800-8373-2dbec83d18e3'
 const CREATED_AT = 1_787_472_000_000
 const HISTORICAL_TURNS = 28
 
@@ -600,7 +601,7 @@ function header(
       version: SESSION_FORMAT_VERSION,
       id,
       createdAt,
-      cwd: WORKSPACE,
+      cwd: child === undefined ? WORKSPACE : '/dsh/workspace',
       isSeeded: child?.seedLength !== undefined,
       delegationDepth: child === undefined ? 0 : 1,
       agentPreset: 'standard',
@@ -686,7 +687,7 @@ function scheduleTasks(): Readonly<Record<string, unknown>> {
 export function buildVfsExampleFiles(): ReadonlyMap<string, string> {
   const main = mainLog()
   const spacing = spacingLog()
-  const project = projectKey(WORKSPACE)
+  const project = '--dsh-workspace--'
   const sessionPath = (id: string): string =>
     `home/sessions/${project}/${id}/${generationLogFilename(SESSION_FORMAT_VERSION, 'none')}`
   const scheduleFile = `home/storages/${scheduleDomain.name}.json`
@@ -722,12 +723,34 @@ export function buildVfsExampleFiles(): ReadonlyMap<string, string> {
       },
     },
   }, null, 2)}\n`
+  const workspace = `${JSON.stringify({
+    unit: { name: 'workspace', version: 2 },
+    global: {
+      initialized: true,
+      defaultWorkspaceId: WORKSPACE_ID,
+      workspaceIds: [WORKSPACE_ID],
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+    },
+    tables: {
+      workspaces: {
+        [WORKSPACE_ID]: {
+          path: WORKSPACE,
+          title: 'Preview Workspace',
+          sessionIds: [VFS_EXAMPLE_SESSION_IDS.main, VFS_EXAMPLE_SESSION_IDS.spacing],
+          createdAt: new Date(CREATED_AT).toISOString(),
+          updatedAt: new Date(CREATED_AT).toISOString(),
+        },
+      },
+    },
+  }, null, 2)}\n`
   return new Map([
     ['workspace/PREVIEW.md', PREVIEW_GUIDE],
     ['workspace/src/preview.ts', PREVIEW_SOURCE],
     ['workspace/data/tasks.json', TASKS],
     ['workspace/.agents/skills/preview-tour/SKILL.md', SKILL],
     ['home/storages/session_projcache.json', projectionCache],
+    ['home/storages/workspace.json', workspace],
     [sessionPath(VFS_EXAMPLE_SESSION_IDS.main), renderLog(
       header(VFS_EXAMPLE_SESSION_IDS.main, CREATED_AT),
       main.events,

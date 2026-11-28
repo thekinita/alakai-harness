@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot, writeComposerDraft } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot, writeComposerDraft , openPluginManager } from './support.ts'
 
 const BUNDLE_DIR = fileURLToPath(new URL('../../../packages/experimental/badge-skill-bundle', import.meta.url))
 const BUNDLE = '@alakai-harness/alakai-experimental-badge-skill-bundle'
@@ -24,7 +24,10 @@ describe('web e2e: the slash menu follows plugin switches', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ profile: { packages: [{ dir: BUNDLE_DIR }] } })
+    scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      profile: { packages: [{ dir: BUNDLE_DIR }] },
+    })
     // The scaffold pins the skill-filesystem harness home inside its temporary world.
     const directory = join(scaffold.workspaceCwd, '.alakai-home', 'skills', GLOBAL_SKILL)
     await mkdir(directory, { recursive: true })
@@ -45,7 +48,7 @@ describe('web e2e: the slash menu follows plugin switches', () => {
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
     await plugins.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await plugins.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openPluginManager(plugins, 'en')
     const panel = plugins.locator('[data-plugin-panel]')
     await panel.getByRole('button', { name: 'More', exact: true }).click()
     toggle = panel.locator(`[data-plugin-package="${BUNDLE}"]`).getByRole('switch')

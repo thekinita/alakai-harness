@@ -51,3 +51,32 @@ it('keeps disabled controls out of the query and permits refresh only while reta
   act(() => { view.result.current.refresh() })
   expect(query).toHaveBeenCalledOnce()
 })
+
+it('publishes rejected reads as failures and recovers through a shared refresh', async () => {
+  const query = vi.fn<(
+    target: string, signal: AbortSignal,
+  ) => Promise<readonly SessionWorkspacePathApplication[] | null>>()
+    .mockRejectedValueOnce(new Error('Host disconnected'))
+    .mockResolvedValueOnce(music)
+  const first = renderHook(() => useFileApplications('/file.mp3', query, true))
+  const second = renderHook(() => useFileApplications('/file.mp3', query, true))
+  await act(async () => {})
+  expect(first.result.current).toMatchObject({ apps: [], loading: false, failed: true })
+  expect(second.result.current.failed).toBe(true)
+  await act(async () => { first.result.current.refresh() })
+  expect(first.result.current).toMatchObject({ apps: music, loading: false, failed: false })
+  expect(second.result.current.apps).toBe(first.result.current.apps)
+})
+
+it('ignores a rejected query after a newer refresh has succeeded', async () => {
+  const old = Promise.withResolvers<readonly SessionWorkspacePathApplication[] | null>()
+  const query = vi.fn<(
+    target: string, signal: AbortSignal,
+  ) => Promise<readonly SessionWorkspacePathApplication[] | null>>()
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce(music)
+  const view = renderHook(() => useFileApplications('/file.mp3', query, true))
+  await act(async () => { view.result.current.refresh() })
+  await act(async () => { old.reject(new Error('Superseded request disconnected')) })
+  expect(view.result.current).toMatchObject({ apps: music, loading: false, failed: false })
+})

@@ -75,7 +75,7 @@
 
 - Viewer: Code
 - Initial reading indicator: true
-- Loading feedback: centered 28px spinner with "Rendering document..."
+- Loading feedback: centered 28px spinner named "Rendering document..."
 - Lines: 64 -> 65
 - Prefix retained: true
 - Tail: const tail = "CODE_TAIL";

@@ -46,7 +46,6 @@
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
     "@alakai-harness/alakai-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",

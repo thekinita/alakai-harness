@@ -43,6 +43,7 @@ it('reads the document of the request in the active language and renders its Mar
   set(detailKey(REQUEST, 'en'), { status: 'ready', detail: { status: 'found', origin: 'readme', markdown: '# Alpha\n\n![shot](img/shot.png) [guide](docs/guide.md)', document: DOCUMENT } })
   expect(screen.queryByRole('heading', { name: en.detailTitle })).toBeNull()
   expect(screen.getByRole('heading', { name: 'Alpha' })).toBeTruthy()
+  expect(screen.getByText(en.detailOriginPackage)).toBeTruthy()
   expect(screen.getByRole('img', { name: 'shot' }).getAttribute('src')).toBe('https://dsh.example/api/plugin-market/detail-file?document=doc&path=img/shot.png')
   // Relative links stay text.
   expect(screen.queryByRole('link', { name: 'guide' })).toBeNull()
@@ -51,6 +52,11 @@ it('reads the document of the request in the active language and renders its Mar
   expect(face.loadDetail).toHaveBeenLastCalledWith(REQUEST, 'ru')
   view.rerender(<PluginDetailSection request={REQUEST} t={translator(ru)} {...face} />)
   expect(face.loadDetail).toHaveBeenCalledTimes(2)
+  set(detailKey(REQUEST, 'ru'), { status: 'ready', detail: { status: 'found', origin: 'repository', markdown: '# Alpha', document: DOCUMENT } })
+  expect(screen.getByText(ru.detailOriginRepository)).toBeTruthy()
+  expect(screen.queryByText(en.detailOriginPackage)).toBeNull()
+  set(detailKey(REQUEST, 'ru'), { status: 'ready', detail: { status: 'found', origin: 'locale', markdown: '# Альфа', document: DOCUMENT } })
+  expect(screen.getByText(ru.detailOriginLocale)).toBeTruthy()
   // A read the controller forgot starts again; a settled one does not.
   set(detailKey(REQUEST, 'ru'), { status: 'ready', detail: { status: 'none' } })
   act(() => { forget() })
@@ -64,7 +70,7 @@ it('renders nothing without a document, and a reason with a retry when the read 
   expect(view.container.innerHTML).toBe('')
   const reasons = [
     ['too-large', en.detailTooLarge], ['network', en.detailNetwork], ['denied', en.detailDenied],
-    ['invalid', en.detailInvalid], ['other', en.detailFailed],
+    ['git-unavailable', en.detailGitUnavailable], ['invalid', en.detailInvalid], ['other', en.detailFailed],
   ] as const
   for (const [failure, text] of reasons) {
     set(key, { status: 'error', failure })

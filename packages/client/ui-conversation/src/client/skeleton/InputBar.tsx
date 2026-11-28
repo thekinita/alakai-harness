@@ -38,6 +38,7 @@ import { resolveSubmitMode } from '../input/submission-policy.ts'
 import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { isImageMediaType } from '../service.ts'
 import { ContextMeter } from './ContextMeter.tsx'
+import { ProjectImagePicker } from './ProjectImagePicker.tsx'
 import { observeControlRow } from './control-row-layout.ts'
 import css from './InputBar.module.css'
 
@@ -45,12 +46,12 @@ export type InputBarProps = ComposerBarProps
 
 export const InputBar = memo(function InputBar({
   useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
-  retryFileUpload,
+  retryFileUpload, listProjectDirectory, addProjectImage,
   toggleCommandMenu, stop, retry, t,
   renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess,
   useProjection, sessionId, variant, disabled: inert = false, blocked,
-  workspacePickerOpen = false, onRequestWorkspace,
+  workspacePickerOpen = false, onRequestWorkspace, onStartDraft,
   placeholder, accessory,
 }: InputBarProps) {
   const input = useInput(s => s)
@@ -63,6 +64,7 @@ export const InputBar = memo(function InputBar({
   const promptDenied = useAccess('session/prompt') === false
   const cancelDenied = useAccess('session/cancel') === false
   const uploadDenied = useAccess('fileUploads/upload') === false
+  const projectListingDenied = useAccess('workspaceFiles/list') === false
   const stopAction = cancelDenied ? undefined : stop
   void useLexicon // hook seat stays bound by the inject compartment; text-ref decoration rides the shell's editor transforms
   const commandMenuOpen = useMenuLauncher(source => source === 'command')
@@ -115,21 +117,20 @@ export const InputBar = memo(function InputBar({
   // The deployment's image-intake limits (absent while no attachment service
   // is composed — the pre-check below then defers entirely to the host).
   const imageLimits = useProjection('imageLimits')
+  const projectImagesOnly = useProjection('sessionListMetadata', metadata => metadata?.executionMode === 'strict')
+    || imageLimits?.projectImagesOnly === true
   // Enter while uploads hold the send explains the first failed draft; a Host refusal names its reason.
   const failedUpload = attachments.map(attachment => uploads[attachment.id]).find(upload => upload?.status === 'error')
   const uploadsHeldText = failedUpload?.status !== 'error'
     ? t('file.stillUploading')
     : failedUpload.reason === undefined ? t('file.uploadFailed') : attachmentErrorText(t, failedUpload.reason, imageLimits)
-  // Prompt failures are ordinary failures (no create/attach transaction exists
-  // anymore): the toast announces promptError, the draft stays in the machine,
-  // and the user resubmits. A remount over a session whose machine still holds
-  // an unresolved promptError deliberately re-announces it once — the failure
-  // is still pending, and a transient banner is its only surface. Attachment
-  // rejections show product copy keyed by the wire reason — whichever domain
-  // refused them. Writer contention has localized recovery guidance; other
-  // failures retain the diagnostic message and code.
+  const scopeRefusalCode = promptError?.error.code
+  const scopeRefusal = scopeRefusalCode === 'session/isolation-unavailable'
+    ? t('error.sessionIsolationUnavailable')
+    : scopeRefusalCode === 'session/placement-unavailable' ? t('error.sessionPlacementUnavailable') : undefined
+  // Scope failures remain visible beside the draft while the Host refusal is current.
   useEffect(() => {
-    if (promptError === null) return
+    if (promptError === null || scopeRefusal !== undefined) return
     const { error } = promptError
     if (error.code === 'session/writer-held') {
       showToast(t('error.sessionInUse'))
@@ -138,11 +139,12 @@ export const InputBar = memo(function InputBar({
     showToast(error.code === 'session/attachment-invalid' || error.code === 'subagent/attachment-invalid'
       ? attachmentErrorText(t, error.details.reason, imageLimits)
       : `${error.message} (${error.code})`)
-  }, [promptError, showToast, t, imageLimits])
+  }, [promptError, scopeRefusal, showToast, t, imageLimits])
   useEffect(() => {
     if (notice?.level === 'error') showToast(notice.text)
   }, [notice, showToast])
   const rowRef = useRef<HTMLDivElement | null>(null)
+  const commandButtonRef = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
     const row = rowRef.current
     if (row === null) return
@@ -166,7 +168,8 @@ export const InputBar = memo(function InputBar({
   // existing picker trigger. Message controls stay locked until a Session
   // exists; the trigger itself is read-only rather than disabled so pointer
   // and keyboard users can reach the recovery action.
-  const workspaceTrigger = inert && !removed && onRequestWorkspace !== undefined
+  const activateWorkspace = onStartDraft ?? onRequestWorkspace
+  const workspaceTrigger = inert && !removed && activateWorkspace !== undefined
   const editorDisabled = removed || (locked && !workspaceTrigger)
   const editable = live && !locked && !machineBusy
   const steeringAvailable = subagent === null || subagent.address.mode === 'continuable'
@@ -245,6 +248,10 @@ export const InputBar = memo(function InputBar({
   // The host enforces the same image limits at submit for callers that bypass
   // this composer.
   const intakeFiles = useCallback((files: readonly File[], directories?: ReadonlySet<File>): void => {
+    if (projectImagesOnly) {
+      if (files.length > 0) showToast(t('image.projectUnavailable'))
+      return
+    }
     if (uploadDenied || locked || machineBusy || (subagent !== null && !continuable)
       || addFiles === undefined || files.length === 0) return
     const rejected = ((): string | null => {
@@ -272,9 +279,21 @@ export const InputBar = memo(function InputBar({
       return addFiles(files, directories)
     })()
     if (rejected !== null) showToast(rejected)
-  }, [uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, showToast, t])
+  }, [projectImagesOnly, uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, showToast, t])
 
-  const canAcceptDrop = !uploadDenied && (subagent === null || continuable) && !locked && !machineBusy && addFiles !== undefined
+  const canAcceptDrop = !projectImagesOnly && !uploadDenied && (subagent === null || continuable)
+    && !locked && !machineBusy && addFiles !== undefined
+  const [pickerSession, setPickerSession] = useState<typeof sessionId>()
+  const canPickProjectImage = projectImagesOnly && sessionId !== undefined && subagent === null
+    && !promptDenied && !projectListingDenied && !locked && !machineBusy
+    && listProjectDirectory !== undefined && addProjectImage !== undefined
+  useEffect(() => {
+    if (!canPickProjectImage || pickerSession !== sessionId) setPickerSession(undefined)
+  }, [canPickProjectImage, pickerSession, sessionId])
+  const closeProjectPicker = (): void => {
+    setPickerSession(undefined)
+    if (commandButtonRef.current !== null) focusWithoutRing(commandButtonRef.current)
+  }
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onPickFiles = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -289,10 +308,12 @@ export const InputBar = memo(function InputBar({
   const gate = useRef({
     locked, machineBusy, canSteerQueue, running, steeringAvailable, busyEnter,
     intakeFiles, uploadsPending, uploadsHeldText, showToast, canAcceptDrop,
+    openProjectImagePicker: canPickProjectImage ? () => { setPickerSession(sessionId) } : undefined,
   })
   gate.current = {
     locked, machineBusy, canSteerQueue, running, steeringAvailable, busyEnter,
     intakeFiles, uploadsPending, uploadsHeldText, showToast, canAcceptDrop,
+    openProjectImagePicker: canPickProjectImage ? () => { setPickerSession(sessionId) } : undefined,
   }
 
   useEffect(() => {
@@ -348,7 +369,7 @@ export const InputBar = memo(function InputBar({
     if (!workspaceTrigger) return
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      onRequestWorkspace()
+      activateWorkspace()
     }
   }
 
@@ -434,7 +455,9 @@ export const InputBar = memo(function InputBar({
           onDone={dismissToast}
         />
       )}
-      {notice?.level === 'info' && (
+      {scopeRefusal !== undefined ? (
+        <div className={css.notice} data-scope-refusal role="alert">{scopeRefusal}</div>
+      ) : notice?.level === 'info' && (
         <div className={css.notice} role="status">
           {notice.text}
         </div>
@@ -449,7 +472,7 @@ export const InputBar = memo(function InputBar({
         tabIndex={-1}
         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
-        onClick={workspaceTrigger ? onRequestWorkspace : undefined}
+        onClick={workspaceTrigger ? activateWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
         onMouseDown={onCardMouseDown}
       >
@@ -461,7 +484,11 @@ export const InputBar = memo(function InputBar({
           attachments,
           canAcceptDrop,
           onAddFiles: intakeFiles,
-          onRemoveAttachment: (id) => { removeAttachment?.(id) },
+          onRemoveAttachment: (id) => {
+            if (removeAttachment === undefined) return
+            removeAttachment(id)
+            if (editable && editor !== null) focusDraftEditor(editor, revealSelection)
+          },
           uploads,
           onRetryFile: (id) => { retryFileUpload?.(id) },
           uploadFailureText: reason => attachmentErrorText(t, reason, imageLimits),
@@ -483,9 +510,9 @@ export const InputBar = memo(function InputBar({
           editorDisabled={editorDisabled}
           phase={input?.phase ?? 'inert'}
           placeholderText={placeholderText}
-          ariaLabel={workspaceTrigger ? t('hero.chooseWorkspace') : placeholderText}
+          ariaLabel={workspaceTrigger && onStartDraft === undefined ? t('hero.chooseWorkspace') : placeholderText}
           workspaceTrigger={workspaceTrigger}
-          workspacePickerOpen={workspacePickerOpen}
+          workspacePickerOpen={onStartDraft === undefined ? workspacePickerOpen : undefined}
           onWorkspaceKeyDown={onWorkspaceKeyDown}
           hint={hint}
           showPlaceholder={draft === '' && attachments.length === 0 && !claimActive}
@@ -494,6 +521,7 @@ export const InputBar = memo(function InputBar({
           <div className={css.tools} hidden={activity}>
             <Tooltip label={t('input.commands')} side="top" delayMs={500} portal>
               <button
+                ref={commandButtonRef}
                 type="button"
                 className={css.add}
                 aria-label={t('input.commands')}
@@ -582,6 +610,17 @@ export const InputBar = memo(function InputBar({
           </div>
         </div>
       </div>
+      {pickerSession !== undefined && pickerSession === sessionId && canPickProjectImage && imageLimits !== undefined && (
+        <ProjectImagePicker list={listProjectDirectory} mediaTypes={imageLimits.mediaTypes} onClose={closeProjectPicker} t={t}
+          onPick={(image) => {
+            const count = attachments.filter(item => item.kind === 'project-image').length
+            if (count >= imageLimits.maxImagesPerMessage) {
+              showToast(t('image.tooMany', { count: imageLimits.maxImagesPerMessage }))
+              return false
+            }
+            return addProjectImage(image)
+          }} />
+      )}
       <div className={css.dock} data-composer-dock>
         {variant === 'composer' && input !== undefined && sessionId !== undefined
           ? renderSlot('conversation.composer.dock', {})

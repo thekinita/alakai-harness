@@ -1,78 +1,78 @@
-- dialog "快捷键":
+- dialog "Сочетания клавиш":
   - banner:
-    - heading "快捷键" [level=2]
-    - button "关闭快捷键"
-  - search "搜索快捷键":
-    - searchbox "搜索快捷键"
-  - region "应用操作":
+    - heading "Сочетания клавиш" [level=2]
+    - button "Закрыть сочетания клавиш"
+  - search "Поиск ярлыков":
+    - searchbox "Поиск ярлыков"
+  - region "Приложение":
     - list:
       - listitem:
-        - button "修改快捷键速查快捷键"
-        - text: 快捷键速查 ⌘ /
+        - button "Изменить ярлык для Открытие сочетаний клавиш"
+        - text: Открытие сочетаний клавиш ⌘ /
       - listitem:
-        - button "修改新会话快捷键"
-        - text: 新会话 ⌥ ⌘ N
+        - button "Изменить ярлык для Новая сессия"
+        - text: Новая сессия ⌥ ⌘ N
       - listitem:
-        - button "修改展开／收起左侧栏快捷键"
-        - text: 展开／收起左侧栏 ⌥ ⌘ B
+        - button "Изменить ярлык для Переключить левую боковую панель"
+        - text: Переключить левую боковую панель ⌥ ⌘ B
       - listitem:
-        - button "修改搜索会话快捷键"
-        - text: 搜索会话 ⌥ ⌘ K
+        - button "Изменить ярлык для Поиск сеансов"
+        - text: Поиск сеансов ⌥ ⌘ K
       - listitem:
-        - button "修改添加工作区快捷键"
-        - text: 添加工作区 ⌥ ⌘ O
+        - button "Изменить ярлык для Добавить рабочую область"
+        - text: Добавить рабочую область ⌥ ⌘ O
       - listitem:
-        - button "修改重命名会话快捷键"
-        - text: 重命名会话 ⌥ ⌘ G
+        - button "Изменить ярлык для Переименовать сеанс"
+        - text: Переименовать сеанс ⌥ ⌘ G
       - listitem:
-        - button "修改分叉会话快捷键"
-        - text: 分叉会话 ⇧ ⌘ F
+        - button "Изменить ярлык для Создать ответвление сеанса"
+        - text: Создать ответвление сеанса ⇧ ⌘ F
       - listitem:
-        - button "修改归档会话快捷键"
-        - text: 归档会话 ⌥ ⌘ A
+        - button "Изменить ярлык для Архив сеанса"
+        - text: Архив сеанса ⌥ ⌘ A
       - listitem:
-        - button "修改打开设置快捷键"
-        - text: 打开设置 ⌥ ⌘ ,
+        - button "Изменить ярлык для Открыть настройки"
+        - text: Открыть настройки ⌥ ⌘ ,
       - listitem:
-        - button "修改展开／收起右侧栏快捷键"
-        - text: 展开／收起右侧栏 ⇧ ⌘ B
+        - button "Изменить ярлык для Переключить правую боковую панель"
+        - text: Переключить правую боковую панель ⇧ ⌘ B
       - listitem:
-        - button "修改工作区文件快捷键"
-        - text: 工作区文件 ⌥ ⌘ P
+        - button "Изменить ярлык для Файлы рабочей области"
+        - text: Файлы рабочей области ⌥ ⌘ P
       - listitem:
-        - button "修改新建终端快捷键"
-        - text: "新建终端 ⌃ `"
+        - button "Изменить ярлык для Новый терминал"
+        - text: "Новый терминал ⌃ `"
       - listitem:
-        - button "修改分栏快捷键"
-        - text: 分栏 ⌘ \
+        - button "Изменить ярлык для Сплит"
+        - text: Сплит ⌘ \
       - listitem:
-        - button "修改面板全屏／退出全屏快捷键"
-        - text: 面板全屏／退出全屏 ⌥ ⌘ Enter
+        - button "Изменить ярлык для Переключить панель в полноэкранный режим"
+        - text: Переключить панель в полноэкранный режим ⌥ ⌘ Enter
       - listitem:
-        - button "修改刷新当前页面快捷键"
-        - text: 刷新当前页面 暂无快捷键
+        - button "Изменить ярлык для Обновить текущую страницу"
+        - text: Обновить текущую страницу Нет ярлыка
       - listitem:
-        - button "修改关闭当前页面／窗口快捷键"
-        - text: 关闭当前页面／窗口 ⌥ ⌘ W
-  - region "消息输入":
-    - heading "消息输入" [level=3]
+        - button "Изменить ярлык для Закрыть текущую страницу или окно"
+        - text: Закрыть текущую страницу или окно ⌥ ⌘ W
+  - region "Ввод сообщения":
+    - heading "Ввод сообщения" [level=3]
     - list:
-      - listitem: 使用互补的 Queue／Steer 方式 ⌘ Enter
-      - listitem: 打开引用菜单 @
-      - listitem: 换行 ⇧ Enter
-      - listitem: 发送消息 Enter
-      - listitem: 打开命令菜单 /
-      - listitem: 停止生成 Esc Esc
-  - region "菜单与弹层":
-    - heading "菜单与弹层" [level=3]
+      - listitem: "Использовать альтернативное действие: поставить в очередь или направить ⌘ Enter"
+      - listitem: Открыть справочное меню @
+      - listitem: Новая линия ⇧ Enter
+      - listitem: Отправить сообщение Enter
+      - listitem: Открыть командное меню /
+      - listitem: Остановить генерацию Esc Esc
+  - region "Меню и диалоги":
+    - heading "Меню и диалоги" [level=3]
     - list:
-      - listitem: 关闭菜单或顶层弹窗 Esc
-      - listitem: 移动菜单选择 ↑ ↓
-      - listitem: 选择菜单项 Enter
-  - region "审批区域":
-    - heading "审批区域" [level=3]
+      - listitem: Закрыть меню или верхний диалог Esc
+      - listitem: Переместить выбор меню ↑ ↓
+      - listitem: Выберите пункт меню Enter
+  - region "Область утверждения":
+    - heading "Область утверждения" [level=3]
     - list:
-      - listitem: 允许 Enter
-      - listitem: 拒绝 Esc
+      - listitem: Разрешить Enter
+      - listitem: Отклонить Esc
   - contentinfo:
-    - button "恢复全部默认" [disabled]
+    - button "Восстановить все настройки по умолчанию" [disabled]

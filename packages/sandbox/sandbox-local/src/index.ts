@@ -36,10 +36,12 @@ import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { SandboxProvider, SandboxUnavailableError, SandboxUnsupportedPolicyError, canonicalPath } from '@alakai-harness/alakai-sandbox'
 import type { ConfinedArgv, ConfinedSandboxMode, RunnerFailureRule, SandboxEnforcement, SandboxPolicy } from '@alakai-harness/alakai-sandbox'
+import type { WindowsProcessContainerRequest, WindowsProcessContainerResult } from '@alakai-harness/alakai-sandbox'
 import type { SessionId } from '@alakai-harness/alakai-session'
 import { AclWriteGrant, assertTempRootOutsideWorkspace, registerAclDiagnosisSkill, tempWriteSid, workspaceWriteSid } from '@alakai-harness/alakai-sandbox-windows-acl'
 import { assertNever } from '@alakai-harness/alakai-util-values'
 import { bwrapProfileArgs, landlockProfileArgs, seatbeltProfileArgs } from './profiles.ts'
+import { runWindowsMxc } from './windows-mxc.ts'
 
 /** Plugin config. All optional — `static Config` supplies the defaults. */
 export interface Config {
@@ -250,6 +252,12 @@ const RUNNER_FAILURE_RULES = {
  * else.
  */
 export class LocalSandboxProvider extends SandboxProvider {
+  override runWindowsProcessContainer(
+    request: WindowsProcessContainerRequest, signal: AbortSignal,
+  ): Promise<WindowsProcessContainerResult> {
+    return runWindowsMxc(request, signal)
+  }
+
   // Inline schema call: the config catalog walks `static Config` statically.
   static Config: z<Config> = z.object({
     runnerCommand: z.array(z.string()).default([]),

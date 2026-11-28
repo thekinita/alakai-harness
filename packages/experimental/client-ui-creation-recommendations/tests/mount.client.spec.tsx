@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The body registers into the shared card registry with its copy and leaves both on unload. */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { ToolCallId } from '@alakai-harness/alakai-llm/brand'
@@ -28,9 +28,20 @@ it('registers the page body and its copy for the plugin lifetime', async () => {
   expect(descriptor).toMatchObject({ action: 'create_personalized_page', locale: 'creationRecommendations' })
   expect(locale.bind('creationRecommendations')('heading')).toBe('Personalized pages')
   const t = locale.bind('creationRecommendations')
-  render(<descriptor.Body proposal={{ callId: ToolCallId('card'), turn: 1, action: 'create_personalized_page', title: 'Counter', brief: 'Keep count.',
-    details: { slot: 'page' } }} decision={undefined} sessionId={SessionId('session')} summary={null} Folded={FoldedText} act={vi.fn()} t={t} />)
+  const act = vi.fn()
+  const card = (callId = 'card', sessionId = 'session') => <descriptor.Body proposal={{ callId: ToolCallId(callId), turn: 1, action: 'create_personalized_page', title: 'Counter', brief: 'Keep count.',
+    details: { slot: 'page' } }} decision={undefined} sessionId={SessionId(sessionId)} summary={null} Folded={FoldedText} act={act} t={t} />
+  const view = render(card())
   expect(screen.getByRole('note').textContent).toContain(en.creationCost)
+  for (const [callId, sessionId] of [['next-card', 'session'], ['next-card', 'next-session']]) {
+    fireEvent.click(screen.getByRole('button', { name: 'Add to: Session tab' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Write your own/ }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'A private placement draft' } })
+    view.rerender(card(callId, sessionId))
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to: Session tab' })).toBeTruthy()
+  }
+  expect(act).not.toHaveBeenCalled()
   await fiber.dispose()
   expect(unregister).toHaveBeenCalledOnce()
   expect(locale.bind('creationRecommendations')('heading')).toBe('heading')

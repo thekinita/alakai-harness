@@ -64,7 +64,7 @@ describe('UI renderer plugin', () => {
     expect(el.querySelector('[data-testid="root-probe"]')).toBeTruthy()
   })
 
-  it('hydrates the boot page before switching to the assembled application', async () => {
+  it('keeps the boot page intact until a valid app commits and restores it when the renderer unmounts', async () => {
     const { ctx, slots } = await bench()
     slots.register({ name: 'root' }, () => <div data-testid="root-probe" />)
     const el = container()
@@ -74,14 +74,33 @@ describe('UI renderer plugin', () => {
     observer.observe(el, { childList: true, subtree: true })
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    act(() => { mounted.push(ctx.get('uiRenderer')!.mount(el)) })
+    let dispose = (): void => {}
+    act(() => { dispose = ctx.get('uiRenderer')!.mount(el) })
 
     const records = observer.takeRecords()
     observer.disconnect()
     expect(error).not.toHaveBeenCalled()
     error.mockRestore()
-    expect(el.querySelector('[data-testid="root-probe"]')).toBeTruthy()
+    expect(el.querySelector('[data-alakai-application] [data-testid="root-probe"]')).toBeTruthy()
+    expect(el.querySelector('[data-alakai-boot]')).toBeNull()
     expect(records.some(record => record.target === boot)).toBe(false)
+    act(() => { dispose() })
+    expect(el.firstElementChild).toBe(boot)
+    expect(el.querySelector('[data-alakai-application]')).toBeNull()
+  })
+
+  it('keeps the framework-free page when root Slot rendering crashes', async () => {
+    const { ctx, slots } = await bench()
+    slots.register({ name: 'root' }, () => { throw new Error('root crashed') })
+    const el = container()
+    el.innerHTML = '<div data-alakai-boot="">Loading plugins…</div>'
+    const boot = el.firstElementChild
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(() => act(() => { ctx.uiRenderer.mount(el) })).toThrow('application frame did not render')
+
+    expect(el.firstElementChild).toBe(boot)
+    expect(el.querySelector('[data-alakai-application]')).toBeNull()
   })
 
   it('returns an unmount disposer', async () => {

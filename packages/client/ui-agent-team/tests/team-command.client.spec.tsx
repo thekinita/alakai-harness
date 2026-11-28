@@ -36,7 +36,7 @@ describe.each([
     const view = render(<TeamCommandRow node={node} t={t} />)
     expect(view.getByText(dictionary['command.title'])).toBeTruthy()
     expect(view.getByText(text)).toBeTruthy()
-    expect(view.queryByRole('button')).toBeNull()
+    expect(view.getByRole('button', { expanded: false })).toBeTruthy()
     expect(view.container.querySelector('[data-team-command]')?.getAttribute('data-state')).toBe('ok')
     expect(JSON.stringify(node)).toBe(original)
   })
@@ -82,6 +82,20 @@ it('keeps a long single-line failure expandable', () => {
   const view = render(<TeamCommandRow node={command('off', { kind: 'error', text: raw })} t={makeTranslate(en)} />)
   fireEvent.click(view.getByRole('button', { expanded: false }))
   expect(view.container.querySelector('pre')?.textContent).toBe(raw)
+})
+
+it.each([en, ru])('keeps a long single-line success available through keyboard disclosure', (dictionary) => {
+  const raw = 'Recorded teamwork result '.repeat(30)
+  const node = command('status', { kind: 'success', text: raw })
+  const original = JSON.stringify(node)
+  const view = render(<TeamCommandRow node={node} t={makeTranslate(dictionary)} />)
+  const disclosure = view.getByRole('button', { expanded: false })
+  fireEvent.keyDown(disclosure, { key: 'Enter' })
+  expect(disclosure.getAttribute('aria-expanded')).toBe('true')
+  expect(view.container.querySelector('pre')?.textContent).toBe(raw)
+  fireEvent.keyDown(disclosure, { key: ' ' })
+  expect(view.container.querySelector('pre')).toBeNull()
+  expect(JSON.stringify(node)).toBe(original)
 })
 
 it.each(['success', 'error'] as const)('relocalizes the title without rewriting expanded %s output', (kind) => {

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { compareOrRefreshGolden, launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { experimentalBundleDescription } from './support.ts'
+import { experimentalBundleDescription , openPluginManager } from './support.ts'
 
 const bundle = fileURLToPath(new URL('../../../packages/experimental/inspector-profile', import.meta.url))
 const fixture = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
@@ -87,14 +87,14 @@ it('toggles bottom DevTools from the page and iframe without a selected Session'
 
 it.each([
   {
-    locale: 'ru-RU', file: 'ru', plugins: '插件', open: 'Посмотреть Инструменты разработчика', bundle: 'Инструменты разработчика',
+    locale: 'ru-RU', file: 'ru', open: 'Посмотреть Инструменты разработчика', bundle: 'Инструменты разработчика',
     description: experimentalBundleDescription('inspector-profile', 'ru'),
     inspector: 'NodeJS инспектор', inspectorDescription: 'Нажмите Ctrl/Cmd+Shift+. чтобы открыть Chrome DevTools на нижней панели для разработки и отладки.',
     session: 'Журнал сеанса', sessionDescription: 'Включите анализ необработанных данных текущего сеанса и сгруппированных сообщений чата на боковой панели сеанса.',
     openSidebar: 'Открыть правую боковую панель', sidebarDescription: 'Анализируйте необработанные журналы и сгруппированные сообщения чата для текущего сеанса на боковой панели.',
   },
   {
-    locale: 'en-US', file: 'en', plugins: 'Plugins', open: 'View Developer tools', bundle: 'Developer tools',
+    locale: 'en-US', file: 'en', open: 'View Developer tools', bundle: 'Developer tools',
     description: experimentalBundleDescription('inspector-profile', 'en'),
     inspector: 'NodeJS inspector', inspectorDescription: 'Press Ctrl/Cmd+Shift+. to open Chrome DevTools in the bottom panel for development and debugging.',
     session: 'Session log', sessionDescription: "Enable analysis of the current session's raw data and grouped chat messages in the session sidebar.",
@@ -118,7 +118,7 @@ it.each([
   resources.browser = browser
   const page = await browser.newPage({ locale: copy.locale })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.getByRole('button', { name: copy.plugins, exact: true }).click()
+  await openPluginManager(page, copy.locale === 'ru-RU' ? 'ru' : 'en')
   const panel = page.locator('[data-plugin-panel]')
   const card = panel.locator('[data-plugin-package="@alakai-harness/alakai-experimental-inspector-profile"]')
   await card.getByText(copy.description, { exact: true }).waitFor()
@@ -151,7 +151,7 @@ it.each([
     `  description: ${await sessionGuide.getByText(copy.sidebarDescription, { exact: true }).innerText()}`,
     `- NodeJS bottom: ${await bottomTitle.innerText()}`)
   await sessionGuide.click()
-  await page.getByRole('table', { name: copy.locale === 'ru-RU' ? '原始数据' : 'Raw log', exact: true }).waitFor()
+  await page.getByRole('table', { name: copy.locale === 'ru-RU' ? 'Необработанный журнал' : 'Raw log', exact: true }).waitFor()
   await compareOrRefreshGolden(fileURLToPath(new URL(`./expected/shared-inspector/metadata-${copy.file}.expected.md`, import.meta.url)),
     snapshot.join('\n'), webSnapshotMode())
 })
@@ -331,7 +331,7 @@ it('opens bottom DevTools and retains its document and selected panel across Ses
   await page.keyboard.press('ControlOrMeta+Shift+Period')
   await iframe.waitFor({ state: 'visible' })
   expect(await unchanged()).toEqual(identity)
-  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
+  await openPluginManager(page, 'en')
   await page.locator('[data-plugin-panel]').waitFor()
   expect(await iframe.isVisible()).toBe(true)
   expect(await unchanged()).toEqual(identity)

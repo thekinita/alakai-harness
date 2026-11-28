@@ -104,7 +104,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     // The ordinary Models surface reuses the refreshed join and exposes the
     // configured write-only placeholder without a reload.
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const settings = page.getByRole('region', { name: 'Настройки' })
     await settings.waitFor({ timeout: 10_000 })
     await settings.getByRole('button', { name: '模型', exact: true }).click()
     const deepSeekRow = settings.getByText('DeepSeek', { exact: true }).first()
@@ -205,7 +205,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     // Opened here rather than inherited: the credential test reloads the page
     // after configuring the key, so nothing carries an open dialog across.
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const settings = page.getByRole('region', { name: 'Настройки' })
     await settings.waitFor({ timeout: 10_000 })
     await settings.getByRole('button', { name: '模型', exact: true }).click()
     const deepSeek = settings.getByText('DeepSeek', { exact: true }).first()

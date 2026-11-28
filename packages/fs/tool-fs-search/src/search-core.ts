@@ -228,6 +228,12 @@ export async function runRipgrep(
   graceMs: number,
   stderrMaxBytes: number,
 ): Promise<RipgrepRun> {
+  if (exec.agent !== undefined) {
+    if (ctx.get('fs')?.sessionReader(exec.agent) !== undefined) {
+      throw new SearchError('A verified Session cannot spawn a Host search process.', 'SEARCH_FAILED')
+    }
+    ctx.get('agents')?.assertExecutionAvailable()
+  }
   if (exec.signal.aborted) {
     throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
   }

@@ -1,5 +1,5 @@
 ---
-description: "Sidebar shell plugin for the alakai web client: brand row, New Session action, collapse control, scroll-aware region seat, and bottom-pinned Settings seat."
+description: "Sidebar shell for the alakai client with branding, Workspace selection, plugin navigation, and collapse controls."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ Desktop product events use the optional [product analytics service](../product-a
 
 ## Summary
 
-The alakai web client sidebar lets users recognize the active build, start a new session, collapse navigation to a 56px rail, browse Workspaces and Sessions, and open Settings. It preserves a bottom-pinned Settings entry and hides idle scrollbars without moving browser rows. New Session uses an explicitly selected Workspace, then the current Session's Workspace, then the most recently active Workspace; if none exists, it opens a blank New Session page. Deployments can replace the brand mark or name while retaining the navigation controls and rail geometry.
+The sidebar presents Alakaʻi branding, starts new Sessions, and hosts Workspace selection, plugin navigation, and Session browsing. In Web, the brand aligns with the global header and the Collapse sidebar action stays at the foot while the browser scrolls. Deployments can replace the brand mark or name independently.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ The alakai web client sidebar lets users recognize the active build, start a new
 <a id="use-this-package"></a>
 ## Use this package
 
-The sidebar is the navigation shell: users see the brand, start new sessions, collapse the rail, and reach Settings. Feature plugins fill its seats — ui-workspace fills `sidebar.workspaces`, ui-settings registers the trigger row and settings panel at `sidebar.settings`.
+Feature plugins supply the controls inside the shell. The optional `sidebar.workspace.selector` renders directly below the brand in the expanded column. It precedes New Session, plugin navigation, and the Workspace and Session browser in `sidebar.workspaces`. The selector takes no space when its slot is empty. `sidebar.settings` and `sidebar.footer.action` receive the current column state and render below the browser.
 
 Below 768px, without a native Windows caption, the sidebar keeps its expanded content mounted inside the frame's drawer. The drawer initially focuses its collapse toggle, traps keyboard focus, closes with Escape or a mask press, and restores the invoking control unless a foreground dialog remains open. When an open drawer becomes a collapsed rail, focus remaining in its wide content transfers to the rail toggle before that content unmounts. When a collapsed rail becomes a hidden drawer, the sidebar transfers its own focus to its header opener, preserving focus elsewhere and in foreground dialogs. This includes focus in a global menu identified by the original sidebar control's `aria-controls`. Returning from a closed drawer renders the compact rail immediately, without a crossfade. Its toggle tooltip renders outside the drawer. Opening it does not resize the conversation.
 
@@ -33,7 +33,9 @@ Below 768px, without a native Windows caption, the sidebar keeps its expanded co
 
 When the sidebar is fully hidden, Web shows only the header's sidebar opener. Desktop hosts that mount this header seat also keep New Session; Windows with a native caption keeps its New Session control in that caption instead.
 
-The expanded brand row renders `sidebar.brand.mark` and `sidebar.brand.name` as independent single slots; the collapsed rail renders the same mark slot. On Web and Windows desktop, clicking the expanded brand starts a new session; hovering or focusing it shows no tooltip. Without occupants, the shell uses the fish mark and a localized local-build label. A complete build stacks a code badge below the label as `version[-commit][-dirty]`, using `ALAKAI_CLIENT_VERSION`, the optional 7-character `ALAKAI_CLIENT_COMMIT_HASH`, and `ALAKAI_CLIENT_GIT_DIRTY=true`; missing version metadata omits the badge. Clicking the fallback mark or label of such a build copies that badge text instead of starting a session, also on macOS desktop, and a successful write shows a Version copied toast. New Session targets the explicit Workspace used by a scoped action, otherwise the current Session's Workspace, otherwise the most recently active Workspace; when none exists it clears into the blank New Session page. The expanded New Session button displays the effective binding as trailing grey text on keyboard focus regardless of hover capability, and on hover when the device supports it. While the shortcut is visible, the centered icon and label fade before it when space is narrow; CSS reserves the shortcut’s width without measuring the button. Icon-only controls retain tooltips with platform-formatted keycaps, including the resident macOS header control when the sidebar is hidden. All controls expose `aria-keyshortcuts`. While the global access snapshot excludes `session/create`, the brand row stays inert and neither the New Session button nor the window-chrome New Session control renders; the Host still decides every create request.
+The expanded brand row renders `sidebar.brand.mark` and `sidebar.brand.name` as independent single slots. The defaults are the fish mark and the Alakaʻi Harness title. The Web brand is static. On Windows desktop the expanded brand can start a new Session when `session/create` is allowed.
+
+New Session targets the explicit Workspace used by a scoped action, otherwise the current Session's Workspace, otherwise the most recently active Workspace. Without a Workspace it opens a blank New Session page. The expanded button shows the effective shortcut on keyboard focus and hover, and its icon and label fade at constrained widths while the shortcut stays visible. The global access snapshot governs whether the sidebar and window chrome render New Session controls. The Host authorizes each create request.
 
 ### Global panel entries
 
@@ -45,7 +47,7 @@ While the root-scoped `sidebar.panellist.actions` list has registrations, a **Mo
 
 The sidebar and conversation-header toggles show the effective shortcut from the command catalog in their hover and keyboard-focus tooltips and `aria-keyshortcuts`. An unbound command shows only the action label.
 
-The top expand button hosts the optional, non-interactive `sidebar.toggle.badge` slot while collapsed. Its occupant supplies status and tooltip content without adding another action or changing the button's navigation behavior.
+The Web column has a labeled **Collapse sidebar** control below the footer contributions. Collapsing to the rail moves sidebar focus to the top **Open sidebar** button, which shows the panel icon at rest. Reopening the column from the focused rail button moves focus to Collapse sidebar. The top expand button hosts the optional `sidebar.toggle.badge`; its occupant supplies status and tooltip content without adding another action.
 
 Expanded content follows the frame's column width, including its transitions. During a live collapse, the content fades out at its frozen expanded width, the upper controls share one fade and leftward translation into the 56px rail, and the layout's column slide ends the motion. A page that starts collapsed renders the rail statically, and reduced-motion mode disables both transitions. The bottom-pinned `sidebar.settings` control shares the fade timing but has no horizontal translation.
 
@@ -80,7 +82,7 @@ The shell is pure composition: `SidebarRootComponentProps` composes the layout o
 
 Expanded navigation uses 8px outer gutters, hover and selected fills inset 3px on each side, and a 16px leading cell with a 6px label gap. New Session centers its content with 4px side margins. Its initial 12px gap above navigation combines 4px outside the scrollport and an 8px gap that scrolls away. The logo row has no bottom margin; its content starts 16px from the column's left edge, with 5px between mark and name. Only the macOS non-fullscreen top toggle shifts 4px right while expanded, retaining that offset throughout its fade-out. Collapsed geometry stays independent.
 
-Expanded panel navigation and the `sidebar.workspaces` section share one vertical-only viewport below the fixed brand and New Session controls; footer actions and Settings stay outside it. Horizontal overflow is clipped so toolbar edge offsets do not create a horizontal scrollbar. The viewport hides its own scrollbar and only scrolls the navigation away: the section is at most one viewport tall and scrolls its rows in its own scroller, which draws the only visible scrollbar; a section that fits leaves the viewport nothing to scroll. While expanded, the viewport carries `data-sidebar-scrollport`, a stable marker for tests and integrations. The shell owns the bottom fade.
+Expanded panel navigation and `sidebar.workspaces` share a vertical viewport below the fixed brand, optional Workspace selector, and New Session controls. Footer actions, Settings, and the Web collapse button stay outside it. The viewport clips horizontal overflow, hides its scrollbar, and scrolls the navigation away. The section is at most one viewport tall and draws its own scrollbar. While expanded, the viewport carries `data-sidebar-scrollport`. The shell owns the bottom fade.
 
 Scrolling down moves the navigation away before the section scroller moves; scrolling up returns the section scroller to its top before the navigation reappears. A wheel or trackpad gesture whose first event must move the viewport, or starts outside the section scroller, is split between the two in JavaScript until it ends, including its momentum, so one gesture crosses the boundary; wheel events less than 100ms apart count as one gesture. A gesture the section scroller can take alone keeps native scrolling; when an uncancelable native gesture reaches the section scroller's top, the viewport takes the rest. Events another listener already canceled, pinch-zoom (Ctrl), and mostly horizontal wheel events keep native scrolling. Content inside the viewport must not own vertical scrolling unless it cancels its own wheel events. The section receives this capability through `sidebar.workspaces`: each render supplies `hookContext.useSectionScroller`, and the occupant's `useSectionScroller()` returns the same `{ bindScrollerRef }` object for one sidebar. An occupant that binds no scroller keeps native scrolling. The region around the viewport is a size container with the viewport's height, and the viewport is a scroll-state container, so a section scroller can refuse native scrolling until the viewport reaches its end.
 
@@ -126,7 +128,6 @@ These limits define what the shell owns versus what its occupants own; they are 
 - **Session state-dot rendering is owned by ui-workspace** — no done/error notification sources are available to this shell.
 - **Workspace browser behavior is composition-owned** — grouping, ordering, search, and row state belong to ui-workspace, not this shell.
 - **"New task completed" unread marking is local viewing state** — completion-time > last-seen never reaches the host.
-- **Copying the local-build version is mouse-only** — keyboard activation of the brand starts a session.
 - **Only wheel and trackpad input crosses the navigation boundary in one gesture** — touch drags keep native nested scrolling and stop where the viewport reaches its end; browsers without scroll-state container queries scroll the section first. Wheel steps split in JavaScript run on the main thread without smooth-scrolling animation or overscroll bounce.
 
 <a id="dev-note"></a>

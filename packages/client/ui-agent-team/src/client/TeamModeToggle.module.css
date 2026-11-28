@@ -17,6 +17,21 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.pending {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
 }
 
 .infoButton {

@@ -6,6 +6,7 @@ import { expect, it } from 'vitest'
 import { createUserMessage } from '@alakai-harness/alakai-llm'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@alakai-harness/alakai-session'
 import { compareOrRefreshGolden, launchWebScaffold, renderSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import { openPluginManager, openSettings } from './support.ts'
 
 async function seedDrawerSession(scaffold: WebScaffold, title: string): Promise<SessionId> {
   const id = SessionId('session-c4421b66-252e-44c0-80ed-6e320abeba25')
@@ -23,6 +24,14 @@ async function seedDrawerSession(scaffold: WebScaffold, title: string): Promise<
   await workspace.attachSession(sessionId)
   await scaffold.ctx.sessionController.rename({ sessionId, title })
   return sessionId
+}
+
+async function expandSeededWorkspace(workspace: Locator): Promise<void> {
+  await workspace.waitFor()
+  if (await workspace.getAttribute('aria-expanded') === 'false') {
+    await workspace.click()
+  }
+  await expect.poll(() => workspace.getAttribute('aria-expanded')).toBe('true')
 }
 
 /** A returning rail uses its compact layout without wide-content or icon-entry animations. */
@@ -260,7 +269,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
       const sidebar = page.locator('[data-slot="sidebar"]')
       const original = await sidebar.elementHandle()
-      const main = page.locator('[data-slot="main"]').locator('..')
+      const main = page.locator('[data-slot="main"]:visible').locator('..')
       const closed = await main.boundingBox()
       // A long test-owned duration keeps the transition available until its
       // animation clock is sampled and finished explicitly.
@@ -275,7 +284,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       expect(await page.locator('[data-side="sidebar"]').count()).toBe(0)
       const workspaceRow = drawer.locator('[data-row-key^="workspace:"]').first()
       const workspaceButtons = workspaceRow.getByRole('button', { includeHidden: true })
-      expect(await workspaceRow.getAttribute('aria-expanded')).toBe('true')
+      await expandSeededWorkspace(workspaceRow)
       expect(await workspaceButtons.count()).toBe(2)
       for (const button of await workspaceButtons.all()) await button.waitFor()
       await workspaceRow.tap()
@@ -354,7 +363,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       await menu.getByRole('menuitem', { name: 'Unpin session', exact: true }).tap()
       await menu.waitFor({ state: 'hidden' })
       await expect.poll(() => selectedRow.getByLabel('Pinned', { exact: true }).count()).toBe(0)
-      await drawer.getByRole('button', { name: 'Plugins', exact: true }).tap()
+      await openPluginManager(page, 'en')
       await drawer.waitFor({ state: 'hidden' })
       const pluginPanel = page.locator('[data-plugin-panel]')
       await pluginPanel.waitFor()
@@ -461,21 +470,24 @@ it('overlays the conversation and closes after navigation without losing its sid
       await drawer.getByRole('button', { name: 'Search sessions', exact: true }).tap()
       await searchWithKeyboard.tap()
       await searchWithKeyboard.fill('retained search')
-      await drawer.getByRole('button', { name: 'Account menu', exact: true }).tap()
-      await page.getByRole('menuitem', { name: 'Settings', exact: true }).tap()
-      const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+      await page.touchscreen.tap(370, 420)
+      await drawer.waitFor({ state: 'hidden' })
+      await openSettings(page, 'en')
+      const settings = page.getByRole('region', { name: 'Settings', exact: true })
       await settings.waitFor()
       const settingsBox = (await settings.boundingBox())!
       expect(settingsBox.x).toBeGreaterThanOrEqual(0)
       expect(settingsBox.y).toBeGreaterThanOrEqual(0)
       expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(390)
       expect(settingsBox.y + settingsBox.height).toBeLessThanOrEqual(844)
-      const closeSettings = settings.getByRole('button', { name: 'Close', exact: true })
+      const closeSettings = settings.getByRole('button', { name: 'Back to chat', exact: true })
       const closeBox = (await closeSettings.boundingBox())!
       expect(closeBox.y).toBeGreaterThanOrEqual(0)
       expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(844)
       await closeSettings.tap()
       await settings.waitFor({ state: 'hidden' })
+      await opener.tap()
+      await drawer.waitFor()
       await expect.poll(() => searchWithKeyboard.inputValue()).toBe('retained search')
       await restoreViewport.evaluate((restore) => { restore() })
       await restoreViewport.dispose()
@@ -550,6 +562,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         expect(await pointerPage.getByPlaceholder('Search session names').evaluate(el => getComputedStyle(el).fontSize)).toBe('13px')
         const pointerWorkspace = pointerPage.locator('[data-row-key^="workspace:"]').first()
         const pointerWorkspaceButtons = pointerWorkspace.getByRole('button', { includeHidden: true })
+        await expandSeededWorkspace(pointerWorkspace)
         await pointerWorkspace.click()
         expect(await pointerWorkspace.getAttribute('aria-expanded')).toBe('false')
         const collapseSidebar = pointerPage.getByRole('button', { name: 'Collapse sidebar', exact: true })
@@ -602,7 +615,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       const result = [
         '390px: closed sidebar has no rail; main width 390px',
         'open: main geometry retained; background inert; no resize handle',
-        'close: Session navigation, Plugins navigation, mask and Escape',
+        'Close on Session navigation, mask and Escape. Plugins opens from the global header.',
         'retained: sidebar DOM and opener focus',
         '768px: 56px rail; main width 712px; drawer focus transfers to the rail toggle',
         'breakpoint motion: collapsed rail hides immediately and returns compact without crossfades; expanded sidebar and explicit toggles retain their slides',
@@ -644,6 +657,7 @@ it('dismisses retained sidebar menus at the drawer breakpoint and preserves thei
     try {
       const page = await browser.newPage({ viewport: { width: 1024, height: 844 }, locale: 'en-US' })
       await page.goto(scaffold.authenticatedUrl)
+      await expandSeededWorkspace(page.locator('[data-row-key^="workspace:"]').first())
       const row = page.locator(`[data-row-key="session:${sessionId}"]`)
       await row.waitFor()
       const original = await row.elementHandle()
@@ -681,6 +695,7 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
       const page = await browser.newPage({ viewport: { width: 1280, height: 844 }, locale: 'en-US' })
       await page.addInitScript(() => { Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }) })
       await page.goto(scaffold.authenticatedUrl)
+      await expandSeededWorkspace(page.locator('[data-row-key^="workspace:"]').first())
       const row = page.getByRole('treeitem').filter({ has: page.getByText('Drawer overlay checks', { exact: true }) })
       await row.click()
       await page.locator('[data-sidebar-right-expand]').click()

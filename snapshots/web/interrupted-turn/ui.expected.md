@@ -1,27 +1,29 @@
 - banner:
-  - navigation "Session hierarchy": Use the read tool twice
+  - navigation "Session hierarchy": Interrupted recording
+  - text: interrupted-history
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
   - button "More conversation views"
-- text: "Use the read tool twice in one assistant message: read a.txt and b.txt. Then reply with the single word DONE and stop. {{clock}}"
+- text: "Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop. 9/1 {{clock}}"
 - button "Copy"
 - status: Stopped
 - button "Stopped" [disabled] [expanded]
-- button "Read files"
+- button "Ran commands"
 - paragraph: DONE
 - status: Task stoppedThe ALAKAI process exited before this turn finished (for example, it was killed, crashed, or timed out while shutting down), so the turn was closed when ALAKAI restarted. Unfinished tool calls have unknown outcomes.
 - button "Copy"
 - button "Good response"
 - button "Bad response"
 - button "Branch into a new conversation" [disabled]
-- text: Available only on the last message of a completed turn {{clock}}
+- text: Available only on the last message of a completed turn 9/1 {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
 - 'button "Access mode, current: Workspace Write"': Workspace Write
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 2 steps · {{throughput}} tok/s": 1 turns 2 steps{{throughput}} tok/s
-- button "16K tok · Cache hit 98%": 16K tokCache hit 98%
+- button "15.8K tok · Cache hit 99%": 15.8K tokCache hit 99%
+- button "6% of context used": 6%

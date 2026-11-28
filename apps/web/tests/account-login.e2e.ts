@@ -7,7 +7,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium, type Browser } from 'playwright'
+import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { saveFailureShot } from './support.ts'
@@ -17,6 +17,39 @@ const MODE = webSnapshotMode()
 const TOKEN = 'alakai_web_login_test'
 const CODE = 'web-login-code'
 const AVATAR_EXPECTED = fileURLToPath(new URL('./expected/account-login/avatar-retry.expected.md', import.meta.url))
+
+/** Deliver peer-grant changes over the built client's normal Remote mux. */
+async function accountGrantFrames(page: Page): Promise<(allowed: boolean) => Promise<void>> {
+  const navigation = ['settings/describe', 'pluginManager/listBundles']
+  const grant = (allowed: boolean) => ({ resource: { kind: 'global' },
+    actions: allowed ? [...navigation, 'account/watch'] : navigation })
+  const ready = Promise.withResolvers<(allowed: boolean) => void>()
+  await page.routeWebSocket('**/api/remote.mux', (client) => {
+    const server = client.connectToServer()
+    let accessStream: string | undefined
+    client.onMessage((message) => {
+      if (typeof message === 'string') {
+        const frame = JSON.parse(message) as { type: string; endpoint?: string; streamId: string }
+        if (frame.type === 'open' && frame.endpoint === 'remoteAccess/follow') accessStream = frame.streamId
+      }
+      server.send(message)
+    })
+    server.onMessage((message) => {
+      if (typeof message === 'string') {
+        const frame = JSON.parse(message) as { type: string; streamId: string; value?: { type: string } }
+        if (frame.streamId === accessStream && frame.type === 'item' && frame.value?.type === 'baseline') {
+          client.send(JSON.stringify({ ...frame, value: { type: 'baseline', owner: false, grants: [grant(true)] } }))
+          ready.resolve(allowed => {
+            client.send(JSON.stringify({ ...frame, value: { type: 'upsert', grant: grant(allowed) } }))
+          })
+          return
+        }
+      }
+      client.send(message)
+    })
+  })
+  return async allowed => { (await ready.promise)(allowed) }
+}
 
 /** Loopback Platform double: authorization handoff, code exchange, and the signed-in profile reads. */
 async function mockPlatform() {
@@ -132,7 +165,9 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     const authorization = await tab
     await authorization.waitForURL(url => url.pathname === '/dsh/authorized', { timeout: 30_000 })
     expect(await authorization.evaluate(() => window.opener === null)).toBe(true)
-    await expect.poll(() => menu.textContent(), { timeout: 30_000 }).toBe('Web User')
+    await menu.click()
+    await page.getByRole('menu', { name: 'Account menu' }).getByText('Web User', { exact: true }).waitFor({ timeout: 30_000 })
+    await page.keyboard.press('Escape')
 
     const pageOrigin = new URL(scaffold.authenticatedUrl).origin
     expect(platform.inits).toHaveLength(1)
@@ -157,14 +192,14 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     await capture('Initial load')
     await menu.click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
-    const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+    const settings = page.getByRole('region', { name: 'Settings', exact: true })
     const account = settings.getByRole('region', { name: 'Account', exact: true })
     await expect.poll(platform.avatarRequests).toBe(2)
     await account.locator('[data-avatar-status="failed"]').waitFor()
     expect(await menu.locator('img').count()).toBe(0)
     expect(await account.locator('img').count()).toBe(0)
     await capture('First Settings entry')
-    await settings.getByRole('button', { name: 'Close', exact: true }).click()
+    await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
     await settings.waitFor({ state: 'detached' })
     await menu.click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
@@ -176,7 +211,7 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
       expect(await image.getAttribute('src')).toBe(`${platform.origin}/avatar.svg`)
     }
     await capture('Second Settings entry')
-    await settings.getByRole('button', { name: 'Close', exact: true }).click()
+    await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
     await settings.waitFor({ state: 'detached' })
     await menu.click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
@@ -191,7 +226,7 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     expect(await menu.locator('img').count()).toBe(0)
     expect(await account.locator('img').count()).toBe(0)
     await capture('Rendered image failure')
-    await settings.getByRole('button', { name: 'Close', exact: true }).click()
+    await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
     await settings.waitFor({ state: 'detached' })
     await menu.click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
@@ -201,5 +236,38 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     await compareOrRefreshGolden(AVATAR_EXPECTED, states.join('\n'), MODE)
     expect(console.pageErrors).toEqual([])
     await context.close()
+
+    for (const variant of [{ width: 1440, theme: 'light' }, { width: 390, theme: 'dark' }] as const) {
+      const view = await browser.newPage({ viewport: { width: variant.width, height: 844 }, locale: 'en-US', colorScheme: variant.theme })
+      try {
+        const setAccountAccess = await accountGrantFrames(view)
+        await view.goto(scaffold.authenticatedUrl)
+        const trigger = view.getByRole('button', { name: 'Account menu', exact: true })
+        const avatarMenu = view.getByRole('menu', { name: 'Account menu' })
+        const signOut = avatarMenu.getByRole('menuitem', { name: 'Sign out', exact: true })
+        await trigger.click()
+        await avatarMenu.getByText('Web User', { exact: true }).waitFor()
+        await signOut.focus()
+        expect(await signOut.evaluate(node => node === document.activeElement)).toBe(true)
+        await setAccountAccess(false)
+        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false')
+        expect(await trigger.evaluate(node => node === document.activeElement)).toBe(true)
+        await trigger.click()
+        expect(await signOut.count()).toBe(0)
+        expect(await avatarMenu.getByText('Web User', { exact: true }).count()).toBe(0)
+        for (const destination of ['Settings', 'Plugins']) {
+          await avatarMenu.getByRole('menuitem', { name: destination, exact: true }).click()
+          await view.getByRole('heading', { name: destination, exact: true }).waitFor()
+          await trigger.click()
+        }
+        const captureDir = process.env.ALAKAI_P08_CAPTURE_DIR
+        if (captureDir) await view.screenshot({ path: join(captureDir, `avatar-revoked-${variant.width}-${variant.theme}.png`) })
+        await setAccountAccess(true)
+        await signOut.waitFor()
+        await avatarMenu.getByText('Web User', { exact: true }).waitFor()
+      } finally {
+        await view.close()
+      }
+    }
   }, 90_000)
 })

@@ -89,5 +89,5 @@ export function SharedSessionOrigin({ matched: author, t }: SharedSessionOriginP
     ?? (owner.subjectId === author.subjectId ? owner.displayName : undefined)
     ?? author.subjectId
   const label = t('inputOrigin.sharedSession', { subjectId: shown })
-  return <span className={css.origin} data-liveshare-origin={author.subjectId} title={label}>{label}</span>
+  return <span className={css.origin} data-liveshare-origin={author.subjectId}>{label}</span>
 }

@@ -8,9 +8,9 @@
  * denied write leaves no file on disk.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { link, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -62,6 +62,213 @@ describe('the capability fact', () => {
     await boot('workspace-write')
     expect(fs.sandboxMode).toBe('workspace-write')
   })
+})
+
+it.skipIf(process.platform !== 'win32')('binds Windows Session reads to a live authority and the exact target owner', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const other = {}
+  const lifetime = new AbortController()
+  let allowed = true
+  const verify = async (): Promise<void> => {
+    if (!allowed) throw new Error('Session placement was withdrawn')
+  }
+  fs.bindSessionReader(owner, { root: workspace, signal: lifetime.signal, verify })
+  fs.bindSessionReader(other, { root: outside, signal: lifetime.signal, verify })
+  const reader = fs.sessionReader(owner)
+  const otherReader = fs.sessionReader(other)
+  if (reader === undefined || otherReader === undefined) throw new Error('Session reader did not bind')
+  const source = join(workspace, 'document.txt')
+  await writeFile(source, 'inside')
+  await writeFile(join(outside, 'document.txt'), 'outside')
+  const admitted = await reader.resolve('document.txt')
+  await expect(reader.stat(admitted)).resolves.toMatchObject({ type: 'file', size: 6 })
+  await expect(reader.readText(admitted)).resolves.toBe('inside')
+  await expect(reader.resolve(join(outside, 'document.txt'))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await expect(reader.readText(await otherReader.resolve('document.txt'))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  const alias = join(workspace, 'other-name.txt')
+  await link(source, alias)
+  await expect(reader.readText(admitted)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await rename(source, join(workspace, 'released.txt'))
+  allowed = false
+  await expect(reader.readText(admitted)).rejects.toThrow('Session placement was withdrawn')
+  lifetime.abort()
+  await expect(reader.resolve('document.txt')).rejects.toMatchObject({ name: 'AbortError' })
+})
+
+it.skipIf(process.platform !== 'win32')('creates, lists and watches files inside a Windows Session', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const lifetime = new AbortController()
+  fs.bindSessionReader(owner, { root: workspace, signal: lifetime.signal, verify: async signal => signal.throwIfAborted() })
+  const reader = fs.sessionReader(owner)
+  if (reader === undefined) throw new Error('Session filesystem was not installed')
+  const target = await reader.resolve('created.txt')
+  const changes: Array<Error | undefined> = []
+  const close = await reader.watch(await reader.resolve('.'), error => { changes.push(error) }, lifetime.signal)
+  try {
+    const created = await reader.writeText(target, 'scoped\n')
+    expect(created).toMatchObject({ operation: 'create', before: null, after: 'scoped\n' })
+    await expect(reader.stat(target)).resolves.toMatchObject({ version: created.version })
+    await expect(reader.writeText(target, 'overwrite')).rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
+    await expect(reader.readText(target)).resolves.toBe('scoped\n')
+    const entries = await reader.listDir(await reader.resolve('.'))
+    expect(entries.map(entry => entry.name)).toEqual(['created.txt'])
+    await expect.poll(() => changes).toContain(undefined)
+    await expect(reader.resolve(join(outside, 'created.txt'))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  } finally {
+    lifetime.abort()
+    await close()
+  }
+})
+
+it.skipIf(process.platform !== 'win32')('commits only the observed version of a Windows Session file', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const lifetime = new AbortController()
+  let beforeCommit: (() => void) | undefined
+  let checksRemaining = 0
+  fs.bindSessionReader(owner, {
+    root: workspace,
+    signal: lifetime.signal,
+    verify: async signal => {
+      if (beforeCommit !== undefined && --checksRemaining === 0) beforeCommit()
+      signal.throwIfAborted()
+    },
+  })
+  const reader = fs.sessionReader(owner)
+  if (reader === undefined) throw new Error('Session filesystem was not installed')
+  const path = join(workspace, 'replace.txt')
+  await writeFile(path, 'original contents')
+  const target = await reader.resolve('replace.txt')
+  const original = await reader.stat(target)
+  if (original === undefined) throw new Error('Session file is missing')
+  const captured: string[] = []
+  checksRemaining = 4
+  beforeCommit = () => { captured.push(readFileSync(path, 'utf8')) }
+  const updated = await reader.writeText(target, 'new\r\n', { kind: 'replaceIfVersion', version: original.version })
+  expect(captured).toEqual(['original contents'])
+  expect(updated).toMatchObject({ operation: 'update', after: 'new\n' })
+  await expect(reader.stat(target)).resolves.toMatchObject({ version: updated.version })
+  await expect(reader.readText(target)).resolves.toBe('new\r\n')
+  await expect(reader.writeText(target, 'stale', { kind: 'replaceIfVersion', version: original.version }))
+    .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  const cleared = await reader.writeText(target, '', { kind: 'replaceIfVersion', version: updated.version })
+  await expect(reader.stat(target)).resolves.toMatchObject({ version: cleared.version, size: 0 })
+  checksRemaining = 4
+  beforeCommit = () => { lifetime.abort() }
+  await expect(reader.writeText(target, 'cancelled', { kind: 'replaceIfVersion', version: cleared.version }))
+    .rejects.toMatchObject({ name: 'AbortError' })
+  await expect(readFile(path, 'utf8')).resolves.toBe('')
+})
+
+it.skipIf(process.platform !== 'win32')('edits the observed Windows file and refuses a replacement inserted before commit', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const lifetime = new AbortController()
+  fs.bindSessionReader(owner, { root: workspace, signal: lifetime.signal, verify: async signal => signal.throwIfAborted() })
+  const reader = fs.sessionReader(owner)
+  if (reader === undefined) throw new Error('Session filesystem was not installed')
+  const path = join(workspace, 'edit.txt')
+  await writeFile(path, 'first\r\nold\r\n')
+  const file = await reader.resolve('edit.txt')
+  const initial = await reader.stat(file)
+  if (initial === undefined) throw new Error('Session file is missing')
+  const edit = { oldString: 'old', newString: 'new', replaceAll: false }
+  const updated = await reader.editText(file, edit, { version: initial.version })
+  expect(updated).toMatchObject({ before: 'first\nold\n', after: 'first\nnew\n' })
+  await expect(readFile(path, 'utf8')).resolves.toBe('first\r\nnew\r\n')
+  await expect(reader.editText(file, edit, { version: initial.version })).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(reader.editText(file, edit, { version: updated.version }, undefined, { mode: 'read-only', workspaceRoot: workspace }))
+    .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+
+  const commit = reader.writeText.bind(reader)
+  const originalPath = join(workspace, 'previous.txt')
+  const concurrent = vi.spyOn(reader, 'writeText').mockImplementationOnce(async (...args) => {
+    await rename(path, originalPath)
+    await writeFile(path, 'first\r\nnew\r\n')
+    return commit(...args)
+  })
+  try {
+    await expect(reader.editText(file, { oldString: 'new', newString: 'lost', replaceAll: false }, { version: updated.version }))
+      .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  } finally {
+    concurrent.mockRestore()
+  }
+  await expect(readFile(originalPath, 'utf8')).resolves.toBe('first\r\nnew\r\n')
+  await expect(readFile(path, 'utf8')).resolves.toBe('first\r\nnew\r\n')
+  await writeFile(path, Buffer.from([0, 65, 66]))
+  await expect(reader.editText(file, edit)).rejects.toMatchObject({ code: 'FS_NOT_TEXT' })
+  await expect(reader.editText(await reader.resolve('missing.txt'), edit)).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+})
+
+it.skipIf(process.platform !== 'win32')('commits guarded removal and both sides of a Windows Session move', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const lifetime = new AbortController()
+  fs.bindSessionReader(owner, { root: workspace, signal: lifetime.signal, verify: async signal => signal.throwIfAborted() })
+  const reader = fs.sessionReader(owner)
+  if (reader === undefined) throw new Error('Session filesystem was not installed')
+  const sourcePath = join(workspace, 'source.txt')
+  const destinationPath = join(workspace, 'destination.txt')
+  const source = await reader.resolve('source.txt')
+  const destination = await reader.resolve('destination.txt')
+  await writeFile(sourcePath, 'source\r\n')
+  await expect(reader.moveFile(source, destination, { expectedDestination: { kind: 'createIfAbsent' } }))
+    .resolves.toMatchObject({ sourceDeleted: true, sourceBefore: 'source\n', destination: { operation: 'create' } })
+  await expect(readFile(sourcePath)).rejects.toMatchObject({ code: 'ENOENT' })
+  await expect(readFile(destinationPath, 'utf8')).resolves.toBe('source\r\n')
+  const observed = await reader.stat(destination)
+  if (observed === undefined) throw new Error('Expected a moved file')
+  await writeFile(sourcePath, 'replacement\n')
+  await expect(reader.moveFile(source, destination, { expectedDestination: { kind: 'replaceIfVersion', version: observed.version } }))
+    .resolves.toMatchObject({ sourceDeleted: true, destination: { operation: 'update', before: 'source\n' } })
+  await expect(readFile(sourcePath)).rejects.toMatchObject({ code: 'ENOENT' })
+  await expect(readFile(destinationPath, 'utf8')).resolves.toBe('replacement\n')
+  await expect(reader.deleteFile(destination)).resolves.toEqual({ before: 'replacement\n' })
+  await expect(readFile(destinationPath)).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it.skipIf(process.platform !== 'win32')('leaves both Windows Session move paths unchanged on stale destination or cancellation', async () => {
+  await boot('workspace-write')
+  const owner = {}
+  const operation = new AbortController()
+  const sourcePath = join(workspace, 'source.txt')
+  const destinationPath = join(workspace, 'destination.txt')
+  const replacedPath = join(workspace, 'previous.txt')
+  let checkpoint: (() => Promise<void>) | undefined
+  let checks = 0
+  fs.bindSessionReader(owner, {
+    root: workspace, signal: new AbortController().signal,
+    verify: async signal => {
+      if (checkpoint !== undefined && --checks === 0) await checkpoint()
+      signal.throwIfAborted()
+    },
+  })
+  const reader = fs.sessionReader(owner)
+  if (reader === undefined) throw new Error('Session filesystem was not installed')
+  await writeFile(sourcePath, 'source\n')
+  await writeFile(destinationPath, 'same bytes\n')
+  const source = await reader.resolve('source.txt')
+  const destination = await reader.resolve('destination.txt')
+  const observed = await reader.stat(destination)
+  if (observed === undefined) throw new Error('Destination is missing')
+  checkpoint = async () => {
+    await rename(destinationPath, replacedPath)
+    await writeFile(destinationPath, 'same bytes\n')
+  }
+  checks = 7
+  await expect(reader.moveFile(source, destination, { expectedDestination: { kind: 'replaceIfVersion', version: observed.version } }))
+    .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(readFile(sourcePath, 'utf8')).resolves.toBe('source\n')
+  await expect(readFile(destinationPath, 'utf8')).resolves.toBe('same bytes\n')
+  await expect(readFile(replacedPath, 'utf8')).resolves.toBe('same bytes\n')
+
+  checkpoint = async () => operation.abort()
+  checks = 10
+  await expect(reader.moveFile(source, destination, {}, operation.signal)).rejects.toMatchObject({ name: 'AbortError' })
+  await expect(readFile(sourcePath, 'utf8')).resolves.toBe('source\n')
+  await expect(readFile(destinationPath, 'utf8')).resolves.toBe('same bytes\n')
 })
 
 describe('read-only', () => {

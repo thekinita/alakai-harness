@@ -12,6 +12,7 @@ import type { FactoryComponentPropsOf } from '@alakai-harness/alakai-client-ui-s
 import { ApprovalPanel } from '../src/client/ApprovalPanel.tsx'
 import type { ApprovalCardInput, ApprovalComposerProps, ApprovalInjected } from '../src/client/contract/slots.ts'
 import { PendingApproval } from '../src/client/contract/slots.ts'
+import { en, ru } from '../src/client/locales.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
@@ -329,6 +330,7 @@ function panelProps(
   renderSlot: FactoryComponentPropsOf<'conversation.approval.card'>['renderSlot'] = vi.fn(() => null),
 ): ApprovalComposerProps {
   const messages: Record<string, string> = {
+    ...en,
     waiting: 'Waiting',
     'detail.aria': 'Approval details',
     escalation: `Tool ${pending.toolName} asks`,
@@ -495,9 +497,9 @@ describe('ApprovalPanel', () => {
     expect(answer).not.toHaveBeenCalled()
   })
 
-  it('re-enables actions when answering fails', async () => {
+  it('keeps failed answers visible and retries only on an explicit action', async () => {
     const pending = new PendingApproval(id('s1'), { toolName: 'bash' })
-    vi.spyOn(pending, 'answer').mockRejectedValue(new Error('transport closed'))
+    const answer = vi.spyOn(pending, 'answer').mockRejectedValueOnce(new Error('transport closed'))
     render(<ApprovalPanel {...panelProps(pending)} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Allow once' }))
@@ -505,10 +507,67 @@ describe('ApprovalPanel', () => {
     await waitFor(() => {
       expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Allow once' }).disabled).toBe(false)
     })
+    expect(screen.getByRole('alert').textContent).toBe(en.failed)
+    expect(screen.getByText('Tool bash asks')).toBeTruthy()
+    expect(screen.getByText(en.onceScope)).toBeTruthy()
+    expect(screen.queryByText('transport closed')).toBeNull()
+    expect(answer).toHaveBeenCalledOnce()
     expect(document.querySelector('[data-approval-key]')?.getAttribute('aria-busy')).toBe('false')
-    pending.abort(new Error('test cleanup'))
-    await pending.result.catch(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    await expect(pending.result).resolves.toBe('rejected')
+    await waitFor(() => { expect(screen.getByRole('status').textContent).toBe(en.submitted) })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(answer).toHaveBeenNthCalledWith(2, 'rejected')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Allow once' }).disabled).toBe(true)
   })
+})
+
+it.each([en, ru])('reports an unconfirmed withdrawn answer in the active language', async (messages) => {
+  let answerable = true
+  const gate = Promise.withResolvers<void>()
+  const onAllow = vi.fn(() => gate.promise)
+  const onReject = vi.fn(async () => {})
+  const props = {
+    requestKey: 'withdrawn-approval', title: 'Review this request',
+    canAnswer: () => answerable, onAllow, onReject, renderSlot: () => null,
+    t: (key: keyof typeof en) => messages[key],
+  } as FactoryComponentPropsOf<'conversation.approval.card'>
+  const view = render(<ApprovalCard {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: messages.allowOnce }))
+  expect(screen.getByRole('status').textContent).toBe(messages.submitting)
+  answerable = false
+  await act(async () => { gate.reject(new Error('connection lost')); await gate.promise.catch(() => {}) })
+  expect(screen.getByRole('alert').textContent).toBe(messages.unavailable)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: messages.reject }).disabled).toBe(true)
+  const detail = screen.getByRole('group', { name: messages['detail.aria'] })
+  detail.focus()
+  fireEvent.keyDown(detail, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('button', { name: messages.reject }))
+  expect(onAllow).toHaveBeenCalledOnce()
+  expect(onReject).not.toHaveBeenCalled()
+
+  answerable = true
+  view.rerender(<ApprovalCard {...props} requestKey="replacement-approval" />)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe(messages.waiting)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: messages.reject }).disabled).toBe(false)
+})
+
+it('retains a failed persistent choice without granting a narrower choice or retrying automatically', async () => {
+  const onAlways = vi.fn(() => { throw new Error('grant could not be saved') })
+  const onAllow = vi.fn(async () => {})
+  const onReject = vi.fn(async () => {})
+  render(<ApprovalCard {...{
+    requestKey: 'persistent-approval', title: 'Review this request',
+    canAnswer: () => true, onAlways, onAllow, onReject, renderSlot: () => null,
+    t: (key: keyof typeof en) => en[key],
+  } as FactoryComponentPropsOf<'conversation.approval.card'>} />)
+  fireEvent.click(screen.getByRole('button', { name: en.allowAlways }))
+  await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(en.failed) })
+  expect(onAlways).toHaveBeenCalledOnce()
+  expect(onAllow).not.toHaveBeenCalled()
+  expect(onReject).not.toHaveBeenCalled()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.allowAlways }).disabled).toBe(false)
 })
 
 describe('package entries', () => {

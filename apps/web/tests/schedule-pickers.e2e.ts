@@ -3,6 +3,7 @@ import type { Browser, CDPSession, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type {} from '@alakai-harness/alakai-schedule'
+import { captureP11 } from './p11-evidence.ts'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import { revealNavigationDrawer, saveFailureShot } from './support.ts'
 
@@ -113,7 +114,7 @@ describe.each([
   it.each(['clock', 'zone'] as const)('keeps %s layout size, clipping and vertical choices reachable at 500% zoom', async (kind) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 }, locale: copy.locale, timezoneId: 'Asia/Shanghai',
-      isMobile: true, hasTouch: true,
+      isMobile: true, hasTouch: true, colorScheme: copy.locale === 'ru-RU' ? 'dark' : 'light',
     })
     const page: Page = await context.newPage()
     try {
@@ -135,6 +136,7 @@ describe.each([
         const rect = node.getBoundingClientRect()
         return { width: rect.width, height: rect.height, left: rect.left, top: rect.top }
       })
+      await captureP11(page, `schedule-${kind}-${copy.locale}-390.png`)
       const cdp = await context.newCDPSession(page)
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 5 })
       await expect.poll(() => page.evaluate(() => window.visualViewport!.scale)).toBe(5)

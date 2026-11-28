@@ -1,13 +1,12 @@
 .panel {
-  position: relative;
   display: flex;
   flex-direction: column;
   height: var(--inspector-height);
-  min-height: 0;
-  overflow: hidden;
-  background: var(--dsw-alias-bg-base);
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  min-block-size: 0;
+  min-inline-size: 0;
   box-sizing: border-box;
+  background: var(--gl-background-color-default);
+  border-block-start: 0.5px solid var(--gl-border-color-default);
 }
 
 .panel[hidden] {
@@ -19,42 +18,111 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px 4px;
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  line-height: 20px;
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-1) var(--gl-spacing-scale-4) var(--gl-spacing-scale-2);
+  color: var(--gl-text-color-default);
+  background: var(--gl-background-color-subtle);
+  border-block-end: 0.5px solid var(--gl-border-color-default);
 }
 
-.close {
-  width: 28px;
+.title {
+  min-inline-size: 0;
+  font-size: var(--gl-font-size-sm);
+  line-height: var(--gl-line-height-16);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.header .close {
+  flex: none;
+  inline-size: 28px;
   padding: 0;
 }
 
 .resize {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  block-size: var(--gl-spacing-scale-3);
+  background: var(--gl-background-color-subtle);
+  color: var(--gl-icon-color-subtle);
   cursor: row-resize;
   touch-action: none;
   user-select: none;
 }
 
+.resize::after {
+  content: '';
+  inline-size: var(--gl-spacing-scale-7);
+  block-size: var(--gl-spacing-scale-1);
+  border-radius: var(--gl-border-radius-full);
+  corner-shape: round;
+  background: currentColor;
+}
+
 .resize:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--gl-focus-ring-outer-color));
+  outline-offset: calc(-1 * var(--dsw-focus-ring-width));
+}
+
+.resize:focus-visible,
+.resize:active {
+  background: var(--gl-button-default-tertiary-background-color-active);
+  color: var(--gl-icon-color-default);
 }
 
 @media (hover: hover) {
-  .resize:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+  .resize:hover:not(:active, :focus-visible) {
+    background: var(--gl-button-default-tertiary-background-color-hover);
+    color: var(--gl-icon-color-default);
   }
+}
+
+@media (pointer: coarse) {
+  .resize { block-size: var(--gl-spacing-scale-6); }
+  .header .close { min-block-size: 44px; inline-size: 44px; }
+}
+
+.content {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
 }
 
 .page {
   display: block;
-  flex: 1;
-  width: 100%;
-  height: 0;
-  min-width: 0;
-  min-height: 0;
+  inline-size: 100%;
+  block-size: 100%;
   border: 0;
+}
+
+.page[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.feedback {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-4);
+  overflow: auto;
+  text-align: center;
+}
+
+.feedback > * {
+  flex: none;
+}
+
+.error {
+  margin: 0;
+  color: var(--gl-text-color-danger);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
 }

@@ -16,15 +16,17 @@ export interface NativeFlowInjected {
 
 /**
  * Renderless flow occupant: each rising `open` edge runs exactly one pick and
- * reports exactly one outcome; the ref arms once per open so re-renders (and
- * an adoption keeping `open` true while `busy`) never launch a second
- * chooser. The owner withdrawing `open` re-arms the next request.
+ * reports its outcome while that request remains current. Re-renders (and
+ * an adoption keeping `open` true while `busy`) never launch a second chooser.
+ * Withdrawing `open` discards that request's eventual outcome and re-arms the
+ * next request.
  * @param props - owner conversation plus the injected pick call.
  * @returns nothing — the native chooser renders on the host display.
  */
 export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowInjected): ReactElement | null {
   const { open, pick } = props
   const armed = useRef(false)
+  const generation = useRef(0)
   // Callbacks ride a ref so the settled pick reports through the owner's
   // latest handlers, not the ones captured when the chooser opened.
   const outcome = useRef(props)
@@ -46,17 +48,19 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
   useEffect(() => {
     if (!open) {
       armed.current = false
+      generation.current += 1
       return
     }
     if (armed.current) return
     armed.current = true
+    const requestGeneration = ++generation.current
     pick().then(
       (path) => {
-        if (!alive.current) return
+        if (!alive.current || requestGeneration !== generation.current) return
         if (path === null) outcome.current.onCancel(); else outcome.current.onPicked(path)
       },
       (reason: unknown) => {
-        if (!alive.current) return
+        if (!alive.current || requestGeneration !== generation.current) return
         outcome.current.onError(reason instanceof Error ? reason.message : String(reason))
       },
     )

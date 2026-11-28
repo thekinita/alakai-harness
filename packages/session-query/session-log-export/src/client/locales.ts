@@ -10,13 +10,15 @@ export const en = {
   'toast.preparationFailed': 'Could not read the Session for copying. Try again.',
   'toast.clipboardFailed': 'Could not write to the clipboard. Check clipboard permission and try again.',
   'dialog.session': 'Session: {sessionId}',
-  'dialog.preparingTitle': 'Exporting Session',
+  'dialog.preparingTitle': 'Exporting session',
   'dialog.preparingDescription': 'Preparing a ZIP containing the selected Session, its sub-Sessions, and attachments.',
   'dialog.successTitle': 'Session download started',
   'dialog.successDescription': 'The browser is downloading the Session ZIP.',
   'dialog.errorTitle': 'Session export failed',
   'dialog.close': 'Close',
-  'dialog.commandFailed': 'Could not start the Session export.',
+  'dialog.cancel': 'Cancel download',
+  'dialog.retry': 'Try again',
+  'dialog.commandFailed': 'Could not prepare the session download. Try again.',
 }
 
 /** Stable locale keys consumed by the shared modal. */
@@ -37,5 +39,7 @@ export const ru = {
   'dialog.successDescription': 'Браузер загружает ZIP-файл сеанса.',
   'dialog.errorTitle': 'Экспорт сеанса не удался',
   'dialog.close': 'Закрыть',
-  'dialog.commandFailed': 'Не удалось начать экспорт сеанса.',
+  'dialog.cancel': 'Отменить скачивание',
+  'dialog.retry': 'Повторить',
+  'dialog.commandFailed': 'Не удалось подготовить скачивание сеанса. Попробуйте ещё раз.',
 } satisfies Record<keyof typeof en, string>

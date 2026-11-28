@@ -312,6 +312,8 @@ export interface LaunchOptions {
   openInAppEnvironment?: LaunchEnvironmentSnapshot
   /** Compare the replayed root Session; `read-only` also forbids refresh writes to a borrowed fixture. */
   compareReplaySession?: boolean | 'read-only'
+  /** Preserve the request composition of fixtures recorded without a model-visible skill catalog. */
+  replayWithoutSkillCatalog?: boolean
   /** Fixed JSON-quoted workspace path length for compaction estimates; omitted values use the ordinary prefix. */
   workspacePathLength?: number
   /**
@@ -654,7 +656,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // URL line are disabled because this scaffold owns its Playwright browser.
     // Preserve the composed surface-context choice because a patch replaces
     // the row's complete config.
-    { id: 'web-runtime', config: { openBrowser: false, printUrl: false, surfaceContext } },
+    { id: 'web-runtime', config: { ...webRuntimeConfig, openBrowser: false, printUrl: false, surfaceContext } },
     ...publicHost === undefined && options.remoteAuthority === undefined
       ? []
       : [{
@@ -673,11 +675,13 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // the in-app browse dialog), so pin -browse deterministically on every
     // host: patch `name` is an assertion, not an override, hence the
     // disable+insert pair.
-    { id: 'directory-picker', disabled: true },
-    { insert: [
+    ...composedRows.some(row => row.id === 'directory-picker-browse') ? [] : [
+      { id: 'directory-picker', disabled: true },
+      { insert: [
       { id: 'directory-picker-browse', name: '@alakai-harness/alakai-host-directory-picker-browse' },
       { id: 'ui-directory-picker-browse', name: '@alakai-harness/alakai-client-ui-directory-picker-browse' },
-    ] },
+      ] },
+    ],
     // Ordinary scenarios exclude host-dependent application discovery. The
     // Open In scenario supplies launch facts that suppress every native probe.
     { id: 'open-in-app', disabled: options.openInAppEnvironment === undefined },
@@ -715,9 +719,11 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       id: 'preset-standard',
       config: {
         ...config,
-        plugins: config.plugins.map(plugin => plugin.id === 'tool-fs'
-          ? { ...plugin, config: { ...plugin.config, applyPatch: true } }
-          : plugin),
+        plugins: config.plugins
+          .filter(plugin => options.replayWithoutSkillCatalog !== true || plugin.id !== 'tool-skill')
+          .map(plugin => plugin.id === 'tool-fs'
+            ? { ...plugin, config: { ...plugin.config, applyPatch: true } }
+            : plugin),
       },
     })
   }

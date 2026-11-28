@@ -1,6 +1,7 @@
 /** One Sidebar Inspector with locally selected Chat and Session-log presentations. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type {} from '@alakai-harness/alakai-client-ui-sidebar-right/client'
 import type { InspectorInjected } from './InspectorTable.tsx'
@@ -50,6 +51,12 @@ export function SessionInspectorView(props: SessionInspectorProps) {
   const [pickFailed, setPickFailed] = useState(false)
   const [pickedRow, setPickedRow] = useState<{ key: string }>()
   const pickButton = useRef<HTMLButtonElement>(null)
+  const restoreModeFocus = useRef(false)
+  const attachModeSelector = useCallback((element: HTMLSelectElement | null) => {
+    if (element === null || !restoreModeFocus.current) return
+    restoreModeFocus.current = false
+    element.focus({ preventScroll: true })
+  }, [])
   const chat = mode === 'chat-node'
   const revealer = useMemo(() => new InspectorChatRevealer(props.chatRoot), [props.chatRoot])
   useEffect(() => () => { revealer.dispose() }, [revealer, mode])
@@ -74,20 +81,24 @@ export function SessionInspectorView(props: SessionInspectorProps) {
     if (stopPicking === undefined) { setPicking(false); setPickFailed(true) }
     return stopPicking
   }, [picking, mode, props.pickChat, props.pickRow, revealer])
-  const selector = <span className={css.modeControls}><select className={css.modeSelector} aria-label={props.t('view.presentation')} value={mode}
+  const selector = <div className={css.modeControls}><select ref={attachModeSelector} className={css.modeSelector}
+    aria-label={props.t('view.presentation')} value={mode}
     onChange={(event) => {
+      restoreModeFocus.current = event.currentTarget.ownerDocument.activeElement === event.currentTarget
       setPicking(false); setPickFailed(false); setPickedRow(undefined)
       setMode(event.currentTarget.value === 'chat-node' ? 'chat-node' : 'session-log')
     }}>
     <option value="session-log">{props.t('view.sessionLog')}</option>
     <option value="chat-node">{props.t('view.chatNode')}</option>
-  </select><button ref={pickButton} type="button" className={css.pickButton}
-    aria-pressed={picking} aria-label={props.t('picker.pick')} title={props.t(picking ? 'picker.cancel' : 'picker.pick')}
-    onClick={() => { setPickFailed(false); setPicking(value => !value) }}>
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-      <circle cx="8" cy="8" r="4.5" /><path d="M8 0v5M8 11v5M0 8h5M11 8h5" />
-    </svg>
-  </button></span>
+  </select><Tooltip label={props.t(picking ? 'picker.cancel' : 'picker.pick')} side="bottom" portal>
+    <Button ref={pickButton} variant="outline" size="sm" className={css.pickButton}
+      aria-pressed={picking} aria-label={props.t('picker.pick')}
+      onClick={() => { setPickFailed(false); setPicking(value => !value) }}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+        <circle cx="8" cy="8" r="4.5" /><path d="M8 0v5M8 11v5M0 8h5M11 8h5" />
+      </svg>
+    </Button>
+  </Tooltip></div>
   return <InspectorTable key={mode} title={props.t(chat ? 'view.chatNode' : 'view.sessionLog')}
     modeSelector={selector} pickedRow={pickedRow}
     notice={picking ? props.t(pickFailed ? 'picker.noMatch' : 'picker.instructions') : pickFailed ? props.t('picker.noChat') : undefined}

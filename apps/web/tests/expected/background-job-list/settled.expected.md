@@ -1,0 +1,5 @@
+- list "Background jobs":
+  - listitem:
+    - button "Finished 1" [expanded]
+    - button "Clear"
+  - listitem: "pwsh for ($i = 0; $i -lt 3000 -and !(Test-Path -LiteralPath '.background-job-list.release'); $i++) { Start-Sleep -Milliseconds 200 } killed before exit; cancelled by the user {{duration}}"

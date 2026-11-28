@@ -7,7 +7,7 @@ import { chromium, type Browser } from 'playwright'
 import type {} from '@alakai-harness/alakai-ptc-runtime'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspaceRu, RU_BROWSER_LOCALE } from './support.ts'
+import { connectFreshWorkspaceRu, RU_BROWSER_LOCALE , openPluginManager } from './support.ts'
 
 it('disables unsupported bundles, shows the Host restriction, and refuses direct activation without changing PTC', async () => {
   const root = await mkdtemp(join(tmpdir(), 'bundle-platform-web-'))
@@ -27,7 +27,7 @@ it('disables unsupported bundles, shows the Host restriction, and refuses direct
   const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: RU_BROWSER_LOCALE })
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspaceRu(page, scaffold.workspaceCwd)
-  await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+  await openPluginManager(page, 'ru')
   const reason = 'Этот плагин не поддерживает операционную систему, в которой работает ALAKAI.'
   const card = page.locator(`[data-plugin-package="${name}"]`)
   await card.getByText(reason, { exact: true }).waitFor()

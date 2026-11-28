@@ -19,7 +19,7 @@
   box-sizing: border-box;
   height: 100%;
   /* Inline inset only: the 28px top inset belongs to the head row
-     (`.pageHead`, `.detailTop`, `.moreHead`). macOS window dragging is owned by a row's own box,
+     (`.pageHead`, `.crumbRow`, `.moreHead`). macOS window dragging is owned by a row's own box,
      so an inset above that box leaves a top strip no drag region covers. */
   padding: 0 var(--plugin-page-inset);
   color: var(--dsw-alias-label-primary);
@@ -58,6 +58,7 @@
 
 /* Spans the page's full width, so its scrollbar sits at the page edge, and re-centres the column inside. */
 .page > .pageBody {
+  container: plugin-content / inline-size;
   flex: 1;
   min-height: 0;
   width: calc(100% + 2 * var(--plugin-page-inset));
@@ -137,7 +138,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: var(--plugin-header-paint-height, var(--plugin-header-rest-height));
-  background: var(--dsw-alias-bg-base);
+  background: var(--gl-background-color-overlap);
   pointer-events: none;
 }
 
@@ -182,6 +183,8 @@
   font-size: 20px;
   font-weight: 500;
   line-height: 28px;
+  color: var(--gl-text-color-heading);
+  overflow-wrap: anywhere;
 }
 
 .pageIntro {
@@ -220,7 +223,8 @@
 }
 
 .addMenu [role='menuitem'] {
-  height: 72px;
+  min-height: 56px;
+  height: auto;
   box-sizing: border-box;
   gap: 10px;
   padding: 6px 12px;
@@ -234,15 +238,10 @@
 }
 
 .addMenuDescription {
-  display: -webkit-box;
-  max-height: 36px;
-  overflow: hidden;
   overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .status,
@@ -254,11 +253,30 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.empty {
+  display: grid;
+  place-items: center;
+  min-block-size: 12rem;
+  text-align: center;
+  color: var(--gl-text-color-subtle);
+}
+
 .failure {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  color: var(--dsw-alias-state-error-primary);
+  min-block-size: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--gl-alert-danger-border-color);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-alert-danger-background-color);
+}
+
+.failure p {
+  flex: 1 1 12rem;
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
 }
 
 .statusWithDot {
@@ -277,6 +295,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .groupTitle {
@@ -285,6 +304,7 @@
   font-size: 14px;
   line-height: 22px;
   font-weight: 500;
+  color: var(--gl-text-color-heading);
 }
 
 .groupMore {
@@ -318,12 +338,10 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* Center the status label geometrically: beside larger titles the capsule's line-box offset shows. */
 .statusTag {
-  height: 18px;
-  padding: 0 7px;
-  font-size: 10px;
-  line-height: 1;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 /* The package an install just enabled: a ring that fades while the list scrolls to it. */
@@ -355,34 +373,39 @@
 }
 
 .cards {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cards {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--gl-background-color-section);
+  list-style: none;
 }
 
 .card {
   min-width: 0;
-  /* The hover surface reaches 8px past the content on both sides while the
-     row's content stays aligned with the page header. */
-  margin: 0 -8px;
-  border-radius: var(--dsw-radius-xl);
-  /* The page itself scrolls on the base surface. Anything that scrolls inside
-     a card draws the l2 thumb (ui-theme styles/scrollbar.css rebinding contract). */
-  --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.card + .card {
+  border-block-start: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.card:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.card:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
 }
 
 .cardHead {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px;
+  gap: 12px;
+  padding: 12px;
 }
 
 .cardIcon {
@@ -422,9 +445,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -467,7 +488,16 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--dsw-radius-xl);
+}
+
+.cardLink:first-child .cardOpen::after {
+  border-start-start-radius: var(--dsw-radius-lg);
+  border-start-end-radius: var(--dsw-radius-lg);
+}
+
+.cardLink:last-child .cardOpen::after {
+  border-end-start-radius: var(--dsw-radius-lg);
+  border-end-end-radius: var(--dsw-radius-lg);
 }
 
 .cardOpen:focus-visible {
@@ -482,11 +512,12 @@
 .cardDesc {
   font-size: 13px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
+}
+
+.card > .reason {
+  margin: 0 12px 12px;
 }
 
 /* Match Session search's pulse without coupling the two feature packages. */
@@ -625,20 +656,32 @@
   display: inline-flex;
 }
 
-/* The destructive text action in a card body: red ink inside a 30% red frame,
-   and the outline hover rebinds to a red wash instead of the gray one. */
-.danger {
-  color: var(--dsw-alias-state-error-primary);
-  --alakai-button-outline-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, transparent);
-  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+/* Destructive outline action keeps the shared disabled and focus treatments. */
+.danger:not(:disabled) {
+  color: var(--gl-button-danger-secondary-foreground-color-default);
+  --alakai-button-outline-color: var(--gl-button-danger-secondary-border-color-default);
+}
+
+@media (hover: hover) {
+  .danger:hover:not(:disabled) {
+    background: var(--gl-button-danger-secondary-background-color-hover);
+    --alakai-button-outline-color: var(--gl-button-danger-secondary-border-color-hover);
+  }
+}
+
+.danger:active:not(:disabled) {
+  background: var(--gl-button-danger-secondary-background-color-active);
+  --alakai-button-outline-color: var(--gl-button-danger-secondary-border-color-active);
 }
 
 /* Retry, uninstall, and the switch at the end of the page's head. */
 .detailActions {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
 }
 
 .actions {
@@ -759,10 +802,10 @@
 .installField input[type='text'] {
   height: 40px;
   padding: 0 14px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--gl-control-border-color-default);
   border-radius: var(--dsw-radius-md);
   outline: none;
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--gl-control-background-color-default);
   font: inherit;
   font-size: 13px;
   color: var(--dsw-alias-label-primary);
@@ -839,8 +882,9 @@
   gap: 8px;
   margin: 0;
   padding: 10px 12px;
+  border: 1px solid var(--gl-alert-warning-border-color);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-state-warn-tertiary);
+  background: var(--gl-alert-warning-background-color);
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
@@ -1125,7 +1169,7 @@ label.registryOption {
   background: none;
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
 }
@@ -1181,7 +1225,7 @@ label.registryOption {
   margin: 0;
   font-size: 18px;
   line-height: 26px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .wizardSub {
@@ -1207,7 +1251,7 @@ label.registryOption {
   margin: 0;
   font-size: 15px;
   line-height: 22px;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -1309,11 +1353,13 @@ label.registryOption {
   font-size: 13px;
   line-height: 20px;
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
+  overflow-wrap: anywhere;
 }
 
 .resultWarn {
-  background: var(--dsw-alias-state-warn-tertiary);
+  border: 1px solid var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
 }
 
 /* The approval a blocked run asks for: the packages whose install scripts pnpm did not run, and the one action. */
@@ -1322,15 +1368,16 @@ label.registryOption {
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-state-warn-tertiary);
+  border: 1px solid var(--gl-alert-warning-border-color);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-alert-warning-background-color);
 }
 
 .approvalTitle {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  line-height: 20px;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -1386,9 +1433,19 @@ label.registryOption {
   color: var(--dsw-alias-label-secondary);
 }
 
-.dangerButton {
-  --dsw-alias-button-primary-fill: var(--dsw-alias-state-error-primary);
-  --dsw-alias-button-primary-hover: var(--dsw-alias-state-error-primary);
+.dangerButton:not(:disabled) {
+  background: var(--gl-button-danger-primary-background-color-default);
+  color: var(--gl-button-danger-primary-foreground-color-default);
+}
+
+@media (hover: hover) {
+  .dangerButton:hover:not(:disabled) {
+    background: var(--gl-button-danger-primary-background-color-hover);
+  }
+}
+
+.dangerButton:active:not(:disabled) {
+  background: var(--gl-button-danger-primary-background-color-active);
 }
 
 .detail {
@@ -1396,25 +1453,24 @@ label.registryOption {
   flex-direction: column;
 }
 
-/* The head row every detail view shares: the crumb over the icon/actions row.
-   It carries the same top clearance as .pageHead — the crumb is the detail
-   views' leading content and otherwise lands under the traffic lights — and the
-   same drag ownership: it marks itself `data-window-drag`, so this row's own box
-   is the window's draggable geometry. The detail container below stays
-   content: marking it would drag the window over its text and form labels. */
 .detailTop,
 .moreHead {
   display: flex;
-  /* The same top inset `.pageHead` carries, so the row starts at the window's
-     top edge and the strip above the detail content drags the window. */
-  padding-top: var(--plugin-page-top-inset);
 }
 
 .detailTop {
   flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-block-end: 0.5px solid var(--dsw-alias-border-l2);
 }
 
-:global([data-platform='darwin']) .detailTop,
+.crumbRow,
+.moreHead {
+  padding-top: var(--plugin-page-top-inset);
+}
+
+:global([data-platform='darwin']) .crumbRow,
 :global([data-platform='darwin']) .moreHead {
   padding-top: calc(var(--plugin-page-top-inset) + var(--alakai-frame-top-clearance, 0px));
 }
@@ -1426,10 +1482,17 @@ label.registryOption {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: inherit;
   font-size: 12.5px;
+  line-height: 20px;
+  text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.crumb > svg {
+  flex: none;
 }
 
 @media (hover: hover) {
@@ -1443,18 +1506,15 @@ label.registryOption {
   outline-offset: 2px;
 }
 
-.crumbIcon {
-  transform: rotate(90deg);
+.detailHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(46%);
+  align-items: start;
+  gap: 12px 16px;
 }
 
-/* Head row: the pack's icon at one edge, its actions at the other; the name
-   block sits under the icon (figma detail handoff). */
-.detailHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 32px 0 0;
+.detailHead > .detailActions:empty {
+  display: none;
 }
 
 .detailMain {
@@ -1462,7 +1522,6 @@ label.registryOption {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  margin-top: 20px;
 }
 
 .detailTitle {
@@ -1470,6 +1529,8 @@ label.registryOption {
   font-size: 20px;
   line-height: 28px;
   font-weight: 500;
+  color: var(--gl-text-color-heading);
+  overflow-wrap: anywhere;
 }
 
 .versionTag {
@@ -1482,6 +1543,7 @@ label.registryOption {
   color: var(--dsw-alias-label-secondary);
   font-size: 14px;
   line-height: 22px;
+  overflow-wrap: anywhere;
 }
 
 /* The package or row identity under the title, where a title of its own or a
@@ -1494,13 +1556,12 @@ label.registryOption {
   overflow-wrap: anywhere;
 }
 
-.detailName code {
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+.detail > .reason {
+  margin-top: 12px;
 }
 
-/* The unknown-package note under the name block. */
-.detail > .detailDesc {
-  margin-top: 12px;
+.detailName code {
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 .detailSections {
@@ -1520,6 +1581,7 @@ label.registryOption {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .sectionTitle {
@@ -1527,6 +1589,7 @@ label.registryOption {
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
+  color: var(--gl-text-color-heading);
 }
 
 .sectionCount {
@@ -1535,9 +1598,13 @@ label.registryOption {
   color: var(--dsw-alias-label-secondary);
 }
 
-/* A bundle's source facts: label at the start, value at the end, one ruled line each. */
-.facts {
+/* Package facts and components use the same enclosing surface as Installed groups. */
+.facts,
+.rows {
   margin: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--gl-background-color-section);
 }
 
 .facts div {
@@ -1546,8 +1613,12 @@ label.registryOption {
   justify-content: space-between;
   gap: 16px;
   min-height: 44px;
-  padding: 8px 2px;
+  padding: 8px 12px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.facts div:last-child {
+  border-bottom: 0;
 }
 
 .facts dt {
@@ -1581,17 +1652,15 @@ label.registryOption {
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* Rows sit on the page ground, one hairline apart, so they read on a white page too. */
 .rows {
   display: flex;
   flex-direction: column;
-  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .row {
-  padding: 12px 2px;
+  padding: 12px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
@@ -1607,7 +1676,14 @@ label.registryOption {
 .rowLine {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1685,17 +1761,48 @@ label.registryOption {
 
 .rowState {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .row[data-state='failed'] .rowState {
   color: var(--dsw-alias-state-error-primary);
+}
+
+@container plugin-content (width < 680px) {
+  .detailHead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .detailActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@container plugin-content (width < 480px) {
+  .rowLine {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .rowActions {
+    grid-column: 2;
+    justify-content: space-between;
+  }
+
+  .facts div {
+    display: grid;
+    gap: 2px;
+  }
+
+  .facts dd {
+    text-align: start;
+  }
 }
 
 .rowFailure {

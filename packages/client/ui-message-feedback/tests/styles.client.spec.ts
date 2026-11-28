@@ -12,8 +12,8 @@
  * are unchanged.
  *
  * The dialog is the body-portaled Modal primitive, so nothing this package
- * renders enters the IconActions row's flex layout beyond the two 28px
- * buttons and the failure notice.
+ * renders enters the IconActions row's flex layout beyond the rating
+ * controls and their failure notice.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -95,9 +95,10 @@ describe('MessageFeedbackActions row styles', () => {
 })
 
 describe('FeedbackDialog layout styles', () => {
-  it('uses the reviewed spacing, text colours, and submit-button geometry', () => {
-    expect(block('FeedbackDialog', '.dialog.dialog')).toMatch(/gap:\s*38px/)
-    expect(block('FeedbackDialog', '.categories')).toMatch(/margin-top:\s*-14px/)
+  it('allows narrow category labels to wrap and keeps the shared field and submit geometry', () => {
+    expect(block('FeedbackDialog', '.categories')).toContain('flex-wrap: wrap')
+    expect(block('FeedbackDialog', '.chip')).toContain('min-block-size: 28px')
+    expect(block('FeedbackDialog', '.chip')).toContain('overflow-wrap: anywhere')
     expect(block('FeedbackDialog', '.chip')).toMatch(/color:\s*var\(--dsw-alias-label-primary\)/)
     expect(block('FeedbackDialog', '.detail::placeholder')).toMatch(/color:\s*var\(--dsw-alias-label-caption\)/)
     expect(block('FeedbackDialog', '.detail')).toContain('border-radius: var(--dsw-radius-lg)')

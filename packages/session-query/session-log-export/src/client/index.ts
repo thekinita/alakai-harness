@@ -98,6 +98,8 @@ export function apply(ctx: ClientContext): void {
     inject: (): SessionLogDownloadDialogInjected => ({
       hooks: { sessionLogDownload: controller.store },
       dismiss: (sessionId: SessionId) => { controller.dismiss(sessionId) },
+      cancel: (sessionId: SessionId) => { controller.cancel(sessionId) },
+      retry: (sessionId: SessionId) => { void controller.download(sessionId) },
     }),
   }, SessionLogDownloadDialog))
 }

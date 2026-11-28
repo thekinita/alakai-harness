@@ -9,13 +9,14 @@ import type { ChangeResult, PluginEntryId, PluginInstallRequestId, PluginUpdateR
 import { allowAllAccess, bindSnapshotSelector, stubConfigForm } from '@alakai-harness/alakai-client-test-runtime'
 import type { ConfigForm, ConfigFormSnapshot, SettingsMirrorSnapshot } from '@alakai-harness/alakai-client-ui-settings/client'
 import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
-import { MenuItemButton } from '@alakai-harness/alakai-client-ui-primitives'
+import type { PanelInfo } from '@alakai-harness/alakai-client-ui-layout/client'
+import { MenuItemButton, ModalVisibilityProvider } from '@alakai-harness/alakai-client-ui-primitives'
 import { StrictMode, type ReactNode } from 'react'
 import type { LocaleSnapshot } from '@alakai-harness/alakai-client-locale/client'
 import { bundleDetailKey, type BundleDetailsState } from '../src/client/detail-store.ts'
 import { createNavigationStore } from '../src/client/navigation-store.ts'
-import { PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
-import { PluginRefreshToast } from '../src/client/PluginRefreshToast.tsx'
+import { PANEL_ID, PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
+import { PluginManagerToast } from '../src/client/PluginRefreshToast.tsx'
 import type { PluginManagerPageProps } from '../src/client/index.ts'
 import type { PluginTab } from '../src/client/tab-ledger.ts'
 import type { ConfigLedger } from '../src/client/config-ledger.ts'
@@ -115,6 +116,7 @@ function renderTab(
   const ledger = createSnapshotStore<ConfigLedger>({ ...NO_CONFIG, ...config })
   const tabLedger = createSnapshotStore<readonly PluginTab[]>(tabs)
   const bundleDetails = createSnapshotStore<BundleDetailsState>({})
+  const panel = createSnapshotStore<PanelInfo>({ activePanelId: PANEL_ID })
   const actions = {
     ensure: vi.fn(),
     refresh: vi.fn(),
@@ -153,7 +155,7 @@ function renderTab(
   }
   const unusedStandardHook = (): never => { throw new Error('Plugin manager fixture does not provide global state') }
   const standard = {
-    usePanelInfo: unusedStandardHook,
+    usePanelInfo: bindSnapshotSelector(panel),
     useWorkspaces: unusedStandardHook,
     useSessions: unusedStandardHook,
     useSessionStatus: unusedStandardHook,
@@ -203,16 +205,25 @@ function renderTab(
   let currentT = t
   const contents = () => (
     <>
-      {showPage ? <PluginManagerPage {...props} t={currentT} /> : null}
-      <PluginRefreshToast usePluginManager={props.usePluginManager} dismissNotice={actions.dismissNotice} t={currentT} />
+      <div hidden={!showPage}>
+        <ModalVisibilityProvider visible={showPage}><PluginManagerPage {...props} t={currentT} /></ModalVisibilityProvider>
+      </div>
+      <PluginManagerToast usePluginManager={props.usePluginManager} dismissNotice={actions.dismissNotice} t={currentT} />
     </>
   )
   const { rerender, unmount } = render(contents())
+  const setVisibility = (visible: boolean): void => {
+    act(() => {
+      showPage = visible
+      panel.set({ activePanelId: visible ? PANEL_ID : null })
+      rerender(contents())
+    })
+  }
   return {
     navigation,
     setTabs: (next: readonly PluginTab[]) => { act(() => { tabLedger.set(next) }) },
-    hidePage: () => { showPage = false; rerender(contents()) },
-    showPage: () => { showPage = true; rerender(contents()) },
+    hidePage: () => { setVisibility(false) },
+    showPage: () => { setVisibility(true) },
     props,
     unmount,
     store,
@@ -296,7 +307,8 @@ describe('PluginManagerPage', () => {
     expect(screen.getByRole('button', { name: en.refresh })).toBe(refresh)
     expect(props.createHeaderRef).toHaveBeenCalledTimes(1)
     hidePage()
-    expect(document.querySelector('[data-plugin-bar]')).toBeNull()
+    expect(bar?.closest('[hidden]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: en.refresh })).toBeNull()
   })
 
   it('keeps the Installed tab panel through loading and the More list out of the tabs, and returns a More plugin opened from Discover to Discover', () => {
@@ -531,22 +543,41 @@ describe('PluginManagerPage', () => {
     const b = renderTab({ packages: [
       pkg({ source: 'github:someone/alakai-better-sidebar' }),
       { name: 'alakai-official', installed: false, official: true, availability: 'installation', optional: true, removable: false, updatable: false, enabled: false, rows: [] },
-      { name: 'alakai-shadowed', installed: true, official: false, availability: 'profile', optional: false, removable: false, updatable: false, enabled: true, rows: [] },
+      { name: 'alakai-shadowed', installed: true, official: false, availability: 'installation', optional: false, removable: false, updatable: false, enabled: true, rows: [] },
       { name: 'alakai-missing', installed: false, official: false, availability: 'missing', optional: false, removable: true, updatable: false, enabled: true, error: { code: 'unknown-plugin' }, rows: [] },
     ] })
     const facts = (): string[] => [...document.querySelectorAll('[data-plugin-source] dt, [data-plugin-source] dd')].map(node => node.textContent)
     act(() => { b.navigation.actions.setView({ kind: 'package', name: 'alakai-better-sidebar' }) })
     expect(within(document.querySelector('[data-plugin-source]') as HTMLElement).getByRole('heading').textContent).toBe(en.sourceTitle)
-    expect(facts()).toEqual([en.sourceSpec, 'github:someone/alakai-better-sidebar', en.sourceVersion, '0.16.0'])
+    expect(facts()).toEqual([en.sourceLayer, en.sourceProfileDependency, en.sourceSpec, 'github:someone/alakai-better-sidebar', en.sourceVersion, '0.16.0'])
     act(() => { b.navigation.actions.setView({ kind: 'package', name: 'alakai-official' }) })
-    expect(facts()).toEqual([en.sourceSpec, en.sourceBuiltIn])
+    expect(facts()).toEqual([en.sourceLayer, en.sourceInstallationLayer, en.sourceSpec, en.sourceBuiltIn])
     // A profile dependency the installation also supplies loads the installation's copy.
     act(() => { b.navigation.actions.setView({ kind: 'package', name: 'alakai-shadowed' }) })
-    expect(facts()).toEqual([en.sourceSpec, en.sourceBuiltIn])
+    expect(facts()).toEqual([en.sourceLayer, en.sourceInstallationLayer, en.sourceSpec, en.sourceBuiltIn])
     act(() => { b.navigation.actions.setView({ kind: 'package', name: 'alakai-missing' }) })
-    expect(facts()).toEqual([en.sourceSpec, en.sourceNotInstalled])
+    expect(facts()).toEqual([en.sourceLayer, en.sourceProfileSelection, en.sourceSpec, en.sourceNotInstalled])
     // A bundle whose files are not installed is read from the npm file CDNs.
     expect(b.actions.loadDetail).toHaveBeenLastCalledWith('alakai-missing', undefined, 'en', true)
+  })
+
+  it('shows installation, profile enablement, and component runtime as separate facts in both languages', () => {
+    const name = 'alakai-better-sidebar'
+    const b = renderTab({ packages: [pkg({ enabled: false, rows: [row()] })] })
+    for (const dict of [en, ru]) {
+      b.setLanguage(dict)
+      const card = within(document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement)
+      expect(card.getByText(dict.statusInstalled)).toBeTruthy()
+      expect(card.getByText(dict.statusDisabled)).toBeTruthy()
+      expect(card.getByRole('switch').getAttribute('aria-checked')).toBe('false')
+      fireEvent.click(card.getByRole('button', { name: dict.openDetail.replace('{name}', name) }))
+      expect(screen.getByRole('heading', { name, level: 1 })).toBeTruthy()
+      expect(screen.getByText(dict.statusInstalled)).toBeTruthy()
+      expect(screen.getByText(dict.statusDisabled)).toBeTruthy()
+      expect(screen.getByText(dict.rowPhaseActive)).toBeTruthy()
+      expect(screen.getByText(dict.sourceProfileDependency)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: dict.backToList }))
+    }
   })
 
   it('preserves the requested bundle through StrictMode effect replay and page remounts', () => {
@@ -680,7 +711,7 @@ describe('PluginManagerPage', () => {
       const toast = screen.getByRole('alert')
       expect(toast.textContent).toBe(en.refreshError)
       if (navigation === 'after') hidePage()
-      expect(document.querySelector('[data-plugin-panel]')).toBeNull()
+      expect(document.querySelector('[data-plugin-panel]')?.closest('[hidden]')).not.toBeNull()
       expect(screen.getByRole('alert')).toBe(toast)
       expect(toast.style.getPropertyValue('--alakai-toast-hold')).toBe('3000ms')
       act(() => { vi.advanceTimersByTime(3_999) })
@@ -945,7 +976,7 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: ru.openDetail.replace('{name}', title(ru)) }))
     for (const dict of [ru, en]) {
       setLanguage(dict)
-      expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(title(dict))
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title(dict))
       expect(screen.getByText(description(dict))).toBeTruthy()
       expect(document.querySelector('[data-plugin-name]')?.textContent).toBe(name)
       expect(screen.queryByText(dict.statusBeta) !== null).toBe(experimental)
@@ -1014,7 +1045,7 @@ describe('PluginManagerPage', () => {
     setLanguage(ru)
     expect(screen.getByText(ru.metadataError.replace('{error}', error))).toBeTruthy()
     set({ packages: [pkg({ meta: { title: 'Literal title', description: { en: 'English fallback.' } } })] })
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Literal title')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Literal title')
     expect(screen.getByText('English fallback.')).toBeTruthy()
     expect(document.querySelector('[data-package-meta-error]')).toBeNull()
   })
@@ -1060,7 +1091,7 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', englishTitle) }))
     for (const { dict, title, description } of languages) {
       setLanguage(dict)
-      expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(title)
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
       if (description === undefined) {
         expect(screen.queryByText(russianDescription)).toBeNull()
         expect(screen.queryByText(dict === ru ? 'Нет описания.' : 'No description.')).toBeNull()
@@ -1097,10 +1128,10 @@ describe('PluginManagerPage', () => {
     expect(screen.getByText('Описание темы на русском.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: ru.configureRow.replace('{name}', 'Плагин темы') }))
     expect(document.querySelector('[data-plugin-row-detail]')?.getAttribute('data-plugin-row-detail')).toBe('alakai-better-sidebar#theme')
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Плагин темы')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Плагин темы')
     expect(screen.getByText('Описание темы на русском.')).toBeTruthy()
     setLanguage(en)
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('@acme/alakai-theme')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('@acme/alakai-theme')
     expect(screen.getByText('@acme/alakai-theme/client')).toBeTruthy()
     expect(screen.getByText('theme')).toBeTruthy()
     expect(screen.queryByText('Описание темы на русском.')).toBeNull()
@@ -1125,13 +1156,13 @@ describe('PluginManagerPage', () => {
 
     fireEvent.click(within(listed).getByRole('button', { name: ru.configureRow.replace('{name}', 'sidebar') }))
     const detail = document.querySelector('[data-plugin-row-detail="alakai-better-sidebar#sidebar"]') as HTMLElement
-    expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('sidebar')
+    expect(within(detail).getByRole('heading', { level: 1 }).textContent).toBe('sidebar')
     expect(within(detail).getAllByText('sidebar')).toHaveLength(1)
     expect(within(detail).queryByText('sidebar', { selector: 'code' })).toBeNull()
     expect(within(detail).getByText(moduleName, { selector: 'code' })).toBeTruthy()
     expect(within(detail).getByRole('form', { name: 'sidebar settings' })).toBeTruthy()
     setLanguage(en)
-    expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('Sidebar component')
+    expect(within(detail).getByRole('heading', { level: 1 }).textContent).toBe('Sidebar component')
     expect(within(detail).getByText('sidebar', { selector: 'code' })).toBeTruthy()
   })
 
@@ -1177,17 +1208,17 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.configureRow.replace('{name}', 'Sidebar component') }))
     expect(document.querySelector('[data-plugin-row-detail]')?.getAttribute('data-plugin-row-detail')).toBe('alakai-better-sidebar#sidebar')
     expect(screen.getByRole('form', { name: 'row settings' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Sidebar component')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sidebar component')
     expect(screen.getByText('Sidebar navigation')).toBeTruthy()
     expect(screen.queryByText('Config summary')).toBeNull()
     setLanguage(ru)
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Компонент навигации')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Компонент навигации')
     expect(screen.getByText('Боковая навигация')).toBeTruthy()
     expect(screen.getByText('sidebar')).toBeTruthy()
     expect(screen.getByText('@acme/alakai-sidebar-widget')).toBeTruthy()
     expect(screen.getByText(ru.metadataError.replace('{error}', error))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: ru.backToPackage.replace('{name}', 'Личные инструменты') }))
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Личные инструменты')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Личные инструменты')
   })
 
   describe('configuration pages', () => {
@@ -1247,7 +1278,7 @@ describe('PluginManagerPage', () => {
       expect(document.querySelector('[data-plugin-package="alakai-better-sidebar"]')).not.toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
       const detail = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
-      expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('Shell')
+      expect(within(detail).getByRole('heading', { level: 1 }).textContent).toBe('Shell')
       expect(within(detail).getByText('Limits every command.')).toBeTruthy()
       expect(within(detail).getByRole('form', { name: 'bash form' })).toBeTruthy()
       fireEvent.click(within(detail).getByRole('button', { name: en.backToList }))
@@ -1358,7 +1389,7 @@ describe('PluginManagerPage', () => {
     it.each([
       '@alakai-harness/alakai-experimental-session-titles-bundle',
       '@alakai-harness/alakai-personalized-recommendations',
-    ])('returns %s details to the secondary page and retains it across React remounts', (name) => {
+    ])('returns %s details to the secondary page and retains it across main-panel navigation', (name) => {
       const b = renderTab({ packages: [pkg({ name, official: true, enabled: false })] })
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
@@ -1450,7 +1481,7 @@ describe('PluginManagerPage', () => {
       expect(screen.queryByRole('button', { name: en.configureRow.replace('{name}', 'alakai-better-sidebar/theme') })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.configureRow.replace('{name}', 'alakai-better-sidebar') }))
       const page = document.querySelector('[data-plugin-row-detail="alakai-better-sidebar#sidebar"]') as HTMLElement
-      expect(within(page).getByRole('heading', { level: 3 }).textContent).toBe('alakai-better-sidebar')
+      expect(within(page).getByRole('heading', { level: 1 }).textContent).toBe('alakai-better-sidebar')
       expect(within(page).getByText('alakai-better-sidebar', { selector: 'code' })).toBeTruthy()
       expect(within(page).getByText('sidebar', { selector: 'code' })).toBeTruthy()
       expect(within(page).getByText('The sidebar row.')).toBeTruthy()
@@ -1536,7 +1567,7 @@ describe('PluginManagerPage', () => {
     const { setLanguage } = renderTab({ packages: [pkg({ name, meta: { description: { en: 'Third-party description.' } } })] })
     setLanguage(ru)
     fireEvent.click(screen.getByRole('button', { name: ru.openDetail.replace('{name}', name) }))
-    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(name)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(name)
     expect(screen.getByText('Third-party description.')).toBeTruthy()
     expect(document.querySelector('[data-plugin-name]')?.textContent).toBe(name)
   })
@@ -1596,7 +1627,7 @@ describe('PluginManagerPage', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'alakai-better-sidebar') }))
     const detail = document.querySelector('[data-plugin-detail="alakai-better-sidebar"]') as HTMLElement
-    expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('alakai-better-sidebar')
+    expect(within(detail).getByRole('heading', { level: 1 }).textContent).toBe('alakai-better-sidebar')
     // The version sits beside the name as a tag; the crumb only leads back.
     expect(within(detail).getByText('v0.16.0')).toBeTruthy()
     expect(document.querySelector('[data-plugin-name]')?.textContent).toBe('alakai-better-sidebar')
@@ -2281,6 +2312,20 @@ describe('PluginManagerPage', () => {
     expect(actions.closeInstall).not.toHaveBeenCalled()
   })
 
+  it('suspends the registry overlay and its Escape handler while Plugins is hidden', () => {
+    const b = renderTab({ install: { ...IDLE_INSTALL, open: true, registryOpen: true, spec: 'alakai-draft' } })
+    expect(screen.getByRole('group', { name: en.registryLegend })).toBeTruthy()
+    b.hidePage()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('group', { name: en.registryLegend })).toBeNull()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(b.actions.toggleRegistryOptions).not.toHaveBeenCalled()
+    expect(b.actions.closeInstall).not.toHaveBeenCalled()
+    b.showPage()
+    expect(screen.getByRole('textbox', { name: en.installSpecLabel })).toHaveProperty('value', 'alakai-draft')
+    expect(screen.getByRole('group', { name: en.registryLegend })).toBeTruthy()
+  })
+
   it('offers the registries under the spec, folded by default, and picks or types one', () => {
     const open = { ...IDLE_INSTALL, open: true, registries: REGISTRIES }
     const { actions, set } = renderTab({ install: open })
@@ -2460,7 +2505,7 @@ describe('PluginManagerPage', () => {
     }
   })
 
-  it('keeps edited configuration open and preserves explicit detail navigation after remounting with a highlight', () => {
+  it('retains an unsaved configuration draft and honors explicit detail navigation after a highlight', () => {
     const b = renderTab({ packages: [pkg()] }, { items: [{ id: 'bash', label: 'Shell' }] }, {
       'plugins.item:bash': view => view === 'page' ? <input aria-label="Draft setting" defaultValue="original" /> : null,
     })
@@ -2468,6 +2513,12 @@ describe('PluginManagerPage', () => {
     const draft = screen.getByRole('textbox', { name: 'Draft setting' })
     fireEvent.change(draft, { target: { value: 'unsaved change' } })
     b.set({ highlight: 'alakai-better-sidebar' })
+    expect(screen.getByRole('textbox', { name: 'Draft setting' })).toBe(draft)
+    expect(draft).toHaveProperty('value', 'unsaved change')
+
+    b.hidePage()
+    expect(screen.queryByRole('textbox', { name: 'Draft setting' })).toBeNull()
+    b.showPage()
     expect(screen.getByRole('textbox', { name: 'Draft setting' })).toBe(draft)
     expect(draft).toHaveProperty('value', 'unsaved change')
 
@@ -2511,7 +2562,9 @@ describe('PluginManagerPage', () => {
   it('words every notice as a toast that dismisses itself', () => {
     vi.useFakeTimers()
     try {
-      const { actions, set } = renderTab({ notice: { kind: 'restart', packageName: 'x', reason: 'no-hmr', seq: 1 } })
+      const { actions, set, hidePage } = renderTab({ notice: { kind: 'restart', packageName: 'x', reason: 'no-hmr', seq: 1 } })
+      expect(screen.getByRole('alert').textContent).toContain(en.restartNotice.replace('{reason}', en.restartReasonNoHmr))
+      hidePage()
       expect(screen.getByRole('alert').textContent).toContain(en.restartNotice.replace('{reason}', en.restartReasonNoHmr))
       // A Host that names no reason still asks for the restart.
       set({ notice: { kind: 'restart', packageName: 'x', reason: undefined, seq: 4 } })
@@ -2814,6 +2867,35 @@ it('uses the same activation guidance from a package detail switch', () => {
   fireEvent.click(screen.getByRole('switch'))
   set({ packages: [pkg({ enabled: false })] })
   expect(screen.queryByText('Finish setup')).toBeNull()
+})
+
+it.each(['discover', 'more'])('returns from activation details to %s', (origin) => {
+  const name = origin === 'more' ? '@alakai-harness/alakai-experimental-session-titles-bundle' : 'alakai-better-sidebar'
+  const bundle = pkg({ name, official: origin === 'more' })
+  const { set, navigation, setTabs } = renderTab({ packages: [{ ...bundle, enabled: false }] }, { bundles: new Set([name]) }, {
+    'plugins.tab:discover': (_view, owner) => (
+      <button onClick={() => (owner as PluginTabProps).openPackage(name)}>Open bundle</button>
+    ),
+    [`plugins.bundle.activation:${name}`]: (_view, owner) => (
+      <button onClick={(owner as PluginActivationOwnerProps).onOpenDetails}>Go to setup</button>
+    ),
+  })
+  if (origin === 'discover') {
+    setTabs([{ id: 'discover', label: 'Discover' }])
+    fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open bundle' }))
+  } else {
+    fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
+    fireEvent.click(screen.getByRole('button', { name: /^View / }))
+  }
+  fireEvent.click(screen.getByRole('switch'))
+  set({ packages: [bundle] })
+  fireEvent.click(screen.getByRole('button', { name: 'Go to setup' }))
+  const backLabel = origin === 'more' ? en.backToPackage.replace('{name}', en.moreTitle) : en.backToList
+  fireEvent.click(screen.getByRole('button', { name: backLabel }))
+  expect(navigation.getSnapshot()).toEqual(origin === 'more'
+    ? { tab: 'installed', view: { kind: 'more' } }
+    : { tab: 'discover', view: { kind: 'list' } })
 })
 
 

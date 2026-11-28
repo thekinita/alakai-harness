@@ -110,7 +110,7 @@ export function ReviewTab({
   const summaryState = summary === undefined || summary === 'loading' ? 'loading' : summary === 'missing' ? 'missing' : 'ready'
   return (
     <div className={`${diffCss.root} ${css.root}`} data-changes-review data-review-state={summaryState}>
-      <div className={diffCss.header}>
+      <div className={`${diffCss.header} ${css.header}`}>
         {file === undefined
           ? <span className={css.selectorLabel}>{t('review.title', { turn: String(coordinates.turn) })}</span>
           : <Menu className={css.selector} open={menuOpen} autoFocus portal align="start" dense onClose={() => { setMenuOpen(false) }}
@@ -121,13 +121,13 @@ export function ReviewTab({
               <IconChevronDownOutlineRegular size={12} />
             </button>}
             items={files.map((entry, at) => ({ id: String(at), label: <span className={css.item}>
-              <span className={css.itemPath}>{entry.display}</span>
+              <span className={css.itemPath} title={entry.display}>{entry.display}</span>
               <span className={css.itemCounts}><Counts file={entry} t={t} /></span>
             </span> }))}
             selectedId={String(index)}
             onSelect={(id) => { actions.selected(tab.id, Number(id)); setMenuOpen(false) }} />}
         {file !== undefined && <span className={css.counts}><Counts file={file} t={t} /></span>}
-        <span className={css.tools}>
+        {file !== undefined && <span className={css.tools}>
           <Tooltip label={t(split ? 'review.unified' : 'review.split')} side="bottom" delayMs={500}>
             <button type="button" className={css.tool} aria-pressed={split} aria-label={t('review.splitAria')} data-review-tool="split"
               onClick={() => { actions.toggledSplit(tab.id) }}>
@@ -149,10 +149,11 @@ export function ReviewTab({
             pending: phase === 'opening' || phase === 'revealing',
             onAction: (action, application) => openChanged(sessionId, seq, index, action, application),
           })}
-        </span>
+        </span>}
       </div>
       {summaryState === 'loading' && <p className={diffCss.status} role="status">{t('diff.loading')}</p>}
       {summaryState === 'missing' && <p className={diffCss.status}>{t('diff.missing')}</p>}
+      {summaryState === 'ready' && files.length === 0 && <p className={diffCss.status}>{t('review.empty')}</p>}
       {file !== undefined && <FileDiff state={diffState} split={split} wrap={wrap} t={t}
         retry={() => { void loadChangesDiff(sessionId, seq, index) }} />}
     </div>

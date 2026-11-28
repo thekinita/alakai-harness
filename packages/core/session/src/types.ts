@@ -285,6 +285,8 @@ export type RequestHeaderReason = 'initial' | 'resume' | 'change' | 'series'
  * compact raw streams so persistence stores one durable settlement per attempt.
  */
 export interface SessionEventMap {
+  /** Immutable execution mode selected before this Session's first Agent is published. */
+  'session/execution-mode': { mode: SessionExecutionMode }
   /**
    * Opens turn `turn` before the loop claims queued input or runs pre-step.
    * Rejection, empty input, cancellation, or failure may close it with no
@@ -437,6 +439,9 @@ export interface SessionEventMap {
 
 /** The appendable event-type keys of {@link SessionEventMap}, plugin-merged extensions included. */
 export type SessionEventType = keyof SessionEventMap
+
+/** Immutable Session execution policy, independent of tool permissions. */
+export type SessionExecutionMode = 'ordinary' | 'strict'
 
 /**
  * The subset of {@link SessionEventType} values whose events produce LLM

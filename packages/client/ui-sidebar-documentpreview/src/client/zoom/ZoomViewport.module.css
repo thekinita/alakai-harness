@@ -1,6 +1,7 @@
 .frame {
   position: relative;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -8,6 +9,10 @@
 .scrollport {
   height: 100%;
   overflow: auto;
+}
+
+.scrollport::-webkit-scrollbar-track {
+  margin: 2px;
 }
 
 .surface {

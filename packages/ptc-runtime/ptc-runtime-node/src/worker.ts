@@ -17,6 +17,7 @@ import { decodePtcJsonWire } from './json-wire.ts'
 import { OutputLedger } from './output-ledger.ts'
 import { drainOutput, terminateProcess } from './output-stream.ts'
 import { readProgramResult, PROGRAM_PROTOCOL_VERSION, type ProgramBootData, type ProgramMethods, type HostMethods } from './protocol.ts'
+import type { StrictNodePtcProcess } from './strict-process.ts'
 
 const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error)
 
@@ -68,6 +69,7 @@ export class ProgramWorker {
     private readonly ctx: Context, private readonly config: ResolvedConfig,
     readonly policy: SandboxExecutionPolicy, processes: PolicyProcesses, private readonly mode: ExecutionMode,
     private readonly retainsState: boolean,
+    private readonly strict?: StrictNodePtcProcess,
   ) {
     this.unregister = processes.register(policy, () => this.dispose())
   }
@@ -276,14 +278,14 @@ export class ProgramWorker {
   }
 
   private async start(cwd: string): Promise<void> {
-    const executable = await this.ctx.subprocess.resolveExecutable(this.config.launch.executable, undefined, this.controller.signal)
+    const executable = this.strict?.executable ?? await this.ctx.subprocess.resolveExecutable(this.config.launch.executable, undefined, this.controller.signal)
     if (this.closed) return
     const packaged = this.config.launch.kind === 'embedded'
     const heapFlag = `--max-old-space-size=${this.config.maxOldGenerationSizeMb}`
-    const argv = [executable, ...packaged ? [] : [heapFlag],
+    const argv: [string, ...string[]] = [executable, ...packaged ? [] : [heapFlag],
       ...bootstrapArgs(this.ctx.fs, this.config.launch, this.config.maxMessageBytes, this.retainsState)]
     const policy = this.policy
-    this.confined = policy.mode === 'danger-full-access' ? undefined : await this.ctx.sandbox.confine(argv, { ...policy, mode: policy.mode }, this.controller.signal)
+    this.confined = this.strict !== undefined || policy.mode === 'danger-full-access' ? undefined : await this.ctx.sandbox.confine(argv, { ...policy, mode: policy.mode }, this.controller.signal)
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- Confinement may yield while disposal closes the process.
     if (this.closed) return
     const env: NodeJS.ProcessEnv = Object.fromEntries(Object.keys(process.env)
@@ -293,7 +295,11 @@ export class ProgramWorker {
       env.ALAKAI_PTC_RUNTIME_NODE = '1'
       env.NODE_OPTIONS = `${heapFlag} --experimental-vm-modules`
     }
-    const handle = this.ctx.subprocess.spawn({ argv: this.confined?.argv ?? argv, cwd, env, stdio: { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', control: 'pipe' }, graceMs: this.config.graceMs })
+    const timeoutMs = this.active?.spec.timeoutMs
+    if (this.strict !== undefined && (timeoutMs === null || timeoutMs === undefined)) throw new Error('Strict PTC requires a finite runtime deadline')
+    const handle = this.strict === undefined || timeoutMs === null || timeoutMs === undefined
+      ? this.ctx.subprocess.spawn({ argv: this.confined?.argv ?? argv, cwd, env, stdio: { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', control: 'pipe' }, graceMs: this.config.graceMs })
+      : this.strict.spawn(argv, { timeoutMs, maxOutputBytes: this.config.maxMessageBytes }, this.controller.signal)
     this.handle = handle
     if (!handle.control || !handle.stdout || !handle.stderr) throw new Error('subprocess provider did not supply the requested control and output pipes')
     for (const stream of [handle.stdout, handle.stderr]) {
@@ -341,7 +347,9 @@ export class ProgramWorker {
         evaluation.pendingBytes += bytes
         let value
         try {
+          await this.strict?.authority.verify(evaluation.spec.signal ?? this.controller.signal)
           value = await evaluation.invoke(fn, args)
+          await this.strict?.authority.verify(evaluation.spec.signal ?? this.controller.signal)
         } catch (error) {
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- The evaluation may settle while the binding is pending.
           if (evaluation.settled) throw new Error('PTC evaluation ended before the binding completed')

@@ -426,14 +426,14 @@ async function openSessionBySearch(page: Page, query: string): Promise<void> {
 
 async function choosePreferences(page: Page, scenario: Case): Promise<void> {
   await openSettings(page, 'en')
-  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const dialog = page.getByRole('region', { name: 'Settings', exact: true })
   const timing = dialog.getByText('When to Collapse Work Details', { exact: true }).locator('../..')
   await timing.getByRole('button').click()
   await page.getByRole('menuitem', { name: scenario.timing, exact: true }).click()
   const details = dialog.getByText('Work details', { exact: true }).locator('../..')
   await details.getByRole('button').click()
   await page.getByRole('menuitem', { name: scenario.mode, exact: true }).click()
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
 }
 
 async function expandSeededSteps(page: Page, root: string, scenario: Case): Promise<void> {

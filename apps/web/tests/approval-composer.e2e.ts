@@ -14,12 +14,13 @@ import type { SessionEvent } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-user-approval'
 import {
   assertFinalWorkspaceSnapshot, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, readPersistedEvents, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/approval-composer', import.meta.url))
-const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+const FIXTURE = join(SNAPSHOT_DIR, 'session.v4.jsonl')
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 // The golden covers the stable waiting panel; direct assertions cover its answer.
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
 const MODE = webSnapshotMode()
@@ -40,7 +41,9 @@ describe.each(MODE === 'record' ? ['button'] as const : ['button', 'keyboard'] a
   const sessionEvents: SessionEvent[] = []
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 15, compareReplaySession: true })
+    scaffold = await launchWebScaffold({ extraOverlayPath: picker, ...MODE === 'record' ? {} : {
+      replayFixture: FIXTURE, paceMs: 15, compareReplaySession: 'read-only',
+    } })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -70,9 +73,9 @@ describe.each(MODE === 'record' ? ['button'] as const : ['button', 'keyboard'] a
     await input.fill('')
 
     await page.locator('[aria-label^="Access mode"]').click()
-    await page.getByRole('menuitem', { name: 'Read Only' }).click()
+    await page.getByRole('menuitem', { name: /^Read only/i }).click()
     await expect.poll(
-      () => page.locator('[aria-label="Access mode, current: Read Only"]').count(),
+      () => page.getByRole('button', { name: /^Access mode, current: Read only$/i }).count(),
       { timeout: 15_000 },
     ).toBe(1)
 
@@ -188,6 +191,50 @@ describe.each(MODE === 'record' ? ['button'] as const : ['button', 'keyboard'] a
   }, 300_000)
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
-    await assertFixtureInventory(SNAPSHOT_DIR, ['session.v3.jsonl', 'ui.expected.md', 'workspace.expected'])
+    await assertFixtureInventory(SNAPSHOT_DIR, ['session.v4.jsonl', 'ui.expected.md', 'workspace.expected'])
   })
 })
+
+it.skipIf(MODE === 'record').each([
+  { label: 'approval', button: /^Allow/, outcome: 'allowed-once' },
+  { label: 'rejection', button: /^Reject/, outcome: 'rejected' },
+])('reopens an outstanding approval and records one keyboard $label', async ({ button, outcome }) => {
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: picker,
+    replayFixture: fileURLToPath(new URL('../../../snapshots/web/plan-narrow-viewport/session.v3.jsonl', import.meta.url)),
+    replayProvidersOnly: true,
+  })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const request = 'Check approval of this synthetic operation before continuing.'
+  scaffold.ctx.on('agent/pre-step', async ({ agent, signal }) => {
+    scaffold.ctx.approval.setPolicy(agent, 'ask')
+    await scaffold.ctx.approval.request({ agent, signal, toolName: 'fixture-work', reason: request })
+    return { kind: 'reject' }
+  })
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const sessionId = (await scaffold.ctx.sessionPersistence.list())[0]!.header.id
+  const settled = scaffold.whenTurnSettled()
+  void settled.catch(() => { /* The final assertion observes a timeout. */ })
+  const input = page.locator('[data-composer-input][contenteditable="true"]')
+  await input.fill('Run the controlled approval fixture')
+  await input.press('Enter')
+  const approval = page.locator('[data-approval-key]')
+  await approval.getByText(request, { exact: true }).waitFor()
+  const url = new URL(scaffold.authenticatedUrl)
+  url.searchParams.set('session', sessionId)
+  await page.goto(url.href)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await approval.getByText(request, { exact: true }).waitFor()
+  expect(await approval.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await approval.getByRole('button', { name: button }).first().press('Enter')
+  await settled
+  await approval.waitFor({ state: 'detached' })
+  const events = await readPersistedEvents(scaffold, sessionId)
+  expect(events.filter(event => event.type === 'approval/asked')).toHaveLength(1)
+  expect(events.filter(event => event.type === 'approval/decided').map(event => event.data.outcome)).toEqual([outcome])
+  expect(events.filter(event => event.type === 'assistant/message')).toHaveLength(0)
+}, 120_000)

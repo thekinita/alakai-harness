@@ -47,6 +47,9 @@ export function installDocumentDropEvents(
     dragDepth.current = 0
     setDragActive(false)
   }
+  const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+    if (event.key === 'Escape' && !event.isComposing) reset()
+  }
   const onDragEnter = (event: globalThis.DragEvent): void => {
     const dataTransfer = fileTransfer(event)
     if (dataTransfer === null) return
@@ -84,11 +87,15 @@ export function installDocumentDropEvents(
   document.addEventListener('dragleave', onDragLeave)
   document.addEventListener('drop', onDrop)
   window.addEventListener('dragend', reset)
+  window.addEventListener('blur', reset)
+  document.addEventListener('keydown', onKeyDown)
   return () => {
     document.removeEventListener('dragenter', onDragEnter)
     document.removeEventListener('dragover', onDragOver)
     document.removeEventListener('dragleave', onDragLeave)
     document.removeEventListener('drop', onDrop)
     window.removeEventListener('dragend', reset)
+    window.removeEventListener('blur', reset)
+    document.removeEventListener('keydown', onKeyDown)
   }
 }

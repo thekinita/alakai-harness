@@ -1,7 +1,7 @@
 // Browser contract for the tail-paged, virtualized Trajectory ledger. The
 // scenario proves that semantic row identity survives an older-page prepend,
 // DOM mounting stays bounded, and every scroll range remains reachable.
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -22,7 +22,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, openWebFixtureSessionRow, saveFailureShot, selectWebFixtureWorkspace } from './support.ts'
 
 const MODE = webSnapshotMode()
 const LOAD_MORE_EXPECTED = fileURLToPath(new URL(
@@ -68,14 +68,7 @@ interface RowAnchor {
 }
 
 async function openSeed(page: Page): Promise<void> {
-  // Search collapsed into a header action; expand it before filling.
-  const searchButton = page.getByRole('button', { name: 'Search sessions' })
-  if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByRole('textbox', { name: 'Search session names', exact: true })
-  await search.fill(FIXTURE.markers.user(1))
-  const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
-  await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
-  await result.click()
+  await openWebFixtureSessionRow(page, 'Trajectory history', SESSION_ID)
   await page.getByRole('tab', { name: 'Trajectory', exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(FIXTURE.markers.assistant(FIXTURE.turns), { exact: false })
     .last()
@@ -199,15 +192,16 @@ describe('web e2e: Trajectory virtualization over tail-paged history', () => {
       replayFixture,
       replayOverride,
     })
-    await seedSession(scaffold, FIXTURE.log, SESSION_ID)
+    const workspaceCwd = join(scaffold.workspaceCwd, 'trajectory-history')
+    await mkdir(workspaceCwd)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, 'Trajectory history')
+    await workspace.attachSession(await seedSession({ ...scaffold, workspaceCwd }, FIXTURE.log, SESSION_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser, 900)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    // The compact layout dropped group session counts; the seeded baseline is
-    // the Ungrouped bucket once cold summaries load.
-    await page.getByText('Ungrouped', { exact: true }).waitFor({ timeout: 30_000 })
+    await selectWebFixtureWorkspace(page, 'Trajectory history')
   }, 120_000)
 
   afterAll(async () => {

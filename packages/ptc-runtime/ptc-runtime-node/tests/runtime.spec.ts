@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { createServer, type Socket } from 'node:net'
 import { delimiter, join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
+import AgentRegistry, { WorkspaceIsolationUnavailableError } from '@alakai-harness/alakai-agent'
 import Sandbox from '@alakai-harness/alakai-sandbox-local'
 import { SandboxUnavailableError } from '@alakai-harness/alakai-sandbox'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -39,6 +40,27 @@ function bindings(functions: Record<string, PtcBindingFunction>): PtcBindingName
 }
 
 describe('Node program process', () => {
+  it.each([
+    { executionMode: 'per-call' },
+    { executionMode: 'persistent-in-memory' },
+    { executionMode: 'vm-script', scriptPersistence: true },
+  ] satisfies Config[])('rejects resolution and stale specs under strict Host policy: $executionMode', async (config) => {
+    const { ctx, runtime } = await setup(config)
+    const request = { program: 'return 42', bindings: [], stateOwner: {} }
+    const stale = runtime.resolve(request)
+    const spawn = vi.spyOn(ctx.subprocess, 'spawn')
+    await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
+    expect(() => runtime.resolve(request)).toThrow(WorkspaceIsolationUnavailableError)
+    await expect(runtime.run(stale)).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('runs with an ordinary Host Agent policy', async () => {
+    const { ctx, run } = await setup()
+    await ctx.plugin(AgentRegistry, {})
+    expect((await run({ program: 'return 42', bindings: [] })).value).toBe(42)
+  })
+
   it('allows function-local process imports with the scrubbed program environment', async () => {
     const { run } = await setup()
     const result = await run({ program: 'const process = await import("node:process"); return { platform: process.platform, env: { ...process.env } }', bindings: [] })

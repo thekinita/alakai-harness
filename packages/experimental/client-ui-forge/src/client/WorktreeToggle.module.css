@@ -2,10 +2,12 @@
    geometry and secondary ink of the composer mode controls. */
 .root {
   display: inline-flex;
-  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  justify-content: flex-end;
+  gap: var(--gl-spacing-scale-1);
   min-width: 0;
+  max-width: 100%;
 }
 
 .toggle,
@@ -13,14 +15,15 @@
 .current {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--gl-spacing-scale-2-5);
+  box-sizing: border-box;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
+  min-height: 28px;
+  padding: var(--gl-spacing-scale-1) var(--gl-spacing-scale-3);
   border: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
@@ -30,25 +33,43 @@
 
 @media (hover: hover) {
   .toggle:hover:not([data-disabled]),
+  .current:hover,
   .base:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--gl-button-default-tertiary-background-color-hover);
   }
 }
 
-.toggle[data-disabled] {
-  color: var(--dsw-alias-label-dimmed);
-  cursor: default;
+.toggle[data-disabled],
+.base:disabled {
+  color: var(--gl-button-disabled-foreground-color);
+  cursor: not-allowed;
+}
+
+.blocker {
+  box-sizing: border-box;
+  flex: 1 0 100%;
+  min-width: 0;
+  max-width: min(100%, 28ch);
+  padding-inline: var(--gl-spacing-scale-3);
+  color: var(--gl-status-warning-text-color);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: end;
+  overflow-wrap: anywhere;
 }
 
 .base {
-  gap: 4px;
-  max-width: 200px;
-  padding-right: 4px;
+  gap: var(--gl-spacing-scale-2);
+  max-width: min(200px, 100%);
+  padding-inline-end: var(--gl-spacing-scale-2);
+}
+
+.base[aria-expanded='true'] {
+  background: var(--gl-background-color-strong);
 }
 
 .current {
-  box-sizing: content-box;
-  max-width: 200px;
+  max-width: min(200px, 100%);
   font-family: inherit;
 }
 
@@ -63,16 +84,12 @@
   outline-offset: 2px;
 }
 
-.base:disabled {
-  cursor: progress;
-}
-
 .checkbox {
   flex: none;
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: var(--dsw-alias-brand-primary);
+  accent-color: var(--gl-control-background-color-selected-default);
   cursor: inherit;
 }
 
@@ -88,7 +105,7 @@
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   transition: transform 120ms ease;
 }
 
@@ -98,23 +115,23 @@
 
 .option {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
   min-width: 0;
 }
 
 .optionName {
   min-width: 0;
-  overflow: hidden;
   font-family: var(--ds-font-family-code);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .optionNote {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
 }
 
@@ -122,11 +139,18 @@
   .root {
     flex-direction: column;
     align-items: flex-end;
+    flex-wrap: nowrap;
     gap: 0;
   }
 
   .base,
   .current {
-    max-width: 120px;
+    max-width: min(120px, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
   }
 }

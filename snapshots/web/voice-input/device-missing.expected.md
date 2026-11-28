@@ -1,5 +1,6 @@
 - text: Input device
-- combobox "Input device":
+- combobox "Input device" [invalid]:
   - option "System default (Fake Default Audio Input)"
   - option "Fake Audio Input 1 — Unavailable" [disabled] [selected]
   - option "Fake Audio Input 2"
+- alert: Microphone unavailable. Choose another input device.

@@ -40,6 +40,7 @@ interface DraftViewGate {
   uploadsHeldText: string
   showToast: (text: string) => void
   canAcceptDrop: boolean
+  openProjectImagePicker?: (() => void) | undefined
 }
 
 /**
@@ -108,12 +109,17 @@ export function installDraftWheel(scrollRef: RefObject<HTMLDivElement>): (() => 
  */
 export function installDraftFilePicker(
   keyboard: ComposerKeyboard,
-  gate: MutableRefObject<Pick<DraftViewGate, 'canAcceptDrop'>>,
+  gate: MutableRefObject<Pick<DraftViewGate, 'canAcceptDrop' | 'openProjectImagePicker'>>,
   fileInputRef: RefObject<HTMLInputElement>,
 ): () => void {
   return keyboard.bindFilePicker({
-    available: () => gate.current.canAcceptDrop && fileInputRef.current !== null && !fileInputRef.current.disabled,
-    open: () => { fileInputRef.current?.click() },
+    available: () => gate.current.openProjectImagePicker !== undefined
+      || (gate.current.canAcceptDrop && fileInputRef.current !== null && !fileInputRef.current.disabled),
+    open: () => {
+      const project = gate.current.openProjectImagePicker
+      if (project === undefined) fileInputRef.current?.click()
+      else project()
+    },
   })
 }
 

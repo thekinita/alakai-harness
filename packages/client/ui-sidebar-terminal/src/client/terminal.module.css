@@ -1,12 +1,76 @@
-.root { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; padding-top: 8px; color: var(--dsw-alias-label-primary); font-size: 13px; }
-.screen { flex: 1; min-height: 0; min-width: 0; overflow: hidden; padding: 8px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); }
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-block-start: var(--gl-spacing-scale-3);
+  overflow: auto;
+  color: var(--gl-text-color-default);
+  font-size: var(--alakai-content-font-size-secondary, 13px);
+}
+
+/* The emulator reads these palette aliases for defaults and OSC resets. */
+.screen {
+  flex: 1;
+  min-block-size: var(--gl-spacing-scale-7);
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--gl-spacing-scale-3);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+}
+
 .screen :global(.xterm) { height: 100%; }
 .screen :global(.xterm-viewport) { background: var(--dsw-alias-bg-base); }
-.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 12px; background: var(--dsw-alias-bg-l2); }
-.error { margin: 0; padding: 10px 12px; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-l2); }
-.empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; padding: 24px; overflow: auto; text-align: center; }
-.emptyMessage { max-width: 28ch; margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
-.actionIcon { display: flex; }
+
+.status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-4);
+  border-block-end: 0.5px solid var(--gl-border-color-default);
+  color: var(--gl-text-color-subtle);
+  background: var(--gl-background-color-subtle);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.status[data-attention] {
+  border-color: var(--gl-feedback-warning-border-color);
+  color: var(--gl-feedback-warning-text-color);
+  background: var(--gl-feedback-warning-background-color);
+}
+
+.error {
+  flex: none;
+  margin: 0;
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border-inline-start: 1px solid var(--gl-feedback-danger-border-color);
+  color: var(--gl-feedback-danger-text-color);
+  background: var(--gl-feedback-danger-background-color);
+  line-height: var(--gl-line-height-20);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--gl-spacing-scale-5);
+  min-block-size: 0;
+  padding: var(--gl-spacing-scale-6);
+  overflow: auto;
+  text-align: center;
+}
+
+.emptyMessage { max-inline-size: 28ch; margin: 0; color: var(--gl-text-color-subtle); line-height: var(--gl-line-height-20); overflow-wrap: anywhere; }
 
 /* Cursor colors depend on its cell, so they must not update xterm's shared ANSI theme. */
 .screen :global(.xterm-cursor) { opacity: 1; }

@@ -467,6 +467,30 @@ describe('observed retirement', () => {
     expect(onRetire).toHaveBeenCalledExactlyOnceWith({ reason: 'observed', attachments: refs })
   })
 
+  it('moves an unsettled queue receipt without retiring its attachment as failed', async ({ mock, start }) => {
+    const session = await sessionBench(mock, start, SID)
+    await session.open()
+    session.handleRunning(true)
+    const onRetire = vi.fn()
+    const handle = await submitAccepted(session, { mode: 'queue', text: 'move', attachments: [], onRetire })
+    const refs = [imageRef('moved-image'), fileRef('moved-file')]
+    const message = queuedItem(handle.requestId, refs)
+    const other = createUserMessage({ source: { kind: 'user' }, content: [] })
+    await pushEvent(mock, {
+      type: 'agent/inbox/spliced', seq: SessionSeq(0), time: 1,
+      data: { target: 'next-turn', start: 0, inserted: [message, other] },
+    })
+    await pushEvent(mock, {
+      type: 'agent/inbox/spliced', seq: SessionSeq(1), time: 2,
+      data: { target: 'next-turn', start: 0, removedCount: 2, inserted: [other, message], outcome: 'canceled' },
+    })
+    expect(onRetire).not.toHaveBeenCalled()
+    expect(session.getSnapshot().pendingSubmissions.map(echo => echo.requestId)).toEqual([handle.requestId])
+    session.projections.apply('inbox', { 'next-turn': [other, message], 'next-step': [] }, SessionSeq(1))
+    await settleFrames()
+    expect(onRetire).toHaveBeenCalledExactlyOnceWith({ reason: 'observed', attachments: refs })
+  })
+
   for (const { target, running, mode, placement } of [
     { target: 'next-step', running: true, mode: 'steer', placement: 'steering' },
     { target: 'next-turn', running: false, mode: 'steer', placement: 'transcript' },

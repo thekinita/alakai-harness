@@ -1,5 +1,5 @@
 /**
- * Month calendar for one staged one-shot date.
+ * Native date input and month calendar for a staged one-shot date.
  *
  * The picker owns only the panel: the row renders the read-only trigger, whose
  * text exposes the date as `YYYY/MM/DD` while the draft it stages keeps the ISO
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
+  Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import { PickerPopover } from './PickerPopover.tsx'
@@ -122,6 +122,7 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
   const valueRef = useRef(value)
   valueRef.current = value
   const [view, setView] = useState<MonthView>(() => viewOf(value))
+  const [typedDate, setTypedDate] = useState(value)
   const today = new Date()
   const todayIso = isoOf({ year: today.getFullYear(), month: today.getMonth() }, today.getDate())
 
@@ -129,6 +130,7 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
   useEffect(() => {
     if (!open) return
     setView(viewOf(valueRef.current))
+    setTypedDate(valueRef.current)
   }, [open])
 
   // The focused day owns the keyboard, and a pick leaves it on that day.
@@ -144,10 +146,11 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
   const pick = (day: number): void => {
     setView(current => ({ ...current, day }))
     onPick(isoOf(view, day))
+    anchorRef.current?.focus()
   }
 
   /**
-   * Move the focused cell inside the month, or stage the day it is on.
+   * Navigate days, weeks, months, and years, or stage the focused day.
    * @param event - keydown from that cell.
    * @param day - day of the shown month the cell holds.
    */
@@ -157,11 +160,17 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
       pick(day)
       return
     }
-    const step = STEP_BY_KEY[event.key] ?? 0
-    if (step === 0) return
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      event.preventDefault()
+      setView(current => shiftMonth(current, (event.key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1)))
+      return
+    }
+    const weekday = (new Date(Date.UTC(view.year, view.month, day)).getUTCDay() + 6) % 7
+    const step = event.key === 'Home' ? -weekday : event.key === 'End' ? 6 - weekday : STEP_BY_KEY[event.key]
+    if (step === undefined) return
     event.preventDefault()
-    const last = daysIn(view)
-    setView(current => ({ ...current, day: Math.min(Math.max(day + step, 1), last) }))
+    const moved = new Date(Date.UTC(view.year, view.month, day + step))
+    setView({ year: moved.getUTCFullYear(), month: moved.getUTCMonth(), day: moved.getUTCDate() })
   }
 
   const first = new Date(Date.UTC(view.year, view.month, 1)).getUTCDay()
@@ -181,6 +190,20 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
     className={css.calendar}
     onClose={onClose}
   >
+    <div className={css.dateEntry}>
+      <input type="date" className={css.dateInput} aria-label={t('timing.date')} value={typedDate}
+        onChange={(event) => { setTypedDate(event.target.value) }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || typedDate === '') return
+          event.preventDefault()
+          onPick(typedDate)
+          anchorRef.current?.focus()
+        }} />
+      <Button size="sm" variant="outline" disabled={typedDate === ''} onClick={() => {
+        onPick(typedDate)
+        anchorRef.current?.focus()
+      }}>{t('timing.applyDate')}</Button>
+    </div>
     <div className={css.head}>
       <button
         type="button"

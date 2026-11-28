@@ -1,5 +1,5 @@
 /** The shared card frame below a completed answer: title, folded brief, and the kind's body or a dismiss-only fallback. */
-import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@alakai-harness/alakai-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime, Translate } from '@alakai-harness/alakai-client-ui-slots'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
@@ -92,7 +92,7 @@ export function ActionCardTail({ turn, useProjection, ...props }: TailProps) {
 }
 
 /**
- * Render the frame around one card.
+ * Render the named card surface around its registered body or dismiss-only fallback.
  * @param props - the card, its state, registered bodies and actions.
  * @returns the card section.
  */
@@ -101,6 +101,16 @@ export function ActionCard({ proposal, decision, sessionId, act, bind, useBodies
   decision: ActionCardDecision | undefined
 } & InjectFace<TailInjected> & PropsLocale<'actionCards'>) {
   const body = useBodies(bodies => bodies.get(proposal.action))
+  const region = useRef<HTMLElement>(null)
+  const focused = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const previous = focused.current
+    if (previous === null || previous.isConnected) return
+    focused.current = null
+    if (previous.ownerDocument.activeElement === previous.ownerDocument.body) {
+      region.current?.focus({ preventScroll: true })
+    }
+  }, [body, decision])
   const send = useCallback((verb: string, payload?: ActionCardFields) => act(proposal.callId, verb, payload), [act, proposal.callId])
   const summary = <>
     <strong className={css.title}>{proposal.title}</strong>
@@ -110,7 +120,10 @@ export function ActionCard({ proposal, decision, sessionId, act, bind, useBodies
   const content = body === undefined
     ? <FallbackBody summary={summary} decision={decision} act={send} t={t} />
     : body.render({ proposal, decision, sessionId, summary, Folded: FoldedText, act: send }, bind(body.locale))
-  return <section className={css.card} aria-label={proposal.title} data-action-card={proposal.callId} data-action={proposal.action}>
+  return <section ref={region} className={css.card} aria-label={proposal.title} tabIndex={-1}
+    data-action-card={proposal.callId} data-action={proposal.action}
+    onFocus={event => { focused.current = event.target }}
+    onBlur={event => { if (event.relatedTarget !== null) focused.current = null }}>
     {content}
   </section>
 }
@@ -128,23 +141,24 @@ function FallbackBody({ summary, decision, act, t }: {
   const [error, setError] = useState<ActionCardKey>()
   const phase = decision === undefined || !Object.hasOwn(NAMED_PHASES, decision.phase) ? undefined : NAMED_PHASES[decision.phase]
   const dismiss = async () => {
+    if (pending) return
     setPending(true)
     setError(undefined)
     try {
       const result = await act('dismiss')
-      if (result === undefined) setError('transport')
-      else if (result.status === 'refused' || result.status === 'unconfirmed') setError('unavailable')
-    } catch {
-      // A lost reply does not prove failure; replay supplies the durable decision.
+      if (result === undefined || result.status === 'unconfirmed') setError('transport')
+      else if (result.status === 'refused') setError('unavailable')
+    } catch (error) {
+      // Replay supplies the durable decision after a lost reply.
       setError('transport')
     } finally { setPending(false) }
   }
   return <div className={css.body}>
     {summary}
     {phase !== undefined && <p role="status" className={css.status}>{t(phase)}</p>}
-    {error !== undefined && <p role="alert" className={css.status}>{t(error)}</p>}
+    {decision === undefined && error !== undefined && <p role="alert" className={css.problem}>{t(error)}</p>}
     {decision === undefined && <footer className={css.footer}>
-      <Button variant="ghost" size="sm" disabled={pending} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>
+      <Button variant="ghost" size="sm" aria-disabled={pending || undefined} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>
     </footer>}
   </div>
 }

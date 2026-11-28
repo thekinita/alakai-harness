@@ -38,7 +38,7 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await openSettings(page, 'ru')
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Модель', exact: true }).click()
     await dialog.getByText(FAILURE, { exact: true }).waitFor()
   }, 120_000)
@@ -57,7 +57,7 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
 
   it('shows the failed provider beside healthy providers and keeps the add action usable', async () => {
     onTestFailed(() => saveFailureShot(page, 'models-settings-recovery'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     expect(await dialog.getByRole('button', { name: 'Редактировать openrouter', exact: true }).count()).toBe(1)
     expect(await dialog.getByRole('button', { name: 'Редактировать zai', exact: true }).count()).toBe(1)
     expect(await dialog.getByRole('button', { name: 'Редактировать acme-gateway', exact: true }).count()).toBe(1)
@@ -77,7 +77,7 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
   })
 
   it('rejects an invalid edit without persisting and accepts removal of the obsolete model', async () => {
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Редактировать openrouter', exact: true }).click()
     await dialog.getByText('Индивидуальные настройки', { exact: true }).click()
     await dialog.getByLabel('Базовый URL', { exact: true }).fill('https://gateway.example/v1')

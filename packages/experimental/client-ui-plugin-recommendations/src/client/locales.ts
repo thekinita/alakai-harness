@@ -6,6 +6,7 @@ export type RecommendationKey = keyof typeof en
 export const en = {
   heading: 'Recommended plugin',
   official: 'Official',
+  details: 'View details',
   detailsFor: 'View details: {title}',
   'version-error': 'This plugin is incompatible with this ALAKAI version. Update ALAKAI and retry.',
   'management-error': 'Could not enable the plugin. Open its details to check the error and retry.',
@@ -35,6 +36,7 @@ export const en = {
 export const ru = {
   heading: 'Рекомендуемый плагин',
   official: 'Официальный',
+  details: 'Подробнее',
   detailsFor: 'Подробнее: {title}',
   'version-error': 'Этот плагин несовместим с текущей версией ALAKAI. Обновите ALAKAI и повторите попытку.',
   'management-error': 'Не удалось включить плагин. Откройте его подробности, чтобы проверить ошибку, и повторите попытку.',

@@ -113,7 +113,8 @@ export function Deliverables({
           contextMenuProps={getTriggerProps({ kind: 'file', value: { sessionId, path: file.path } })}
           actions={renderSlot('deliverables.file.actions', {
             actionUrl: presentedFileUrl(sessionId, file.seq, file.index),
-            available: host !== null && host !== 'error' && host.available,
+            available: host !== null && host !== 'error' && host.available
+              && states[presentedFileUrl(sessionId, file.seq, file.index)] !== 'nativeUnavailable',
             pending: states[presentedFileUrl(sessionId, file.seq, file.index)] === 'opening'
               || states[presentedFileUrl(sessionId, file.seq, file.index)] === 'revealing',
             onAction: (action, application) => openPresented(sessionId, file.seq, file.index, action, application),

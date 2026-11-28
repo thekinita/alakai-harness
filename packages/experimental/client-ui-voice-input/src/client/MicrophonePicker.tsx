@@ -1,5 +1,5 @@
 /** Device selection owns microphone previews while its page is active. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { InjectFace, PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import type { VoiceInputInjected } from './VoiceInput.tsx'
 import { RecordingError, type Recording } from './audio.ts'
@@ -29,15 +29,23 @@ function InputLevel({ recording, label }: { recording: Recording; label: string 
   </span>
 }
 
-/** Render the selected input and preview its measured level without recording audio. */
-export function MicrophonePicker({ useMicrophoneDevice, selectMicrophone, createRecording, t }:
-  Pick<InjectFace<VoiceInputInjected>, 'useMicrophoneDevice' | 'selectMicrophone' | 'createRecording'> & PropsLocale<typeof NS>) {
+/**
+ * Render the selected input and preview its level while its panel is active.
+ * @param props - panel activity, device selection, capture factory, and localized copy.
+ * @returns the input selector and any current preview or capture error.
+ */
+export function MicrophonePicker({ active, useMicrophoneDevice, selectMicrophone, createRecording, t }:
+  Pick<InjectFace<VoiceInputInjected>, 'useMicrophoneDevice' | 'selectMicrophone' | 'createRecording'>
+  & PropsLocale<typeof NS> & { readonly active: boolean }) {
   const selected = useMicrophoneDevice(value => value)
+  const deviceId = useId(), errorId = useId()
   const [devices, setDevices] = useState<DeviceChoice[]>([
     { id: selected.id, label: selected.id === '' ? '' : selected.label },
   ])
   const [preview, setPreview] = useState<Recording>(), [error, setError] = useState<{ failure: unknown }>()
   useEffect(() => {
+    setPreview(undefined); setError(undefined)
+    if (!active) return
     const media = (navigator as Partial<Navigator>).mediaDevices
     const lifetime = new AbortController()
     let capture: Recording | undefined, enumeration = 0
@@ -45,7 +53,6 @@ export function MicrophonePicker({ useMicrophoneDevice, selectMicrophone, create
       if (capture) void capture.dispose().catch(() => undefined)
       capture = undefined
     }
-    setPreview(undefined); setError(undefined)
     const fail = (failure: unknown): void => {
       if (lifetime.signal.aborted) return
       setError({ failure })
@@ -113,18 +120,20 @@ export function MicrophonePicker({ useMicrophoneDevice, selectMicrophone, create
       lifetime.abort()
       release()
     }
-  }, [selected.id, createRecording])
+  }, [active, selected.id, createRecording])
   const choices = devices.filter(device => !device.unavailable || device.id === selected.id || device.id === '')
   const missing = choices.find(device => device.id === selected.id)?.unavailable
+  const failure = error ? failureText(error.failure, t) : missing ? t('deviceMissing') : undefined
   const deviceName = (device: MicrophoneDevice, index: number): string => {
     if (device.id === '') return device.label ? t('systemMicrophoneNamed', { name: device.label }) : t('systemMicrophone')
     return device.label || (device.id === selected.id ? selected.label : '')
       || (index > 0 ? t('unnamedMicrophone', { number: String(index) }) : t('unnamedSelectedMicrophone'))
   }
   return <div className={css.deviceRow} data-voice-input-device>
-    <label htmlFor="voice-input-device">{t('inputDevice')}</label>
+    <label htmlFor={deviceId}>{t('inputDevice')}</label>
     <span className={css.deviceField}>
-      <select id="voice-input-device" value={selected.id} className={preview ? css.deviceSelectMeter : undefined}
+      <select id={deviceId} value={selected.id} className={preview ? css.deviceSelectMeter : undefined}
+        aria-invalid={failure !== undefined || undefined} aria-describedby={failure === undefined ? undefined : errorId}
         onChange={(event) => {
           const device = choices.find(item => item.id === event.target.value) as DeviceChoice
           selectMicrophone({ id: device.id, label: device.id === '' ? '' : device.label })
@@ -135,6 +144,6 @@ export function MicrophonePicker({ useMicrophoneDevice, selectMicrophone, create
       </select>
       {preview && !missing && <span className={css.deviceMeter}><InputLevel recording={preview} label={t('inputLevel')} /></span>}
     </span>
-    {error && <span className={css.deviceError} role="alert">{failureText(error.failure, t)}</span>}
+    {failure && <span id={errorId} className={css.deviceError} role="alert">{failure}</span>}
   </div>
 }

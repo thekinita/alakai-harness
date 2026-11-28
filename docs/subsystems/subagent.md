@@ -359,6 +359,8 @@ interface SubagentProvider {
    * It says nothing about tool registration, injected services, or authority inheritance.
    */
   readonly inheritsParentContext: boolean
+  /** Fresh in-process preparation whose Agent can be bound by the strict Host. */
+  readonly strictLocal?: true
   /**
    * Optional static provider-owned provider/model route for child Agent
    * options. Consumers merge tool/model overrides over these values before

@@ -37,7 +37,7 @@ function revoke(guards: readonly Guard[]): void {
   }
 }
 
-it('withdraws every account surface and the account stream on revocation, and restores them on the next grant', async () => {
+it('withdraws the Web account contributions and stream on revocation, and restores them on the next grant', async () => {
   vi.stubEnv('ALAKAI_CLIENT_VERSION', '0.0.0-test')
   const links = { usageUrl: 'https://example.test/usage', topUpUrl: 'https://example.test/top_up' }
   const signedIn: AccountView = { status: 'credential-stored', links, attempt: null }
@@ -87,23 +87,26 @@ it('withdraws every account surface and the account stream on revocation, and re
       },
     },
   }
-  const surfaces = (): Record<string, number | undefined> => Object.fromEntries(
-    ['settings.launcher', 'shell.quota-notice', 'settings.models.sign-in', 'settings.section'].map(name => [name, registered.get(name)]),
-  )
+  const surfaces = {
+    'settings.launcher': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.section': 1,
+    'shell.header.account': 1, 'shell.header.accountActions': 2, 'shell.overlay': 1,
+  }
+  const currentSurfaces = () => Object.fromEntries(Object.keys(surfaces).map(name => [name, registered.get(name)]))
+  const revokedSurfaces = Object.fromEntries(Object.keys(surfaces).map(name => [name, 0]))
   try {
     apply(ctx as never)
     expect(new Set(guards.map(guard => guard.action))).toEqual(new Set(['account/watch']))
     grant(guards)
     await streams[0]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.section': 1 })
+    expect(currentSurfaces()).toEqual(surfaces)
 
     revoke(guards)
     expect(streams[0]!.signal.aborted).toBe(true)
-    expect(surfaces()).toEqual({ 'settings.launcher': 0, 'shell.quota-notice': 0, 'settings.models.sign-in': 0, 'settings.section': 0 })
+    expect(currentSurfaces()).toEqual(revokedSurfaces)
 
     grant(guards)
     await streams[1]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.section': 1 })
+    expect(currentSurfaces()).toEqual(surfaces)
   } finally {
     revoke(guards)
     for (const dispose of lifetime.reverse()) dispose()
@@ -305,6 +308,35 @@ it('closes the sign-in dialog, its failure, and the pending authorization tab on
     expect(open).toHaveBeenCalledTimes(2)
     revoke(b.guards)
     expect(popup.close).toHaveBeenCalledOnce()
+  } finally {
+    b.dispose()
+    open.mockRestore()
+  }
+})
+
+it('keeps a new grant’s authorization tab and dialog when a revoked grant’s request fails late', async () => {
+  vi.stubEnv('ALAKAI_CLIENT_VERSION', '0.0.0-test')
+  const previousPopup = { opener: null, closed: false, close: vi.fn(), location: { replace: vi.fn() } }
+  const currentPopup = { ...previousPopup, close: vi.fn() }
+  const open = vi.spyOn(window, 'open').mockReturnValueOnce(previousPopup as never).mockReturnValueOnce(currentPopup as never)
+  const b = revocationHarness([() => {}, () => {}])
+  const previous = Promise.withResolvers<{ ok: false }>()
+  try {
+    grant(b.guards)
+    await b.accepted[0]
+    b.startSignIn.mockReturnValueOnce(previous.promise)
+    const previousStart = b.operations().start()
+    revoke(b.guards)
+    expect(previousPopup.close).toHaveBeenCalledOnce()
+
+    grant(b.guards)
+    await b.accepted[1]
+    b.startSignIn.mockReturnValueOnce(new Promise(() => {}))
+    void b.operations().start()
+    previous.resolve({ ok: false })
+    await expect(previousStart).rejects.toThrow('account start failed')
+    expect(currentPopup.close).not.toHaveBeenCalled()
+    expect(b.operations().hooks.account.getSnapshot()).toMatchObject({ loginVisible: true, loginFailed: false })
   } finally {
     b.dispose()
     open.mockRestore()

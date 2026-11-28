@@ -16,6 +16,7 @@ import { applyEditTool } from './edit.ts'
 import { applyReadImageTool } from './read-image.ts'
 import { READ_MAX_BYTES, READ_MAX_LINE_LENGTH } from './read-render.ts'
 import { FsSandboxController } from './sandbox.ts'
+import type { ToolDefinition } from '@alakai-harness/alakai-tools'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-fs'
@@ -65,6 +66,23 @@ function assertPositiveInteger(name: string, value: number): void {
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`tool-fs: ${name} must be a positive integer`)
   }
+}
+
+/**
+ * Register the verified Session's text-only file tools.
+ * @param ctx - exact Agent scope with a bound Session filesystem.
+ * @returns the definitions to admit for this scope.
+ */
+export function registerSessionTextTools(ctx: Context): readonly ToolDefinition[] {
+  const sandbox = new FsSandboxController(ctx)
+  return [
+    applyReadTool(ctx, {
+      limit: READ_LIMIT, maxLineLength: READ_MAX_LINE_LENGTH, maxBytes: READ_MAX_BYTES, streamMinSize: STREAM_MIN_SIZE,
+    }),
+    applyWriteTool(ctx, sandbox),
+    applyEditTool(ctx, sandbox),
+    applyApplyPatchTool(ctx, sandbox),
+  ]
 }
 
 /** Register the selected filesystem tools; `read_image` additionally requires a mounted attachment store. */

@@ -20,6 +20,8 @@ const ACTIVE_EXPECTED = join(SNAPSHOT_DIR, 'active.expected.md')
 const INACTIVE_EXPECTED = join(SNAPSHOT_DIR, 'inactive.expected.md')
 const BLOCKED_EXPECTED = join(SNAPSHOT_DIR, 'blocked.expected.md')
 const OVERLAY = fileURLToPath(new URL('./goal-bar.overlay.yml', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
+const providers = fileURLToPath(new URL('../../../snapshots/web/plan-narrow-viewport/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
 
 describe('web e2e: goal bar clear convergence', () => {
@@ -29,7 +31,7 @@ describe('web e2e: goal bar clear convergence', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    scaffold = await launchWebScaffold({ extraOverlayPath: [OVERLAY, picker], replayFixture: providers, replayProvidersOnly: true })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
@@ -45,7 +47,7 @@ describe('web e2e: goal bar clear convergence', () => {
 
   it('renders one active goal and clears it without exposing a stale error', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-goal-bar-clear'))
-    const input = page.locator('[data-composer-input][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
+    const input = page.locator('[data-composer-input][contenteditable="true"]')
     await input.waitFor({ timeout: 10_000 })
     await input.fill('/goal guard rapid clear clicks')
     await input.press('Enter')

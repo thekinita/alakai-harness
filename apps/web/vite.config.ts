@@ -30,11 +30,20 @@ function clientDocumentTitle(): Plugin {
   }
 }
 
-/** Emit the redistribution notices for artwork embedded in the Web build. */
-function artworkLicenses(): Plugin {
+/** Emit the static boot fonts and artwork redistribution notices. */
+function bootAssets(): Plugin {
   return {
-    name: 'alakai-artwork-licenses',
+    name: 'alakai-boot-assets',
     async generateBundle() {
+      // The static Preview serves boot CSS before the Worker can answer Host routes.
+      for (const asset of ['GitLabSans.woff2', 'GitLabMono.woff2', 'GitLabSans-OFL.txt', 'GitLabMono-OFL.txt']) {
+        const fileName = `pajamas-pilot/${asset}`
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: await readFile(src(`../../packages/client/ui-theme/src/${fileName}`)),
+        })
+      }
       this.emitFile({
         type: 'asset',
         fileName: 'assets/fonts/Montserrat-OFL.txt',
@@ -176,7 +185,7 @@ export default defineConfig({
   // directory, and the served index resolves identically from the site root.
   base: './',
   plugins: [
-    rejectStandaloneServe(), clientDocumentTitle(), artworkLicenses(), katexWoff2Fonts(), react(), emitPreviewPage(),
+    rejectStandaloneServe(), clientDocumentTitle(), bootAssets(), katexWoff2Fonts(), react(), emitPreviewPage(),
     productWebBundleIsolation(src('../..'), src('.')),
   ],
   build: {

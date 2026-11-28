@@ -28,20 +28,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: -3%;
-  padding: 0 40px;
+  box-sizing: border-box;
+  max-width: min(480px, 100%);
+  padding: 24px;
   color: var(--dsw-alias-label-primary);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .illustration {
-  width: 115px;
-  height: 84px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.mask[data-disabled] .illustration {
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .title {
   margin-top: 16px;
   font: var(--dsw-font-l-20);
+  font-weight: 500;
 }
 
 .desc {

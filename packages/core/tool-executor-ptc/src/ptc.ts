@@ -76,10 +76,11 @@ const RUN_CODE_FLAVORS = {
 /**
  * Read the active runtime, rejecting missing providers and unsupported languages.
  * @param ctx - executor context containing the runtime provider.
+ * @param fixed - Optional Host-certified provider for a strict Session.
  * @returns the runtime with a supported SDK language.
  */
-export function requirePtcRuntime(ctx: Context): SupportedPtcRuntime {
-  const runtime = ctx.get('ptcRuntime')
+export function requirePtcRuntime(ctx: Context, fixed?: PtcRuntime): SupportedPtcRuntime {
+  const runtime = fixed ?? ctx.get('ptcRuntime')
   if (runtime === undefined) {
     throw new Error('alakai-tools: mode "ptc" requires a PTC runtime — load a ctx.ptcRuntime implementation (e.g. @alakai-harness/alakai-ptc-runtime-node) or load @alakai-harness/alakai-tool-executor-native')
   }
@@ -270,6 +271,7 @@ function resolveSandboxPolicy(ctx: Context, exec: ToolRunContext): SandboxExecut
  * @param executor - shared invocation pipeline for nested calls.
  * @param config - validated timeout-based tool-call allowance and concurrency limits.
  * @param calls - Executor-owned cancellation and reset coordination.
+ * @param fixedRuntime - Optional exact runtime approved by the Host.
  * @returns the transport definition with runtime-dependent schema text.
  */
 export function createRunCodeTool(
@@ -277,6 +279,7 @@ export function createRunCodeTool(
   executor: ToolExecutionPipeline,
   config: Config,
   calls: PtcCalls,
+  fixedRuntime?: PtcRuntime,
 ): ToolDefinition {
   const { maxSubCallsPerMinute, maxParallelSubCalls: maxParallel } = config
   // Retain services for log settlement after the executor context becomes inactive.
@@ -345,7 +348,7 @@ export function createRunCodeTool(
       if (args.description.trim().length === 0) {
         throw new Error('invalid description: expected a non-empty string')
       }
-      const runtime = requirePtcRuntime(ctx)
+      const runtime = requirePtcRuntime(ctx, fixedRuntime)
       const run = async (callSignal: AbortSignal): Promise<RunCodeOutput> => {
         validateEscalationArgs(args.sandbox_permissions, args.justification)
         if (args.timeoutMs !== undefined && runtime.timeout === undefined) {
@@ -751,7 +754,7 @@ export function createRunCodeTool(
   Object.defineProperty(definition, 'description', {
     enumerable: true,
     get: () => {
-      const runtime = requirePtcRuntime(ctx)
+      const runtime = requirePtcRuntime(ctx, fixedRuntime)
       const instructions = runtime.executionInstructions
       return resolveFlavor(runtime).description
         + (instructions ? ` ${instructions}` : '')
@@ -764,7 +767,7 @@ export function createRunCodeTool(
     // Recompile through the same spec→schema projection defineTool used, so
     // the emitted schema always matches the validated specification.
     get: () => {
-      const runtime = requirePtcRuntime(ctx)
+      const runtime = requirePtcRuntime(ctx, fixedRuntime)
       return parameterSchemaSpecToJsonSchema({
         code: { type: 'string', required: true, description: resolveFlavor(runtime).codeDescription },
         description: { type: 'string', required: true, description: RUN_CODE_DESCRIPTION_PARAM_DESCRIPTION },

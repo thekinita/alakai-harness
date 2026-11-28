@@ -256,6 +256,24 @@ it('offers only folder reveal and path copy, retaining the captured directory', 
   expect(h.writeText).toHaveBeenLastCalledWith('/absolute')
 })
 
+it('captures folder and fallback file paths before preparation or later workspace changes', async () => {
+  const h = await boot()
+  const folder = h.registry.resolve({ kind: 'directory', value: { sessionId, path: 'src' } })
+  h.sessions.set({ byId: { [sessionId]: { cwd: '/changed' } } })
+  await folder.ready
+  folder.select('open-in-app.directory/copyPath')
+  expect(h.writeText).toHaveBeenLastCalledWith('/workspace/src')
+
+  h.sessions.set({ byId: { [sessionId]: { cwd: '/workspace' } } })
+  h.remote.workspaceFiles.stat.mockResolvedValueOnce({ ok: false } as never).mockResolvedValueOnce({ ok: false } as never)
+  const missing = h.registry.resolve({ kind: 'file', value: { sessionId, path: 'missing.svg' } })
+  h.sessions.set({ byId: { [sessionId]: { cwd: '/changed-during-preparation' } } })
+  await missing.ready
+  h.sessions.set({ byId: { [sessionId]: { cwd: '/changed' } } })
+  missing.select('open-in-app.file/copyPath')
+  expect(h.writeText).toHaveBeenLastCalledWith('/workspace/missing.svg')
+})
+
 it('opens the captured Workspace through the directory app catalog and reports launch failure', async () => {
   const h = await boot()
   const target: ContextMenuTarget = { kind: 'workspace', value: { workspaceId: 'workspace' as never, path: '/workspace', displayTitle: 'Workspace' } }

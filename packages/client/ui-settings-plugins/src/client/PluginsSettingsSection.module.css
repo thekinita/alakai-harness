@@ -1,113 +1,56 @@
-/* Plugins section: compact tabs plus the configurable plugin card list. */
+/* Settings layout for the built-in plugin views. */
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 760px;
-  color: var(--dsw-alias-label-primary);
+  gap: var(--gl-spacing-scale-5);
+  min-inline-size: 0;
+  max-inline-size: 760px;
+  color: var(--gl-text-color-default);
+}
+
+.header {
+  display: grid;
+  gap: var(--gl-spacing-scale-2);
+  overflow-wrap: anywhere;
 }
 
 .heading {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--gl-font-size-lg);
+  line-height: var(--gl-line-height-24);
+  font-weight: var(--gl-font-weight-semibold);
+  color: var(--gl-text-color-strong);
 }
 
-.intro {
+.intro,
+.empty {
   margin: 0;
-  font-size: 13px;
-  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--gl-font-size-md);
+  line-height: var(--gl-line-height-20);
+  color: var(--gl-text-color-subtle);
 }
 
-.tabs {
+.tabs[role='tablist'] {
   display: flex;
-  align-items: flex-end;
-  gap: 22px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
-  margin-top: 2px;
+  overflow-x: auto;
 }
 
-.tab {
-  position: relative;
-  border: 0;
-  padding: 7px 1px 9px;
-  background: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  cursor: pointer;
+.tabs > [role='tab'] {
+  flex: none;
+  max-inline-size: 100%;
 }
 
-.tab[data-active='true'] {
-  color: var(--dsw-alias-label-primary);
+.tabs > [role='tab'][aria-selected='true']::after {
+  inset-block-end: 0;
 }
 
-@media (hover: hover) {
-  .tab:hover {
-    color: var(--dsw-alias-label-primary);
-  }
-}
-
-.tab[data-active='true']::after,
-.tab:focus-visible::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--dsw-alias-label-primary);
-  content: '';
-}
-
-.tab:focus-visible {
+.heading:focus-visible,
+.panel:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
-  border-radius: 2px;
-  color: var(--dsw-alias-label-primary);
+  outline-offset: -2px;
 }
 
 .panel {
-  min-width: 0;
-  padding-top: 2px;
-}
-
-.cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.empty {
-  margin: 0;
-  font-size: 13px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* Configurable tab: the card list. */
-
-.configurable {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* Preset detail page: the settings section over the same cards. */
-
-.presetSettings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.presetSettingsTitle {
-  margin: 0;
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
+  min-inline-size: 0;
 }

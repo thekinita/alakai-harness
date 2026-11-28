@@ -1,3 +1,4 @@
+import { openPluginManager } from './support.ts'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 import { expect, it } from 'vitest'
@@ -78,7 +79,7 @@ it('preserves both header layouts and follows the scroll position without changi
         const consoleWatch = watchConsole(page)
         try {
           await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-          await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+          await openPluginManager(page, 'en')
           await page.locator('[data-plugin-package]').first().waitFor()
           await page.locator('[data-plugin-bar][data-natural]').waitFor()
           await page.evaluate(() => document.fonts.ready)
@@ -166,7 +167,7 @@ it('preserves the full header width when the list reserves a scrollbar gutter', 
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 480 }, locale: 'en-US' })
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(page, 'en')
       await page.locator('[data-plugin-package]').first().waitFor()
       await page.locator('[data-plugin-bar][data-natural]').waitFor()
       await scrollTo(page, 0)
@@ -194,7 +195,7 @@ it('does not manufacture extra scroll range or clamp a nearly fitting list while
     try {
       const page = await browser.newPage({ viewport: { width: 1000, height: 480 }, locale: 'en-US' })
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(page, 'en')
       await page.locator('[data-plugin-package]').first().waitFor()
       await page.locator('[data-plugin-bar][data-natural]').waitFor()
       await scrollTo(page, 0)

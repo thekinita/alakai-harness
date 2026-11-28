@@ -731,6 +731,23 @@ describe('header / drilled descent', () => {
     expect(fetches).toEqual([false, true])
   })
 
+  it('keeps crumbs while refining the drilled token and clears them when the caret enters another token', async () => {
+    const { source, fetches } = crumbSource()
+    const { controller, actx } = controllerBench([source])
+    actx.on('slash/input-insert-text', () => true)
+    controller.track('@sr @other/', 3, { tier: 'plain' }, 1)
+    await tick()
+    controller.pick('reference', 0, 'drill')
+    controller.track('@src/ @other/', 5, { tier: 'plain' }, 2)
+    controller.track('@src/lib/ @other/', 9, { tier: 'plain' }, 3)
+    expect(controller.headers.getSnapshot().get('reference')?.map(crumb => crumb.label)).toEqual(['src', 'lib'])
+
+    controller.track('@src/lib/ @other/', 17, { tier: 'plain' }, 3)
+    await tick()
+    expect(controller.headers.getSnapshot().size).toBe(0)
+    expect(fetches).toEqual([false, true, true, false])
+  })
+
   it('publishes no crumbs when the input refused the drill edit', async () => {
     const { source } = crumbSource()
     const { controller } = controllerBench([source])

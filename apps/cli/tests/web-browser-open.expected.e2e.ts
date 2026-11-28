@@ -83,9 +83,9 @@ describe.skipIf(!builtArtifactsExist)('alakai web browser-open assembled snapsho
       stderr: result.stderr,
     }).toMatchInlineSnapshot(`
       {
+        "alakaiHomePresent": false,
         "apiKeyPresent": false,
         "bootManifest": true,
-        "alakaiHomePresent": false,
         "exitCode": 0,
         "openedUrl": "http://127.0.0.1:{{port}}/?token={{token}}",
         "opening": true,

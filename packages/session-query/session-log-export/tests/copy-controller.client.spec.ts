@@ -23,6 +23,20 @@ function fallbackClipboard(writeText: (text: string) => Promise<boolean>): Sessi
 }
 
 describe('SessionMarkdownCopyController', () => {
+  it('clears the previous outcome while a new copy is pending', async () => {
+    const response = Promise.withResolvers<Response>()
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response('first')).mockReturnValueOnce(response.promise)
+    const controller = new SessionMarkdownCopyController(fetcher, fallbackClipboard(async () => true))
+    await controller.copy(SID)
+    expect(controller.store.getSnapshot().notice?.kind).toBe('success')
+    const pending = controller.copy(OTHER)
+    expect(controller.store.getSnapshot()).toEqual({ copying: true, notice: null })
+    response.resolve(new Response('second'))
+    await pending
+    expect(controller.store.getSnapshot()).toMatchObject({ copying: false, notice: { kind: 'success', seq: 2 } })
+    await controller.dispose()
+  })
+
   it('starts the deferred write synchronously and resolves its Blob promise later', async () => {
     const responses = Promise.withResolvers<Response>()
     let deferred: Promise<Blob> | undefined

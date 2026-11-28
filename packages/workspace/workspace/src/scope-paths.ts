@@ -35,6 +35,9 @@ interface ScopeObservation {
 
 const isWindows = process.platform === 'win32'
 
+/** Whether this Host has a supported directory identity implementation. */
+export const supportsWorkspaceScopeInspection = isWindows || process.platform === 'linux'
+
 function scopePath(path: string): string {
   if (!fullyQualifiedWorkspacePath(path) || path.includes('\0')) {
     throw new WorkspaceScopeError('invalid-path')
@@ -180,7 +183,7 @@ export async function verifyScopeDirectories(
   workspacePath: string,
   projectPath: string | undefined,
 ): Promise<ScopeObservation> {
-  if (!isWindows && process.platform !== 'linux') throw new WorkspaceScopeError('identity-unavailable')
+  if (!supportsWorkspaceScopeInspection) throw new WorkspaceScopeError('identity-unavailable')
   const workspace = scopePath(workspacePath)
   const project = projectPath === undefined ? undefined : scopePath(projectPath)
   try {

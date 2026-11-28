@@ -1,41 +1,41 @@
 .limits {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 16px;
+  gap: var(--gl-spacing-scale-5);
 }
 
 .limit {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .limit input {
-  min-width: 0;
+  min-inline-size: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .depthTable {
-  width: 100%;
-  margin: 8px 0;
+  inline-size: 100%;
+  margin-block: var(--gl-spacing-scale-3);
   border-collapse: collapse;
-  border-block: 0.5px solid var(--dsw-alias-border-l2);
+  border-block: 1px solid var(--gl-border-color-default);
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .depthTable th,
 .depthTable td {
-  padding: 6px 0;
+  padding-block: var(--gl-spacing-scale-2);
   vertical-align: top;
 }
 
 .depthTable th {
-  width: 24px;
-  padding-right: 8px;
-  font-weight: 500;
+  inline-size: 1.5rem;
+  padding-inline-end: var(--gl-spacing-scale-3);
+  font-weight: var(--gl-font-weight-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
 }
 
 .depthTable tr + tr {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-block-start: 1px solid var(--gl-border-color-default);
 }

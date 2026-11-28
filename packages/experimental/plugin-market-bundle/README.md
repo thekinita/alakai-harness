@@ -22,7 +22,7 @@ This optional bundle mounts custom plugin indexes: the Host [`pluginMarket`](../
 <a id="use-this-package"></a>
 ## Use this package
 
-Open **Plugins** in the Web sidebar and switch on **Custom plugin indexes** under **Experimental plugins**. The page then shows the **Installed** and **Discover** tabs; **Discover** adds index sources and installs their bundles. Switching the bundle off removes the Discover tab and the `plugin_market` tool; the saved index sources stay in the profile.
+Open **Plugins** and switch on **Custom plugin indexes** under **Experimental plugins**. Use **Discover** to add index sources, browse available bundles, and inspect a version's source. Installation starts with your explicit confirmation and runs through [Plugin Manager](../../client/ui-plugin-manager/README.md). Switching the bundle off removes **Discover** and the `plugin_market` tool. The saved index sources stay in the profile.
 
 -----
 

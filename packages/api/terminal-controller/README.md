@@ -9,6 +9,8 @@ kind: "package-reference"
 
 Open the execution environment's default shell in the Session's current working directory from the Web sidebar. Reconnect to existing processes and close their complete provider-owned process ranges. Terminal output stays outside the Agent transcript. Keeping a terminal open retains its process and a bounded screen buffer.
 
+On a strict Host, every terminal operation requires the authenticated owner invocation for that endpoint. Agent-initiated calls and calls outside the terminal Remote invocation are refused before terminal allocation or attachment. The terminal retains the human user's execution permissions.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

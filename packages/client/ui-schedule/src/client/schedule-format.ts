@@ -334,25 +334,14 @@ export function formatScheduleFrequency(
 }
 
 /**
- * Format one target instant as a localized month-and-day date with its time, the
- * form the mock's task list shows and the same `Intl` field pair the universal
- * cards use.
+ * Format an occurrence in its rule zone, or the device zone for instant-based tasks.
  *
- * The month is a locale-owned name, not a zero-padded number: `en` renders
- * `Dec 31, 9:00 AM` and `ru` uses a localized Russian month name, so neither locale can
- * produce a `12-31` string. The year appears only when the instant falls outside
- * the current year in the displayed zone, so a same-year target or delivery
- * stays compact while an older record still dates itself.
- *
- * `timeZone` carries the rule's own zone for a daily, weekly, or cron record, so
- * its occurrence reads in the task's zone. A one-shot `at` or `after` record
- * stores only the UTC instant, so callers pass no zone and it formats in the
- * browser zone.
+ * The UTC offset identifies repeated daylight-saving times; the year appears
+ * for occurrences outside the current year in the displayed zone.
  * @param scheduledAt - durable UTC target.
- * @param locale - BCP-47 locale owning the month name, day order, and clock.
- * @param timeZone - IANA zone of the task's own rule, or undefined for the browser zone.
- * @returns the localized month, day, and time, with the year when it is not the
- * current one, or the raw instant when the value cannot be parsed.
+ * @param locale - BCP-47 locale owning date and clock formatting.
+ * @param timeZone - IANA rule zone, or undefined for the device zone.
+ * @returns localized date, time, and UTC offset, or the raw unparseable instant.
  */
 export function formatScheduleNextRun(scheduledAt: string, locale: string, timeZone?: string): string {
   const at = Date.parse(scheduledAt)
@@ -365,6 +354,7 @@ export function formatScheduleNextRun(scheduledAt: string, locale: string, timeZ
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZoneName: 'shortOffset',
     ...zone,
   }).format(at)
 }
@@ -375,11 +365,11 @@ export function formatScheduleNextRun(scheduledAt: string, locale: string, timeZ
  * A task whose stored rule names its own zone still shows its next run in the
  * reader's zone: the instant is the same one, and the reader compares it with
  * their own clock. The locale owns the month name, the field order, and the
- * separators. Both supported UI languages include the year so distant targets
- * remain unambiguous.
+ * separators. The year and the UTC offset at the target instant distinguish distant
+ * targets and repeated daylight-saving times.
  * @param scheduledAt - durable UTC target.
  * @param locale - BCP-47 locale owning the month name, field order, and clock.
- * @returns the localized absolute next run in the device zone, or the raw instant when it cannot be parsed.
+ * @returns the localized absolute next run with its device-zone UTC offset, or the raw instant when it cannot be parsed.
  */
 export function formatScheduleAbsolute(scheduledAt: string, locale: string): string {
   const at = Date.parse(scheduledAt)
@@ -390,6 +380,7 @@ export function formatScheduleAbsolute(scheduledAt: string, locale: string): str
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZoneName: 'shortOffset',
     // `hour12: false` leaves midnight's hour open in older engines, which may render `24:00`.
     hourCycle: 'h23',
   }).format(at)
@@ -399,12 +390,12 @@ export function formatScheduleAbsolute(scheduledAt: string, locale: string): str
  * Format the instant a held action becomes available, in this device's zone.
  *
  * A delivery floor lasts from one minute to one week, so the clock reads to the
- * second and the month and day appear only for another day: `15:51:37` today,
- * with a localized month and day otherwise.
+ * second with the UTC offset at that instant. The month and day appear only
+ * for another day.
  * @param at - epoch milliseconds when the action becomes available.
  * @param locale - BCP-47 locale owning the month name, field order, and clock.
  * @param now - current epoch milliseconds.
- * @returns the localized clock time, with the month and day when `at` falls on another day.
+ * @returns the localized clock and UTC offset, with the month and day for another day.
  */
 export function formatAvailableAt(at: number, locale: string, now: number): string {
   const today = new Date(at).toDateString() === new Date(now).toDateString()
@@ -412,6 +403,7 @@ export function formatAvailableAt(at: number, locale: string, now: number): stri
     ...(today ? {} : { month: 'short' as const, day: 'numeric' as const }),
     hour: '2-digit',
     minute: '2-digit',
+    timeZoneName: 'shortOffset',
     second: '2-digit',
     hourCycle: 'h23',
   }).format(at)

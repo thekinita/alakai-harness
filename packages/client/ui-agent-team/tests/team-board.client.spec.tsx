@@ -343,35 +343,19 @@ describe('TeamBoard', () => {
     expect(screen.queryByText('Show less')).toBeNull()
   })
 
-  it('shows the clipped owner tooltip after 500ms of hover', () => {
-    vi.useFakeTimers()
-    enableTooltips()
-    const ownerId = '8c0404a0-4c67-48ab-9513-50b4a755d6de' as SessionId
-    const { ownerName: _ownerName, ...historical } = task
-    const b = bench({
-      value: { ...team, tasks: [{ ...historical, ownerId }] },
-    })
-    const view = render(<TeamBoard {...b.props} />)
+  it.each([en, ru])('reveals a complete long owner name with the task without requiring hover', (dictionary) => {
+    const ownerName = 'reviewer/'.repeat(30) + 'checker'
+    const longTask = { ...task, ownerName }
+    const b = bench({ value: { ...team, tasks: [longTask] } })
+    render(<TeamBoard {...b.props} t={makeTranslate(dictionary)} />)
+    expect(screen.queryByText(ownerName)).toBeNull()
     fireEvent.click(row())
-    const owner = screen.getByText(ownerId)
-    expect(owner.parentElement?.hasAttribute('data-team-task-owner')).toBe(true)
-    const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(80)
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(80)
-    fireEvent.pointerEnter(owner)
-    act(() => { vi.advanceTimersByTime(500) })
+    expect(ownerValue()).toBe(ownerName)
+    expect(screen.getByText(ownerName).parentElement?.textContent).toBe(`${dictionary.owner}: ${ownerName}`)
     expect(screen.queryByRole('tooltip')).toBeNull()
-    fireEvent.pointerLeave(owner)
-    scrollWidth.mockImplementation(function (this: Element) { return this === owner ? 240 : 80 })
-    fireEvent.pointerEnter(owner)
-    act(() => { vi.advanceTimersByTime(499) })
-    expect(screen.queryByRole('tooltip')).toBeNull()
-    act(() => { vi.advanceTimersByTime(1) })
-    expect(screen.getByRole('tooltip').textContent).toBe(ownerId)
-    expect(view.container.contains(screen.getByRole('tooltip'))).toBe(false)
-    expect(document.querySelectorAll('[data-team-task-owner]')).toHaveLength(1)
+    expect(b.sessions.getSnapshot().projectionsBySession[SESSION]?.values.agentTeam?.tasks[0]).toEqual(longTask)
     fireEvent.click(row())
-    expect(screen.queryByRole('tooltip')).toBeNull()
-    expect(ownerValue()).toBeNull()
+    expect(screen.queryByText(ownerName)).toBeNull()
   })
 
   it('delays clipped collapsed subject hover by 500ms while keeping keyboard focus immediate', () => {

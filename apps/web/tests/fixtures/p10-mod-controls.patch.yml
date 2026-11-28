@@ -1,0 +1,7 @@
+- insert:
+    - id: claude-code-mods
+      name: '@alakai-harness/alakai-experimental-claude-code-mods'
+    - id: p10-mod-controls
+      name: './p10-mod-controls.mjs'
+    - id: client-ui-claude-code-mods
+      name: '@alakai-harness/alakai-experimental-client-ui-claude-code-mods'

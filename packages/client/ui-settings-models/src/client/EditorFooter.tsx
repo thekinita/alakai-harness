@@ -14,6 +14,7 @@
  */
 
 import type { ReactNode } from 'react'
+import { Button } from '@alakai-harness/alakai-client-ui-primitives'
 import type { en } from './locales.ts'
 import styles from './ModelsSection.module.css'
 
@@ -45,23 +46,21 @@ export interface EditorFooterProps {
 export function EditorFooter(props: EditorFooterProps): ReactNode {
   const { t } = props
   return (
-    <div className={styles['editorActions']}>
-      <button
-        type="button"
-        className={styles['secondaryButton']}
+    <div className={styles['editorActions']} aria-busy={props.busy}>
+      <Button
+        variant="outline"
         disabled={props.busy}
         onClick={props.onCancel}
       >
         {t(props.cancelLabelKey ?? 'cancel')}
-      </button>
-      <button
-        type="button"
-        className={styles['primaryButton']}
+      </Button>
+      <Button
+        variant="primary"
         disabled={props.submitDisabled}
         onClick={props.onSubmit}
       >
         {props.busy ? t(props.submitBusyLabelKey) : t(props.submitLabelKey)}
-      </button>
+      </Button>
     </div>
   )
 }

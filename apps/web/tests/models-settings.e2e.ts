@@ -103,7 +103,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   it('opens the add card over the dormant directory vocabulary', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-empty'))
     await openSettings(page, 'ru')
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Модель', exact: true }).click()
     await dialog.getByText('Введите ключи API, чтобы использовать модели следующих поставщиков.').waitFor({ timeout: 10_000 })
@@ -138,7 +138,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('refuses a key no HTTP header can carry before anything is written', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-illegal-key'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     const key = dialog.getByLabel('Ключ API')
     const save = dialog.getByRole('button', { name: 'Сохранить', exact: true })
 
@@ -163,7 +163,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('saves a blank key as a reference-free provider-native profile', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-native-auth'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click()
     const row = dialog.getByText('minimax-cn', { exact: true }).first()
     await row.waitFor({ timeout: 10_000 })
@@ -177,7 +177,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('describes reference-free deletion without claiming a credential exists', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-native-delete'))
-    const settingsDialog = page.getByRole('dialog', { name: 'Настройки' })
+    const settingsDialog = page.getByRole('region', { name: 'Настройки' })
     await settingsDialog.getByRole('button', { name: 'Удалить minimax-cn', exact: true }).click()
     const deleteDialog = page.getByRole('dialog', { name: 'Удалить minimax-cn?' })
     await deleteDialog.waitFor({ timeout: 10_000 })
@@ -192,7 +192,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('stores the key under the derived reference and keeps the route live', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-add'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Редактировать minimax-cn' }).click()
     await dialog.getByRole('textbox', { name: 'Ключ API', exact: true }).fill('sk-e2e-minimax')
     await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click()
@@ -219,7 +219,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('applies a customized-settings field as a merge patch', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-customized'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Редактировать minimax-cn' }).click()
     await dialog.getByPlaceholder('Оставьте поле пустым, чтобы использовать сохраненные учетные данные.', { exact: true }).waitFor({ timeout: 10_000 })
     expect(await dialog.textContent()).not.toContain('API 密钥来源：')
@@ -243,7 +243,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('filters the discovered model catalog and deselects only visible candidates', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-picker'))
-    const settingsDialog = page.getByRole('dialog', { name: 'Настройки' })
+    const settingsDialog = page.getByRole('region', { name: 'Настройки' })
     await settingsDialog.getByRole('button', { name: 'Редактировать minimax-cn' }).click()
     await settingsDialog.getByText('Индивидуальные настройки').click()
     await settingsDialog.getByRole('button', { name: 'Получить доступные модели' }).click()
@@ -288,7 +288,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('declares a route the adapter does not ship', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-declare'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     const add = dialog.getByRole('button', { name: 'Добавить поставщика моделей' })
     await expect.poll(async () => add.isEnabled(), { timeout: 10_000 }).toBe(true)
     await add.click()
@@ -343,7 +343,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('reopens the name and protocol a declared route was created with', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-declared-identity'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Редактировать Acme Gateway (acme-gateway)' }).click()
     await dialog.getByText('Индивидуальные настройки').click()
     // The create card asked this route for a name and a protocol because
@@ -394,7 +394,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('saves image-only input and reopens the same selection', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-input-types'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     await dialog.getByRole('button', { name: 'Редактировать Acme 网关 (acme-gateway)' }).click()
     await dialog.getByText('Индивидуальные настройки').click()
     await dialog.getByRole('button', { name: '模型选项 1' }).click()
@@ -481,7 +481,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
       op: 'set', path: ['providers', 'openai'],
       value: { models: [{ id: 'gpt-6-astra', name: 'GPT-6 Astra', contextWindow: 272000, maxTokens: 128000 }] },
     }])
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     const edit = dialog.getByRole('button', { name: 'Редактировать openai', exact: true })
     try {
       await edit.click()
@@ -538,7 +538,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
 
   it('saves model drag order, discards canceled moves, and preserves the other provider', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-order'))
-    const dialog = page.getByRole('dialog', { name: 'Настройки' })
+    const dialog = page.getByRole('region', { name: 'Настройки' })
     const edit = dialog.getByRole('button', { name: 'Редактировать Acme 网关 (acme-gateway)' })
     const settings = () => scaffold.ctx.settings.describe({ redactSecrets: true }).find(row => row.ns === 'llm-pi-ai')?.value
     await edit.click()
@@ -640,7 +640,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
       if (expandedName === null) throw new Error('Expanded model name is not visible')
       expect(expandedName.y).toBeGreaterThanOrEqual(compactId.y + compactId.height)
       expect(expandedName.width).toBeGreaterThan(compactId.width)
-      expect(await dialog.getByRole('region', { name: 'Модели', exact: true })
+      expect(await dialog.getByRole('region', { name: 'Модель', exact: true })
         .evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
       await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'mobile-expanded.expected.md'),
         await captureStableAria(page, '[data-shortcut-modal="settings"]', scaffold.workspaceCwd), MODE)
@@ -668,7 +668,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
         onTestFailed(() => saveFailureShot(mobilePage, `web-e2e-models-mobile-${engineName.toLowerCase()}`))
         await mobilePage.goto(scaffold.authenticatedUrl)
         await openSettings(mobilePage, 'ru')
-        const dialog = mobilePage.getByRole('dialog', { name: 'Настройки' })
+        const dialog = mobilePage.getByRole('region', { name: 'Настройки' })
         await dialog.getByRole('button', { name: 'Модель', exact: true }).click()
         const edit = dialog.getByRole('button', { name: `Редактировать ${provider}`, exact: true })
         await edit.click()
@@ -721,7 +721,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
         expect(await toggle.evaluate(button => button.ownerDocument.activeElement === button)).toBe(true)
         await toggle.click()
         expect(await name.inputValue()).toBe('直接点击收起后保留')
-        const region = dialog.getByRole('region', { name: 'Модели', exact: true })
+        const region = dialog.getByRole('region', { name: 'Модель', exact: true })
         expect(await region.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
         await dialog.getByRole('button', { name: 'Отмена', exact: true }).click()
         expect(errors.pageErrors).toEqual([])
@@ -732,7 +732,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
         const touchErrors = watchConsole(touchPage)
         await touchPage.goto(scaffold.authenticatedUrl)
         await openSettings(touchPage, 'ru')
-        const touchDialog = touchPage.getByRole('dialog', { name: 'Настройки' })
+        const touchDialog = touchPage.getByRole('region', { name: 'Настройки' })
         await touchDialog.getByRole('button', { name: 'Модель', exact: true }).tap()
         await touchDialog.getByRole('button', { name: `Редактировать ${provider}`, exact: true }).tap()
         await touchDialog.getByText('Индивидуальные настройки').tap()
@@ -771,7 +771,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
         await keyboardPage.goto(scaffold.authenticatedUrl)
         await openSettings(keyboardPage, 'ru')
         await keyboardPage.getByRole('button', { name: 'Модель', exact: true }).click()
-        const dialog = keyboardPage.getByRole('dialog', { name: 'Настройки' })
+        const dialog = keyboardPage.getByRole('region', { name: 'Настройки' })
         await dialog.getByRole('button', { name: 'Редактировать Acme 网关 (acme-gateway)' }).click()
         await dialog.getByText('Индивидуальные настройки').click()
         const initialFirst = await dialog.getByLabel('模型 ID 1', { exact: true }).inputValue()
@@ -814,7 +814,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   it('confirms an identified provider deletion before removing its profile and key', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-delete'))
     expect(await readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8')).not.toContain('openai:')
-    const settingsDialog = page.getByRole('dialog', { name: 'Настройки' })
+    const settingsDialog = page.getByRole('region', { name: 'Настройки' })
     await settingsDialog.getByRole('button', { name: 'Удалить minimax-cn', exact: true }).click()
     const deleteDialog = page.getByRole('dialog', { name: 'Удалить minimax-cn?' })
     await deleteDialog.waitFor({ timeout: 10_000 })

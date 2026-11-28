@@ -1,26 +1,28 @@
-- button "返回插件": 插件
-- button "夹具操作"
-- button "卸载 @fixture/live-client": 卸载
-- status
-- switch "启用 @fixture/live-client" [checked]
-- heading "@fixture/live-client" [level=3]
-- text: v0.0.1 夹具标签
+- button "Вернуться к плагинам": Плагины
+- heading "@fixture/live-client" [level=1]
+- text: v0.0.1 Установлен Включён в профиле Метка тестового плагина
 - paragraph:
   - code: "@fixture/live-client"
-- heading "包含的组件" [level=4]
-- text: 共 1 个 · 1 运行中
+- button "Действие тестового плагина"
+- button "Удалить @fixture/live-client": Удалить
+- status
+- switch "Включить @fixture/live-client" [checked]
+- heading "Компоненты" [level=2]
+- text: 1 всего · 1 работает
 - list:
   - listitem:
-    - button "配置 @fixture/live-client": "@fixture/live-client"
+    - button "Настроить @fixture/live-client": "@fixture/live-client"
     - code: fixture-live-client
-    - text: 运行中
-    - switch "启用组件 @fixture/live-client" [checked]
-- heading "来源信息" [level=4]
-- term: 代码来源
+    - text: Бег
+    - switch "Включить компонент @fixture/live-client" [checked]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Зависимость профиля
+- term: Источник кода
 - definition:
-  - code: file:{{fixtures}}/fixture-live-client
-- term: 当前版本
+  - code: file:{{fixtures}}\fixture-live-client
+- term: Текущая версия
 - definition: 0.0.1
-- region "夹具区块":
-  - heading "夹具区块" [level=4]
-  - paragraph: 来自夹具的区块内容
+- region "Раздел тестового плагина":
+  - heading "Раздел тестового плагина" [level=4]
+  - paragraph: Содержимое раздела тестового плагина

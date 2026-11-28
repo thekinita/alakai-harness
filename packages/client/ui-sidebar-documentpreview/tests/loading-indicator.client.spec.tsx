@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Document loading text and compact additional-page feedback. */
+/** Accessible document loading and compact additional-page feedback. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { LoadingIndicator } from '../src/client/LoadingIndicator.tsx'
@@ -7,10 +7,10 @@ import { LoadingIndicator } from '../src/client/LoadingIndicator.tsx'
 afterEach(cleanup)
 
 describe('LoadingIndicator', () => {
-  it('shows the localized document status with a larger spinner', () => {
-    const { getByRole } = render(<LoadingIndicator label="文档渲染中..." />)
-    const status = getByRole('status', { name: '文档渲染中...' })
-    expect(status.textContent).toBe('文档渲染中...')
+  it('exposes the localized status on a bare centered spinner', () => {
+    const { getByRole } = render(<LoadingIndicator label="Подготовка документа…" />)
+    const status = getByRole('status', { name: 'Подготовка документа…' })
+    expect(status.textContent).toBe('')
     expect(status.querySelector('svg')?.getAttribute('width')).toBe('28')
   })
 

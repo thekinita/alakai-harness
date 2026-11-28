@@ -19,6 +19,7 @@ import { DEFAULT_NAVIGATOR_WIDTH, PUSH_FROM, locateFile, navigatorGeometry, rela
 import { parentOf, treeRootOf, workspaceDirectories, workspaceEntries } from './workspace-tree.ts'
 import { FILL_BELOW } from './navigator-layout.ts'
 import css from './FilesBody.module.css'
+import treeCss from './FileTree.module.css'
 
 /** What a navigator occurrence is drawn for. */
 export interface FileNavigatorInput {
@@ -199,7 +200,9 @@ export function FileNavigator({
         onScroll={(event) => { scrolled(paneId, event.currentTarget.scrollTop) }}
       >
         {view === undefined || entries === undefined || directories === undefined
-          ? <p className={css.note} data-files-row="loading">{t('loading')}</p>
+          ? <p className={treeCss.loading} data-files-row="loading" role="status" aria-label={t('loading')} aria-busy="true">
+            <span className={treeCss.loadingLabel}>{t('loading')}</span>
+          </p>
           : renderFactorySlot('sidebar.files.tree', { ...view, entries, directories, current: location?.current, currentRef })}
       </div>
     </aside>

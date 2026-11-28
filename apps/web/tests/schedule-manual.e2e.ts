@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
 import type { ScheduleTiming } from '@alakai-harness/alakai-schedule/client'
+import { captureP11 } from './p11-evidence.ts'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { writeComposerDraft } from './support.ts'
 
@@ -75,18 +76,31 @@ it('opens stored timing fields immediately without selecting another repeat opti
     await page.getByRole('button', { name: 'Задачи автоматизации', exact: true }).click()
     const manager = page.getByTestId('task-manager-page')
     await manager.getByRole('button', { name: 'Все', exact: true }).click()
-    for (const { task, repeat, field } of tasks) {
+    for (const { task, repeat, field, timing } of tasks) {
       await manager.getByRole('button', { name: task.title, exact: true }).click()
       const detail = manager.getByRole('complementary', { name: 'Подробности задачи', exact: true })
-      expect(await detail.getByRole('button', { name: `重复 ${repeat}`, exact: true }).isVisible()).toBe(true)
+      expect(await detail.getByRole('button', { name: `Повторить ${repeat}`, exact: true }).isVisible()).toBe(true)
       const role = field === 'Будний день' ? 'group' : field === 'Интервал' ? 'spinbutton' : 'button'
       expect(await detail.getByRole(role, { name: field, exact: true }).isVisible()).toBe(true)
       expect(await detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).isDisabled()).toBe(true)
       expect(await scaffold.ctx.schedule.view({ id: task.id })).toMatchObject({ kind: task.kind, scheduledAt: task.scheduledAt })
       if (field === 'Дата') {
-        await detail.getByRole('button', { name: 'Дата', exact: true }).click()
-        await page.getByRole('dialog', { name: 'Дата', exact: true }).waitFor()
-        await page.keyboard.press('Escape')
+        const date = detail.getByRole('button', { name: 'Дата', exact: true })
+        await date.press('Enter')
+        const calendar = page.getByRole('dialog', { name: 'Дата', exact: true })
+        await calendar.waitFor()
+        if (timing.kind === 'at') {
+          await captureP11(page, 'schedule-date-ru-1440-light.png')
+          const input = calendar.locator('input[type=date]')
+          await input.fill('2099-01-06')
+          await input.press('Enter')
+          await expect.poll(() => detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).isEnabled()).toBe(true)
+          expect(await scaffold.ctx.schedule.view({ id: task.id })).toMatchObject({ scheduledAt: task.scheduledAt })
+        } else {
+          await page.keyboard.press('Escape')
+        }
+        await calendar.waitFor({ state: 'hidden' })
+        expect(await date.evaluate(element => element === document.activeElement)).toBe(true)
       }
     }
     expect(tripwire.pageErrors).toEqual([])
@@ -134,7 +148,7 @@ it.each(['2026-03-07T16:00:00.000Z', '2026-03-08T16:00:00.000Z'])(
       await page.getByRole('button', { name: 'Задачи автоматизации', exact: true }).click()
       await manager.getByRole('button', { name: 'Все', exact: true }).click()
       await manager.getByRole('button', { name: task.title, exact: true }).click()
-      await detail.getByRole('button', { name: '重复 每周', exact: true }).waitFor()
+      await detail.getByRole('button', { name: 'Повторить Еженедельно', exact: true }).waitFor()
       expect(await detail.getByRole('group', { name: 'Будний день', exact: true }).getByRole('button')
         .evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-pressed'))))
         .toEqual(['true', 'false', 'false', 'false', 'true', 'false', 'false'])
@@ -148,10 +162,10 @@ it.each(['2026-03-07T16:00:00.000Z', '2026-03-08T16:00:00.000Z'])(
 )
 
 it('creates from a paused empty state, selects the task, and saves an inline edit without starting an Agent', async () => {
-  // First use registers the default Workspace, which a new task's directory starts with.
   const scaffold = await launchWebScaffold({ firstUse: true })
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   try {
+    const workspaceFixture = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Manual schedule fixture')
     browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: 'ru-RU', timezoneId: 'Asia/Shanghai' })
     await page.addInitScript(() => { localStorage.setItem('alakai.locale', 'ru') })
@@ -165,8 +179,8 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
         topRight: style.borderTopRightRadius, bottomRight: style.borderBottomRightRadius }
     }))
     expect(createStyles).toEqual([
-      { height: '32px', topLeft: '16px', bottomLeft: '16px', topRight: '0px', bottomRight: '0px' },
-      { height: '32px', topLeft: '0px', bottomLeft: '0px', topRight: '16px', bottomRight: '16px' },
+      { height: '32px', topLeft: '12px', bottomLeft: '12px', topRight: '0px', bottomRight: '0px' },
+      { height: '32px', topLeft: '0px', bottomLeft: '0px', topRight: '12px', bottomRight: '12px' },
     ])
     await manager.getByRole('button', { name: 'Приостановлена', exact: true }).click()
     await manager.getByRole('heading', { name: 'Нет приостановленных задач автоматизации', exact: true }).waitFor()
@@ -179,25 +193,21 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     expect(await dialog.getByRole('status').count()).toBe(0)
     expect(await dialog.getByRole('textbox', { name: 'Название задачи автоматизации', exact: true }).getAttribute('aria-required')).toBe('true')
     await dialog.getByRole('textbox', { name: 'Инструкция по задаче автоматизации', exact: true }).fill('整理过去 24 小时的 AI 新闻，附原文链接。')
-    await dialog.getByRole('button', { name: /^重复 / }).click()
+    await dialog.getByRole('button', { name: /^Повторить / }).click()
     await page.getByRole('menuitem', { name: 'С понедельника по пятницу', exact: true }).click()
     await dialog.getByRole('button', { name: 'Время', exact: true }).click()
     await page.getByRole('listbox', { name: 'Час', exact: true }).getByRole('option', { name: '09', exact: true }).click()
     await page.getByRole('listbox', { name: 'минута', exact: true }).getByRole('option', { name: '00', exact: true }).click()
     await page.getByRole('listbox', { name: 'Секунда', exact: true }).getByRole('option', { name: '00', exact: true }).click()
     await page.keyboard.press('Escape')
-    await dialog.getByRole('button', { name: /^执行位置 / }).click()
-    await page.getByRole('menuitem', { name: '新建会话并复用 首次运行时创建，之后沿用这个会话', exact: true }).waitFor()
+    await dialog.getByRole('button', { name: /^Запускать в / }).click()
+    await page.getByRole('menuitem', { name: /^Создать беседу и использовать её повторно/ }).waitFor()
     expect(await page.getByRole('menuitem').count()).toBe(2)
-    const workspace = dialog.getByRole('button', { name: /^关联工作区 / })
-    await expect.poll(() => workspace.textContent()).toContain('Рабочая область по умолчанию')
+    const workspace = dialog.getByRole('button', { name: /^Связанное рабочее пространство / })
     await page.keyboard.press('Escape')
-    // The workspace menu states each directory, so the default workspace names its folder.
-    const defaultPath = scaffold.ctx.workspaceRegistry.list()[0]?.path
-    if (defaultPath === undefined) throw new Error('first use did not register the default workspace')
     await workspace.click()
-    await page.getByRole('menuitem').getByTitle(defaultPath, { exact: true }).waitFor()
-    await page.keyboard.press('Escape')
+    await page.getByRole('menuitem').getByTitle(workspaceFixture.path, { exact: true }).click()
+    await expect.poll(() => workspace.textContent()).toContain('Manual schedule fixture')
     expect(await dialog.count()).toBe(1)
     await dialog.getByRole('button', { name: 'Создать', exact: true }).click()
     const detail = manager.getByRole('complementary', { name: 'Подробности задачи', exact: true })
@@ -207,7 +217,7 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     await detail.getByText('Ожидает создания', { exact: true }).waitFor()
     const task = (await scaffold.ctx.schedule.catalog()).find(task => task.title === 'AI 新闻简报')
     if (task === undefined || task.target.kind !== 'new_once') throw new Error('manual task was not created with the reusable target')
-    expect(task.target.create.cwd).toBe(defaultPath)
+    expect(task.target.create.cwd).toBe(workspaceFixture.path)
     expect(await detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).isDisabled()).toBe(true)
     await detail.getByRole('textbox', { name: 'Инструкция по задаче автоматизации', exact: true }).fill('整理过去 24 小时的 AI 新闻，附原文链接，按重要性排序。')
     expect(await detail.getByRole('button', { name: 'Приостановить', exact: true }).isDisabled()).toBe(true)
@@ -222,6 +232,7 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     const saved = await scaffold.ctx.schedule.view({ id: task.id })
     if ('code' in saved) throw new Error('edited task was not retained')
     expect(saved.prompt).toBe('整理过去 24 小时的 AI 新闻，附原文链接，按重要性排序。')
+    await captureP11(page, 'schedule-edit-ru-1440-light.png')
     await detail.getByRole('textbox', { name: 'Название задачи автоматизации', exact: true }).fill('本地简报草稿')
     const remote = await scaffold.ctx.schedule.edit({ id: task.id, action: 'update',
       expectedUpdatedAt: saved.updatedAt ?? null, patch: { prompt: '来自其他窗口的新指令' } })
@@ -266,12 +277,13 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     await page.getByRole('menuitem', { name: 'Создать вручную', exact: true }).click()
     await dialog.getByRole('textbox', { name: 'Название задачи автоматизации', exact: true }).fill('检查最新进展')
     await dialog.getByRole('textbox', { name: 'Инструкция по задаче автоматизации', exact: true }).fill('汇总最近的更新')
-    await dialog.getByRole('button', { name: /^重复 / }).click()
+    await dialog.getByRole('button', { name: /^Повторить / }).click()
     await page.getByRole('menuitem', { name: 'Каждые N минут', exact: true }).click()
     await dialog.getByRole('spinbutton', { name: 'Интервал', exact: true }).fill('5')
-    await dialog.getByRole('button', { name: /^执行位置 / }).click()
-    await page.getByRole('menuitem', { name: '每次新建会话 每次运行都创建独立会话', exact: true }).click()
-    await dialog.getByText('Минимальный интервал запусков: 1分钟', { exact: true }).waitFor()
+    await dialog.getByRole('button', { name: /^Запускать в / }).click()
+    await page.getByRole('menuitem', { name: /^Новой беседе при каждом запуске/ }).click()
+    const intervalHint = /^Минимальный интервал запусков: 1 (?:minute|минута)$/
+    await dialog.getByText(intervalHint).waitFor()
     const beforeCreate = Date.now()
     await dialog.getByRole('button', { name: 'Создать', exact: true }).click()
     await detail.getByRole('heading', { name: '检查最新进展', exact: true }).waitFor()
@@ -284,7 +296,7 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     await detail.getByRole('button', { name: 'Возобновить', exact: true }).waitFor()
     expect(await detail.getByText('Ожидает создания', { exact: true }).count()).toBe(0)
     expect(await detail.getByText('Беседа последнего запуска', { exact: true }).count()).toBe(0)
-    expect(await detail.getByText('运行间隔至少', { exact: false }).count()).toBe(1)
+    await detail.getByText(intervalHint).waitFor()
     expect(tripwire.pageErrors).toEqual([])
     expect(scaffold.ctx.agents.get(task.target.sessionId)).toBeUndefined()
   } finally {
@@ -308,10 +320,10 @@ it('creates and edits Custom Cron through the built UI while retaining its expli
     const dialog = manager.getByRole('complementary', { name: 'Создать вручную', exact: true })
     await dialog.getByRole('textbox', { name: 'Название задачи автоматизации', exact: true }).fill('Cron deployment check')
     await dialog.getByRole('textbox', { name: 'Инструкция по задаче автоматизации', exact: true }).fill('Check the deployment status.')
-    await dialog.getByRole('button', { name: /^重复 / }).click()
+    await dialog.getByRole('button', { name: /^Повторить / }).click()
     await page.getByRole('menuitem', { name: 'Произвольно', exact: true }).click()
-    await dialog.getByRole('textbox', { name: 'Произвольно', exact: true }).fill('0 9 * * 1-5')
-    await dialog.getByRole('button', { name: /^时区 / }).waitFor()
+    await dialog.getByRole('textbox', { name: 'Настроить', exact: true }).fill('0 9 * * 1-5')
+    await dialog.getByRole('button', { name: /^Часовой пояс .*Asia\/Shanghai/ }).waitFor()
     await dialog.getByRole('button', { name: 'Создать', exact: true }).click()
     const detail = manager.getByRole('complementary', { name: 'Подробности задачи', exact: true })
     await detail.getByRole('heading', { name: 'Cron deployment check', exact: true }).waitFor()
@@ -320,12 +332,12 @@ it('creates and edits Custom Cron through the built UI while retaining its expli
     expect(created).toMatchObject({ kind: 'cron', expression: '0 9 * * 1-5', timeZone: 'Asia/Shanghai' })
     expect(created).not.toHaveProperty('rrule')
 
-    await detail.getByRole('textbox', { name: 'Произвольно', exact: true }).fill(' ')
+    await detail.getByRole('textbox', { name: 'Настроить', exact: true }).fill(' ')
     expect(await detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).isDisabled()).toBe(true)
     await detail.getByRole('status').getByText('Измените пользовательское правило, выберите другой вариант повтора или попросите агента исправить правило.', { exact: true }).waitFor()
     expect(await scaffold.ctx.schedule.view({ id: created.id })).toEqual(created)
-    await detail.getByRole('textbox', { name: 'Произвольно', exact: true }).fill('0 10 * * 1-5')
-    await detail.getByRole('button', { name: /^时区 / }).waitFor()
+    await detail.getByRole('textbox', { name: 'Настроить', exact: true }).fill('0 10 * * 1-5')
+    await detail.getByRole('button', { name: /^Часовой пояс .*Asia\/Shanghai/ }).waitFor()
     await detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).click()
     await expect.poll(() => detail.getByRole('button', { name: 'Сохранить изменения', exact: true }).isDisabled()).toBe(true)
     const edited = await scaffold.ctx.schedule.view({ id: created.id })

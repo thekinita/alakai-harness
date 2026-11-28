@@ -78,7 +78,7 @@ describe('PermissionCatalogDirectory', () => {
     })
     const directory = new PermissionCatalogDirectory(ctx)
     await expect(directory.load()).rejects.toThrow('catalog temporarily unavailable')
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
     await Promise.resolve()
     expect(calls).toBe(1)
     await expect(directory.load()).resolves.toEqual(FIRST)
@@ -112,7 +112,7 @@ describe('PermissionCatalogDirectory', () => {
     first.resolve({ ok: true, value: FIRST })
     await first.promise
     await Promise.resolve()
-    expect(directory.store.getSnapshot()).toEqual({ value: SECOND })
+    expect(directory.store.getSnapshot()).toEqual({ value: SECOND, status: 'ready' })
     directory.dispose()
   })
 
@@ -140,7 +140,7 @@ describe('PermissionCatalogDirectory', () => {
     response = 'rpc-failure'
     remote.emit('permission-presets/catalog-changed', [])
     await expect(directory.load()).rejects.toThrow('catalog/unavailable: catalog unavailable')
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
 
     response = 'success'
     remote.emit('permission-presets/catalog-changed', [])
@@ -148,7 +148,7 @@ describe('PermissionCatalogDirectory', () => {
     response = 'throw'
     remote.emit('permission-presets/catalog-changed', [])
     await expect(directory.load()).rejects.toThrow('raw catalog failure')
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
     directory.dispose()
   })
 
@@ -202,17 +202,17 @@ describe('PermissionCatalogDirectory', () => {
     generation.set(undefined)
     // Generation loss and replacement each withdraw displayed options once.
     expect(directory.invalidations.getSnapshot()).toEqual({ count: 1 })
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
     directory.refresh()
     await expect(directory.load()).rejects.toThrow(/no active Host connection/)
     oldRead.reject(new Error('old Host failed'))
     await expect(oldRead.promise).rejects.toThrow('old Host failed')
     await Promise.resolve()
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
 
     generation.set(2)
     expect(directory.invalidations.getSnapshot()).toEqual({ count: 2 })
-    expect(directory.store.getSnapshot()).toEqual({ value: null })
+    expect(directory.store.getSnapshot()).toMatchObject({ value: null })
     newRead.resolve({ ok: true, value: SECOND })
     await expect(directory.load()).resolves.toEqual(SECOND)
     expect(calls).toBe(2)
@@ -306,4 +306,29 @@ describe('PermissionCatalogDirectory', () => {
     await expect(directory.load()).rejects.toThrow('catalog/missing: missing catalog')
     directory.dispose()
   })
+})
+
+it('publishes loading, ready, error and disconnected catalog states for the composer', async () => {
+  const ctx = new Context()
+  const generation = installConnection(ctx, 1)
+  let fail = false
+  const remote = new TestRemote(ctx, {
+    permissionPresets: {
+      catalog: () => fail
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve({ ok: true as const, value: FIRST }),
+    },
+  })
+  const directory = new PermissionCatalogDirectory(ctx)
+  expect(directory.store.getSnapshot()).toEqual({ value: null, status: 'loading' })
+  await directory.load()
+  expect(directory.store.getSnapshot()).toEqual({ value: FIRST, status: 'ready' })
+  fail = true
+  remote.emit('permission-presets/catalog-changed', [])
+  expect(directory.store.getSnapshot()).toEqual({ value: null, status: 'loading' })
+  await expect(directory.load()).rejects.toThrow('offline')
+  expect(directory.store.getSnapshot()).toEqual({ value: null, status: 'error' })
+  generation.set(undefined)
+  expect(directory.store.getSnapshot()).toEqual({ value: null, status: 'unavailable' })
+  directory.dispose()
 })

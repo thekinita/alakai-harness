@@ -279,10 +279,10 @@ describe('web e2e: PTC mode round renders nested sub-calls', () => {
   it.skipIf(MODE === 'record')('renders the same recorded tool round in Russian without translating model or tool data', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-ptc-russian'))
     await openSettings(page, 'en')
-    const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+    const settings = page.getByRole('region', { name: 'Settings', exact: true })
     await settings.getByRole('button', { name: 'English', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Русский', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Настройки', exact: true }).waitFor()
+    await page.getByRole('region', { name: 'Настройки', exact: true }).waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('tab', { name: 'Чат', exact: true }).click()
     await page.getByText('DONE', { exact: true }).waitFor()

@@ -19,6 +19,12 @@ A turn flows through the six packages in one loop: the driver in [`agent-loop`](
 
 ## Creation and ownership
 
+A `SessionWorkspaceAuthority` binds trusted capabilities to one persisted and currently verified Workspace or Project root. Every consumer shares its revocation signal. Checking it again after an asynchronous operation prevents a result from crossing a withdrawn placement.
+
+`PreparedWorkspaceAuthority` adds the verified placement identity used for strict resume. `StrictWorkspaceHistory` keeps the admitted journal fingerprint in Host-owned storage. The factory uses a single-use `StrictResumeCheck` under Session write ownership before supplying the persisted events to the Agent.
+
+A `StrictWorkspaceActivation` provider prepares the exact Agent and its confined capabilities after placement attaches. The Agent registry records the provider and authority before the factory can publish. Provider withdrawal or lost placement prevents the Agent from preparing another model step.
+
 Consumers create agents through `ctx.agents` — `create()` builds a fresh session and agent under one caller-supplied `SessionId`, `resume()` loads a persisted session first — or declaratively through the loop's config entries. Programmatic creation returns the owner's handle:
 
 Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
@@ -308,6 +314,15 @@ interface Inbox {
    * @returns whether the message was still pending.
    */
   replace(messageId: MessageId, newMessage: UserMessage): boolean
+
+  /**
+   * Move one queued turn relative to another still-pending turn without replacing either message.
+   * @param messageId - identity of the queued turn to move.
+   * @param anchorId - identity of a different queued turn in the same inbox.
+   * @param position - requested side of the anchor.
+   * @returns true when both turns are pending, including when the order already matches.
+   */
+  reorderNextTurn(messageId: MessageId, anchorId: MessageId, position: 'before' | 'after'): boolean
 
   /**
    * Remove one pending message.
@@ -686,6 +701,106 @@ Initiator methods provide same-process causal attribution only. Ambient presence
 
 ```ts cordis-catalog
 /**
+ * Check deployment policy before opening a Session for Agent execution.
+ * @param agent - exact Agent to check; defaults to the current initiator.
+ * @throws WorkspaceIsolationUnavailableError when the host requires strict isolation.
+ */
+assertExecutionAvailable(agent?: Agent): void
+
+/**
+ * Check capability calls that can name a different owner than the initiating Agent.
+ * @param owner - explicit Agent that would own the operation.
+ * @returns whether the owner, initiator, or Host requires strict execution.
+ */
+requiresStrictExecution(owner?: Agent): boolean
+
+/**
+ * Admit creation only from the strict registry's prepared setup path.
+ * @param options - exact creation request passed to the registered factory.
+ * @throws on a strict Host if the factory was called directly or the request was reused.
+ */
+assertAgentCreationAvailable(options: CreateAgentOptions): void
+
+/**
+ * Remember the execution policy of a prepared Session before any listeners can use it.
+ * @param session - unpublished Session.
+ */
+markStrictSession(session: Session): void
+
+/**
+ * Check which execution policy governs an attached Session or its Agent.
+ * @param session - exact Session whose policy applies.
+ * @returns whether execution requires a verified Workspace grant.
+ */
+isStrictSession(session: Session): boolean
+
+/**
+ * Resolve a persisted Session's mode from recorded metadata and legacy checkpoints.
+ * @param sessionId - exact stored Session identity.
+ * @param recorded - mode recorded in the Session's own events, when available.
+ * @returns the stored mode, or unknown for a placed legacy Session of uncertain origin.
+ */
+async sessionExecutionMode(sessionId: SessionId, recorded?: SessionExecutionMode): Promise<SessionExecutionMode | 'unknown'>
+
+/**
+ * Require the exact prepared Agent and verify its current placement before execution.
+ * @param agent - live or unpublished Agent being checked.
+ * @param signal - cancellation for the pending operation.
+ * @returns the current verification, or undefined for an ordinary Host.
+ */
+verifyStrictWorkspaceAgent(agent: Agent, signal: AbortSignal): Promise<void> | undefined
+
+/**
+ * Require the current strict grant for an exact prepared Agent.
+ * @param agent - Agent whose native capabilities were prepared by this Host.
+ * @returns The authority to verify around scoped work.
+ * @throws If the authority has expired or belongs to another activation.
+ */
+strictAuthority(agent: Agent): SessionWorkspaceAuthority
+
+/**
+ * Register exact input produced by a verified Host attachment reader.
+ * @param agent - Agent whose placement was used to read the attachment.
+ * @param authority - Same placement authority used throughout the read.
+ * @param message - Complete message to enqueue immediately after admission.
+ */
+admitStrictAttachmentInput(agent: Agent, authority: SessionWorkspaceAuthority, message: UserMessage): void
+
+/**
+ * Consume the live Host admission of an exact claimed attachment message.
+ * @param agent - Agent that claimed the pending input.
+ * @param message - Complete message proposed for the model.
+ * @returns Whether this Agent received the same message from the verified attachment reader.
+ */
+claimStrictAttachmentInput(agent: Agent, message: UserMessage): boolean
+
+/**
+ * Check whether a new Session has opted into durable ordinary placement.
+ * @param sessionId - Session about to be created.
+ * @returns whether its blank log must be saved before publication.
+ */
+hasSessionPlacement(sessionId: SessionId): boolean
+
+/**
+ * Revalidate Workspace placement before an Agent can publish or resume.
+ * @param sessionId - Session to activate.
+ * @param agent - exact unpublished strict Agent, required by a strict Host.
+ * @returns the verification for a reserved placement, or undefined for an unbound Session.
+ * @throws when the strict Agent is unprepared or an ordinary reservation is unverified.
+ */
+verifySessionPlacement(sessionId: SessionId, agent?: Agent): Promise<void> | undefined
+
+/**
+ * Prepare a revocable authority for the Session's attached placement.
+ * Execution providers separately establish which operations they can confine.
+ * @param sessionId - exact Session with persisted Workspace membership.
+ * @param lifetime - the activation owner's disposal signal.
+ * @returns the current placement authority.
+ * @throws WorkspaceIsolationUnavailableError when no verified placement is available.
+ */
+async prepareSessionWorkspaceAuthority(sessionId: SessionId, lifetime: AbortSignal): Promise<PreparedWorkspaceAuthority>
+
+/**
  * Read the turn and step positions recorded in a Session.
  * @param session - Session whose committed events are read.
  * @returns the current turn and step positions; do not mutate the returned value.
@@ -768,6 +883,15 @@ setFactory(factory: AgentFactory): () => void
 async create(options: CreateAgentOptions): Promise<AgentHandle>
 
 /**
+ * Create a fresh local child with the exact live parent's durable placement.
+ * @param parent - Delegating Agent and current initiator.
+ * @param options - Fresh child identity and local setup.
+ * @returns The child after both placements and the strict provider were verified.
+ * @throws If inheritance, placement, or the current initiator cannot be verified.
+ */
+async createStrictChild(parent: Agent, options: CreateAgentOptions): Promise<AgentHandle>
+
+/**
  * Load a persisted session and resume an agent on it through the registered
  * factory. Rejects if no factory is registered; the factory rejects if
  * session persistence is not configured or persistence/setup fails.
@@ -775,6 +899,23 @@ async create(options: CreateAgentOptions): Promise<AgentHandle>
  * @returns the handle after setup, rollback-covered publication, and loop start complete.
  */
 async resume(options: ResumeAgentOptions): Promise<AgentHandle>
+
+/**
+ * Admit recorded execution before the factory repairs or publishes recovered history.
+ * @param options - requested Session and composition.
+ * @param header - exact persisted Session metadata.
+ * @param events - events read under the Session writer.
+ * @param signal - lifetime of the recovery read.
+ * @returns scoped setup and whether the recovered Session requires strict execution.
+ */
+async prepareResume( options: ResumeAgentOptions, header: SessionHeader, events: readonly SessionEvent[], signal: AbortSignal, ): Promise<{ strict: boolean; setup: AgentSetup | undefined }>
+
+/**
+ * Capture a checkpoint for this exact prepared Agent before flushing its writer.
+ * @param agent - published strict Agent whose events were issued under the recorded placement.
+ * @returns a recorder to call after the owned writer flushes, if the provider supports resume.
+ */
+strictHistoryCheckpoint(agent: Agent): (() => Promise<void>) | undefined
 
 /**
  * Register a live agent with source `startup`. Rejects if the id is already registered or a
@@ -836,7 +977,57 @@ get(id: SessionId): Agent | undefined
 list(): Agent[]
 ```
 
-Types: [Session](session.md)
+Types: [Session](session.md) · [SessionEvent](session.md) · [SessionExecutionMode](session.md) · [SessionHeader](persistence.md) · [UserMessage](session.md)
+
+Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
+
+<a id="ctxstrictworkspaceactivation--strictworkspaceactivation"></a>
+
+### `ctx.strictWorkspaceActivation` — `StrictWorkspaceActivation`
+
+Provider-owned preparation of all verified capabilities for a strict Agent.
+
+```ts cordis-catalog
+/**
+ * Install the complete confined composition in the unpublished Agent scope.
+ * @param agent - exact Agent whose scope and capabilities are being prepared.
+ * @param authority - verified Session placement and lifetime, including provider withdrawal.
+ * @returns only after filesystem, tools, process execution and model input are ready.
+ * @throws if any model-visible path has no verified enforcement.
+ */
+prepare(agent: Agent, authority: SessionWorkspaceAuthority): Promise<void>
+```
+
+Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
+
+<a id="ctxstrictworkspacehistory--strictworkspacehistory"></a>
+
+### `ctx.strictWorkspaceHistory` — `StrictWorkspaceHistory`
+
+Stores the exact logical journal and placement fingerprint admitted by a strict Host.
+
+```ts cordis-catalog
+/**
+ * Classify a legacy checkpoint without treating a damaged record as ordinary.
+ * @param sessionId - identity of the stored Session.
+ * @returns Whether this Session has a record, only other strict records exist, or the directory is absent.
+ */
+legacyRecord?(sessionId: SessionId): Promise<'session' | 'directory' | 'absent'>
+
+/**
+ * Load the last admitted fingerprint. Missing records do not authorize execution.
+ * @param sessionId - identity of the stored Session.
+ * @returns trusted fingerprint, or undefined when the Host has never recorded one.
+ */
+load(sessionId: SessionId): Promise<string | undefined>
+
+/**
+ * Replace the Host record for an owned, durably flushed journal prefix.
+ * @param sessionId - identity of the Session holding the writer.
+ * @param fingerprint - fingerprint produced from the verified placement and exact journal prefix.
+ */
+save(sessionId: SessionId, fingerprint: string): Promise<void>
+```
 
 Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 

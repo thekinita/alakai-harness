@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { SlotRegistry } from '@alakai-harness/alakai-client-ui-renderer/client'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { apply, inject } from '../src/client/viewer-session-row.tsx'
@@ -61,8 +61,10 @@ describe('viewer Session lineage', () => {
   it.each([undefined, 'missing-source'])('uses the branch label without a known source title (%s)', async (sourceSessionId) => {
     const page = await bench()
     const view = page.marker({ forkLineage: { origin: 'fork', workspaceReadOnly: true, sourceSessionId } })
-    fireEvent.pointerEnter(view.container.querySelector('span') as HTMLElement)
-    expect(view.container.textContent).toContain('Ответвить сеанс')
+    const marker = view.getByRole('img', { name: ru['viewer.row.fork'] })
+    expect(marker.tabIndex).toBe(0)
+    fireEvent.focus(marker)
+    expect(screen.getByRole('tooltip').textContent).toContain(ru['viewer.row.fork'])
   })
 
   it('marks a branch with the title its source Session carries', async () => {
@@ -70,7 +72,10 @@ describe('viewer Session lineage', () => {
     const view = page.marker({ forkLineage: {
       origin: 'fork', workspaceReadOnly: true, sourceSessionId: 'fx-source',
     } }, '上游会话')
-    fireEvent.pointerEnter(view.container.querySelector('span') as HTMLElement)
-    expect(view.container.textContent).toContain('来自「上游会话」的分支')
+    const label = ru['viewer.row.forkSource'].replace('{title}', '上游会话')
+    const marker = view.getByRole('img', { name: label })
+    fireEvent.focus(marker)
+    expect(screen.getByRole('tooltip').textContent).toContain(label)
+    expect(view.container.querySelector('[role="tooltip"]')).toBeNull()
   })
 })

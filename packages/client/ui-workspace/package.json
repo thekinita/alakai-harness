@@ -70,6 +70,7 @@
     "@alakai-harness/alakai-client-ui-layout": "workspace:*",
     "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
+    "@alakai-harness/alakai-client-ui-search": "workspace:*",
     "@alakai-harness/alakai-client-ui-session": "workspace:*",
     "@alakai-harness/alakai-client-ui-sidebar": "workspace:*",
     "@alakai-harness/alakai-client-ui-slots": "workspace:*",

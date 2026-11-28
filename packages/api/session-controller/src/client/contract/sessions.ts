@@ -7,7 +7,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SubagentAddress } from '@alakai-harness/alakai-subagent/client'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
-import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
+import type { WorkspaceId, WorkspaceScopeRequest } from '@alakai-harness/alakai-workspace/types'
 import type { RemoteResult } from '@alakai-harness/alakai-typert-protocol'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
@@ -36,6 +36,8 @@ export interface SessionReference extends Disposable {
 export interface SessionRetainOptions {
   readonly source: SessionReferenceSource
   readonly signal?: AbortSignal | undefined
+  /** Open history without requesting Agent activation when false. Defaults to true. */
+  readonly activateAgent?: boolean
 }
 
 /** Local ownership counts, independent of catalog membership and never persisted. */
@@ -82,12 +84,14 @@ export interface ISessions {
    * Create a Session for a new conversation on the Host. The Host reuses the
    * named blank Session while it is reusable and otherwise creates another; the
    * Session runs the named preset, or the Host default when none is named.
-   * @param opts - target workspace or directory, an optional blank Session to reuse, and an optional Agent preset.
+   * @param opts - target Workspace, directory, or explicit Host-verified placement, an optional blank Session to reuse, and an optional Agent preset.
    * @returns the catalogued identity the Host created or reused; retain it before borrowing its binding.
    */
   create(opts?: {
     workspaceId?: WorkspaceId
     cwd?: string
+    placement?: WorkspaceScopeRequest
+    executionMode?: import('../../types.ts').SessionExecutionMode
     sessionId?: SessionId
     agentPreset?: string
   }): Promise<SessionId>

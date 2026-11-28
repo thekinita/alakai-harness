@@ -14,7 +14,7 @@ import { randomUUID } from '@alakai-harness/alakai-util-crypto'
 // error, so scope resolution goes through the sessions service (scopeOf
 // method) instead of the standalone helper.
 import type {
-  ISessions, PendingSubmissionRetirement, SessionFace,
+  ISessions, PendingSubmissionAttachment, PendingSubmissionRetirement, SessionFace,
 } from '@alakai-harness/alakai-api-session-controller/client'
 import type {} from '@alakai-harness/alakai-client-file-upload/client'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
@@ -22,7 +22,7 @@ import type { FileAttachmentRef, ImageMediaType } from '@alakai-harness/alakai-a
 import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import type { SnapshotStore } from '@alakai-harness/alakai-client-store'
 import type {
-  ComposerAttachment, ComposerFileAttachment, ComposerImageAttachment, DraftFileUpload,
+  ComposerAttachment, ComposerFileAttachment, ComposerImageAttachment, ComposerProjectImageAttachment, DraftFileUpload,
 } from './contract/slots.ts'
 import type { QueueAction } from '@alakai-harness/alakai-api-session-controller/types'
 import type { MessageId } from '@alakai-harness/alakai-llm/brand'
@@ -243,6 +243,9 @@ export class ConversationController extends Service implements IConversation {
     if (attachments.length !== attachmentIds.length) {
       throw new Error('conversation.sendSession: one or more draft attachments are no longer available')
     }
+    if (attachments.some(attachment => attachment.kind === 'project-image' && attachment.sessionId !== session.sessionId)) {
+      throw new Error('conversation.sendSession: the project image belongs to another Session')
+    }
     const uploads = this.fileUploads.getSnapshot()
     const uploadFor = (attachment: ComposerAttachment): Extract<DraftFileUpload, { status: 'ready' }> => {
       const upload = uploads[attachment.id]
@@ -257,8 +260,9 @@ export class ConversationController extends Service implements IConversation {
     // An image draft without an upload, such as a subagent continuation's, sends its bytes inline.
     const imageReceipts = new Map(attachments.flatMap(attachment => attachment.kind === 'image'
       && uploads[attachment.id] !== undefined ? [[attachment.id, uploadFor(attachment).receiptId] as const] : []))
-    const pendingAttachments = attachments.map(attachment => attachment.kind === 'image'
-      ? {
+    const pendingAttachments = attachments.flatMap<PendingSubmissionAttachment>(attachment => {
+      if (attachment.kind === 'project-image') return []
+      return attachment.kind === 'image' ? {
         type: 'image' as const,
         value: {
           previewUrl: attachment.previewUrl,
@@ -266,10 +270,11 @@ export class ConversationController extends Service implements IConversation {
           ...(attachment.width === undefined ? {} : { width: attachment.width }),
           ...(attachment.height === undefined ? {} : { height: attachment.height }),
         },
-      }
-      : { type: 'file' as const, value: storedFileOf(attachment) })
+      } : { type: 'file' as const, value: storedFileOf(attachment) }
+    })
     const serializeAttachments = (): Promise<Parameters<SessionFace['prompt']>[0]> => Promise.all(
       attachments.map(async (attachment) => {
+        if (attachment.kind === 'project-image') return { type: 'project-image' as const, path: attachment.path }
         if (attachment.kind === 'file') return { type: 'file' as const, receiptId: uploadFor(attachment).receiptId }
         const receiptId = imageReceipts.get(attachment.id)
         return receiptId === undefined
@@ -327,7 +332,9 @@ export class ConversationController extends Service implements IConversation {
    * @param uploadImages - whether the Session accepts image uploads; a subagent continuation does not.
    * @returns ordered draft descriptors.
    */
-  createDrafts(sessionId: SessionId, files: readonly File[], uploadImages: boolean): readonly ComposerAttachment[] {
+  createDrafts(
+    sessionId: SessionId, files: readonly File[], uploadImages: boolean,
+  ): readonly (ComposerImageAttachment | ComposerFileAttachment)[] {
     return files.map((file) => {
       if (isImageMediaType(file.type)) {
         const attachment = browserDraftAttachment(file)
@@ -348,13 +355,25 @@ export class ConversationController extends Service implements IConversation {
   }
 
   /**
+   * Retain a selected project image path until the Host admits the prompt.
+   * @param sessionId - Session that owns the selected path.
+   * @param image - project-relative path and listing metadata.
+   * @returns The registered draft.
+   */
+  createProjectImageDraft(sessionId: SessionId, image: Pick<ComposerProjectImageAttachment, 'path' | 'name' | 'bytes'>): ComposerProjectImageAttachment {
+    const draft: ComposerProjectImageAttachment = { ...image, kind: 'project-image', id: randomUUID() as DraftAttachmentId, sessionId }
+    this.draftAttachments.set(draft.id, draft)
+    return draft
+  }
+
+  /**
    * Restart one failed file or image upload.
    * @param sessionId - target Agent-scope identity.
    * @param id - draft attachment id whose upload previously failed.
    */
   retryFileUpload(sessionId: SessionId, id: DraftAttachmentId): void {
     const attachment = this.draftAttachments.get(id)
-    if (attachment === undefined) return
+    if (attachment === undefined || attachment.kind === 'project-image') return
     if (this.fileUploads.getSnapshot()[id]?.status !== 'error') return
     this.beginFileUpload(sessionId, attachment)
   }
@@ -368,13 +387,13 @@ export class ConversationController extends Service implements IConversation {
   rebindDraftFiles(sessionId: SessionId, ids: readonly DraftAttachmentId[], uploadImages: boolean): void {
     for (const id of ids) {
       const attachment = this.draftAttachments.get(id)
-      if (attachment === undefined) continue
+      if (attachment === undefined || attachment.kind === 'project-image') continue
       if (attachment.kind === 'image' && !uploadImages) this.dropUpload(id)
       else this.beginFileUpload(sessionId, attachment)
     }
   }
 
-  private beginFileUpload(sessionId: SessionId, attachment: ComposerAttachment): void {
+  private beginFileUpload(sessionId: SessionId, attachment: ComposerImageAttachment | ComposerFileAttachment): void {
     this.fileUploadOperations.get(attachment.id)?.controller.abort()
     const controller = new AbortController()
     this.fileUploads.update((draft) => {
@@ -486,6 +505,7 @@ export class ConversationController extends Service implements IConversation {
     const uploads = this.fileUploads.getSnapshot()
     return {
       attachments: await Promise.all(attachments.map(async (attachment) => {
+        if (attachment.kind === 'project-image') throw new Error('Project images are only supported in Session prompts.')
         if (attachment.kind === 'image') return { type: 'image' as const, ...await this.encodeImage(attachment.file) }
         const upload = uploads[attachment.id]
         if (upload === undefined || upload.status !== 'ready') {
@@ -600,7 +620,7 @@ export class ConversationController extends Service implements IConversation {
       const live = this.draftAttachments.get(attachment.id)
       const ref = retirement.attachments[observedIndex++]
       if (live === undefined) continue
-      if (attachment.kind === 'file') {
+      if (attachment.kind !== 'image') {
         this.releaseDraftAttachment(attachment.id)
         continue
       }

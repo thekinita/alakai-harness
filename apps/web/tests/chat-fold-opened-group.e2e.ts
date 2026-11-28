@@ -136,14 +136,14 @@ async function openSessionBySearch(page: Page, query: string): Promise<void> {
 
 async function choosePreferences(page: Page): Promise<void> {
   await openSettings(page, 'en')
-  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const dialog = page.getByRole('region', { name: 'Settings', exact: true })
   const timing = dialog.getByText('When to Collapse Work Details', { exact: true }).locator('../..')
   await timing.getByRole('button').click()
   await page.getByRole('menuitem', { name: 'On next message', exact: true }).click()
   const details = dialog.getByText('Work details', { exact: true }).locator('../..')
   await details.getByRole('button').click()
   await page.getByRole('menuitem', { name: 'Standard', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
 }
 
 /** Open the latest Turn's process group and expand its reasoning until the group body caps its height. */

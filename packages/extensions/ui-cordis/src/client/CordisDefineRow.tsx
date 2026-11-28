@@ -1,6 +1,6 @@
 /** Read-only `cordis_define` card with Host and Client source tabs. */
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   CodeBlock, DisclosureRow, IconCodeOutlineRegular, IconInspectOutlineRegular,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -52,6 +52,7 @@ function StartedCordisDefineRow({
   const [expanded, setExpanded] = useState(false)
   const [selectedSource, setSelectedSource] = useState<SourceTab>(card.clientCode !== null ? 'client' : 'host')
   const sourcePanelId = useId()
+  const sourceTabs = useRef<Partial<Record<SourceTab, HTMLButtonElement>>>({})
 
   const row = card.pluginId === null
     ? undefined
@@ -86,6 +87,9 @@ function StartedCordisDefineRow({
       {a11yState !== null && <span className={css.visuallyHidden}>{t(a11yState)}</span>}
       <DisclosureRow
         rowClassName={css.row}
+        contentClassName={css.headerText}
+        contentLayoutClassName={css.headerContent}
+        leadingClassName={css.leading}
         titleClassName={css.title}
         chevronClassName={css.chevron}
         icon={<IconCodeOutlineRegular size={14} />}
@@ -94,6 +98,7 @@ function StartedCordisDefineRow({
         expandable={expandable}
         expandOnRowClick
         keepContentWhenOpen
+        running={card.state === 'running'}
         onToggle={() => { setExpanded(value => !value) }}
         collapsedContent={(
           <>
@@ -124,11 +129,28 @@ function StartedCordisDefineRow({
                       id={`${sourcePanelId}-${source}`}
                       type="button"
                       role="tab"
+                      ref={(element) => { if (element !== null) sourceTabs.current[source] = element }}
                       aria-controls={sourcePanelId}
                       aria-selected={activeSource === source}
+                      tabIndex={activeSource === source ? 0 : -1}
                       className={activeSource === source ? `${css.sourceTab} ${css.sourceTabActive}` : css.sourceTab}
                       disabled={!available}
                       onClick={() => { setSelectedSource(source) }}
+                      onKeyDown={(event) => {
+                        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+                        event.preventDefault()
+                        const availableSources = (['client', 'host'] as const)
+                          .filter(candidate => candidate === 'client' ? card.clientCode !== null : card.hostCode !== null)
+                        const currentIndex = availableSources.indexOf(source)
+                        const nextIndex = event.key === 'Home' ? 0
+                          : event.key === 'End' ? availableSources.length - 1
+                            : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + availableSources.length) % availableSources.length
+                        const nextSource = availableSources[nextIndex]
+                        if (nextSource !== undefined) {
+                          setSelectedSource(nextSource)
+                          sourceTabs.current[nextSource]?.focus()
+                        }
+                      }}
                     >
                       {t(source === 'client' ? 'body.clientCode' : 'body.hostCode')}
                     </button>
@@ -139,6 +161,7 @@ function StartedCordisDefineRow({
                 id={sourcePanelId}
                 className={css.sourcePanel}
                 role="tabpanel"
+                tabIndex={0}
                 aria-labelledby={`${sourcePanelId}-${activeSource}`}
               >
                 <CodeBlock

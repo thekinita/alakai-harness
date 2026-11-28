@@ -6,6 +6,8 @@ Source: [`packages/sandbox/sandbox/src/index.ts`](../../packages/sandbox/sandbox
 
 ## Modes and enforcement
 
+A `WindowsProcessContainerRequest` supplies a live Session authority, exact argv and reviewed runtime grants to the native MXC provider. `WindowsProcessContainerResult` carries the bounded output and process status after cleanup.
+
 `SandboxMode` governs filesystem effects only. `read-only` asks the backend to deny writes — the POSIX runners additionally grant the `/dev/null` sink their shells require, while the Windows ACL runner grants no explicit writable root and reports partial enforcement for its ambient ACL gaps; `workspace-write` permits writes under the workspace root, explicit extra directories, and the backend's promised temp area; `danger-full-access` bypasses confinement. Network and process visibility are outside this vocabulary.
 
 ```ts type-equiv
@@ -190,6 +192,16 @@ Abstract process-sandbox service. confine must return enforcing argv or fail clo
  *   the selected backend achieves for it.
  */
 abstract confine(argv: readonly string[], policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv>
+
+/**
+ * Run a native Windows ProcessContainer with an explicit, Host-owned policy.
+ * This capability does not issue or verify a Session's authority for the caller.
+ * @param request - validated workload and policy chosen by the trusted caller.
+ * @param signal - cancellation, including while starting or draining the process.
+ * @returns bounded output after process settlement.
+ * @throws when this provider cannot enforce native containment.
+ */
+async runWindowsProcessContainer( request: WindowsProcessContainerRequest, signal: AbortSignal, ): Promise<WindowsProcessContainerResult>
 ```
 
 Source: [`packages/sandbox/sandbox/src/index.ts`](../../packages/sandbox/sandbox/src/index.ts)

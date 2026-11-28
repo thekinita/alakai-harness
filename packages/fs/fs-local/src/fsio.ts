@@ -778,6 +778,16 @@ export async function readForEdit(
   throwIfAborted(signal, 'edit')
   const buffer = await readFileAbortable(absolutePath, 'edit', signal)
   throwIfAborted(signal, 'edit')
+  return decodeEditBasis(buffer, displayPath)
+}
+
+/**
+ * Decode file bytes before a literal edit.
+ * @param buffer - complete source bytes.
+ * @param displayPath - file path used in diagnostics.
+ * @returns LF-normalized text and the original line-ending style.
+ */
+export function decodeEditBasis(buffer: Uint8Array, displayPath: string): { content: string; lineEndings: LineEndings } {
   if (buffer.includes(0)) throw new FsError(`cannot edit "${displayPath}": binary file`, 'FS_NOT_TEXT')
   const raw = decodeUtf8(buffer, 'edit', displayPath)
   return { content: normalizeLineEndings(raw), lineEndings: detectLineEndings(raw) }
@@ -857,6 +867,7 @@ export async function readTextForDiff(
  * @param newString - literal replacement text, normalized the same way.
  * @param replaceAll - replace every match instead of requiring exactly one.
  * @param displayPath - the caller-facing path used in error messages.
+ * @param maxBytes - optional byte limit for the resulting LF-normalized text.
  * @returns the edited LF-normalized content plus how many occurrences were replaced.
  */
 export function applyLiteralEdit(
@@ -865,6 +876,7 @@ export function applyLiteralEdit(
   newString: string,
   replaceAll: boolean,
   displayPath: string,
+  maxBytes?: number,
 ): { content: string; replacements: number } {
   const oldNorm = normalizeLineEndings(oldString)
   if (oldNorm.length === 0) {
@@ -877,6 +889,9 @@ export function applyLiteralEdit(
   }
   if (!replaceAll && replacements > 1) {
     throw new FsError(`old_string matched ${replacements} times in "${displayPath}"; provide a more specific old_string or set replace_all to true`, 'FS_AMBIGUOUS_EDIT')
+  }
+  if (maxBytes !== undefined && Buffer.byteLength(content) + replacements * (Buffer.byteLength(newNorm) - Buffer.byteLength(oldNorm)) > maxBytes) {
+    throw new FsError(`cannot edit "${displayPath}": replacement text exceeds the file size limit`, 'FS_TOO_LARGE')
   }
   return { content: content.split(oldNorm).join(newNorm), replacements }
 }

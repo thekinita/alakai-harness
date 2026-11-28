@@ -39,7 +39,10 @@ export function ApplicationApproval({ matched: { pending, item, intent }, resolv
     }),
     ...(intent.subject === undefined ? {} : { subject: intent.subject }),
     allowLabel: intent.display?.approve === undefined ? intent.approve : resolveText(intent.display.approve),
-    canAnswer: () => pending.snapshot().channel !== 'none' && !pending.snapshot().closed,
+    canAnswer: () => {
+      const state = pending.snapshot()
+      return state.channel !== 'none' && !state.closed
+    },
     onAllow: () => answer(intent.approve),
     onReject: () => answer(intent.reject),
     ...(always === undefined ? {} : { onAlways: () => answer(always) }),

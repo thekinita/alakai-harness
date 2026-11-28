@@ -1,9 +1,9 @@
-- bundle: 开发者工具
-  description: 用于排查问题：在「会话数据诊断」中查看 ALAKAI 为会话记录的内容，在「统计」页签查看每轮/每步的上下文、耗时、缓存和工具成本，并在 Chrome DevTools 中调试 ALAKAI 后端。
-- component: NodeJS 诊断
-  description: 按 Ctrl/Cmd+Shift+. 在底部面板打开 Chrome DevTools 进行开发调试
-- component: 会话数据诊断
-  description: 在会话侧边栏启用当前会话的原始数据和聊天分组数据分析功能
-- session sidebar: 会话数据诊断
-  description: 在侧边栏分析当前会话原始日志和聊天分组数据
-- NodeJS bottom: NodeJS 诊断
+- bundle: Инструменты разработчика
+  description: Для диагностики: просматривайте в «Журнале сеанса», что ALAKAI записал для сеанса, смотрите контекст, время, кэш и стоимость инструментов по ходам и шагам на вкладке «Статистика» и отлаживайте бэкенд ALAKAI в Chrome DevTools.
+- component: NodeJS инспектор
+  description: Нажмите Ctrl/Cmd+Shift+. чтобы открыть Chrome DevTools на нижней панели для разработки и отладки.
+- component: Журнал сеанса
+  description: Включите анализ необработанных данных текущего сеанса и сгруппированных сообщений чата на боковой панели сеанса.
+- session sidebar: Журнал сеанса
+  description: Анализируйте необработанные журналы и сгруппированные сообщения чата для текущего сеанса на боковой панели.
+- NodeJS bottom: NodeJS инспектор

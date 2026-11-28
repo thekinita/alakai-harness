@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The masked credential renderer: reveal control, accessible names, and reset to masked. */
+/** Per-value reveal, focus, and masking in non-interactive text. */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -26,34 +26,67 @@ function props(raw: string, interactive: boolean, dictionary: Record<string, str
 
 describe('SecretText', () => {
   it('draws only the masked form without a control in non-interactive text', () => {
-    const view = render(<div data-host><SecretText {...props(KEY, false)} /></div>)
+    const view = render(<SecretText {...props(KEY, false)} />)
     const run = view.container.querySelector('[data-secret]')!
     expect(run.textContent).toBe(masked(KEY))
     expect(view.container.querySelector('button')).toBeNull()
   })
 
-  it('reveals and hides the value from its own control', () => {
+  it('keeps focus on the same button while showing and hiding its value', () => {
     const view = render(<SecretText {...props(KEY, true)} />)
     const run = view.container.querySelector('[data-secret]')!
-    const reveal = view.getByRole('button', { name: 'Показать секрет' })
+    const reveal = view.getByRole('button', { name: 'Показать секрет', expanded: false })
+    reveal.focus()
     expect(run.textContent).toBe(masked(KEY))
-    expect(reveal.getAttribute('aria-pressed')).toBe('false')
     expect(reveal.querySelector('svg')).not.toBeNull()
 
     fireEvent.click(reveal)
     expect(run.textContent).toBe(KEY)
-    const hide = view.getByRole('button', { name: 'Скрыть секрет' })
-    expect(hide.getAttribute('aria-pressed')).toBe('true')
+    const hide = view.getByRole('button', { name: 'Скрыть секрет', expanded: true })
+    expect(hide).toBe(reveal)
+    expect(document.activeElement).toBe(hide)
 
     fireEvent.click(hide)
     expect(run.textContent).toBe(masked(KEY))
+    expect(document.activeElement).toBe(reveal)
   })
 
-  it('starts masked again when a different credential reuses the same element', () => {
+  it('controls each value independently, including long values', () => {
+    const long = OTHER.repeat(16)
+    const view = render(<>
+      <SecretText {...props(KEY, true, en)} />
+      <SecretText {...props(long, true, en)} />
+    </>)
+    const buttons = view.getAllByRole('button', { name: 'Show secret', expanded: false })
+    const first = document.getElementById(buttons[0]!.getAttribute('aria-controls')!)
+    const second = document.getElementById(buttons[1]!.getAttribute('aria-controls')!)
+    expect(first?.textContent).toBe(masked(KEY))
+    expect(second?.textContent).toBe(masked(long))
+
+    fireEvent.click(buttons[1]!)
+    expect(first?.textContent).toBe(masked(KEY))
+    expect(second?.textContent).toBe(long)
+  })
+
+  it('starts masked again when the credential changes and when a previous credential comes back', () => {
     const view = render(<SecretText {...props(KEY, true, en)} />)
     fireEvent.click(view.getByRole('button', { name: 'Show secret' }))
     view.rerender(<SecretText {...props(OTHER, true, en)} />)
     expect(view.container.querySelector('[data-secret]')!.textContent).toBe(masked(OTHER))
-    expect(view.getByRole('button', { name: 'Show secret' }).getAttribute('aria-pressed')).toBe('false')
+    view.rerender(<SecretText {...props(KEY, true, en)} />)
+    expect(view.container.querySelector('[data-secret]')!.textContent).toBe(masked(KEY))
+    expect(view.getByRole('button', { name: 'Show secret', expanded: false })).toBeDefined()
+  })
+
+  it('clears a reveal when the message switches to non-interactive text', () => {
+    const view = render(<SecretText {...props(KEY, true, en)} />)
+    fireEvent.click(view.getByRole('button', { name: 'Show secret' }))
+    view.rerender(<SecretText {...props(KEY, false, en)} />)
+    expect(view.container.textContent).toBe(masked(KEY))
+    expect(view.queryByRole('button')).toBeNull()
+
+    view.rerender(<SecretText {...props(KEY, true, en)} />)
+    expect(view.container.textContent).toBe(masked(KEY))
+    expect(view.getByRole('button', { name: 'Show secret', expanded: false })).toBeDefined()
   })
 })

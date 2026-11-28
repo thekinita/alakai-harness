@@ -226,6 +226,15 @@ export function createAssembledRemote(options: AssembledRemoteOptions = {}): Ass
     return ok(undefined)
   })
   mock.unary('session/list', () => ok({ items: structuredClone(sessions) }))
+  mock.unary('workspace/inspectScope', (request: unknown) => {
+    const scope = recordValue(request, 'request')
+    const workspaceId = recordString(scope, 'workspaceId')
+    const workspace = workspaces.find(candidate => candidate.workspaceId === workspaceId)
+    if (workspace === undefined || recordString(scope, 'kind') !== 'workspace') {
+      throw new Error(`assembled fixture: no Workspace root for ${workspaceId}`)
+    }
+    return ok({ kind: 'workspace', workspaceId, root: workspace.path })
+  })
   // The shipped composition mounts the `ui-schedule` row, so the Schedule
   // client reads the catalog over this mock.
   mock.unary('schedule/catalog', () => ok([]))

@@ -44,7 +44,20 @@ it('drags the upper edge, retains height across record changes, and stops on can
   expect(panel.style.flexBasis).toBe('80%')
   fireEvent.keyDown(handle, { key: 'Home' })
   expect(panel.style.flexBasis).toBe('15%')
+  expect(panel.getAttribute('aria-labelledby')).toBe(ui.getByText(en['table.raw']).id)
+  expect(handle.getAttribute('aria-controls')).toBe(panel.id)
+  expect(handle.getAttribute('aria-valuenow')).toBe('15')
   fireEvent.click(ui.getByRole('button', { name: 'Close' }))
+  expect(close).toHaveBeenCalledOnce()
+})
+
+it('makes long details keyboard-scrollable and closes with Escape', () => {
+  const close = vi.fn()
+  const ui = render(<InspectorDetails text="Long raw value" label="tool/result · 7" close={close} t={makeTranslate(en)} />)
+  const scrollArea = ui.getByText('Long raw value').parentElement!
+  expect(scrollArea.tabIndex).toBe(0)
+  expect(scrollArea.textContent).toContain('tool/result · 7')
+  fireEvent.keyDown(scrollArea, { key: 'Escape' })
   expect(close).toHaveBeenCalledOnce()
 })
 

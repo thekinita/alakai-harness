@@ -255,6 +255,8 @@ export type WorkspaceBrowserInjected = {
     hostInfo: HostObservable<RemoteHostFacts>
     workspaceShortcuts: HostObservable<WorkspaceShortcutState>
     shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
+    workspaceContext: HostObservable<import('@alakai-harness/alakai-client-ui-conversation/client').WebStartupState>
+    accessRevision: HostObservable<number>
   }
   /** Open the browser search and focus its input. */
   requestSearch: () => void
@@ -270,6 +272,12 @@ export type WorkspaceBrowserInjected = {
    * then the recent Workspace, or clear into the New Session view.
    */
   startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void
+  /** Confirm the Workspace chosen by the Add flow. */
+  selectWorkspace?: ((workspaceId: WorkspaceId) => Promise<void>) | undefined
+  /** Check whether the current Peer may inspect this Workspace. */
+  mayInspectWorkspace: (workspaceId: WorkspaceId) => boolean
+  /** Check whether the current Peer may read the Session. */
+  mayReadSession: (sessionId: SessionId) => boolean
   /** Open a real Session. */
   open: (sessionId: SessionId) => void
   /**
@@ -334,6 +342,7 @@ export type RowToast =
    * a report can be searched by it — and any other failure's own message.
    */
   | { kind: 'createFailed'; message: string }
+  | { kind: 'navigationFailed'; message: string }
 
 /** The notice on display; `seq` keys remounts so a repeated notice restarts its hold. */
 export type RowToastState = RowToast & { seq: number }
@@ -515,6 +524,8 @@ export type WorkspaceBrowserProps =
 export type WorkspacePickerInjected = DirectoryPickingInjected & {
   /** Adopt a picked host directory as a real Workspace before targeting a Session. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
+  /** Restart the failed registry stream. */
+  retryWorkspaces?: (() => void) | undefined
 }
 
 /**

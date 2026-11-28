@@ -44,7 +44,8 @@ export class FileTransfers {
    * Prepare bytes or borrow an authorized native file.
    * @param source - content plus export naming.
    * @param signal - caller cancellation.
-   * @returns synchronous drag startup and preparation release.
+   * @returns synchronous startup and idempotent release. A native handle starts
+   * at most once; browser-refused transfer writes report failure and retain no active token.
    */
   async prepare(source: FileDragSource, signal: AbortSignal): Promise<PreparedFileDrag> {
     signal = AbortSignal.any([signal, this.lifetime.signal])
@@ -109,7 +110,7 @@ export class FileTransfers {
     this.prepared.add(release)
     return {
       start: () => {
-        if (!this.prepared.has(release)) return false
+        if (!this.prepared.has(release) || starting !== undefined) return false
         starting = desktop.start(nativeHandle).then((started) => { if (!started) this.reportFailure() }, this.reportFailure)
         return false
       },
@@ -122,7 +123,11 @@ export class FileTransfers {
     let released = false
     let started = false
     const releaseUrl = (): void => { this.prepared.delete(release); URL.revokeObjectURL(url) }
-    const release = (): void => { released = true; if (!started) releaseUrl() }
+    const release = (): void => {
+      if (released) return
+      released = true
+      if (!started) releaseUrl()
+    }
     this.prepared.add(release)
     return {
       start: (transfer, source) => {
@@ -144,10 +149,17 @@ export class FileTransfers {
         this.active = { token, file, end }
         source.addEventListener('dragend', end, { once: true })
         window.addEventListener('drop', dropped, { once: true })
-        transfer.items.clear()
-        transfer.effectAllowed = 'copy'
-        transfer.setData(FILE_DRAG_TOKEN_TYPE, token)
-        transfer.setData('DownloadURL', `${file.type || 'application/octet-stream'}:${file.name}:${url}`)
+        try {
+          transfer.items.clear()
+          transfer.effectAllowed = 'copy'
+          transfer.setData(FILE_DRAG_TOKEN_TYPE, token)
+          transfer.setData('DownloadURL', `${file.type || 'application/octet-stream'}:${file.name}:${url}`)
+        } catch (_error) {
+          // A browser-refused transfer owns no active gesture or retained token.
+          end()
+          this.reportFailure()
+          return false
+        }
         return true
       },
       release,

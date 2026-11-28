@@ -467,6 +467,9 @@ describe('browser plugin registration', () => {
     bench.setLoadingOlder(false)
     expect(await injected.loadOlder()).toBe('retry')
     expect(bench.loadOlder).toHaveBeenCalledTimes(2)
+    bench.loadOlder.mockResolvedValueOnce('failed')
+    expect(await injected.loadOlder()).toBe('failed')
+    expect(bench.loadOlder).toHaveBeenCalledTimes(3)
     await bench.fiber.dispose()
   })
 
@@ -959,21 +962,22 @@ describe('conversation Definitions', () => {
       role: 'user', id: 'u4', content: [{ type: 'text', text: '<system-reminder>' }], source: { kind: 'runtime-context' },
     })
     expect(prompt.match(runtime)).toEqual({ id: `${runtime.seq}`, role: 'start' })
+    const typedText = '继续'
     const user = event('user/message', {
-      role: 'user', id: 'u6', content: [{ type: 'text', text: '继续' }, { type: 'image', attachment: IMAGE }], source: { kind: 'user' },
+      role: 'user', id: 'u6', content: [{ type: 'text', text: typedText }, { type: 'image', attachment: IMAGE }], source: { kind: 'user' },
     })
     expect(prompt.match(user)).toEqual({ id: `${user.seq}`, role: 'start' })
     const match = locatedStart(user, turnAt(9))
     const state = prompt.start(contextOf(prompt, undefined), match, reader)
     expect(state.turn).toBe(9)
     expect(state.mark).toBe('prompt')
-    expect(state.prompt).toBe('Продолжить')
+    expect(state.prompt).toBe(typedText)
     expect(state.images).toEqual([IMAGE])
     expect(state.trigger).toBe('user')
     const node = prompt.buildViewNode!({
       ...contextOf(prompt, state, [match], match),
     }) as StatsViewNode
-    expect(node.data).toEqual({ kind: 'prompt', turn: 9, prompt: 'Продолжить', images: [IMAGE], source: 'user', sender: null })
+    expect(node.data).toEqual({ kind: 'prompt', turn: 9, prompt: typedText, images: [IMAGE], source: 'user', sender: null })
     const context: ConversationNodeContext<StatsStepState> & { readonly state: StatsStepState } = {
       ...contextOf(prompt, state, [match], match),
       state,

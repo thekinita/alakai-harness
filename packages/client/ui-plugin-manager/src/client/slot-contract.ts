@@ -30,6 +30,12 @@ export interface PluginConfigViewProps {
   readonly form?: ConfigPageForm | undefined
 }
 
+/** Configuration of a bundle on its retained Plugins detail page. */
+export interface PluginBundleConfigProps extends PluginConfigViewProps {
+  /** Whether the Plugins page is the active main panel. */
+  readonly active: boolean
+}
+
 /** One row of a bundle as a detail contribution sees it. */
 export interface PluginRowRef {
   /** The row id as the bundle's patch declares it. */
@@ -139,7 +145,7 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
      * rendered on the bundle's page between its description and its rows
      * (`view: 'page'` only).
      */
-    'plugins.bundle.config': { kind: 'keyed'; scope: 'root'; owner: PluginConfigViewProps }
+    'plugins.bundle.config': { kind: 'keyed'; scope: 'root'; owner: PluginBundleConfigProps }
     /**
      * The configuration of one row a bundle declares, keyed by
      * `<package name>#<row id>` with the row id as the bundle's patch declares

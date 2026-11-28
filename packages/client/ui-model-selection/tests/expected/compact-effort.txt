@@ -1,0 +1,20 @@
+{
+  "trigger": "Выберите модель, текущую версию DeepSeek-V4-Flash, аргументацию High",
+  "surface": "Модель и рассуждения",
+  "levels": [
+    {
+      "name": "Off",
+      "checked": "false"
+    },
+    {
+      "name": "High",
+      "checked": "true"
+    },
+    {
+      "name": "Max",
+      "checked": "false"
+    }
+  ],
+  "reset": "Сбросить усилие к значению модели по умолчанию",
+  "content": "HighOffHighMaxПо умолчанию: HighМодельDeepSeek-V4-Flash"
+}

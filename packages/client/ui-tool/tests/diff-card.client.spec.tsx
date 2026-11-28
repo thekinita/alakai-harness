@@ -373,12 +373,13 @@ describe('FileMutationRow diff card', () => {
     expect(errorView.container.querySelector('[data-state="error"] svg')).not.toBeNull()
   })
 
-  it('a mutation result with no metadata renders the summary row alone', () => {
+  it('a mutation result with no metadata retains its original arguments', () => {
     const view = render(<FileMutationRow {...rowProps(settled({ meta: undefined }))} />)
     // No diff material: expanding shows the args-JSON body, never a diff card.
     expect(view.container.querySelector('[data-diff]')).toBeNull()
     toggleRow(view)
     expect(view.container.querySelector('[data-diff]')).toBeNull()
+    expect(view.getByText(/"old_string":/)).toBeTruthy()
   })
 
   it('surfaces the result text when an errored mutation has no diff card', () => {

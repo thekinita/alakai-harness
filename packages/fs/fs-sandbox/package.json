@@ -40,7 +40,10 @@
     "@alakai-harness/alakai-fs-local": "workspace:*",
     "@alakai-harness/alakai-sandbox": "workspace:*",
     "@alakai-harness/alakai-sandbox-policy": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@alakai-harness/alakai-session-projection": "workspace:*"
+    "@alakai-harness/alakai-session-projection": "workspace:*",
+    "@deepseek-ai/cordis": "workspace:~"
+  },
+  "dependencies": {
+    "@alakai-harness/alakai-win32-process": "workspace:*"
   }
 }

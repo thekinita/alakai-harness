@@ -265,6 +265,90 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Agent service (`ctx.agents`): tracks live agents and carries the initiating Agent through one process-local asynchronous driver chain. Agent *creation* is provided by whichever plugin implements the AgentFactory (`@alakai-harness/alakai-agent-loop`), registered via setFactory.\n\nInitiator methods provide same-process causal attribution only. Ambient presence is neither liveness proof nor authorization; subjects and owners remain explicit, as does identity at worker, process, persistence, and wire boundaries. Returned Promise boundaries drain during teardown, except a nested lineage that starts an owning-fiber unload is excluded from its own drain.',
     methods: [
       {
+        signature: 'readonly strictWorkspaceIsolation: boolean',
+        description: 'Whether this Host requires strict Workspace isolation for Agent activation.',
+        parameters: [],
+      },
+      {
+        signature: 'assertExecutionAvailable(agent?: Agent): void',
+        description: 'Check deployment policy before opening a Session for Agent execution.',
+        parameters: [{ name: 'agent', description: 'exact Agent to check; defaults to the current initiator.' }],
+        throws: ['WorkspaceIsolationUnavailableError when the host requires strict isolation.'],
+      },
+      {
+        signature: 'requiresStrictExecution(owner?: Agent): boolean',
+        description: 'Check capability calls that can name a different owner than the initiating Agent.',
+        parameters: [{ name: 'owner', description: 'explicit Agent that would own the operation.' }],
+        returns: 'whether the owner, initiator, or Host requires strict execution.',
+      },
+      {
+        signature: 'assertAgentCreationAvailable(options: CreateAgentOptions): void',
+        description: 'Admit creation only from the strict registry\'s prepared setup path.',
+        parameters: [{ name: 'options', description: 'exact creation request passed to the registered factory.' }],
+        throws: ['on a strict Host if the factory was called directly or the request was reused.'],
+      },
+      {
+        signature: 'markStrictSession(session: Session): void',
+        description: 'Remember the execution policy of a prepared Session before any listeners can use it.',
+        parameters: [{ name: 'session', description: 'unpublished Session.' }],
+      },
+      {
+        signature: 'isStrictSession(session: Session): boolean',
+        description: 'Check which execution policy governs an attached Session or its Agent.',
+        parameters: [{ name: 'session', description: 'exact Session whose policy applies.' }],
+        returns: 'whether execution requires a verified Workspace grant.',
+      },
+      {
+        signature: 'async sessionExecutionMode(sessionId: SessionId, recorded?: SessionExecutionMode): Promise<SessionExecutionMode | \'unknown\'>',
+        description: 'Resolve a persisted Session\'s mode from recorded metadata and legacy checkpoints.',
+        parameters: [{ name: 'sessionId', description: 'exact stored Session identity.' }, { name: 'recorded', description: 'mode recorded in the Session\'s own events, when available.' }],
+        returns: 'the stored mode, or unknown for a placed legacy Session of uncertain origin.',
+      },
+      {
+        signature: 'verifyStrictWorkspaceAgent(agent: Agent, signal: AbortSignal): Promise<void> | undefined',
+        description: 'Require the exact prepared Agent and verify its current placement before execution.',
+        parameters: [{ name: 'agent', description: 'live or unpublished Agent being checked.' }, { name: 'signal', description: 'cancellation for the pending operation.' }],
+        returns: 'the current verification, or undefined for an ordinary Host.',
+      },
+      {
+        signature: 'strictAuthority(agent: Agent): SessionWorkspaceAuthority',
+        description: 'Require the current strict grant for an exact prepared Agent.',
+        parameters: [{ name: 'agent', description: 'Agent whose native capabilities were prepared by this Host.' }],
+        returns: 'The authority to verify around scoped work.',
+        throws: ['If the authority has expired or belongs to another activation.'],
+      },
+      {
+        signature: 'admitStrictAttachmentInput(agent: Agent, authority: SessionWorkspaceAuthority, message: UserMessage): void',
+        description: 'Register exact input produced by a verified Host attachment reader.',
+        parameters: [{ name: 'agent', description: 'Agent whose placement was used to read the attachment.' }, { name: 'authority', description: 'Same placement authority used throughout the read.' }, { name: 'message', description: 'Complete message to enqueue immediately after admission.' }],
+      },
+      {
+        signature: 'claimStrictAttachmentInput(agent: Agent, message: UserMessage): boolean',
+        description: 'Consume the live Host admission of an exact claimed attachment message.',
+        parameters: [{ name: 'agent', description: 'Agent that claimed the pending input.' }, { name: 'message', description: 'Complete message proposed for the model.' }],
+        returns: 'Whether this Agent received the same message from the verified attachment reader.',
+      },
+      {
+        signature: 'hasSessionPlacement(sessionId: SessionId): boolean',
+        description: 'Check whether a new Session has opted into durable ordinary placement.',
+        parameters: [{ name: 'sessionId', description: 'Session about to be created.' }],
+        returns: 'whether its blank log must be saved before publication.',
+      },
+      {
+        signature: 'verifySessionPlacement(sessionId: SessionId, agent?: Agent): Promise<void> | undefined',
+        description: 'Revalidate Workspace placement before an Agent can publish or resume.',
+        parameters: [{ name: 'sessionId', description: 'Session to activate.' }, { name: 'agent', description: 'exact unpublished strict Agent, required by a strict Host.' }],
+        returns: 'the verification for a reserved placement, or undefined for an unbound Session.',
+        throws: ['when the strict Agent is unprepared or an ordinary reservation is unverified.'],
+      },
+      {
+        signature: 'async prepareSessionWorkspaceAuthority(sessionId: SessionId, lifetime: AbortSignal): Promise<PreparedWorkspaceAuthority>',
+        description: 'Prepare a revocable authority for the Session\'s attached placement. Execution providers separately establish which operations they can confine.',
+        parameters: [{ name: 'sessionId', description: 'exact Session with persisted Workspace membership.' }, { name: 'lifetime', description: 'the activation owner\'s disposal signal.' }],
+        returns: 'the current placement authority.',
+        throws: ['WorkspaceIsolationUnavailableError when no verified placement is available.'],
+      },
+      {
         signature: 'turnBoundaryOf(session: Session): TurnBoundaryProjection',
         description: 'Read the turn and step positions recorded in a Session.',
         parameters: [{ name: 'session', description: 'Session whose committed events are read.' }],
@@ -311,10 +395,29 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the handle after setup, rollback-covered publication, and loop start complete.',
       },
       {
+        signature: 'async createStrictChild(parent: Agent, options: CreateAgentOptions): Promise<AgentHandle>',
+        description: 'Create a fresh local child with the exact live parent\'s durable placement.',
+        parameters: [{ name: 'parent', description: 'Delegating Agent and current initiator.' }, { name: 'options', description: 'Fresh child identity and local setup.' }],
+        returns: 'The child after both placements and the strict provider were verified.',
+        throws: ['If inheritance, placement, or the current initiator cannot be verified.'],
+      },
+      {
         signature: 'async resume(options: ResumeAgentOptions): Promise<AgentHandle>',
         description: 'Load a persisted session and resume an agent on it through the registered factory. Rejects if no factory is registered; the factory rejects if session persistence is not configured or persistence/setup fails.',
         parameters: [{ name: 'options', description: 'persisted identity, configuration, and setup.' }],
         returns: 'the handle after setup, rollback-covered publication, and loop start complete.',
+      },
+      {
+        signature: 'async prepareResume( options: ResumeAgentOptions, header: SessionHeader, events: readonly SessionEvent[], signal: AbortSignal, ): Promise<{ strict: boolean; setup: AgentSetup | undefined }>',
+        description: 'Admit recorded execution before the factory repairs or publishes recovered history.',
+        parameters: [{ name: 'options', description: 'requested Session and composition.' }, { name: 'header', description: 'exact persisted Session metadata.' }, { name: 'events', description: 'events read under the Session writer.' }, { name: 'signal', description: 'lifetime of the recovery read.' }],
+        returns: 'scoped setup and whether the recovered Session requires strict execution.',
+      },
+      {
+        signature: 'strictHistoryCheckpoint(agent: Agent): (() => Promise<void>) | undefined',
+        description: 'Capture a checkpoint for this exact prepared Agent before flushing its writer.',
+        parameters: [{ name: 'agent', description: 'published strict Agent whose events were issued under the recorded placement.' }],
+        returns: 'a recorder to call after the owned writer flushes, if the provider supports resume.',
       },
       {
         signature: 'register(agent: Agent): ReturnType<Context[\'effect\']>',
@@ -402,7 +505,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     methods: [
       {
         signature: 'setPolicy(agent: Agent, policy: ApprovalPolicy): void',
-        description: 'Switch one live agent\'s policy and queue the transition for its next model step. Session initialization uses setApprovalPolicy directly because there is no previously visible policy to change.',
+        description: 'Switch one live Agent\'s policy and queue a transition notice for ordinary execution. Strict Agents receive the current policy in request context. Session initialization uses setApprovalPolicy directly.',
         parameters: [{ name: 'agent', description: 'the live agent whose policy is changing.' }, { name: 'policy', description: 'the new effective policy.' }],
       },
       {
@@ -1485,6 +1588,17 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Abstract filesystem provider.',
     description: 'Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and single-file publication is atomic. Moves can retain their source after publishing the destination. Optional guards add stale protection without changing the unguarded provider contract.',
     methods: [
+      {
+        signature: 'bindSessionReader(owner: object, authority: SessionReadAuthority): void',
+        description: 'Bind verified file access to one live Agent identity.',
+        parameters: [{ name: 'owner', description: 'exact Agent receiving the authority.' }, { name: 'authority', description: 'placement revalidation and revocation from the trusted Host.' }],
+      },
+      {
+        signature: 'sessionReader(owner: object): SessionFileReader | undefined',
+        description: 'Select the reader for the exact Agent, without falling back to Host filesystem access.',
+        parameters: [{ name: 'owner', description: 'Agent whose scope supplies the read.' }],
+        returns: 'the bound reader, if an authority has been installed.',
+      },
       {
         signature: 'watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>',
         description: 'Observe one file or a directory\'s direct entries in this provider\'s execution world.',
@@ -2569,6 +2683,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'argv', description: 'the exact argv the caller is about to spawn (program plus arguments), NOT a shell string — a shell-shaped consumer passes `[\'bash\', \'-c\', command]`.' }, { name: 'policy', description: 'the file-effect policy this execution runs under, carried per call (see {@link SandboxPolicy}).' }, { name: 'signal', description: 'cancellation while the provider resolves the policy and runner.' }],
         returns: 'the argv to spawn instead, plus the enforcement completeness the selected backend achieves for it.',
       },
+      {
+        signature: 'async runWindowsProcessContainer( request: WindowsProcessContainerRequest, signal: AbortSignal, ): Promise<WindowsProcessContainerResult>',
+        description: 'Run a native Windows ProcessContainer with an explicit, Host-owned policy. This capability does not issue or verify a Session\'s authority for the caller.',
+        parameters: [{ name: 'request', description: 'validated workload and policy chosen by the trusted caller.' }, { name: 'signal', description: 'cancellation, including while starting or draining the process.' }],
+        returns: 'bounded output after process settlement.',
+        throws: ['when this provider cannot enforce native containment.'],
+      },
     ],
   },
   {
@@ -2714,9 +2835,15 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'authorized bounded Session search results.',
       },
       {
-        signature: '@Remote(\'create\') create(request: SessionCreateRequest): Promise<SessionCreateValue>',
+        signature: '@Remote({ resources: { workspace: (request: WorkspaceSessionSearchRequest) => request.workspaceId } }) searchWorkspace(request: WorkspaceSessionSearchRequest, signal: AbortSignal): Promise<WorkspaceSessionSearchValue>',
+        description: 'Search accessible members of one Workspace without resuming an Agent.',
+        parameters: [{ name: 'request', description: 'Workspace, literal query, and result limit.' }, { name: 'signal', description: 'cancellation for the current search.' }],
+        returns: 'ranked Sessions and completeness of the content search.',
+      },
+      {
+        signature: '@Remote({ resources: { workspace: (request: SessionCreateRequest) => request.placement?.workspaceId ?? request.workspaceId } }) create(request: SessionCreateRequest, signal?: AbortSignal): Promise<SessionCreateValue>',
         description: 'Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.',
-        parameters: [{ name: 'request', description: 'optional blank Session to reuse, location, and Agent preset.' }],
+        parameters: [{ name: 'request', description: 'optional blank Session to reuse, location, and Agent preset.' }, { name: 'signal', description: 'caller cancellation before commit.' }],
         returns: 'the created or reused Session identity and its preset when configured.',
       },
       {
@@ -2770,9 +2897,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the accepted title and durable event sequence.',
       },
       {
-        signature: '@Remote(\'fork\') async fork(request: SessionForkRequest): Promise<SessionForkValue>',
+        signature: '@Remote(\'fork\') async fork(request: SessionForkRequest, signal?: AbortSignal): Promise<SessionForkValue>',
         description: 'Fork one cold-readable exact event prefix into a new Session. An omitted boundary selects the latest completed-turn prefix; an open cut receives synthetic fork closers.',
-        parameters: [{ name: 'request', description: 'source Session, optional exact inclusive event boundary, and migration preflight choice.' }],
+        parameters: [{ name: 'request', description: 'source Session, optional exact inclusive event boundary, and migration preflight choice.' }, { name: 'signal', description: 'caller cancellation before commit.' }],
         returns: 'the new Session identity.',
       },
       {
@@ -2782,9 +2909,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'acknowledgement that the Agent accepted the prompt.',
       },
       {
-        signature: '@Remote(\'attachment\') attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue>',
+        signature: '@Remote(\'attachment\') attachment(request: SessionAttachmentRequest, signal?: AbortSignal): Promise<SessionAttachmentValue>',
         description: 'Read one image from the attachment store after gateway authorization.',
-        parameters: [{ name: 'request', description: 'image reference and gateway permission scope; Session existence is not checked.' }],
+        parameters: [{ name: 'request', description: 'image reference and gateway permission scope.' }, { name: 'signal', description: 'caller cancellation.' }],
         returns: 'the durable attachment reference and base64-encoded bytes.',
       },
       {
@@ -3674,6 +3801,54 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'strictWorkspaceActivation',
+    summary: 'Provider-owned preparation of all verified capabilities for a strict Agent.',
+    description: 'Provider-owned preparation of all verified capabilities for a strict Agent.',
+    methods: [
+      {
+        signature: 'readonly localChildren?: boolean',
+        description: 'Whether this activation composition supports local child Agents.',
+        parameters: [],
+      },
+      {
+        signature: 'readonly history?: StrictWorkspaceHistory',
+        description: 'Host-owned records outside every Session\'s executable filesystem scope.',
+        parameters: [],
+      },
+      {
+        signature: 'prepare(agent: Agent, authority: SessionWorkspaceAuthority): Promise<void>',
+        description: 'Install the complete confined composition in the unpublished Agent scope.',
+        parameters: [{ name: 'agent', description: 'exact Agent whose scope and capabilities are being prepared.' }, { name: 'authority', description: 'verified Session placement and lifetime, including provider withdrawal.' }],
+        returns: 'only after filesystem, tools, process execution and model input are ready.',
+        throws: ['if any model-visible path has no verified enforcement.'],
+      },
+    ],
+  },
+  {
+    key: 'strictWorkspaceHistory',
+    summary: 'Stores the exact logical journal and placement fingerprint admitted by a strict Host.',
+    description: 'Stores the exact logical journal and placement fingerprint admitted by a strict Host.',
+    methods: [
+      {
+        signature: 'legacyRecord?(sessionId: SessionId): Promise<\'session\' | \'directory\' | \'absent\'>',
+        description: 'Classify a legacy checkpoint without treating a damaged record as ordinary.',
+        parameters: [{ name: 'sessionId', description: 'identity of the stored Session.' }],
+        returns: 'Whether this Session has a record, only other strict records exist, or the directory is absent.',
+      },
+      {
+        signature: 'load(sessionId: SessionId): Promise<string | undefined>',
+        description: 'Load the last admitted fingerprint. Missing records do not authorize execution.',
+        parameters: [{ name: 'sessionId', description: 'identity of the stored Session.' }],
+        returns: 'trusted fingerprint, or undefined when the Host has never recorded one.',
+      },
+      {
+        signature: 'save(sessionId: SessionId, fingerprint: string): Promise<void>',
+        description: 'Replace the Host record for an owned, durably flushed journal prefix.',
+        parameters: [{ name: 'sessionId', description: 'identity of the Session holding the writer.' }, { name: 'fingerprint', description: 'fingerprint produced from the verified placement and exact journal prefix.' }],
+      },
+    ],
+  },
+  {
     key: 'subagentModelSelection',
     summary: 'Host settings owner that records Session authorization before the first model request.',
     description: 'Host settings owner that records Session authorization before the first model request.',
@@ -4090,6 +4265,36 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Concrete tool registry and scoped executor dispatcher.',
     description: 'Concrete tool registry and scoped executor dispatcher.',
     methods: [
+      {
+        signature: 'bindSessionTools( executor: ToolExecutor, definitions: readonly ToolDefinition[], authority: AbortSignal | SessionWorkspaceAuthority, transport?: ToolDefinition, ): void',
+        description: 'Pin the exact registrations certified by Session setup before the Agent is published. Call through the unpublished Agent\'s context. Scope disposal or revocation leaves the scope denied for the rest of that Agent\'s lifetime.',
+        parameters: [{ name: 'executor', description: 'certified executor selected in this Session.' }, { name: 'definitions', description: 'approved definitions currently visible in the Session scope.' }, { name: 'authority', description: 'Session authority, or its lifetime when every admitted capability verifies placement itself.' }, { name: 'transport', description: 'Exact reserved program transport of the certified PTC executor, when enabled.' }],
+        throws: ['when called outside a scope, rebound, or given an unavailable registration.'],
+      },
+      {
+        signature: 'verifySessionToolAuthority(scope: ScopeKey | undefined, signal: AbortSignal): Promise<void> | undefined',
+        description: 'Revalidate any trusted Workspace authorities that bound this tool scope.',
+        parameters: [{ name: 'scope', description: 'Agent performing the call.' }, { name: 'signal', description: 'cancellation for the call.' }],
+        returns: 'the check, if active tool admission carries a Workspace authority.',
+      },
+      {
+        signature: 'hasSessionToolAdmission(scope: ScopeKey | undefined): boolean',
+        description: 'Check whether a Session has an exact admitted tool roster, including after revocation.',
+        parameters: [{ name: 'scope', description: 'Agent or enclosing registration scope.' }],
+        returns: 'Whether ambient providers must defer to explicit Session admission.',
+      },
+      {
+        signature: 'withSessionToolLifetime(scope: ScopeKey | undefined, signal: AbortSignal): AbortSignal',
+        description: 'Include the Session\'s authority lifetime in cooperative tool cancellation.',
+        parameters: [{ name: 'scope', description: 'scope performing the call.' }, { name: 'signal', description: 'original caller signal.' }],
+        returns: 'cancellation for the caller and all applicable Session authorities.',
+      },
+      {
+        signature: 'permitsSessionTool(scope: ScopeKey | undefined, definition: ToolDefinition | undefined, name: string): boolean',
+        description: 'Check a shared-pipeline dispatch against Session admission, including executor-supplied tools.',
+        parameters: [{ name: 'scope', description: 'Agent performing the call.' }, { name: 'definition', description: 'currently resolved definition, or undefined for an unavailable call.' }, { name: 'name', description: 'invocation name.' }],
+        returns: 'whether the invocation may reach policy and tool callbacks.',
+      },
       {
         signature: 'register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void',
         description: 'Register globally or in the calling agent scope. Scoped tools shadow globals; duplicates within one layer and the reserved `run_code` name fail.',
@@ -4653,6 +4858,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.',
     methods: [
       {
+        signature: 'readonly supportsSessionPlacement: boolean = supportsWorkspaceScopeInspection',
+        description: 'Whether this Host can observe directory identity for ordinary placement.',
+        parameters: [],
+      },
+      {
         signature: 'async create(path: string, title?: string): Promise<Workspace>',
         description: 'Create or reuse a workspace for an existing directory. The fully qualified path is canonicalized through `fs.realpath`; a relative, nonexistent, or non-directory path rejects. Repeated calls for the same canonical path return the existing entity without changing its title. A newly created workspace is prepended to the durable registry order. Different canonical paths may share a display title.',
         parameters: [{ name: 'path', description: 'Existing directory to own, in a fully qualified path spelling.' }, { name: 'title', description: 'Display title used only when a new record is created.' }],
@@ -4696,6 +4906,32 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'request', description: 'Workspace root or registered project selection.' }],
         returns: 'The Host\'s canonical root and filesystem identity at verification time.',
         throws: ['{WorkspaceScopeError} If the Host cannot confirm membership or identity.'],
+      },
+      {
+        signature: 'prepareSessionPlacement( sessionId: SessionId, request: WorkspaceScopeRequest, options: { readonly signal?: AbortSignal readonly expected?: VerifiedWorkspaceScope readonly sourceSessionId?: SessionId } = {}, ): Promise<PreparedSessionPlacement>',
+        description: 'Reserve Host-verified placement for an unused Session ID. The caller owns creation under that ID. A persisted reservation is never reassigned; until the account write commits, the ID cannot activate an Agent on this Host.',
+        parameters: [{ name: 'sessionId', description: 'Fresh, Host-generated Session identity.' }, { name: 'request', description: 'Registered Workspace or project selection.' }, { name: 'options', description: 'Cancellation, expected prior observation, and optional fork source.' }],
+        returns: 'The immutable observation and its account-write handle.',
+        throws: ['{SessionPlacementError} When placement cannot be reserved.'],
+      },
+      {
+        signature: 'sessionPlacementWorkspace(sessionId: SessionId): WorkspaceId | undefined',
+        description: 'Read the ID of the Workspace a Session reserved, including pending reservations.',
+        parameters: [{ name: 'sessionId', description: 'Session identity.' }],
+        returns: 'the reserved Workspace, or undefined for an ordinary unbound Session.',
+      },
+      {
+        signature: 'assertSessionPlacementAttached(sessionId: SessionId): void',
+        description: 'Check the account at a synchronous Agent publication point.',
+        parameters: [{ name: 'sessionId', description: 'Session about to activate.' }],
+        throws: ['{SessionPlacementError} When a reserved Session is not durably accounted.'],
+      },
+      {
+        signature: 'async verifySessionPlacement(sessionId: SessionId): Promise<VerifiedWorkspaceScope | undefined>',
+        description: 'Revalidate the immutable placement against its current registration and directory identity.',
+        parameters: [{ name: 'sessionId', description: 'Session whose placement is required.' }],
+        returns: 'a fresh Host observation, or undefined when the Session has no reservation.',
+        throws: ['{SessionPlacementError} When the reserved placement is pending, detached, or no longer verifiable.'],
       },
       {
         signature: 'delete(id: WorkspaceId): Promise<boolean>',
@@ -5622,7 +5858,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentSetup',
-    declaration: 'export type AgentSetup = (agentCtx: Context, agent: Agent) => AgentSetupCommit | Promise<AgentSetupCommit | void> | void;',
+    declaration: 'export type AgentSetup = (agentCtx: Context, agent: Agent, signal?: AbortSignal) => AgentSetupCommit | Promise<AgentSetupCommit | void> | void;',
   },
   {
     name: 'AgentSetupCommit',
@@ -5662,7 +5898,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ApiSessionAgentError',
-    declaration: 'export type ApiSessionAgentError = RemoteError<\'session/not-found\' | \'session/agent-busy\' | \'session/writer-held\' | \'gateway/internal\'>;',
+    declaration: 'export type ApiSessionAgentError = RemoteError<\'session/not-found\' | \'session/agent-busy\' | \'session/writer-held\' | \'session/isolation-unavailable\' | \'session/placement-unavailable\' | \'gateway/internal\'>;',
   },
   {
     name: 'ApiSessionAgentResult',
@@ -6190,7 +6426,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CreateAgentOptions',
-    declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
+    declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly executionMode?: SessionExecutionMode;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
   {
     name: 'CreatedShare',
@@ -6471,6 +6707,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FileReferenceCandidate',
     declaration: 'export interface FileReferenceCandidate {\n    path: string;\n    kind: \'file\' | \'directory\';\n}',
+  },
+  {
+    name: 'FileSystem',
+    declaration: 'export abstract class FileSystem extends Service {\n    constructor(ctx: Context);\n    bindSessionReader(owner: object, authority: SessionReadAuthority): void;\n    sessionReader(owner: object): SessionFileReader | undefined;\n    watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>;\n    get sandboxMode(): SandboxMode | undefined;\n    abstract resolve(path: string, opts?: {\n        cwd?: string;\n        signal?: AbortSignal;\n    }): Promise<FsTarget>;\n    abstract processPath(target: FsTarget): string;\n    processPathFromHostPath(hostPath: string): string | undefined;\n    abstract fileUrl(target: FsTarget): string;\n    abstract contains(parent: FsTarget, child: FsTarget): boolean;\n    abstract stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>;\n    abstract lstat(path: string, opts?: {\n        cwd?: string;\n    }, signal?: AbortSignal): Promise<FsPathInfo | undefined>;\n    abstract readText(target: FsTarget, signal?: AbortSignal): Promise<string>;\n    abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>>;\n    abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>;\n    abstract readByteRange(target: FsTarget, range: {\n        offset: number;\n        length: number;\n    }, signal?: AbortSignal): Promise<Uint8Array>;\n    abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>;\n    abstract  /* …truncated — full shape in source */',
   },
   {
     name: 'FileUploadReceiptId',
@@ -6958,7 +7198,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'JobSpec',
-    declaration: 'export interface JobSpec {\n    kind: JobKind;\n    label: string;\n    owner?: SessionId;\n    toolCall?: JobToolCall;\n    outputLimitBytes?: number;\n    output?: readonly JobOutputSource[];\n    run(job: JobHandle): JobHooks;\n}',
+    declaration: 'export interface JobSpec {\n    kind: JobKind;\n    label: string;\n    owner?: SessionId;\n    workspaceAuthority?: SessionWorkspaceAuthority;\n    toolCall?: JobToolCall;\n    outputLimitBytes?: number;\n    output?: readonly JobOutputSource[];\n    run(job: JobHandle): JobHooks;\n}',
   },
   {
     name: 'JobStatus',
@@ -7729,6 +7969,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PreparedReferencedMessage {\n    content: ContentBlock[];\n    additionalContext?: UserMessage;\n}',
   },
   {
+    name: 'PreparedSessionPlacement',
+    declaration: 'export interface PreparedSessionPlacement {\n    readonly scope: VerifiedWorkspaceScope;\n    attach(signal?: AbortSignal): Promise<void>;\n}',
+  },
+  {
     name: 'PrepareSessionOptions',
     declaration: 'export type PrepareSessionOptions = (CreateSessionOptions & {\n    readonly eventState?: undefined;\n}) | RestoredSessionOptions;',
   },
@@ -7910,7 +8154,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'QueueAction',
-    declaration: 'export type QueueAction = {\n    readonly kind: \'edit\';\n    readonly content: readonly TextBlock[];\n} | {\n    readonly kind: \'remove\';\n} | {\n    readonly kind: \'steer\';\n};',
+    declaration: 'export type QueueAction = {\n    readonly kind: \'edit\';\n    readonly content: readonly TextBlock[];\n} | {\n    readonly kind: \'remove\';\n} | {\n    readonly kind: \'steer\';\n} | {\n    readonly kind: \'reorder\';\n    readonly anchorId: MessageId;\n    readonly position: \'before\' | \'after\';\n};',
   },
   {
     name: 'ReadFileLine',
@@ -8418,11 +8662,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionCreateRequest',
-    declaration: 'export interface SessionCreateRequest {\n    readonly workspaceId?: WorkspaceId;\n    readonly cwd?: string;\n    readonly sessionId?: SessionId;\n    readonly agentPreset?: string;\n}',
+    declaration: 'export interface SessionCreateRequest {\n    readonly executionMode?: SessionExecutionMode;\n    readonly workspaceId?: WorkspaceId;\n    readonly cwd?: string;\n    readonly placement?: WorkspaceScopeRequest;\n    readonly sessionId?: SessionId;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'SessionCreateValue',
-    declaration: 'export interface SessionCreateValue {\n    readonly sessionId: SessionId;\n    readonly agentPreset?: string;\n}',
+    declaration: 'export interface SessionCreateValue {\n    readonly executionMode?: SessionExecutionMode;\n    readonly sessionId: SessionId;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'SessionEndInput',
@@ -8446,7 +8690,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionEventMap',
-    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'developer/message\': {\n        turn: number;\n        step: number;\n        message: DeveloperMessage;\n        headerSeq?: SessionSeq;\n    };\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n            reason?: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n    \'request/context\': RequestContext;\n    \'session/end-seed\': {\n   /* …truncated — full shape in source */',
+    declaration: 'export interface SessionEventMap {\n    \'session/execution-mode\': {\n        mode: SessionExecutionMode;\n    };\n    \'turn/start\': {\n        turn: number;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'developer/message\': {\n        turn: number;\n        step: number;\n        message: DeveloperMessage;\n        headerSeq?: SessionSeq;\n    };\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n            reason?: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true; /* …truncated — full shape in source */',
   },
   {
     name: 'SessionEventMetadataFilter',
@@ -8509,6 +8753,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionEventWindow {\n    session: SessionHeader;\n    inheritedEventCount: SessionLogOffset;\n    target: SessionEvent;\n    events: SessionEvent[];\n    startSeq: SessionSeq;\n    endSeq: SessionSeq;\n}',
   },
   {
+    name: 'SessionExecutionMode',
+    declaration: 'export type SessionExecutionMode = \'ordinary\' | \'strict\';',
+  },
+  {
     name: 'SessionFeedbackRecordRequest',
     declaration: 'export interface SessionFeedbackRecordRequest {\n    readonly sessionId: SessionId;\n    readonly text?: string;\n    readonly category?: FeedbackCategory;\n}',
   },
@@ -8523,6 +8771,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionFeedbackSessionNotFound',
     declaration: 'export interface SessionFeedbackSessionNotFound {\n    readonly code: \'session-not-found\';\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionFileReader',
+    declaration: 'export type SessionFileReader = Pick<FileSystem, \'resolve\' | \'processPath\' | \'fileUrl\' | \'contains\' | \'stat\' | \'lstat\' | \'readText\' | \'streamText\' | \'readBytes\' | \'readByteRange\' | \'listDir\' | \'watch\' | \'writeText\' | \'editText\' | \'patchText\' | \'deleteFile\' | \'moveFile\'>;',
   },
   {
     name: 'SessionFollowFrame',
@@ -8594,7 +8846,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionListValue',
-    declaration: 'export interface SessionListValue {\n    readonly items: readonly SessionSummary[];\n}',
+    declaration: 'export interface SessionListValue {\n    readonly items: readonly SessionSummary[];\n    readonly executionModeSelection?: true;\n}',
   },
   {
     name: 'SessionLocation',
@@ -8773,6 +9025,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionQueuedItem {\n    readonly id: MessageId;\n    readonly placement: \'queued\' | \'steering\' | \'context\';\n    readonly rpcId?: SessionRequestId;\n    readonly content: readonly JsonValue[];\n}',
   },
   {
+    name: 'SessionReadAuthority',
+    declaration: 'export interface SessionReadAuthority {\n    readonly root: string;\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n    readonly readPinnedText?: (path: string, signal: AbortSignal) => Promise<string>;\n}',
+  },
+  {
     name: 'SessionRecord',
     declaration: 'export interface SessionRecord {\n    header: SessionHeader;\n    live: boolean;\n    persisted: boolean;\n    formatStatus?: \'current\' | \'migration-required\';\n}',
   },
@@ -8878,7 +9134,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionSummary',
-    declaration: 'export interface SessionSummary {\n    readonly agentAvailable: boolean;\n    readonly formatStatus?: \'current\' | \'migration-required\';\n    readonly sessionId: SessionId;\n    readonly updatedAt: number;\n    readonly running: boolean;\n    readonly blank: boolean;\n    readonly parentSessionId?: SessionId;\n    readonly origin?: \'subagent\';\n    readonly cwd?: string;\n    readonly projections?: SessionProjectionHints;\n}',
+    declaration: 'export interface SessionSummary {\n    readonly executionMode?: SessionExecutionMode | \'unknown\';\n    readonly agentAvailable: boolean;\n    readonly formatStatus?: \'current\' | \'migration-required\';\n    readonly sessionId: SessionId;\n    readonly updatedAt: number;\n    readonly running: boolean;\n    readonly blank: boolean;\n    readonly parentSessionId?: SessionId;\n    readonly origin?: \'subagent\';\n    readonly cwd?: string;\n    readonly projections?: SessionProjectionHints;\n}',
   },
   {
     name: 'SessionSurface',
@@ -8971,6 +9227,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionWireHeader',
     declaration: 'export interface SessionWireHeader {\n    readonly version: number;\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly cwd?: string;\n    readonly parentSession?: SessionId;\n    readonly isSeeded: boolean;\n    readonly origin?: \'subagent\';\n    readonly delegationDepth?: number;\n    readonly agentPreset?: string;\n}',
+  },
+  {
+    name: 'SessionWorkspaceAuthority',
+    declaration: 'export interface SessionWorkspaceAuthority {\n    readonly root: string;\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n}',
   },
   {
     name: 'SessionWorkspacePathApplication',
@@ -9289,6 +9549,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type StreamChunk = {\n    type: \'block-start\';\n    index: number;\n    blockType: ContentBlockType;\n} | {\n    type: \'text-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'reasoning-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'tool-call-delta\';\n    index: number;\n    id: ToolCallId;\n    name?: string;\n    argumentsDelta: string;\n} | {\n    type: \'block-end\';\n    index: number;\n    block: ContentBlock;\n} | {\n    type: \'usage\';\n    usage: TokenUsage;\n} | {\n    type: \'finish\';\n    reason: FinishReason;\n    replayState?: ReplayEnvelope;\n};',
   },
   {
+    name: 'StrictWorkspaceHistory',
+    declaration: 'export interface StrictWorkspaceHistory {\n    legacyRecord?(sessionId: SessionId): Promise<\'session\' | \'directory\' | \'absent\'>;\n    load(sessionId: SessionId): Promise<string | undefined>;\n    save(sessionId: SessionId, fingerprint: string): Promise<void>;\n}',
+  },
+  {
     name: 'SubagentActivation',
     declaration: 'export interface SubagentActivation {\n    readonly childId: SessionId;\n    readonly name: string;\n    readonly messageId?: MessageId;\n    readonly result: Promise<SubagentResult>;\n    dispose(): Promise<void>;\n}',
   },
@@ -9342,7 +9606,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubagentProvider',
-    declaration: 'export interface SubagentProvider {\n    readonly name: string;\n    readonly capabilities: SubagentCapabilities;\n    readonly inheritsParentContext: boolean;\n    readonly agentRouteDefaults?: Readonly<{\n        provider: string;\n        model: string;\n    }>;\n    start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>;\n    prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>;\n}',
+    declaration: 'export interface SubagentProvider {\n    readonly name: string;\n    readonly capabilities: SubagentCapabilities;\n    readonly inheritsParentContext: boolean;\n    readonly strictLocal?: true;\n    readonly agentRouteDefaults?: Readonly<{\n        provider: string;\n        model: string;\n    }>;\n    start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>;\n    prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>;\n}',
   },
   {
     name: 'SubagentResult',
@@ -9794,7 +10058,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ToolsService',
-    declaration: 'export class ToolsService extends Service {\n    static inject;\n    static Config;\n    constructor(ctx: Context);\n    register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void;\n    restrict(filter: ToolRestriction): () => void;\n    get(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined;\n    executable(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined;\n    async resolve(context: ToolActivationContext): Promise<ResolvedToolSet>;\n    definitions(scope?: ScopeKey, toolSet?: ResolvedToolSet): readonly ToolDefinition[];\n    schemas(scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolSchema[];\n    setExecutor(executor: ToolExecutor): () => void;\n    async execute(input: ToolBatchInput): Promise<ToolBatchResult>;\n    guard(guard: ToolGuard): () => void;\n    checkGuards(exec: ToolExecution): string | undefined;\n}',
+    declaration: 'export class ToolsService extends Service {\n    static inject;\n    static Config;\n    constructor(ctx: Context);\n    bindSessionTools(executor: ToolExecutor, definitions: readonly ToolDefinition[], authority: AbortSignal | SessionWorkspaceAuthority, transport?: ToolDefinition): void;\n    verifySessionToolAuthority(scope: ScopeKey | undefined, signal: AbortSignal): Promise<void> | undefined;\n    hasSessionToolAdmission(scope: ScopeKey | undefined): boolean;\n    withSessionToolLifetime(scope: ScopeKey | undefined, signal: AbortSignal): AbortSignal;\n    permitsSessionTool(scope: ScopeKey | undefined, definition: ToolDefinition | undefined, name: string): boolean;\n    register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void;\n    restrict(filter: ToolRestriction): () => void;\n    get(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined;\n    executable(name: string, scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolDefinition | undefined;\n    async resolve(context: ToolActivationContext): Promise<ResolvedToolSet>;\n    definitions(scope?: ScopeKey, toolSet?: ResolvedToolSet): readonly ToolDefinition[];\n    schemas(scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolSchema[];\n    setExecutor(executor: ToolExecutor): () => void;\n    async execute(input: ToolBatchInput): Promise<ToolBatchResult>;\n    guard(guard: ToolGuard): () => void;\n    checkGuards(exec: ToolExecution): string | undefined;\n}',
   },
   {
     name: 'ToolUpdate',
@@ -10189,6 +10453,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface WeeklyScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'weekly\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly time: string;\n    readonly timeZone: string;\n    readonly weekdays: number[];\n    readonly scheduledAt: string;\n}',
   },
   {
+    name: 'WindowsProcessContainerRequest',
+    declaration: 'export interface WindowsProcessContainerRequest {\n    readonly argv: readonly [\n        string,\n        ...string[]\n    ];\n    readonly checkSessionProcessScope?: boolean;\n    readonly authority: {\n        readonly root: string;\n        readonly signal: AbortSignal;\n        verify(signal: AbortSignal): Promise<void>;\n    };\n    readonly readonlyPaths: readonly string[];\n    readonly writablePaths: readonly string[];\n    readonly deniedPaths: readonly string[];\n    readonly enumeratePaths: readonly string[];\n    readonly environment: Readonly<Record<string, string>>;\n    readonly timeoutMs: number;\n    readonly maxOutputBytes: number;\n    readonly io?: {\n        readonly input: Readable;\n        readonly isolateNativePipes?: true;\n        onOutput(stream: \'stdout\' | \'stderr\', bytes: Uint8Array): void;\n    };\n}',
+  },
+  {
+    name: 'WindowsProcessContainerResult',
+    declaration: 'export interface WindowsProcessContainerResult {\n    readonly stdout: Uint8Array;\n    readonly stderr: Uint8Array;\n    readonly exitCode: number;\n    readonly timedOut: boolean;\n}',
+  },
+  {
     name: 'WorkflowAgentEndInfo',
     declaration: 'export interface WorkflowAgentEndInfo extends WorkflowAgentInfo {\n    outcome: WorkflowAgentOutcome;\n}',
   },
@@ -10318,7 +10590,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WorkspaceFileScope',
-    declaration: 'export interface WorkspaceFileScope {\n    readonly sessionId: SessionId;\n    readonly workspaceRoot: string;\n}',
+    declaration: 'export interface WorkspaceFileScope {\n    readonly sessionId: SessionId;\n    readonly workspaceRoot: string;\n    readonly strict?: true;\n}',
   },
   {
     name: 'WorkspaceFileStat',
@@ -10387,6 +10659,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceScopeView',
     declaration: 'export type WorkspaceScopeView = WorkspaceScopeRequest & {\n    readonly root: string;\n};',
+  },
+  {
+    name: 'WorkspaceSessionSearchItem',
+    declaration: 'export interface WorkspaceSessionSearchItem {\n    readonly sessionId: SessionId;\n    readonly title: string;\n    readonly updatedAt: number;\n    readonly pinned: boolean;\n    readonly archived: boolean;\n    readonly snippet?: string;\n}',
+  },
+  {
+    name: 'WorkspaceSessionSearchRequest',
+    declaration: 'export interface WorkspaceSessionSearchRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly query: string;\n    readonly limit: number;\n    readonly includeArchived?: boolean;\n    readonly archivedOnly?: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceSessionSearchValue',
+    declaration: 'export type WorkspaceSessionSearchValue = {\n    readonly status: \'complete\';\n    readonly items: readonly WorkspaceSessionSearchItem[];\n    readonly hasMore: boolean;\n} | {\n    readonly status: \'partial\';\n    readonly items: readonly WorkspaceSessionSearchItem[];\n    readonly error: \'content-unavailable\';\n};',
   },
   {
     name: 'WorkspaceUnarchiveSessionRequest',

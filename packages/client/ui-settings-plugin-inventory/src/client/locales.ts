@@ -6,6 +6,8 @@ export type PluginInventoryLocaleKey = keyof typeof en
 export const en = {
   tab: 'Plugin list',
   loading: 'Reading plugins…',
+  refreshing: 'Updating plugins…',
+  refreshError: 'Could not update plugins. The last loaded inventory is shown. Retry to update it.',
   clientSyncing: 'Syncing plugins on this page…',
   clientSyncFailed: 'Some plugins could not sync on this page. Host enablement is unchanged.',
   clientSyncRetry: 'Retry this page',
@@ -47,6 +49,8 @@ export const en = {
 export const ru = {
   tab: 'Список плагинов',
   loading: 'Чтение плагинов…',
+  refreshing: 'Обновление списка плагинов…',
+  refreshError: 'Не удалось обновить плагины. Показан последний загруженный список. Повторите попытку.',
   clientSyncing: 'Синхронизация плагинов на этой странице…',
   clientSyncFailed: 'Некоторые плагины не смогли синхронизироваться на этой странице. Включение хоста не изменилось.',
   clientSyncRetry: 'Повторить эту страницу',

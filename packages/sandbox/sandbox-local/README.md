@@ -23,6 +23,14 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## Use this package
 
+Trusted Windows Host capabilities can call `runWindowsProcessContainer` for an exact MXC policy. The provider checks native ProcessContainer capabilities, disables network access, and returns bounded output after process settlement. The caller supplies the reviewed path grants and owns Session authority. This entry does not use the ordinary Windows ACL runner.
+
+For Session-supplied commands, the provider requires explicit denial of all visible DOS drive roots, checks the existing Session tree for plain files and directories, and holds directory handles on the Session path while the workload runs. It periodically rechecks placement and drive coverage. A failed check stops the workload and rejects the result.
+
+Trusted Host consumers can provide stdin and receive bounded native output through `io`. The provider pumps input under the same cancellation signal and owns the native job until stdin, output and process settlement finish. Output delivered to the consumer is absent from the final result.
+
+Set `io.isolateNativePipes` for a long-lived caller that starts nested native jobs. The private broker owns the Windows SDK pipes in a separate Node process. The Host retains placement checks and cancels the broker when authority expires. A missing teardown receipt leaves the workload state unconfirmed.
+
 Mount this provider behind `ctx.sandbox` and a confined executor, and every command the executor spawns runs confined under the policy you resolve. The shipped [base bundle](../../bundle/base/cordis.patch.yml) owns the default policy and executor wiring.
 
 ### When to choose it

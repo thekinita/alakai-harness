@@ -166,7 +166,9 @@ describe('chat row web body', () => {
 
   it('the WebRow collapses to the summary row, expanding to the full search card', () => {
     const globe = render(<IconGlobeOutlineRegular />).container.querySelector('svg')!.outerHTML
-    const view = render(<WebRow {...rowProps(settledSearch(), 'web_search')} useContextMenu={contextMenuHook()} />)
+    const answer = `${'Search answer. '.repeat(100)}End of answer.`
+    const view = render(<WebRow {...rowProps(settledSearch({ meta: searchMeta({ answer, truncated: true }) }), 'web_search')}
+      useContextMenu={contextMenuHook()} />)
     // Collapsed: the summary row alone, no card in the DOM.
     expect(view.getByText('Поиск')).toBeTruthy()
     expect(view.container.querySelector('svg')?.outerHTML).toBe(globe)
@@ -176,6 +178,7 @@ describe('chat row web body', () => {
     // Expanded: the resident search card with every source field.
     expect(view.getByText('Titled')).toBeTruthy()
     expect(view.getByText('excerpt')).toBeTruthy()
+    expect(view.getByText(answer)).toBeTruthy()
     // hostname fallback for the source with no title
     expect(view.getByText('plain.example.org')).toBeTruthy()
   })

@@ -23,10 +23,10 @@ import type {
   ModelSelectionProjectionState,
   InboxState,
 } from '@alakai-harness/alakai-agent'
-import { modelSelectionProjectionDefinition } from '@alakai-harness/alakai-agent'
+import { modelSelectionProjectionDefinition, WorkspaceIsolationUnavailableError } from '@alakai-harness/alakai-agent'
 import { errorChain, ReasoningEffortId } from '@alakai-harness/alakai-llm'
-import { interruptedTurnClosers, SessionLogOffset, SessionPreparation } from '@alakai-harness/alakai-session'
-import type { Session, SessionHeader, SessionId } from '@alakai-harness/alakai-session'
+import { interruptedTurnClosers, SessionLogOffset, SessionPreparation, SessionSeq } from '@alakai-harness/alakai-session'
+import type { Session, SessionEvent, SessionHeader, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-system-prompt'
 import type {} from '@alakai-harness/alakai-tools'
 import type { ProjectionHandle } from '@alakai-harness/alakai-session-projection'
@@ -490,6 +490,13 @@ export class AgentLoop extends Service implements AgentFactory {
     let disposing: Promise<void> | undefined
     let publication: ReturnType<typeof Promise.withResolvers<void>> | undefined
     let ready = false
+    let checkpointTail = Promise.resolve()
+    const checkpointStrictHistory = async (agent: Agent): Promise<void> => {
+      const save = loopCtx.agents.strictHistoryCheckpoint(agent)
+      if (save === undefined || stored === undefined) return
+      await stored.handle.flush()
+      await save()
+    }
     const machineReady = Promise.withResolvers<void>()
     // Reverse teardown, memoized so every racing owner awaits one quiescence:
     // stop the machine, unwind the scope, drain and close the session's write
@@ -529,6 +536,12 @@ export class AgentLoop extends Service implements AgentFactory {
       // live-event listeners must stay mounted through driver shutdown to
       // receive all closing events. A failed final drain is retained here
       // rather than logged away.
+      try {
+        await checkpointTail
+        if (ready && machine !== undefined && failures.length === 0) await checkpointStrictHistory(machine)
+      } catch (error: unknown) {
+        failures.push(error)
+      }
       try {
         await stored?.handle.close()
       } catch (error: unknown) {
@@ -622,11 +635,21 @@ export class AgentLoop extends Service implements AgentFactory {
         try {
           assertLive()
           await this.appendUnstoredSuffix(stored, session)
+          if (source === 'startup' && loopCtx.agents.hasSessionPlacement(id)) {
+            if (stored === undefined) throw new Error(`Session "${id}" placement requires persistent history`)
+            await stored.handle.flush({ signal: abort.signal })
+          }
           assertLive()
           detachSession = agent.ctx.sessions.enter(session)
           agent.ctx.sessions.announce(session)
           assertLive()
-          const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
+          const setupCommit = await raceAbort(setup?.(agent.ctx, agent, abort.signal), abort.signal, id)
+          assertLive()
+          const placementCheck = loopCtx.agents.verifySessionPlacement(id, agent)
+          if (placementCheck !== undefined) await raceAbort(placementCheck, abort.signal, id)
+          if (source === 'startup' && loopCtx.agents.isStrictSession(session) && !loopCtx.agents.strictWorkspaceIsolation) {
+            await checkpointStrictHistory(agent)
+          }
           assertLive()
           setupCommit?.commit()
           assertLive()
@@ -636,6 +659,12 @@ export class AgentLoop extends Service implements AgentFactory {
           await loopCtx.agents.announce(agent, source, abort.signal)
           assertLive()
           ready = true
+          if (loopCtx.agents.isStrictSession(session)) agent.ctx.on('session/event', (owner, event) => {
+            if (owner !== session || event.type !== 'turn/end') return
+            checkpointTail = checkpointTail.then(() => checkpointStrictHistory(agent)).catch((error: unknown) => {
+              loopCtx.logger.error(`Could not save strict Session "${id}" for restart.`, error)
+            })
+          })
           return { agent, dispose }
         } catch (error: unknown) {
           // Failed initialization must not release queued input into a new turn.
@@ -665,6 +694,7 @@ export class AgentLoop extends Service implements AgentFactory {
    * @returns the published running agent.
    */
   async create(id: SessionId, options: AgentOptions = {}, meta: Pick<SessionHeader, 'cwd'> = {}): Promise<Agent> {
+    this.runtime.ctx.agents.assertExecutionAvailable()
     using preparation = SessionPreparation.create(this.runtime.ctx.sessions.prepare(id, { meta }))
     const stored = await this.createStoredSession(preparation.session)
     return (await this.initializeAgent(this.ctx, {
@@ -714,13 +744,21 @@ export class AgentLoop extends Service implements AgentFactory {
    * @returns the published handle.
    */
   async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
+    this.runtime.ctx.agents.assertAgentCreationAvailable(options)
+    if (options.executionMode !== undefined && options.seed !== undefined) {
+      throw new Error('A Session execution mode can only be set on a fresh Session.')
+    }
+    const seed: readonly SessionEvent[] | undefined = options.executionMode === undefined ? options.seed : [{
+      type: 'session/execution-mode', seq: SessionSeq(0), time: Date.now(), data: { mode: options.executionMode },
+    }]
     const preparation = SessionPreparation.create(this.runtime.ctx.sessions.prepare(options.sessionId, {
-      ...options.seed === undefined ? {} : { seed: options.seed },
+      ...seed === undefined ? {} : { seed },
       ...options.meta === undefined ? {} : { meta: options.meta },
       ...options.inheritedEventCount === undefined ? {} : { inheritedEventCount: options.inheritedEventCount },
     }))
     const published = (async () => {
       using ownedPreparation = preparation
+      if (options.executionMode === 'strict') this.runtime.ctx.agents.markStrictSession(ownedPreparation.session)
       // raceAbortCall closes a handle that finishes creating after cancellation.
       const stored = options.signal === undefined
         ? await this.createStoredSession(ownedPreparation.session)
@@ -765,6 +803,7 @@ export class AgentLoop extends Service implements AgentFactory {
   ): Promise<AgentHandle> {
     const id = options.resumeSessionId
     const published = (async () => {
+      const agents = this.runtime.ctx.agents
       // The open and read may outlive their owner: race them against caller
       // cancellation, owner-fiber unload, and factory teardown so a
       // never-settling backend cannot pin the identity.
@@ -780,8 +819,12 @@ export class AgentLoop extends Service implements AgentFactory {
       let handle: SessionHandle | undefined
       let stored: StoredSession | undefined
       let preparation: SessionPreparation | undefined
+      let setup = options.setup
       try {
         try {
+          if (agents.strictWorkspaceIsolation && (await persistence.stat(id, { signal: fused }))?.formatStatus !== 'current') {
+            throw new WorkspaceIsolationUnavailableError()
+          }
           // Taking write ownership FIRST excludes a concurrent resume of the
           // same id (in this process, a live agent's handle holds the claim).
           handle = await raceAbortCall(
@@ -797,6 +840,7 @@ export class AgentLoop extends Service implements AgentFactory {
           const coldRead = await handle.read(0, undefined, { signal: fused })
           fused.throwIfAborted()
           const persisted = coldRead.events
+          const execution = await agents.prepareResume(options, handle.header, persisted, fused)
           const closers = interruptedTurnClosers(persisted)
           if (closers.length > 0) await handle.append(closers)
           preparation = SessionPreparation.create(this.runtime.ctx.sessions.prepare(id, {
@@ -805,8 +849,10 @@ export class AgentLoop extends Service implements AgentFactory {
             inheritedEventCount: handle.inheritedEventCount,
             eventState: coldRead.eventState,
           }))
+          if (execution.strict) agents.markStrictSession(preparation.session)
           stored = { handle, storedCount: persisted.length + closers.length }
           await this.appendUnstoredSuffix(stored, preparation.session)
+          setup = execution.setup
         } finally {
           await unfollowOwner()
         }
@@ -818,7 +864,7 @@ export class AgentLoop extends Service implements AgentFactory {
           session: preparation.session,
           stored: owned,
           agentOptions: options.agentOptions ?? {},
-          setup: options.setup,
+          setup,
           signal: options.signal,
           source: 'resume',
         })

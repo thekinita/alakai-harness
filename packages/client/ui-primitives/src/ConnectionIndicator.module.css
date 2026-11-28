@@ -33,9 +33,9 @@
 }
 
 .warning {
-  background: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-label);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-label) 20%, transparent);
+  background: var(--gl-status-warning-background-color);
+  color: var(--gl-status-warning-text-color);
+  border-color: color-mix(in srgb, var(--gl-status-warning-text-color) 20%, transparent);
   cursor: pointer;
 }
 
@@ -43,8 +43,8 @@
   .warning:hover {
     background: color-mix(
       in srgb,
-      var(--dsw-alias-state-warn-tertiary),
-      var(--dsw-alias-state-warn-primary) 6%
+      var(--gl-status-warning-background-color),
+      var(--gl-status-warning-text-color) 6%
     );
   }
 }
@@ -52,8 +52,8 @@
 .warning:active {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-tertiary),
-    var(--dsw-alias-state-warn-primary) 10%
+    var(--gl-status-warning-background-color),
+    var(--gl-status-warning-text-color) 10%
   );
 }
 
@@ -63,9 +63,9 @@
 }
 
 .success {
-  background: var(--dsw-alias-state-success-tertiary);
-  color: var(--dsw-alias-state-success-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 20%, transparent);
+  background: var(--gl-status-success-background-color);
+  color: var(--gl-status-success-text-color);
+  border-color: color-mix(in srgb, var(--gl-status-success-text-color) 20%, transparent);
 }
 
 .icon {

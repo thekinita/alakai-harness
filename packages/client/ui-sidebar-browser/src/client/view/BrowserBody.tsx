@@ -5,11 +5,17 @@ import {
   Button,
   IconChevronLeftOutlineRegular,
   IconChevronRightOutlineRegular,
+  IconGlobeOutlineRegular,
   IconLinkOutlineRegular,
-  IconRefreshOutlineRegular, Tooltip,
+  IconRefreshOutlineRegular,
   IconRightUpOutlineRegular,
-  SHIELD_OUTLINE_PATH,
+  IconWarningOutlineRegular,
+  IconWarningTriangleOutlineRegular,
   ICON_REGULAR_STROKE,
+  Input,
+  SHIELD_OUTLINE_PATH,
+  StateDot,
+  Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@alakai-harness/alakai-client-ui-slots'
 import type { BrowserInjected } from '../browser/BrowserController.ts'
@@ -43,7 +49,11 @@ function useBrowserDraft(url: string | undefined, revision: number): readonly [s
     (value) => { setEdit({ revision, value }) }]
 }
 
-/** Render provider-neutral navigation state and optional controls. */
+/**
+ * Render tab navigation and attach the page to a stable viewport.
+ * @param props - tab occurrence, browser state and commands supplied by the Sidebar slot.
+ * @returns tab chrome and the page carrier's mount point.
+ */
 export function BrowserBody(props: BrowserBodyProps): ReactNode {
   const { mount, loadUrl, restore, goBack, goForward, reload, setSandbox, useBrowserState, useStore, useTabInfo, t } = props
   const { tab } = useTabInfo()
@@ -72,49 +82,88 @@ export function BrowserBody(props: BrowserBodyProps): ReactNode {
   const unknown = frame.address === 'unknown'
   const externalUrl = unknown ? undefined : target?.url
   const sandboxed = frame.sandboxEnabled
+  const web = sandboxed !== undefined
   const failure = state?.addressFailure
   const error = frame.error
+  const failureId = failure === undefined ? undefined : `${viewportId}-address-error`
+  const unknownId = unknown ? `${viewportId}-address-unknown` : undefined
+  const addressDetails = [failureId, unknownId].filter(Boolean).join(' ')
+  const sandboxLabel = t(sandboxed === false ? 'sandbox.enable' : 'sandbox.disable')
+  const Tool = web ? Button : 'button'
+  const AddressInput = web ? Input : 'input'
+  const toolSize = web ? { size: 'sm' as const } : {}
   const submit = (event: FormEvent): void => { event.preventDefault(); loadUrl(tab.id, draft) }
 
   return (
-    <div className={css.root}>
+    <div className={css.root} data-browser-web={web || undefined}>
       <form className={css.toolbar} onSubmit={submit}>
-        <button type="button" className={css.tool} aria-label={t('back')} title={t('back')} disabled={!frame.canGoBack} onClick={() => { goBack(tab.id) }}><IconChevronLeftOutlineRegular /></button>
-        <button type="button" className={css.tool} aria-label={t('forward')} title={t('forward')} disabled={!frame.canGoForward} onClick={() => { goForward(tab.id) }}><IconChevronRightOutlineRegular /></button>
-        <Tooltip label={t('reload')} shortcutKeys={tab.refreshShortcut?.keys} side="bottom" delayMs={500}>
-          <button type="button" className={css.tool} aria-label={t('reload')} aria-keyshortcuts={tab.refreshShortcut?.aria} disabled={target === undefined || mountEpoch === 0} onClick={() => { reload(tab.id) }}><IconRefreshOutlineRegular /></button>
-        </Tooltip>
-        <div className={css.addressBox}>
-          <input
-            className={[css.address, unknown ? css.addressUnknown : ''].join(' ')}
-            value={draft}
-            aria-label={t('address.placeholder')}
-            placeholder={t('address.placeholder')}
-            spellCheck={false}
-            onChange={(event) => { setDraft(event.currentTarget.value) }}
-          />
-          {unknown && <span className={css.addressChanged}>{t('address.changed')}</span>}
-          <button type="submit" className={[css.tool, css.addressGo].join(' ')} aria-label={t('go')} title={t('go')}><IconLinkOutlineRegular /></button>
+        <div className={css.navigation}>
+          <Tooltip label={t('back')} side="bottom" delayMs={500} portal disabled={!web}>
+            <Tool {...toolSize} type="button" className={css.tool} aria-label={t('back')} title={web ? undefined : t('back')} disabled={!frame.canGoBack} onClick={() => { goBack(tab.id) }}>
+              <IconChevronLeftOutlineRegular size={web ? 16 : 14} />
+            </Tool>
+          </Tooltip>
+          <Tooltip label={t('forward')} side="bottom" delayMs={500} portal disabled={!web}>
+            <Tool {...toolSize} type="button" className={css.tool} aria-label={t('forward')} title={web ? undefined : t('forward')} disabled={!frame.canGoForward} onClick={() => { goForward(tab.id) }}>
+              <IconChevronRightOutlineRegular size={web ? 16 : 14} />
+            </Tool>
+          </Tooltip>
+          <Tooltip label={t('reload')} shortcutKeys={tab.refreshShortcut?.keys} side="bottom" delayMs={500} portal={web}>
+            <Tool {...toolSize} type="button" className={css.tool} aria-label={t('reload')} aria-keyshortcuts={tab.refreshShortcut?.aria} disabled={target === undefined || mountEpoch === 0} onClick={() => { reload(tab.id) }}>
+              <IconRefreshOutlineRegular size={16} />
+            </Tool>
+          </Tooltip>
         </div>
-        <button type="button" className={css.tool} aria-label={t('external')} title={t('external')} disabled={externalUrl === undefined}
-          onClick={externalUrl === undefined ? undefined : () => { window.open(externalUrl, '_blank', 'noopener,noreferrer') }}
-        ><IconRightUpOutlineRegular size={14} /></button>
-        {sandboxed !== undefined && <button
-          type="button"
-          className={[css.tool, sandboxed ? '' : css.sandboxOff].join(' ')}
-          aria-label={t(sandboxed ? 'sandbox.disable' : 'sandbox.enable')}
-          title={t(sandboxed ? 'sandbox.disable' : 'sandbox.enable')}
-          aria-pressed={!sandboxed}
-          onClick={() => { setSandbox(tab.id, !sandboxed) }}
-        ><SandboxPolicyIcon sandboxed={sandboxed} /></button>}
+        <div className={css.addressControls}>
+          <div className={css.addressBox}>
+            <AddressInput
+              className={css.address}
+              value={draft}
+              aria-label={t('address.placeholder')}
+              aria-invalid={failure !== undefined || undefined}
+              aria-describedby={addressDetails || undefined}
+              placeholder={t('address.placeholder')}
+              inputMode={web ? 'url' : undefined}
+              autoCapitalize={web ? 'none' : undefined}
+              enterKeyHint={web ? 'go' : undefined}
+              spellCheck={false}
+              onChange={(event) => { setDraft(event.currentTarget.value) }}
+            />
+            <Tooltip label={t('go')} side="bottom" delayMs={500} portal disabled={!web}>
+              <Tool {...toolSize} type="submit" className={`${css.tool} ${css.addressGo}`} aria-label={t('go')} title={web ? undefined : t('go')}>
+                <IconLinkOutlineRegular size={16} />
+              </Tool>
+            </Tooltip>
+          </div>
+          <Tooltip label={t('external')} side="bottom" delayMs={500} portal disabled={!web}>
+            <Tool {...toolSize} type="button" className={css.tool} aria-label={t('external')} title={web ? undefined : t('external')} disabled={externalUrl === undefined}
+              onClick={externalUrl === undefined ? undefined : () => { window.open(externalUrl, '_blank', 'noopener,noreferrer') }}
+            ><IconRightUpOutlineRegular size={web ? 16 : 14} /></Tool>
+          </Tooltip>
+          {sandboxed !== undefined && <Tooltip label={sandboxLabel} side="bottom" delayMs={500} portal>
+            <Button size="sm" className={css.tool} aria-label={sandboxLabel} aria-pressed={!sandboxed}
+              aria-describedby={sandboxed ? undefined : `${viewportId}-sandbox-warning`}
+              onClick={() => { setSandbox(tab.id, !sandboxed) }}
+            ><SandboxPolicyIcon sandboxed={sandboxed} /></Button>
+          </Tooltip>}
+        </div>
       </form>
-      {sandboxed === false && <div className={css.sandboxWarning} role="status">{t('sandbox.warning')}</div>}
-      {error !== undefined && <div className={css.failure} role="status">{error.code !== undefined && error.description !== undefined
-        ? t('load.failed.detail', { code: String(error.code), description: error.description })
-        : t('load.failed')}</div>}
-      {failure !== undefined && <div className={css.failure} role="alert">{t(`error.${failure}`)}</div>}
-      <div className={css.content} aria-busy={frame.loading}>
-        <div id={viewportId} className={css.viewport} aria-label={t('type.label')} />
+      {sandboxed === false && <div id={`${viewportId}-sandbox-warning`} className={css.sandboxWarning} role="status">
+        <IconWarningTriangleOutlineRegular size={16} />
+        <span>{t('sandbox.warning')}</span>
+      </div>}
+      {error !== undefined && <div className={css.failure} role="status">
+        {web && <IconWarningOutlineRegular size={16} />}
+        <span>{error.code !== undefined && error.description !== undefined
+          ? t('load.failed.detail', { code: String(error.code), description: error.description })
+          : t('load.failed')}</span>
+      </div>}
+      {failure !== undefined && <div id={failureId} className={css.failure} role="alert">
+        {web && <IconWarningOutlineRegular size={16} />}
+        <span>{t(`error.${failure}`)}</span>
+      </div>}
+      <div className={css.content} aria-busy={web ? undefined : frame.loading}>
+        <div id={viewportId} className={css.viewport} aria-label={t('type.label')} aria-busy={web ? frame.loading : undefined} />
         {restoreTarget !== undefined && <section className={css.restore} aria-label={t('restore.previous')}>
           <p className={css.restoreLabel}>{t('restore.previous')}</p>
           <p className={css.restoreTitle}>{restoreTarget.title}</p>
@@ -124,10 +173,18 @@ export function BrowserBody(props: BrowserBodyProps): ReactNode {
           </Button>
         </section>}
         {restoreTarget === undefined && (target === undefined || frame.loading) && error === undefined && <div className={css.placeholder}>
-          <div className={css.start}>{t(target === undefined ? 'start' : 'loading')}</div>
+          {web && target !== undefined
+            ? <div className={css.start} role="status" aria-label={t('loading')}><StateDot state="ongoing" size={28} /></div>
+            : <div className={css.start}>
+              {web && <IconGlobeOutlineRegular size={28} />}
+              <span>{t(target === undefined ? 'start' : 'loading')}</span>
+            </div>}
         </div>}
       </div>
-      {unknown && <p className={css.limit}>{t('address.unknown')}</p>}
+      {unknown && <div className={css.limit} role="status">
+        <strong>{t('address.changed')}</strong>
+        <span id={unknownId}>{t('address.unknown')}</span>
+      </div>}
     </div>
   )
 }

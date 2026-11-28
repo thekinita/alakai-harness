@@ -156,6 +156,23 @@ describe('menu contribution lifecycle', () => {
     expect(() => registry.register({ id: 'late', target: 'extension', order: 0, resolve: () => [] })).toThrow('disposed')
   })
 
+  it('blocks descendants of a disabled submenu without consuming the occurrence', () => {
+    const failed = vi.fn(), registry = new MenuRegistry(failed), run = vi.fn()
+    registry.register({ id: 'apps', target: 'extension', order: 0, resolve: () => [
+      { id: 'busy', label: 'Opening', disabled: true,
+        children: [{ id: 'nested', label: 'Applications', children: [{ id: 'app', label: 'Editor', run }] }] },
+      { id: 'available', label: 'Copy', run },
+    ] })
+    const menu = registry.resolve(target)
+    expect(menu.source.getSnapshot()[0]?.children?.[0]?.children?.[0]?.disabled).toBe(true)
+    menu.select('apps/busy/nested/app')
+    expect(run).not.toHaveBeenCalled()
+    menu.select('apps/available')
+    expect(run).toHaveBeenCalledOnce()
+    expect(failed).not.toHaveBeenCalled()
+    registry.dispose()
+  })
+
   it('does not report cancelled metadata failures, including unload during resolution', async () => {
     const failed = vi.fn(), registry = new MenuRegistry(failed)
     let remove = () => {}

@@ -2,7 +2,7 @@
 // renderer: wheel input only navigates to the semantic target; assertions pin
 // content identity and interaction routing rather than scroll geometry or
 // mounted row counts.
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
@@ -19,7 +19,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { conversationContextKey, expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
+import { conversationContextKey, expandOwningTurnProcess, newEnglishPage, openWebFixtureSessionRow, saveFailureShot, selectWebFixtureWorkspace } from './support.ts'
 
 const MODE = webSnapshotMode()
 const SESSION_ID = 'chat-long-interactions-e2e'
@@ -77,19 +77,7 @@ async function nextPaint(page: Page): Promise<void> {
 }
 
 async function openSeed(page: Page): Promise<void> {
-  // The compact layout dropped group session counts; the seeded baseline is
-  // the Ungrouped bucket once cold summaries load.
-  await page.getByText('Ungrouped', { exact: true }).waitFor({ timeout: 30_000 })
-  // Search collapsed into a header action; expand it before filling.
-  const searchButton = page.getByRole('button', { name: 'Search sessions' })
-  if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByRole('textbox', { name: 'Search session names', exact: true })
-  await search.fill(FIXTURE.markers.user(1))
-  const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
-  await results.first().waitFor({ timeout: 60_000 })
-  const resultCount = await results.count()
-  if (resultCount !== 1) throw new Error(`expected one seeded search result, received ${String(resultCount)}`)
-  await results.click()
+  await openWebFixtureSessionRow(page, 'Chat history', SESSION_ID)
   await page.getByText(FIXTURE.markers.assistant(FIXTURE.turns), { exact: false })
     .last().waitFor({ timeout: 30_000 })
   await nextPaint(page)
@@ -150,12 +138,16 @@ describe('web e2e: long Chat interaction contract', () => {
       replayContextWindow: 10_000_000,
       paceMs: 18,
     })
-    await seedSession(scaffold, FIXTURE.log, SESSION_ID)
+    const workspaceCwd = join(scaffold.workspaceCwd, 'chat-history')
+    await mkdir(workspaceCwd)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, 'Chat history')
+    await workspace.attachSession(await seedSession({ ...scaffold, workspaceCwd }, FIXTURE.log, SESSION_ID))
     browser = await chromium.launch()
     page = await newEnglishPage(browser, 900)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await selectWebFixtureWorkspace(page, 'Chat history')
     await openSeed(page)
   }, 120_000)
 

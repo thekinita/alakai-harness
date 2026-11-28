@@ -9,9 +9,17 @@ import css from './Browser.module.css'
 /** Browser title props assembled by the Sidebar title seat. */
 export type BrowserTitleProps = PropsRuntime<'sidebar.right.pane.tab.title'> & PropsStore<BrowserStore>
 
-/** Browser icon and current host name. */
+/**
+ * Render the page title with the Browser icon in the Sidebar tab chip.
+ * @param props - Sidebar tab and Browser checkpoint selectors.
+ * @returns the full page title, or the Browser tab's default title.
+ */
 export function BrowserTitle({ useTabInfo, useStore }: BrowserTitleProps): ReactNode {
   const { tab } = useTabInfo()
   const entry = useStore(state => currentBrowserTarget(state.byTab[tab.id]))
-  return <><IconGlobeOutlineRegular className={css.titleIcon} />{entry?.title ?? tab.title}</>
+  const title = entry?.title ?? tab.title
+  return <>
+    <IconGlobeOutlineRegular className={css.titleIcon} />
+    <span className={css.titleText} title={title}>{title}</span>
+  </>
 }

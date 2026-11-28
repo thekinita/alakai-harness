@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ToolResultNode } from '@alakai-harness/alakai-client-ui-chat/client'
+import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import type { CordisDynamicPackageId, CordisDynamicPluginId, CordisDynamicPluginRunId, SessionId } from '@alakai-harness/alakai-api-remotes/client'
 import { PartialArguments } from '@alakai-harness/alakai-util-values'
 import { CordisActionRow } from '../src/client/CordisActionRow.tsx'
 import { CordisDefineRow } from '../src/client/CordisDefineRow.tsx'
 import { CordisRunRow } from '../src/client/CordisRunRow.tsx'
+import { CordisPanel } from '../src/client/CordisPanel.tsx'
 import { ru } from '../src/client/locales.ts'
 
 afterEach(cleanup)
@@ -69,6 +71,7 @@ describe('Cordis tool failure icons', () => {
     } as Parameters<typeof CordisRunRow>[0]} />)
     expect(run.container.querySelector('[data-tool="cordis_run"] > div:first-child > span:first-child svg')).not.toBeNull()
     expect(run.container.querySelector('[data-tool="cordis_run"] [data-state]')).toBeNull()
+    expect(run.getByText(ru['status.failed'])).not.toBeNull()
   })
 
   it('retains the code glyph for interrupted define and run calls', () => {
@@ -95,6 +98,7 @@ describe('Cordis tool failure icons', () => {
     } as Parameters<typeof CordisRunRow>[0]} />)
     expect(run.container.querySelector('[data-tool="cordis_run"] > div:first-child > span:first-child svg')).not.toBeNull()
     expect(run.container.querySelector('[data-tool="cordis_run"] [data-state]')).toBeNull()
+    expect(run.getByText(ru['status.interrupted'])).not.toBeNull()
   })
 
   it('uses the dashed code glyph when a successful run receipt later reports activation failure', () => {
@@ -137,6 +141,7 @@ describe('Cordis tool failure icons', () => {
     } as Parameters<typeof CordisActionRow>[0]} />)
     expect(view.container.querySelector('[data-state="error"] svg')).not.toBeNull()
     expect(view.container.querySelector('[data-state="error"] [data-state]')).toBeNull()
+    expect(view.getByText(ru['call.error'])).not.toBeNull()
   })
 
   it.each(['cordis_stop', 'cordis_undefine'] as const)('%s retains its action icon when interrupted', (toolName) => {
@@ -150,5 +155,122 @@ describe('Cordis tool failure icons', () => {
     } as Parameters<typeof CordisActionRow>[0]} />)
     expect(view.container.querySelector('[data-state="stopped"] svg')).not.toBeNull()
     expect(view.container.querySelector('[data-state="stopped"] [data-state]')).toBeNull()
+    expect(view.getByText(ru['call.stopped'])).not.toBeNull()
+  })
+})
+
+describe('Cordis source navigation', () => {
+  it('moves selection and focus between available source tabs with the keyboard', () => {
+    const argsRaw = JSON.stringify({ name: 'Source example', code: { client: 'const client = true', host: 'const host = true' } })
+    const block: ToolResultNode = {
+      ...failed('cordis_define'), isError: false, content: [],
+      args: PartialArguments.fromText(argsRaw), call: { name: 'cordis_define', argsRaw },
+    }
+    const view = render(<CordisDefineRow {...{
+      ...callbacks, callId: block.callId, toolName: 'cordis_define', phase: 'result', block, t,
+      useInventory: useValue({ rows: [], removed: new Set<CordisDynamicPluginId>(), read: true }),
+      useLoaded: useValue([]),
+    } as Parameters<typeof CordisDefineRow>[0]} />)
+    fireEvent.click(view.getByRole('button'))
+    const client = view.getByRole('tab', { name: ru['body.clientCode'] })
+    const host = view.getByRole('tab', { name: ru['body.hostCode'] })
+    client.focus()
+    fireEvent.keyDown(client, { key: 'ArrowRight' })
+    expect(host.getAttribute('aria-selected')).toBe('true')
+    expect(host.tabIndex).toBe(0)
+    expect(client.tabIndex).toBe(-1)
+    expect(document.activeElement).toBe(host)
+    fireEvent.keyDown(host, { key: 'Home' })
+    expect(document.activeElement).toBe(client)
+    fireEvent.keyDown(client, { key: 'End' })
+    expect(document.activeElement).toBe(host)
+    fireEvent.keyDown(host, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(client)
+    expect(view.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(client.id)
+  })
+
+  it('keeps an unavailable source outside keyboard selection', () => {
+    const argsRaw = JSON.stringify({ name: 'Host source', code: { host: 'const host = true' } })
+    const block: ToolResultNode = {
+      ...failed('cordis_define'), isError: false, content: [],
+      args: PartialArguments.fromText(argsRaw), call: { name: 'cordis_define', argsRaw },
+    }
+    const view = render(<CordisDefineRow {...{
+      ...callbacks, callId: block.callId, toolName: 'cordis_define', phase: 'result', block, t,
+      useInventory: useValue({ rows: [], removed: new Set<CordisDynamicPluginId>(), read: true }),
+      useLoaded: useValue([]),
+    } as Parameters<typeof CordisDefineRow>[0]} />)
+    fireEvent.click(view.getByRole('button'))
+    const client = view.getByRole('tab', { name: ru['body.clientCode'] }) as HTMLButtonElement
+    const host = view.getByRole('tab', { name: ru['body.hostCode'] })
+    expect(client.disabled).toBe(true)
+    host.focus()
+    fireEvent.keyDown(host, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(host)
+    expect(host.getAttribute('aria-selected')).toBe('true')
+  })
+})
+
+describe('Cordis operations panel', () => {
+  const pluginId = 'plugin-1' as CordisDynamicPluginId
+  const packageId = 'package-1' as CordisDynamicPackageId
+  const agentId = 'session-1' as SessionId
+  const panelProps = {
+    wide: true, t: makeTranslate(ru),
+    useRemoteAccess: () => true,
+    useSessions: useValue({ byId: {} }),
+    useInventory: useValue({ rows: [{
+      pluginId, agentId, packages: [{ packageId, name: 'Example', purpose: 'Example purpose', hasHostHalf: true, hasClientHalf: false }],
+      currentPackageId: packageId,
+    }], removed: new Set<CordisDynamicPluginId>(), read: true }),
+    useActiveRuns: useValue(new Map()), useRunErrors: useValue(new Map()),
+    useLoaded: useValue([]), useRenderFailures: useValue(new Map()),
+    onApprove: vi.fn(), onDecline: vi.fn(), onRun: vi.fn(), onStop: vi.fn(), onRemove: vi.fn(), onRefresh: vi.fn(),
+  } as Parameters<typeof CordisPanel>[0]
+
+  it('withholds the panel when the peer cannot read the inventory', () => {
+    const view = render(<CordisPanel {...panelProps} useRemoteAccess={() => false} />)
+    expect(view.queryByRole('button', { name: ru['panel.plugins.aria'] })).toBeNull()
+  })
+
+  it('opens from the keyboard and returns focus to its trigger on Escape', () => {
+    const view = render(<CordisPanel {...panelProps} />)
+    const trigger = view.getByRole('button', { name: ru['panel.plugins.aria'] })
+    trigger.focus()
+    fireEvent.click(trigger)
+    expect(document.activeElement).toBe(view.getByRole('button', { name: ru['action.close'] }))
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(view.getByRole('button', { name: ru['action.close'] }), { key: 'Escape' })
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(view.queryByRole('region', { name: ru['panel.title'] })).toBeNull()
+  })
+
+  it('keeps keyboard focus inside the panel while the selected action is pending', async () => {
+    const action = Promise.withResolvers<void>()
+    const onRun = vi.fn(() => action.promise)
+    const view = render(<CordisPanel {...panelProps} onRun={onRun} />)
+    const trigger = view.getByRole('button', { name: ru['panel.plugins.aria'] })
+    fireEvent.click(trigger)
+    const run = view.getByRole('button', { name: ru['action.run'] })
+    run.focus()
+    fireEvent.click(run)
+    const close = view.getByRole('button', { name: ru['action.close'] })
+    expect(document.activeElement).toBe(close)
+    expect(onRun).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(close, { key: 'Escape' })
+    expect(document.activeElement).toBe(trigger)
+    await act(async () => { action.resolve() })
+  })
+
+  it('offers retry when the initial inventory read fails without rows', () => {
+    const onRefresh = vi.fn()
+    const view = render(<CordisPanel {...panelProps} onRefresh={onRefresh}
+      useInventory={useValue({ rows: [], removed: new Set<CordisDynamicPluginId>(), read: true, error: 'offline' })} />)
+    fireEvent.click(view.getByRole('button', { name: ru['panel.plugins.aria'] }))
+    expect(view.getByRole('alert').textContent).toContain('offline')
+    const readsBeforeRetry = onRefresh.mock.calls.length
+    fireEvent.click(view.getByRole('button', { name: ru['action.retry'] }))
+    expect(onRefresh).toHaveBeenCalledTimes(readsBeforeRetry + 1)
   })
 })

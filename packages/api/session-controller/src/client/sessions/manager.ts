@@ -3,7 +3,6 @@
 import type { SubagentAddress } from '@alakai-harness/alakai-subagent/client'
 import { SessionSeq, type SessionId, type SessionSeqCursor } from '@alakai-harness/alakai-session/types'
 import type { SessionProjectionMap, SessionProjectionViewValues } from '@alakai-harness/alakai-session-projection/types'
-import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
 import type {
   SessionControlBaseline,
   SessionControlFrame,
@@ -25,7 +24,7 @@ import { Notifier } from './notifier.ts'
 import { ProjectionValueStore } from './projection-store.ts'
 import { Session } from './session.ts'
 import type { SessionRemotes } from './remotes.ts'
-import type { SessionTarget } from '../contract/sessions.ts'
+import type { ISessions, SessionTarget } from '../contract/sessions.ts'
 
 function sessionSeqCursor(value: number): SessionSeqCursor {
   return value === -1 ? -1 : SessionSeq(value)
@@ -50,6 +49,7 @@ export interface SessionSearchResultItem {
 /** Immutable session-list snapshot for useSessionList. */
 export interface SessionListSnapshot {
   items: readonly SessionListEntry[]
+  executionModeSelection?: true
   state: 'idle' | 'loading' | 'error'
   /** Arrival lifecycle (see {@link SessionListPhase}); `state` stays the pull-activity axis. */
   phase: SessionListPhase
@@ -108,6 +108,7 @@ export class SessionManager {
   private listState: 'idle' | 'loading' | 'error' = 'idle'
   /** Arrival phase; the pending → ready edge fires on the first successful pull (see SessionListPhase). */
   private listPhase: SessionListPhase = 'pending'
+  private executionModeSelection: true | undefined
   private listError: RemoteFailure | null = null
   private listInflight: Promise<void> | null = null
   /** Active list request's mutation log; its identity also fences completion after reconnect. */
@@ -423,6 +424,7 @@ export class SessionManager {
           for (const sessionId of this.engagedSessions) this.pruneEngagement(sessionId, retained)
           this.listState = 'idle'
           this.listPhase = 'ready'
+          this.executionModeSelection = result.value.executionModeSelection
 
           // Resident Sessions and list rows share one display blank, reconciled with the metadata projection.
           for (const s of this.summaries) {
@@ -484,28 +486,27 @@ export class SessionManager {
    * Contract session.create; on success merge into summaries immediately (no
    * wait for the next refresh). A created session is blank by definition
    * (entity birth precedes the first message).
-   * @param opts - target workspace or working directory, an optional blank Session to reuse, and an optional Agent preset.
+   * @param opts - target Workspace, directory, or explicit Host-verified placement, an optional blank Session to reuse, and an optional Agent preset.
    * @returns the create result, naming the Session the Host created or reused.
   */
   async create(
-    opts: {
-      workspaceId?: WorkspaceId
-      cwd?: string
-      sessionId?: SessionId
-      agentPreset?: string
-    } = {},
+    opts: NonNullable<Parameters<ISessions['create']>[0]> = {},
   ): Promise<RemoteResult<{ sessionId: SessionId }>> {
     const shared = {
+      ...(opts.executionMode === undefined ? {} : { executionMode: opts.executionMode }),
       ...(opts.sessionId === undefined ? {} : { sessionId: opts.sessionId }),
       ...(opts.agentPreset === undefined ? {} : { agentPreset: opts.agentPreset }),
     }
-    const payload = opts.workspaceId !== undefined
+    const payload = opts.placement !== undefined
+      ? { placement: opts.placement, ...shared }
+      : opts.workspaceId !== undefined
       ? { workspaceId: opts.workspaceId, ...shared }
       : { ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }), ...shared }
     const result = await this.remote.session.create(payload)
     if (result.ok) {
       this.recordMutation({ kind: 'placeholder', summary: { agentAvailable: true,
         sessionId: result.value.sessionId, updatedAt: Date.now(), running: false, blank: true,
+        ...(result.value.executionMode === undefined ? {} : { executionMode: result.value.executionMode }),
         ...(opts.cwd !== undefined ? { cwd: opts.cwd } : {}),
       } })
     } else {
@@ -763,6 +764,7 @@ export class SessionManager {
         // Cached list hints can precede a history opening or control update.
         blank: this.effectiveBlank(summary) && metadata?.blank !== false,
         updatedAt: Math.max(summary.updatedAt, metadata?.lastPromptAt ?? 0),
+        ...(metadata?.executionMode === undefined ? {} : { executionMode: metadata.executionMode }),
         ...(typeof title === 'string' && title !== '' ? { title } : {}),
         ...(projectionValues === undefined ? {} : { projectionValues }),
       }
@@ -776,6 +778,7 @@ export class SessionManager {
         && prev.parentSessionId === entry.parentSessionId && prev.cwd === entry.cwd
         && prev.origin === entry.origin && prev.title === entry.title && prev.depth === entry.depth
         && prev.formatStatus === entry.formatStatus
+        && prev.executionMode === entry.executionMode
         && prev.projectionValues === entry.projectionValues
       ) return prev
       this.entryCache.set(entry.sessionId, entry)
@@ -789,6 +792,7 @@ export class SessionManager {
     if (!sameOrder) this.itemsCache = items
     return {
       items: this.itemsCache,
+      ...(this.executionModeSelection === undefined ? {} : { executionModeSelection: this.executionModeSelection }),
       state: this.listState,
       phase: this.listPhase,
       error: this.listError,
@@ -822,11 +826,13 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
           ? { parentSessionId: mutation.summary.parentSessionId } : {}),
         ...(existing.origin === undefined && mutation.summary.origin !== undefined
           ? { origin: mutation.summary.origin } : {}),
+        ...(mutation.summary.executionMode === undefined ? {} : { executionMode: mutation.summary.executionMode }),
       }
       if (filled.cwd === existing.cwd && filled.parentSessionId === existing.parentSessionId
         && filled.origin === existing.origin && filled.blank === existing.blank
         && filled.agentAvailable === existing.agentAvailable && filled.running === existing.running
         && filled.formatStatus === existing.formatStatus
+        && filled.executionMode === existing.executionMode
       ) return [...summaries]
       return summaries.map(summary => summary.sessionId === mutation.summary.sessionId ? filled : summary)
     }

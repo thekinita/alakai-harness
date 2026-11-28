@@ -1,4 +1,5 @@
 /** General settings row and persistent shell notice for API log uploads. */
+import { useId } from 'react'
 import { Switch, Toast } from '@alakai-harness/alakai-client-ui-primitives'
 import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
 import type { ConfigFormSnapshot } from '@alakai-harness/alakai-client-ui-settings/client'
@@ -19,21 +20,32 @@ export interface UploadInjected {
 type Face = InjectFace<UploadInjected> & PropsLocale<'settings.sessionLog'>
 
 /**
- * Render the accepted API upload state.
+ * Render the accepted API upload state with help and write feedback.
  * @param props - settings hooks, writer and localized copy.
  * @returns the bottom preference row.
  */
 export function UploadRow({ useUpload, useMutation, setEnabled, t }: PropsRuntime<'settings.general.item'> & Face) {
+  const id = useId()
   const upload = useUpload(value => value)
-  const busy = useMutation(value => value.busy)
-  return <div className={css.row}>
-    <div>
-      <div className={css.title}>{t('title')}</div>
-      <div className={css.description}>{t('description')}</div>
-    </div>
+  const { busy, notice } = useMutation(value => value)
+  const disabled = busy || upload.status !== 'ready' || !upload.writable
+  const state = upload.status === 'loading' ? 'loading'
+    : upload.status === 'unavailable' ? 'unavailable'
+    : !upload.writable ? 'readOnly'
+    : busy ? 'saving'
+    : undefined
+  const helpId = `${id}-help`
+  const stateId = `${id}-state`
+  const errorId = `${id}-error`
+  const failed = notice === 'failed'
+  const describedBy = [helpId, state && stateId, failed && errorId].filter(Boolean).join(' ')
+  return <div className={css.row} role="group" aria-labelledby={id} aria-describedby={describedBy}>
+    <div className={css.title} id={id}>{t('title')}</div>
     <Switch checked={upload.value?.enabled === true} label={t('title')}
-      disabled={busy || upload.status !== 'ready' || !upload.writable}
-      onChange={(enabled) => { void setEnabled(enabled) }} />
+      disabled={disabled} onChange={(enabled) => { void setEnabled(enabled) }} />
+    <p className={css.help} id={helpId}>{t('description')}</p>
+    {state === undefined ? null : <p className={css.help} id={stateId}>{t(state)}</p>}
+    {failed ? <p className={css.error} id={errorId}>{t(disabled ? 'failed' : 'failedRetry')}</p> : null}
   </div>
 }
 

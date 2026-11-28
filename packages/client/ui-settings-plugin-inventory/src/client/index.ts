@@ -41,6 +41,22 @@ export function apply(ctx: ClientContext): void {
     }
     return result.value
   }
+  let revision = 0
+  const inventoryRevision: PluginInventorySettingsTabInjected['hooks']['inventoryRevision'] = {
+    getSnapshot: () => revision,
+    subscribe: listener => {
+      const changed = (): void => { revision++; listener() }
+      const disposers = [
+        ctx.remote.$on('plugin-manager/changed', changed),
+        ctx.remote.$on('settings/document-updated', changed),
+        ctx.modules.entries.state.subscribe(() => {
+          if (!ctx.modules.entries.state.getSnapshot().syncing) changed()
+        }),
+        ctx.on('connection/reset', changed),
+      ]
+      return () => { for (const dispose of disposers) dispose() }
+    },
+  }
   // Resolved per call over ui-agent-preset's dictionaries, so a language
   // switch re-resolves shipped names; user-authored metadata passes through.
   const agentPresetCopy = ctx.locale.bind('settings.agentPreset')
@@ -49,7 +65,7 @@ export function apply(ctx: ClientContext): void {
   const injected = (): PluginInventorySettingsTabInjected => ({
     list, presetName,
     resolveText: text => ctx.locale.resolveText(text),
-    hooks: { clientSync: ctx.modules.entries.state },
+    hooks: { clientSync: ctx.modules.entries.state, inventoryRevision },
     retryClient: () => { void ctx.modules.entries.retry().catch((error: unknown) => { ctx.logger.error(error) }) },
   })
 

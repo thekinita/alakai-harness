@@ -1,10 +1,10 @@
-- radio "自定义地址" [checked]
-- text: 自定义地址
-- textbox "自定义地址" [invalid]:
+- radio "Пользовательский адрес" [checked]
+- text: Пользовательский адрес
+- textbox "Пользовательский адрес" [invalid]:
   - /placeholder: https://npm.example.com/
   - text: invalid-registry
-- alert: 请输入以 http:// 或 https:// 开头的地址
-- text: 填写内网或私有 npm 源地址，以 http:// 或 https:// 开头。若为需要登录的源，请把凭据放在本机的 ~/.npmrc 里。
+- alert: Введите адрес, начинающийся с http:// или https://.
+- text: Введите внутренний или частный адрес реестра npm, начинающийся с http:// или https://.. Если требуется вход в систему, сохраните учетные данные в ~/.npmrc на этом компьютере.
 
 {
   "registry": [

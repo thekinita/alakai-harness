@@ -1342,6 +1342,7 @@ it.skipIf(MODE === 'record')('keeps long branch details accessible by touch and 
   const { page, scaffold, tripwire } = await launchPanel('web-e2e-forge-branch-details', 'normal', { branch, hasTouch: true })
   const option = page.locator('[data-forge-worktree]')
   const chip = option.locator('[data-forge-current-branch]')
+  const capture = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR
   await chip.waitFor()
   await page.getByRole('button', { name: 'Свернуть боковую панель', exact: true }).click()
   for (const [locale, label] of [['ru', `Текущая ветка: ${branch}`], ['en', `Current branch: ${branch}`]] as const) {
@@ -1359,6 +1360,9 @@ it.skipIf(MODE === 'record')('keeps long branch details accessible by touch and 
           overflow: ancestors.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className),
         }
       })).toEqual({ fits: true, overflow: [] })
+      if (capture !== undefined && (width === 390 || width === 1280)) {
+        await page.screenshot({ path: join(capture, `forge-branch-${locale}-${width}.png`), animations: 'disabled' })
+      }
     }
   }
   await scaffold.ctx.settings.update('locale', { preference: 'en' })

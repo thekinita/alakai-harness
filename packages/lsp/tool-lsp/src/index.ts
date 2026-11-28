@@ -13,9 +13,9 @@
 import type {} from '@alakai-harness/alakai-working-directory'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { defineTool } from '@alakai-harness/alakai-tools'
+import { defineTool, type ToolDefinition, type ToolRunContext } from '@alakai-harness/alakai-tools'
 import { LspError } from '@alakai-harness/alakai-lsp'
-import type {} from '@alakai-harness/alakai-lsp'
+import type { LspQueryRequest, LspQueryResult } from '@alakai-harness/alakai-lsp'
 import { MAX_TIMER_DELAY_MS } from '@alakai-harness/alakai-timeout'
 import { assertNever } from '@alakai-harness/alakai-util-values'
 import {
@@ -95,6 +95,26 @@ const LSP_RANGE_OUTPUT_SCHEMA = {
  */
 export function apply(ctx: Context, config: Config): void {
   const resolved = config as ResolvedConfig
+  registerLspTool(ctx, resolved, async (input, signal, agent) => {
+    const workspaceRoot = agent === undefined ? undefined : await ctx.workingDirectory.ensure(agent, signal)
+    if (workspaceRoot === undefined) {
+      throw new LspError('the lsp tool requires a session workspace cwd', 'LSP_WORKSPACE_REQUIRED')
+    }
+    return ctx.lsp.query({ ...input, workspaceRoot }, signal)
+  })
+}
+
+/**
+ * Register the LSP tool with the execution path selected by its owning composition.
+ * @param ctx - scoped owner of the tool and prompt contributions.
+ * @param config - resolved result and timeout limits.
+ * @param query - query dispatcher tied to the composition's execution authority.
+ * @returns the exact registered definition for scoped tool admission.
+ */
+export function registerLspTool(ctx: Context, config: ResolvedConfig, query: (
+  input: Omit<LspQueryRequest, 'workspaceRoot'>, signal: AbortSignal, agent: ToolRunContext['agent'],
+) => Promise<LspQueryResult>): ToolDefinition {
+  const resolved = config
   assertPositiveInteger('maxLocations', resolved.maxLocations)
   assertPositiveInteger('maxResultChars', resolved.maxResultChars)
   assertTimer('timeoutMs', resolved.timeoutMs)
@@ -105,7 +125,7 @@ export function apply(ctx: Context, config: Config): void {
     text: LSP_PROMPT_TEXT,
   })
 
-  ctx.tools.register(defineTool({
+  const tool = defineTool({
     name: 'lsp',
     description:
       'Query a language server for precise code navigation. operation is one of goToDefinition, findReferences, goToImplementation, hover. line and character are one-based UTF-16 cursor coordinates. findReferences includes the declaration.',
@@ -181,16 +201,11 @@ export function apply(ctx: Context, config: Config): void {
     timeoutMs: resolved.timeoutMs,
     async execute(args, exec) {
       const input = parseLspArgs(args)
-      const workspaceRoot = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-      if (workspaceRoot === undefined) {
-        throw new LspError('the lsp tool requires a session workspace cwd', 'LSP_WORKSPACE_REQUIRED')
-      }
-      const result = await ctx.lsp.query({
+      const result = await query({
         operation: input.operation,
         filePath: input.filePath,
         position: input.position,
-        workspaceRoot,
-      }, exec.signal)
+      }, exec.signal, exec.agent)
       switch (result.kind) {
         case 'locations':
           return {
@@ -227,7 +242,9 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
     presentCall: presentLspCall,
-  }))
+  })
+  ctx.tools.register(tool)
+  return tool
 }
 
 /** Reject a non-positive-integer config value at load, so misconfiguration fails loud. */

@@ -20,6 +20,7 @@ export interface TitledSessionSummary extends SessionSummary {
 
 /** One flattened session-list row with lineage depth. */
 export interface SessionListEntry {
+  executionMode?: SessionSummary['executionMode']
   sessionId: SessionId
   title?: string
   updatedAt: number

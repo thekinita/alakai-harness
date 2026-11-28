@@ -35,7 +35,7 @@ function acceptWrites<T>(host: StubConfigForm<T>): void {
 
 /** The card plugin's context, scripted down to the namespaces a card reaches. */
 describe('AgentLoopCardController', () => {
-  it('saves the only field it owns', async () => {
+  it('reopens with the saved override and restores the deployment default after saving a reset', async () => {
     const host = stubConfigForm<AgentLoopSettings>()
     acceptWrites(host)
     const controller = new AgentLoopCardController(host.scope)
@@ -47,15 +47,44 @@ describe('AgentLoopCardController', () => {
       user: {},
     })
     const face = controller.inject()
+    expect(face.hooks.agentLoopCard.getSnapshot().maxParallelToolCalls).toEqual({
+      text: '10', overridden: false, invalid: false,
+    })
 
     face.edit('maxParallelToolCalls', '4')
     face.save()
-    await vi.waitFor(() => { expect(host.mutate).toHaveBeenCalledWith([{ op: 'set', path: ['maxParallelToolCalls'], value: 4 }], undefined) })
+    await vi.waitFor(() => {
+      expect(face.hooks.agentLoopCard.getSnapshot()).toMatchObject({
+        dirty: false, saving: false, maxParallelToolCalls: { text: '4', overridden: true },
+      })
+    })
+    expect(host.mutate).toHaveBeenCalledWith([{ op: 'set', path: ['maxParallelToolCalls'], value: 4 }], undefined)
 
-    expect(face.hooks.agentLoopCard.getSnapshot()).toMatchObject({
+    face.edit('maxParallelToolCalls', '7')
+    face.discard()
+    controller.dispose()
+    const reopened = new AgentLoopCardController(host.scope)
+    const reopenedFace = reopened.inject()
+    expect(reopenedFace.hooks.agentLoopCard.getSnapshot()).toMatchObject({
       dirty: false,
       maxParallelToolCalls: { text: '4', overridden: true },
     })
+    expect(host.mutate).toHaveBeenCalledTimes(1)
+
+    reopenedFace.resetField('maxParallelToolCalls')
+    expect(reopenedFace.hooks.agentLoopCard.getSnapshot()).toMatchObject({
+      dirty: true,
+      maxParallelToolCalls: { text: '10', overridden: false },
+    })
+    expect(host.scope.getSnapshot().user).toEqual({ maxParallelToolCalls: 4 })
+    reopenedFace.save()
+    await vi.waitFor(() => {
+      expect(reopenedFace.hooks.agentLoopCard.getSnapshot()).toMatchObject({ dirty: false, saving: false })
+    })
+    expect(host.mutate).toHaveBeenLastCalledWith([{ op: 'unset', path: ['maxParallelToolCalls'] }], undefined)
+    expect(host.scope.getSnapshot().value).toEqual({ maxParallelToolCalls: 10 })
+    expect(host.scope.getSnapshot().user).toEqual({})
+    reopened.dispose()
   })
 
   it('reports a read-only document so the card can disable its controls', () => {

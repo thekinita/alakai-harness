@@ -183,6 +183,19 @@ describe('viewer permission seat', () => {
 })
 
 describe('viewer seat switch', () => {
+  it('keeps a long model value and its restriction in the noninteractive statement', () => {
+    const value = 'Provider/model-with-a-long-identifier-and-reasoning-effort'.repeat(4)
+    const note = ru['viewer.model.locked']
+    const { container } = render(
+      <ViewerSeat kind="model" value={value} title={ru['viewer.model.title']} note={note} readOnly />,
+    )
+    const seat = container.querySelector('[data-liveshare-viewer-seat="model"]')
+    expect(seat?.textContent).toContain(value)
+    expect(seat?.textContent).toContain(note)
+    expect(seat?.getAttribute('aria-description')).toBe(ru['viewer.model.title'])
+    expect(seat?.querySelector('button, [tabindex]')).toBeNull()
+  })
+
   it('renders the same statement as a control once the seat is selectable', () => {
     const select = vi.fn()
     render(

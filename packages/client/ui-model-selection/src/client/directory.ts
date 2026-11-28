@@ -42,7 +42,7 @@ export class ModelDirectory {
     current: null, routable: null, groups: [], failures: [], status: 'idle', pending: null, error: null,
   })
 
-  /** Latest selection operation wins; an older response never overwrites a newer one. */
+  /** A connection change invalidates the outstanding selection reply. */
   private generation = 0
   private disposed = false
   private readonly unsubscribeCatalog: () => void
@@ -87,26 +87,33 @@ export class ModelDirectory {
    * projection frame updates the shared current; failures surface on the store
    * and return with the operation so each entry can present its own failure.
    * @param selection - provider, provider-owned model id, and optional adapter-owned effort.
-   * @returns the selection outcome, including the original Remote failure.
+   * @returns the selection outcome, or undefined while a write is pending or after this generation ends.
    */
-  async select(selection: ModelSelection): Promise<RemoteResult<void>> {
+  async select(selection: ModelSelection): Promise<RemoteResult<void> | undefined> {
     this.assertAvailable()
-    const previous = this.store.getSnapshot().current
+    const before = this.store.getSnapshot()
+    if (this.disposed || before.pending !== null) return undefined
+    const previous = before.current
     const previousEffort = previous?.reasoningEffort ?? (previous === null ? undefined : this.catalog.reasoningFor(previous)?.defaultEffort)
     const nextEffort = selection.reasoningEffort ?? this.catalog.reasoningFor(selection)?.defaultEffort
     const generation = ++this.generation
     this.store.update((s) => { s.status = 'selecting'; s.pending = selection; s.error = null })
-    const result = await this.sessions.selectModel({
-      sessionId: this.sessionId,
-      provider: selection.provider,
-      model: selection.model,
-      ...selection.reasoningEffort === undefined
-        ? {}
-        : { reasoningEffort: selection.reasoningEffort },
-    })
-    if (this.disposed || generation !== this.generation) {
-      return result.ok ? { ok: true, value: undefined } : result
+    let result: Awaited<ReturnType<typeof this.sessions.selectModel>>
+    try {
+      result = await this.sessions.selectModel({
+        sessionId: this.sessionId,
+        provider: selection.provider,
+        model: selection.model,
+        ...selection.reasoningEffort === undefined
+          ? {}
+          : { reasoningEffort: selection.reasoningEffort },
+      })
+    } catch (error) {
+      if (this.disposed || generation !== this.generation) return undefined
+      this.store.update((s) => { s.status = 'error'; s.pending = null })
+      throw error
     }
+    if (this.disposed || generation !== this.generation) return undefined
     if (!result.ok) {
       this.store.update((s) => {
         s.status = 'error'

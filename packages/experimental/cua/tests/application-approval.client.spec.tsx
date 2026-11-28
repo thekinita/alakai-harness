@@ -84,3 +84,27 @@ it('uses the original question cancellation and refuses late approval', async ()
   expect(card.canAnswer()).toBe(false)
   await expect(card.onAllow()).rejects.toThrow('no channel accepts an answer yet')
 })
+
+it.each([en, ru])('preserves complete application and window descriptions across presentation updates without answering', async (dictionary) => {
+  const subject = { name: `Application ${'long-identity'.repeat(20)}`, icon: 'data:image/png;base64,aWNvbg==' }
+  const detail = `Window: ${'Unsaved document '.repeat(25)}\n/Applications/${'LongDirectory/'.repeat(20)}Application.app`
+  const pending = new PendingQuestion('s1' as SessionId, [{ id: 'cua-app-access', question: 'Allow application?', detail,
+    intent: { kind: 'approval', approve: 'session-value', reject: 'deny-value', subject } }])
+  const request = createWaterfallRequest(undefined, undefined, () => {})
+  pending.attachWaterfall(request.channel)
+  const factory = vi.fn((_name: string, _input: ApprovalCardInput) => null)
+  const props = { matched: selectApplicationApproval(pending)!, renderFactorySlot: factory,
+    t: makeTranslate(dictionary), resolveText: text => text.en } as ApplicationApprovalProps
+  const view = render(<ApplicationApproval {...props} />)
+  const first = factory.mock.calls[0]![1]
+  view.rerender(<ApplicationApproval {...props} />)
+  const next = factory.mock.calls.at(-1)![1]
+  expect(next.requestKey).toBe(first.requestKey)
+  expect(next.subject).toBe(subject)
+  expect(next.description).toBe(detail)
+  expect(next).not.toHaveProperty('onAlways')
+  expect(next.canAnswer()).toBe(true)
+  await next.onReject()
+  expect(await request.result).toEqual({ answers: [{ id: 'cua-app-access', selected: ['deny-value'] }] })
+  pending.close()
+})

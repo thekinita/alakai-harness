@@ -23,6 +23,7 @@
 
 .failure {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   color: var(--dsw-alias-state-error-primary);
@@ -34,14 +35,9 @@
   gap: 6px;
 }
 
-.failure button {
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-sm);
-  padding: 4px 10px;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  cursor: pointer;
+.failure ul {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .catalog {
@@ -197,6 +193,12 @@
 
 .card[data-open='true'] .cardDescription {
   display: block;
+  overflow-wrap: anywhere;
+}
+
+.card[data-open='true'] .cardTitle {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* The entry id is metadata, not prose: a code chip in the card's bottom-left
@@ -252,6 +254,7 @@
    sits the same distance below its title. */
 .groupTitleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 36px;
@@ -263,6 +266,8 @@
 }
 
 .headerEnd {
+  min-width: 0;
+  max-width: 100%;
   margin-left: auto;
 }
 
@@ -318,6 +323,7 @@
   align-items: center;
   gap: 12px;
   height: 36px;
+  max-width: 100%;
   white-space: nowrap;
   border: none;
   border-radius: var(--dsw-radius-md);
@@ -350,6 +356,7 @@
 }
 
 .switcherLabel {
+  min-width: 0;
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -458,6 +465,7 @@
 }
 
 .details dt {
+  overflow-wrap: anywhere;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 17px;

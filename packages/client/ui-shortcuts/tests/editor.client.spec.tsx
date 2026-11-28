@@ -406,9 +406,10 @@ it.each(['macos', 'windows'] as const)('records %s overlapping keys in either or
 it.each(['macos', 'windows'] as const)('rejects %s fixed-action keys and their overlapping chords without replacing the current binding', async (platform) => {
   const f = await mount({ platform })
   const recorder = screen.getByRole('button', { name: en.record })
-  expect(screen.queryByRole('button', { name: 'Cancel recording' })).toBeNull()
+  expect(screen.getByRole('button', { name: en['cancel-recording'] }).hasAttribute('disabled')).toBe(false)
   expect(recorder.getAttribute('aria-describedby')).toBeTruthy()
-  expect(document.getElementById(recorder.getAttribute('aria-describedby')!)?.textContent).toBe('')
+  const feedback = document.getElementById(recorder.getAttribute('aria-describedby')!)
+  expect(feedback?.textContent).toBe(en['desktop-help'])
   for (const input of [
     { code: 'Escape', key: 'Escape' }, { code: 'Enter', key: 'Enter' },
     { code: 'Enter', key: 'Enter', shiftKey: true }, { code: 'Enter', key: 'Enter', ctrlKey: true },
@@ -421,6 +422,7 @@ it.each(['macos', 'windows'] as const)('rejects %s fixed-action keys and their o
     expect(document.activeElement).toBe(recorder)
     expect(recorder.getAttribute('aria-invalid')).toBe('true')
     expect(f.onError).toHaveBeenLastCalledWith(expect.stringContaining('Already used by'))
+    expect(feedback?.textContent).toContain('Already used by')
   }
   fireEvent.keyDown(recorder, { code: 'KeyA', key: 'a' })
   fireEvent.keyDown(recorder, { code: 'Escape', key: 'Escape' })
@@ -559,5 +561,5 @@ it.each(['macos', 'windows'] as const)('retains %s Web Escape cancellation, Tab 
   fireEvent.keyDown(recorder, { code: 'Escape', key: 'Escape' })
   expect(f.onClose).toHaveBeenCalledOnce()
   expect(f.storage.write).not.toHaveBeenCalled()
-  expect(screen.queryByRole('button', { name: 'Cancel recording' })).toBeNull()
+  expect(screen.getByRole('button', { name: en['cancel-recording'] }).hasAttribute('disabled')).toBe(false)
 })

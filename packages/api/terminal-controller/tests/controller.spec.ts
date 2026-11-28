@@ -59,6 +59,27 @@ function fixture(overrides: Partial<Config> = {}) {
 }
 
 describe('TerminalController', () => {
+  it('requires a matching owner RPC without an Agent initiator on a strict Host', () => {
+    const { ctx, agent, controller, subprocess } = fixture()
+    const currentInitiator = vi.fn<() => Agent | undefined>()
+    ctx.provide('agents', { requiresStrictExecution: () => true, currentInitiator } as never)
+    const requestSignal = signal()
+    const invocation: RemoteInvocation = {
+      request: { namespace: 'terminal', method: 'list', args: {} }, service: 'terminalController', signal: requestSignal,
+      peer: { id: 'test-owner' as PeerId, ctx, principal: { kind: 'owner' }, interactions: 'answer',
+        signal: requestSignal, dispose: async () => {} },
+      uplink: () => inputChannel<never>().source,
+    }
+    const ownerTerminal = ctx.extend({ invocation }).terminalController
+    const denied = expect.objectContaining({ code: 'terminal/unavailable' })
+    expect(() => controller.list(agent.id)).toThrow(denied)
+    expect(ownerTerminal.list(agent.id)).toEqual([])
+    expect(() => ownerTerminal.environment(agent, requestSignal)).toThrow(denied)
+    currentInitiator.mockReturnValue(agent)
+    expect(() => ownerTerminal.list(agent.id)).toThrow(denied)
+    expect(subprocess.spawnTerminal).not.toHaveBeenCalled()
+  })
+
   it('resolves execution services from an Agent plugin context without consumer injections', async () => {
     const { ctx, controller } = fixture()
     let agent: Agent | undefined

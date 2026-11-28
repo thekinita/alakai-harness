@@ -150,7 +150,21 @@ export function AttachmentRail<T extends AttachmentRailItem>({ items, labels, re
         className={css.rail}
         role="group"
         aria-label={labels.group}
+        tabIndex={0}
         onScroll={updateEdges}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
+          const rail = event.currentTarget
+          if (rail.scrollWidth <= rail.clientWidth) return
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault()
+            page(event.key === 'ArrowLeft' ? -1 : 1)
+          } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault()
+            rail.scrollLeft = event.key === 'Home' ? 0 : rail.scrollWidth - rail.clientWidth
+            updateEdges()
+          }
+        }}
       >
         {items.map(item => (
           <div key={item.id} className={css.item}>{renderItem(item)}</div>

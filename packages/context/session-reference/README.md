@@ -122,6 +122,8 @@ The request and snapshot are consecutive append-only target messages and preserv
 
 ## Known Limitations and Deferred Work
 
+Strict Workspace mode does not expand cross-Session references into model context.
+
 <a id="known-limitations-and-deferred-work"></a>
 
 

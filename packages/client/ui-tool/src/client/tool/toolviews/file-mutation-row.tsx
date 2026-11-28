@@ -53,6 +53,7 @@ export function FileMutationRow({
       title={t(model.titleKey)}
       summary={model.summary}
       summarySuffix={size !== null && model.summary !== '' ? size : undefined}
+      bodyRaw={'kind' in block ? model.bodyRaw : null}
       output={model.output}
       errorSummary={model.errorSummary}
       diff={diff}

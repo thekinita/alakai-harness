@@ -37,15 +37,22 @@ describe('pixel whale frame layer', () => {
     expect(whale.dispose).toHaveBeenCalledOnce()
   })
 
-  it('wraps its content without decoration outside the blank home', () => {
+  it('releases the decoration on leaving home and keeps the input mounted when returning', () => {
     const whale = handle()
-    const view = render(<PixelWhale hero><p>content</p></PixelWhale>)
-    view.rerender(<PixelWhale hero={false}><p>content</p></PixelWhale>)
+    const nextWhale = handle()
+    const content = <input aria-label="Draft" defaultValue="" />
+    const view = render(<PixelWhale hero>{content}</PixelWhale>)
+    const input = view.getByRole('textbox', { name: 'Draft' })
+    fireEvent.change(input, { target: { value: 'Keep this draft' } })
+    view.rerender(<PixelWhale hero={false}>{content}</PixelWhale>)
     expect(view.container.querySelector('canvas')).toBeNull()
-    expect(view.getByText('content')).toBeTruthy()
     expect(whale.dispose).toHaveBeenCalledOnce()
-    fireEvent.click(view.getByText('content'))
     expect(whale.play).not.toHaveBeenCalled()
+    view.rerender(<PixelWhale hero>{content}</PixelWhale>)
+    expect(view.getByDisplayValue('Keep this draft')).toBe(input)
+    expect(view.container.querySelector('canvas')).not.toBeNull()
+    view.unmount()
+    expect(nextWhale.dispose).toHaveBeenCalledOnce()
   })
 
   it('plays only for primary clicks on blank space inside its own frame', () => {
@@ -56,15 +63,21 @@ describe('pixel whale frame layer', () => {
       <PixelWhale hero>
         <section data-testid="blank">
           <button type="button">control</button>
+          <details><summary>disclosure</summary></details>
+          <dialog open><span>inline dialog</span></dialog>
           <div data-composer-card=""><span>card</span></div>
           {createPortal(<span>overlay</span>, overlay)}
         </section>
       </PixelWhale>,
     )
     fireEvent.click(view.getByText('control'))
+    fireEvent.click(view.getByText('disclosure'))
+    fireEvent.click(view.getByText('inline dialog'))
     fireEvent.click(view.getByText('card'))
     fireEvent.click(view.getByText('overlay'))
     fireEvent.click(view.getByTestId('blank'), { button: 2 })
+    view.getByTestId('blank').addEventListener('click', event => { event.preventDefault() }, { once: true })
+    fireEvent.click(view.getByTestId('blank'))
     expect(whale.play).not.toHaveBeenCalled()
     fireEvent.click(view.getByTestId('blank'))
     expect(whale.play).toHaveBeenCalledOnce()
@@ -79,6 +92,9 @@ describe('pixel whale frame layer', () => {
     const text = view.getByTestId('text')
     const selection = window.getSelection()!
     selection.selectAllChildren(text)
+    fireEvent.click(text)
+    expect(whale.play).not.toHaveBeenCalled()
+    selection.setBaseAndExtent(outside, 0, text, 1)
     fireEvent.click(text)
     expect(whale.play).not.toHaveBeenCalled()
     // A selection left elsewhere in the document does not block playback.

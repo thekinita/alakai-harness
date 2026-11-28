@@ -9,7 +9,7 @@ declare module '@alakai-harness/alakai-api-session-controller/client' {
   }
 }
 
-/** Owns its reference until retirement finishes or the Sidebar plugin shuts down. */
+/** Retains the selected Session's history until retirement or plugin shutdown. */
 export class SidebarSessionView {
   /** Session reference released exclusively by this View. */
   readonly reference: SessionReference
@@ -30,7 +30,7 @@ export class SidebarSessionView {
     private readonly onDispose: (view: SidebarSessionView) => void,
     private readonly onTabRelease: (view: SidebarSessionView) => void,
   ) {
-    this.reference = sessions.retain(sessionId, { source: 'sidebarView' })
+    this.reference = sessions.retain(sessionId, { source: 'sidebarView', activateAgent: false })
     void this.reference.ready.catch((error: unknown) => { console.error('Sidebar Session opening failed:', error) })
   }
 

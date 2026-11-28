@@ -266,6 +266,13 @@ export class SubagentRuntime extends TypertRemoteService {
    */
   async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation> {
     const provider = this.expectProvider(spec.provider)
+    const agents = this.ctx.get('agents')
+    if (agents?.requiresStrictExecution(spec.parent) === true
+      && (provider.strictLocal !== true || provider.prepareContinuable === undefined
+        || provider.inheritsParentContext || spec.agentOptions !== undefined || spec.agentPreset !== undefined
+        || spec.delivery !== 'caller' || agents.currentInitiator() !== spec.parent)) {
+      throw new SubagentError('Strict Sessions require a verified fresh local child.', 'UNSUPPORTED_CAPABILITY')
+    }
     if (spec.childId !== undefined && provider.prepareContinuable === undefined) {
       throw new SubagentError('reserved child ids require a local backend', 'UNSUPPORTED_CAPABILITY')
     }

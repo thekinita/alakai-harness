@@ -280,7 +280,7 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
               />}
             </div>
             <div className={css.list}>
-              {selected === undefined && <CatalogFeedback status={status} populated={rows.length > 0} onRetry={onRetry} t={t} />}
+              {selected === undefined && <CatalogFeedback list status={status} populated={rows.length > 0} onRetry={onRetry} t={t} />}
               {status === 'ready' && rows.length === 0 && <div className={css.empty} role="status">
                 <ScheduleEmptyIllustration className={css.emptyIllustration} />
                 <h2>{t(emptyTitle)}</h2>
@@ -298,6 +298,7 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                     <li key={record.id}>
                       <Button
                         className={clsx(css.row, selectedId === record.id && css.selectedRow,
+                          record.status === 'active' && Date.parse(nextRunAt) < now && css.overdueRow,
                           record.status !== 'active' && css.endedRow)}
                         aria-label={taskName(record)}
                         aria-describedby={`${detailId}-metadata-${record.id}`}

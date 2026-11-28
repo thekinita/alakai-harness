@@ -19,9 +19,12 @@ import { authorizeUrlWithTheme } from './authorize-url.ts'
 import { BrowserLogin } from './browser-login.ts'
 import { AccountOnboarding } from './AccountOnboarding.tsx'
 import { AccountPlatformHost, type AccountPlatformHostInjected } from './AccountPlatformHost.tsx'
-import { AccountMenu } from './AccountMenu.tsx'
+import {
+  AccountMenu, AccountSettingsBridge, HeaderAccountActions, HeaderAccountAvatar, HeaderAccountOverlay, HeaderAccountProfile, API_KEY_EDITOR_ID,
+  type HeaderAccountInjected, type HeaderAccountSnapshot,
+} from './AccountMenu.tsx'
 import { createPlatformPages, type PlatformPages } from './platform-pages.ts'
-import { AccountSection, type AccountSnapshot, type AccountSectionInjected } from './AccountSection.tsx'
+import { AccountSection, type AccountSectionInjected } from './AccountSection.tsx'
 import { createBonusNoticeController } from './bonus-notices.ts'
 import { accountClientMetadata } from './client-metadata.ts'
 import { en, ru, type AccountKey } from './locales.ts'
@@ -50,14 +53,16 @@ export function apply(ctx: Context): void {
   const t = ctx.locale.bind('settings.account')
   const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>
   const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})
-  let snapshot: AccountSnapshot = {
+  let snapshot: HeaderAccountSnapshot = {
     view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,
+    signOutRequest: undefined, apiKeyEditorAvailable: false,
   }
-  // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.
-  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))
-  ctx.effect(() => () => { browser.dispose() }, 'account: pending browser window')
   const listeners = new Set<() => void>()
-  const publish = (value: AccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }
+  const publish = (value: HeaderAccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }
+  const accountSource = {
+    getSnapshot: () => snapshot,
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+  }
   const avatar = new AccountAvatarLoader((value) => { publish({ ...snapshot, avatar: value }) })
   ctx.effect(() => () => { avatar.dispose() }, 'account: profile picture lifetime')
   /** @returns the client identity for one account call, read at call time so it carries the language and zone in effect then. */
@@ -117,13 +122,14 @@ export function apply(ctx: Context): void {
     return request
   }
   ctx.effect(() => () => { revision++ }, 'account: details request lifetime')
-  // The account stream, and the reads it starts, follow access to this host's account state.
+  let activeGrant: { browser: BrowserLogin } | undefined
+  // The account stream, reads and pending authorization tab belong to one access grant.
   ctx.remoteAccess.whenAccess('account/watch', function* () {
     const stream = ctx.remote.$stream<AccountView>({
       name: 'account', open: signal => ctx.remote.account.watch(signal), ended: () => new Error('account stream ended'),
     })
-    // Read across closures: the disposer ends this grant while the frame loop awaits.
-    const grant = { ended: false }
+    const grant = { browser: new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme)) }
+    activeGrant = grant
     // Withdrawing access invalidates the reads this grant started, closes the
     // pending authorization tab, and clears the account view and the sign-in
     // dialog state, synchronously, so the next grant starts from no account
@@ -131,20 +137,21 @@ export function apply(ctx: Context): void {
     // frame of this stream begins; the notice controller stays outside and
     // begins again under the next grant.
     yield () => {
-      grant.ended = true
+      activeGrant = undefined
       revision++
       refreshing = undefined
       avatar.reset()
-      browser.dispose()
+      grant.browser.dispose()
       const { loginFailed: _loginFailed, ...current } = snapshot
-      publish({ ...current, view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false })
+      publish({ ...current, view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false,
+        signOutRequest: undefined })
       notices.end()
       return stream.dispose()
     }
     void (async () => {
       for await (const frame of stream) {
         // A frame the stream delivered before the revocation is not this grant's to apply.
-        if (grant.ended) return
+        if (activeGrant !== grant) return
         revision++
         refreshing = undefined
         avatar.reset()
@@ -152,8 +159,9 @@ export function apply(ctx: Context): void {
           && snapshot.view?.attempt?.phase !== 'succeeded'
         const { notices: previousNotices, ...previous } = snapshot
         publish({ ...previous, view: frame.value, details: undefined, avatar: undefined, failed: false,
+          signOutRequest: frame.value.status === 'credential-stored' ? previous.signOutRequest : undefined,
           ...(frame.value.status === 'credential-stored' && previousNotices ? { notices: previousNotices } : {}) })
-        browser.update(frame.value)
+        grant.browser.update(frame.value)
         frame.accept()
         if (frame.value.status === 'credential-stored') notices.begin()
         else notices.end()
@@ -167,7 +175,7 @@ export function apply(ctx: Context): void {
         })()
         void refresh()
       }
-    })().catch(() => { if (!grant.ended) publish({ ...snapshot, failed: true }) })
+    })().catch(() => { if (activeGrant === grant) publish({ ...snapshot, failed: true }) })
   })
   const nativePlatform = (globalThis as typeof globalThis & { alakaiPlatform?: PlatformBridge }).alakaiPlatform
   // One request channel for the single native Platform view. It always exists
@@ -234,16 +242,15 @@ export function apply(ctx: Context): void {
     bonusNoticeShown(orderId) { notices.shown(orderId) },
     bonusNoticeDismissed(orderId) { notices.dismiss(orderId) },
     hooks: {
-      account: {
-        getSnapshot: () => snapshot,
-        subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
-      },
+      account: accountSource,
       theme: {
         getSnapshot: () => ctx.theme.getTheme(),
         subscribe: listener => ctx.on('theme/change', listener),
       },
     },
     async start() {
+      const grant = activeGrant
+      if (grant === undefined) throw new Error('account access unavailable')
       publish({ ...snapshot, loginVisible: true, loginFailed: false })
       const transport = (globalThis as typeof globalThis & {
         __ALAKAI_TRANSPORT__?: { streamBaseUrl?: string }
@@ -257,20 +264,31 @@ export function apply(ctx: Context): void {
       }
       try {
         if (desktop) await request()
-        else await browser.start(request, () => snapshot.view)
+        else await grant.browser.start(request, () => activeGrant === grant ? snapshot.view : undefined)
       } catch (error) {
-        publish({ ...snapshot, loginFailed: true })
+        if (activeGrant === grant) publish({ ...snapshot, loginFailed: true })
         throw error
       }
     },
-    async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },
+    async cancel(id) {
+      const grant = activeGrant
+      if (grant === undefined) throw new Error('account access unavailable')
+      const result = await ctx.remote.account.cancelSignIn(id)
+      if (activeGrant !== grant || !result.ok) throw new Error('account cancel failed')
+    },
     async hasRunningAccountTasks() {
       const result = await ctx.remote.account.hasRunningAccountTasks()
       if (!result.ok) throw new Error('account task query failed')
       return result.value
     },
     async signOut() {
+      const grant = activeGrant
+      if (grant === undefined) throw new Error('account access unavailable')
+      const confirmation = snapshot.signOutRequest
       const result = await ctx.remote.account.signOut(client())
+      if (activeGrant !== grant || (confirmation !== undefined && snapshot.signOutRequest !== confirmation)) {
+        throw new Error('account sign-out confirmation expired')
+      }
       if (result.ok) return
       throw result.error
     },
@@ -330,9 +348,60 @@ export function apply(ctx: Context): void {
       }),
     }, AccountPlatformHost))
   }
-  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({
-    name: 'settings.launcher', locale: 'settings.account', inject: () => operations,
-  }, AccountMenu)))
+  if (desktop) {
+    ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({
+      name: 'settings.launcher', locale: 'settings.account', inject: () => operations,
+    }, AccountMenu)))
+  } else {
+    let apiKeyEditor: (() => void) | undefined
+    const bindApiKeyEditor = (open: () => void) => {
+      apiKeyEditor = open
+      const sync = () => {
+        const available = ctx.slots.entries('settings.onboarding').some(entry => entry.options.id === API_KEY_EDITOR_ID)
+        if (snapshot.apiKeyEditorAvailable !== available) publish({ ...snapshot, apiKeyEditorAvailable: available })
+      }
+      const unsubscribe = ctx.slots.subscribe('settings.onboarding', sync)
+      sync()
+      return () => {
+        unsubscribe()
+        if (apiKeyEditor !== open) return
+        apiKeyEditor = undefined
+        if (snapshot.apiKeyEditorAvailable) publish({ ...snapshot, apiKeyEditorAvailable: false })
+      }
+    }
+    const header: HeaderAccountInjected = {
+      ...operations,
+      hooks: { ...operations.hooks, account: accountSource },
+      async requestSignOut() {
+        if (activeGrant === undefined || snapshot.view?.status !== 'credential-stored' || snapshot.signOutRequest !== undefined) return
+        const checking = { phase: 'checking' } as const
+        publish({ ...snapshot, signOutRequest: checking })
+        let impact: boolean | 'unknown'
+        try { impact = await operations.hasRunningAccountTasks() }
+        catch { impact = 'unknown' }
+        if (snapshot.signOutRequest === checking) publish({ ...snapshot, signOutRequest: { phase: 'confirmation', impact } })
+      },
+      closeSignOut() { publish({ ...snapshot, signOutRequest: undefined }) },
+      openApiKeyEditor() { apiKeyEditor?.() },
+    }
+    ctx.remoteAccess.whenAccess('account/watch', function* () {
+      yield ctx.slots.inject('settings.launcher', () => ctx.slots.register({
+        name: 'settings.launcher', inject: () => ({ ...operations, bindApiKeyEditor }),
+      }, AccountSettingsBridge))
+      yield ctx.slots.inject('shell.header.account', () => ctx.slots.register({
+        name: 'shell.header.account', inject: () => operations,
+      }, HeaderAccountAvatar))
+      yield ctx.slots.inject('shell.header.accountActions', () => ctx.slots.register({
+        name: 'shell.header.accountActions', id: 'account.profile', order: -100, locale: 'settings.account', inject: () => operations,
+      }, HeaderAccountProfile))
+      yield ctx.slots.inject('shell.header.accountActions', () => ctx.slots.register({
+        name: 'shell.header.accountActions', id: 'account.actions', order: 100, locale: 'settings.account', inject: () => header,
+      }, HeaderAccountActions))
+      yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay', id: 'account.activity', locale: 'settings.account', inject: () => header,
+      }, HeaderAccountOverlay))
+    })
+  }
   ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
     let unregister: (() => void) | undefined
     const update = () => {

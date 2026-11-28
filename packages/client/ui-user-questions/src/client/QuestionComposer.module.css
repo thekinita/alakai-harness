@@ -2,6 +2,7 @@
    axis at the shared content width (input card - 32): sides = clearance +
    16px so the relation also holds on narrow viewports. */
 .frame {
+  container-type: inline-size;
   display: flex;
   justify-content: center;
   padding: 6px calc(var(--alakai-composer-side-clearance) + 16px) 10px;
@@ -53,25 +54,32 @@
   padding-bottom: 14px;
 }
 
-/* Header button group: minimize sits next to the close action, both on the
-   same 24px icon-button grid. */
-.headerActions {
+.headerActions,
+.headerControls {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
+}
+
+.headerActions {
+  min-width: 0;
   margin-left: auto;
 }
 
+.headerControls {
+  flex-shrink: 0;
+}
+
 .waitButton {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
 .waitStatus {
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
-  line-height: 24px;
-  white-space: nowrap;
+  line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* Figma 1019:36938 header, user-tuned: heading block left, close right; the
@@ -96,6 +104,7 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -103,6 +112,7 @@
   font-size: 16px;
   line-height: 22px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* Long copy keeps one line fewer than its budget once it overflows: a
@@ -168,7 +178,9 @@
 
 .detail {
   flex-shrink: 0;
+  min-width: 0;
   margin: 0 24px 8px;
+  overflow-wrap: anywhere;
 }
 
 .footerActions {
@@ -201,6 +213,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -237,6 +250,12 @@
   gap: 1px;
   margin: 8px 0 0;
   padding: 4px 12px;
+}
+
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
 }
 
 .optionRow {
@@ -361,6 +380,8 @@
 }
 
 .optionLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 24px;
   font-weight: 500;
@@ -459,12 +480,21 @@
 
 /* Read-only note standing in for a question the user skipped: it takes the
    option rows' horizontal padding so it lines up with the choices above it. */
-.reviewNote {
+.reviewNote,
+.reviewAnswer {
   margin: 0;
   padding: 8px 12px;
-  color: var(--dsw-alias-label-tertiary);
   font-size: 14px;
   line-height: 24px;
+}
+
+.reviewNote {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.reviewAnswer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Custom answer row (figma 973:36427): an option-shaped row whose copy is an
@@ -502,6 +532,12 @@
 .customRow:focus-within:not(.customRowYielded),
 .customRowActive {
   border-color: var(--dsw-alias-border-l2);
+}
+
+.optionRow:has(> .option:focus-visible),
+.customRow:has(.fieldInput:focus-visible) {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -1px;
 }
 
 /* Auto-growing free-text answer (see AnswerField): mirror and textarea share
@@ -593,11 +629,22 @@
 
 .feedback {
   flex: 1;
+  min-width: 0;
   min-height: 16px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 11px;
   line-height: 16px;
   text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.feedbackError {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.minimizedFeedback {
+  padding-inline: 18px;
+  text-align: start;
 }
 
 @media (max-width: 720px) {
@@ -631,9 +678,60 @@
     align-items: flex-end;
     padding: 0 10px;
   }
+}
+
+@container (max-width: 400px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .headingBlock {
+    flex-basis: 100%;
+  }
+
+  .headerActions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .feedback {
+    grid-area: 1 / 1 / 2 / -1;
+    text-align: start;
+  }
+
+  .feedback:empty {
+    min-height: 0;
+  }
+
+  .feedback:not(:empty) {
+    margin-bottom: 6px;
+  }
+
+  .pager {
+    grid-area: 2 / 1;
+  }
 
   .footerActions {
-    flex-shrink: 0;
+    grid-area: 2 / 2;
+  }
+}
+
+@media (pointer: coarse) {
+  .field > * {
+    font-size: 16px;
+  }
+
+  .headerControls .iconButton,
+  .pager .iconButton {
+    width: 32px;
+    height: 32px;
   }
 }
 

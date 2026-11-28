@@ -1,12 +1,10 @@
 /** Node-side Session preparation for browser Preview data overlays. */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, posix } from 'node:path'
+import { posix } from 'node:path'
 import { isSessionFormatJsonObject, parseSessionFormatLogFilename, sessionFormatLogFilename } from '@alakai-harness/alakai-session-format'
 import { createSessionFormatCatalogWithChildren, historicalSessionFormatCatalog, sessionFormatCatalog } from '@alakai-harness/alakai-session-format-catalog'
 import { historicalChildCatalogSource } from '@alakai-harness/alakai-session-format-v3-to-v4'
-import { packVfsOverlay, type ImageTree, type PackOverlayResult } from './pack.ts'
+import { encodeVfsOverlay, packVfsOverlay, type ImageTree, type PackOverlayResult } from './pack.ts'
 import type { ImageFiles } from './transform-image.ts'
 
 interface PreviewSession {
@@ -17,16 +15,21 @@ interface PreviewSession {
   readonly bytes: Uint8Array
 }
 
+const OLD_SHOWCASE_ROOT = 'home/sessions/--dsh-workspace--/'
+const SHOWCASE_ROOT = 'home/sessions/--alakai-workspace--/'
+const SHOWCASE_CWD = '/alakai/workspace'
+
 /**
  * Pack Preview data with strictly validated current Session successors prepared in Node.
- * Committed source bytes remain in the overlay; only the newest canonical raw generation
- * of each Session is restored. Future, malformed, and unsupported selected data refuse the pack.
+ * The showcase's historical records keep their source files and use the current
+ * directory layout in the generated archive. Future or malformed selected data refuses the pack.
  * @param trees - Ordered source trees under the Preview's home and workspace mounts.
  * @returns Deterministic overlay containing unchanged inputs and final current successors.
  */
 export function packPreviewFixture(trees: readonly ImageTree[]): PackOverlayResult {
   const original = packVfsOverlay(trees)
-  const successors = new Map<string, string>()
+  const files: ImageFiles = { ...original.files }
+  const relocated = new Set<string>()
   const sources = selectedSessions(original.files).map((source) => {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(source.bytes)
     if (!text.endsWith('\n')) throw new Error(`preview fixture: ${source.path} has a torn physical tail`)
@@ -42,35 +45,40 @@ export function packPreviewFixture(trees: readonly ImageTree[]): PackOverlayResu
     return { ...source, header, events, artifact: restore.finish() }
   })
   for (const source of sources) {
-    if (source.version === sessionFormatCatalog.currentVersion) continue
+    const cwd = source.artifact.header.cwd
+    if (source.directory.startsWith(OLD_SHOWCASE_ROOT) && (cwd === SHOWCASE_CWD || cwd === '/dsh/workspace')) {
+      relocated.add(source.directory)
+    }
+  }
+  for (const [path, bytes] of Object.entries(original.files)) {
+    if (!relocated.has(posix.dirname(path))) continue
+    const destination = SHOWCASE_ROOT + path.slice(OLD_SHOWCASE_ROOT.length)
+    if (files[destination] !== undefined) throw new Error(`preview fixture: duplicate Session file at ${destination}`)
+    files[destination] = bytes
+    delete files[path]
+  }
+  let changed = relocated.size > 0
+  for (const source of sources) {
+    const moved = relocated.has(source.directory)
+    if (source.version === sessionFormatCatalog.currentVersion && (!moved || source.artifact.header.cwd === SHOWCASE_CWD)) continue
     const children = sources.filter(child => posix.dirname(child.directory) === posix.dirname(source.directory)
       && child.artifact.header.parentSession === source.id && child.artifact.header.origin === 'subagent')
       .map(child => ({ ...historicalChildCatalogSource(child.artifact), sourcePath: child.path }))
     const restore = createSessionFormatCatalogWithChildren(children).createRestore(source.header, { recovery: 'strict', validation: 'current' })
     for (const event of source.events) restore.decodeRow(event)
     const artifact = restore.finish()
-    const encodedHeader = sessionFormatCatalog.encodeCurrentHeader(artifact.header, artifact.inheritedEventCount)
+    const header = moved ? { ...artifact.header, cwd: SHOWCASE_CWD } : artifact.header
+    const encodedHeader = sessionFormatCatalog.encodeCurrentHeader(header, artifact.inheritedEventCount)
     const encodedEvents = artifact.events.map(event => sessionFormatCatalog.encodeCurrentEvent(event))
     const verification = sessionFormatCatalog.createRestore(encodedHeader, { recovery: 'strict', validation: 'current' })
     for (const event of encodedEvents) verification.decodeRow(event)
     verification.finish()
-    successors.set(
-      posix.join(source.directory, sessionFormatLogFilename(sessionFormatCatalog.currentVersion)),
-      [encodedHeader, ...encodedEvents].map(row => JSON.stringify(row) + '\n').join(''),
-    )
+    const directory = moved ? SHOWCASE_ROOT + source.directory.slice(OLD_SHOWCASE_ROOT.length) : source.directory
+    files[posix.join(directory, sessionFormatLogFilename(sessionFormatCatalog.currentVersion))]
+      = new TextEncoder().encode([encodedHeader, ...encodedEvents].map(row => JSON.stringify(row) + '\n').join(''))
+    changed = true
   }
-  if (successors.size === 0) return original
-  const directory = mkdtempSync(join(tmpdir(), 'alakai-preview-sessions-'))
-  try {
-    for (const [imagePath, content] of successors) {
-      const path = join(directory, imagePath.slice('home/sessions/'.length))
-      mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, content, { flag: 'wx' })
-    }
-    return packVfsOverlay([...trees, { mount: 'home/sessions', directory }])
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
+  return changed ? encodeVfsOverlay(files) : original
 }
 
 function selectedSessions(files: ImageFiles): readonly PreviewSession[] {

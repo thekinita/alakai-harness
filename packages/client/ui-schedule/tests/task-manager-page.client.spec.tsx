@@ -1793,13 +1793,13 @@ describe('Task detail metrics', () => {
     expect(instruction).toMatch(/field-sizing:\s*content;/)
     expect(instruction).toMatch(/padding:\s*12px;/)
     expect(instruction).toMatch(/border:\s*0\.5px solid var\(--dsw-alias-border-l3\);/)
-    expect(instruction).toMatch(/border-radius:\s*16px;/)
+    expect(instruction).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     // The mock inherits the instruction's 14px text and pins its own 24px leading.
     expect(instruction).toMatch(/font-size:\s*14px;/)
     expect(instruction).toMatch(/line-height:\s*24px;/)
     expect(stylesheet).toMatch(/\.instruction:hover\s*\{[^}]*border-color:\s*var\(--dsw-alias-border-l2\);/)
-    expect(stylesheet).toMatch(/\.instruction:focus\s*\{[^}]*border-color:\s*var\(--dsw-alias-state-business-primary\);/)
-    expect(stylesheet).toMatch(/\.ruleRows\s*\{[^}]*border-radius:\s*16px;/)
+    expect(stylesheet).toMatch(/\.instruction:focus\s*\{[^}]*border-color:\s*var\(--gl-control-border-color-focus\);/)
+    expect(stylesheet).toMatch(/\.ruleRows\s*\{[^}]*border-radius:\s*var\(--dsw-radius-md\);/)
   })
 })
 
@@ -1822,7 +1822,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(notice).toMatch(/gap:\s*9px;/)
     expect(notice).toMatch(/align-items:\s*flex-start;/)
     expect(notice).toMatch(/background:\s*var\(--dsw-specific-sidebar-fill\);/)
-    expect(notice).toMatch(/border-radius:\s*10px;/)
+    expect(notice).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     expect(notice).toMatch(/margin:\s*0 0 20px;/)
     // The notice keeps the colour this box had before it took the mock's
     // surface fill; the retired deletion-failure variant leaves no rule behind.
@@ -1891,7 +1891,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(headerAction).toMatch(/height:\s*32px;/)
     expect(headerAction).toMatch(/font-size:\s*13px;/)
     expect(headerAction).toMatch(/padding:\s*0 12px;/)
-    expect(headerAction).toMatch(/border-radius:\s*16px;/)
+    expect(headerAction).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     const headingTitle = /\.pageHeading h1\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
     // The first-level title step is the Plugins page's `pageTitle`, not the
     // mock's larger page heading; the equality case below pins that pair.
@@ -1903,7 +1903,7 @@ describe('Mock detail metrics shared with the task list', () => {
     const tab = rule('filterTab')
     expect(tab).toMatch(/height:\s*28px;/)
     expect(tab).toMatch(/padding:\s*0 10px;/)
-    expect(tab).toMatch(/border-radius:\s*14px;/)
+    expect(tab).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     expect(tab).toMatch(/font-size:\s*14px;/)
     // The selected chip keeps the chip's own weight; only the fill marks it.
     expect(rule('filterTabActive')).not.toMatch(/font-weight/)
@@ -1917,7 +1917,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(field).toMatch(/height:\s*var\(--task-search-height\);/)
     expect(field).toMatch(/padding:\s*0 10px;/)
     expect(field).toMatch(/border:\s*0\.5px solid var\(--dsw-alias-border-l3\);/)
-    expect(field).toMatch(/border-radius:\s*12px;/)
+    expect(field).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     expect(stylesheet).toMatch(/\.searchField:hover\s*\{[^}]*border-color:\s*var\(--dsw-alias-border-l2\);/)
     expect(stylesheet)
       .toMatch(/\.searchField:focus-within\s*\{[^}]*border-color:\s*var\(--dsw-alias-state-business-primary\);/)
@@ -1936,11 +1936,11 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(row).toMatch(/width:\s*100%;/)
     expect(row).not.toMatch(/margin:/)
     expect(row).toMatch(/padding:\s*8px;/)
-    expect(row).toMatch(/border-radius:\s*12px;/)
+    expect(row).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
     expect(row).not.toMatch(/border(?:-(?!radius)|:)/)
     expect(stylesheet)
       .toMatch(/\.row:hover\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-hover\);/)
-    expect(rule('selectedRow')).toMatch(/background:\s*var\(--dsw-alias-interactive-bg-hover\);/)
+    expect(rule('selectedRow')).toMatch(/background:\s*var\(--gl-action-selected-background-color-default\);/)
     // The inline glyph on the title line, sized to the 20px leading.
     const glyph = rule('rowGlyph')
     expect(glyph).toMatch(/width:\s*16px;/)
@@ -2431,6 +2431,7 @@ describe('timing pickers', () => {
       // A picked day stages the date and closes the calendar.
       expect(dateButton().textContent).toBe('2026/10/15')
       expect(screen.queryByRole('grid')).toBeNull()
+      expect(document.activeElement).toBe(dateButton())
       expect(h.props.hostActions.edit).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
@@ -2455,8 +2456,10 @@ describe('timing pickers', () => {
     openEditor('Review release')
     fireEvent.click(dateButton())
     expect(document.activeElement).toBe(dayCell(1))
-    // The first day clamps an earlier step; the walk then moves by day and by week.
     fireEvent.keyDown(dayCell(1), { key: 'ArrowLeft' })
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeDefined()
+    expect(document.activeElement).toBe(dayCell(30))
+    fireEvent.keyDown(dayCell(30), { key: 'ArrowRight' })
     expect(document.activeElement).toBe(dayCell(1))
     fireEvent.keyDown(dayCell(1), { key: 'ArrowRight' })
     expect(document.activeElement).toBe(dayCell(2))

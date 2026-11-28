@@ -23,6 +23,8 @@ Use `alakai-sandbox` to run a subprocess and everything it spawns under a per-ca
 <a id="use-this-package"></a>
 ## Use this package
 
+For a trusted Windows workload, `runWindowsProcessContainer` accepts reviewed runtime grants and a live Session placement. The provider uses that placement as the working directory and revalidates it before launch and before returning output. Backend support is required.
+
 Compose this service with one backend and a confined consumer, and every command the consumer runs executes under the policy you resolve — you see only the confinement result and its enforcement completeness, never the platform runner.
 
 ### When to choose it

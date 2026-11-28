@@ -47,7 +47,7 @@ export function MenuOverlay({ useStore, actions, renderSlot, close, select, retu
   const catalog = useCatalog(value => value)
   const { target, point, items, notice, occurrence, closing, replacing } = useStore(s => s)
   return <>
-    <Menu key={occurrence} open={target !== null} anchor={null} portal autoFocus contextual returnFocus={returnFocus}
+    <Menu key={`menu:${occurrence}`} open={target !== null} anchor={null} portal autoFocus contextual returnFocus={returnFocus}
       submenuBackLabel={t('back')} isExternalTrigger={isContextMenuTrigger}
       exiting={closing ? replacing ? 'replace' : 'dismiss' : undefined}
       anchorPoint={point}
@@ -55,7 +55,7 @@ export function MenuOverlay({ useStore, actions, renderSlot, close, select, retu
       footer={menuEntries(items.filter(item => item.afterContent), catalog, renderSlot)} onClose={close} onSelect={select}>
       {target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind })}
     </Menu>
-    {notice !== null && <Toast key={notice.id} text={notice.text}
+    {notice !== null && <Toast key={`notice:${notice.id}`} text={notice.text}
       {...notice.action === undefined ? {} : { actions: [notice.action] }}
       {...notice.success ? { tone: 'success' as const } : {}} onDone={() => { actions.notify(null) }} />}
   </>

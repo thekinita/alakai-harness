@@ -28,6 +28,15 @@ export type MessageImageSpec =
     }
   }
 
+/** A loaded URL belongs to one admitted reference, loader, and retry attempt. */
+interface LoadedImage {
+  attachment: ImageAttachmentRef
+  load: ImageLoader
+  attempt: number
+  url: string | null
+  error: boolean
+}
+
 /** Display box for a lone image (DeepSeek Chat rule): long edge 240px with
  * the rendered aspect ratio clamped to [0.25, 4] — the overflow is cropped by
  * `object-fit: cover` — and never upscaled past the image's natural size. The
@@ -61,6 +70,8 @@ function dimensionsOf(image: MessageImageSpec): { readonly width: number; readon
  * several renders as a fixed 64px square tile. The preview arm displays its
  * local URL directly — no loader round-trip, no failure/retry surface.
  * List thumbnails use status icons with localized tooltips and accessible names.
+ * Replacing the admitted reference or its loader hides prior URLs and closes
+ * the prior lightbox. Loading, failure, and retry retain the same focus target.
  *
  * @param props.image - the durable reference to load, or the local preview to display.
  * @param props.load - Gateway-authorized URL loader for the durable arm.
@@ -78,15 +89,18 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
 }) {
   const preview = 'preview' in image ? image.preview : undefined
   const attachment = 'attachment' in image ? image.attachment : undefined
-  const [loaded, setLoaded] = useState<string | null>(() =>
-    attachment === undefined ? null : (load.peek?.(attachment) ?? null))
-  const [error, setError] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState<LoadedImage | null>(() => attachment === undefined ? null
+    : { attachment, load, attempt: 0, url: load.peek?.(attachment) ?? null, error: false })
+  const [opened, setOpened] = useState<{
+    attachment: ImageAttachmentRef | undefined
+    previewUrl: string | undefined
+    load: ImageLoader
+  } | null>(null)
   // Retry re-arms the one load effect below, so every attempt — first load or
   // retry — runs under the same liveness guard and the same reset.
   const [attempt, setAttempt] = useState(0)
   const request = useCallback(() => { setAttempt(a => a + 1) }, [])
-  const close = useCallback(() => { setOpen(false) }, [])
+  const close = useCallback(() => { setOpened(null) }, [])
   const dimensions = useMemo(() => dimensionsOf(image), [image])
   const fit = useMemo(
     () => {
@@ -103,47 +117,49 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
   useEffect(() => {
     if (attachment === undefined) return
     let live = true
-    setError(false)
-    setLoaded(load.peek?.(attachment) ?? null)
-    void load(attachment).then((url) => { if (live) setLoaded(url) }).catch(() => { if (live) setError(true) })
+    const cached = load.peek?.(attachment) ?? null
+    setLoaded({ attachment, load, attempt, url: cached, error: false })
+    void load(attachment).then((url) => {
+      if (live) setLoaded({ attachment, load, attempt, url, error: false })
+    }).catch((_error: unknown) => {
+      // Authorized reads may fail; the same image keeps its retry control.
+      if (live) setLoaded({ attachment, load, attempt, url: cached, error: true })
+    })
     return () => { live = false }
   }, [attachment, load, attempt])
 
-  const src = preview?.url ?? loaded
+  const current = loaded?.attachment === attachment && loaded?.load === load && loaded?.attempt === attempt ? loaded : null
+  const src = preview?.url ?? current?.url ?? (attachment === undefined ? null : load.peek?.(attachment) ?? null)
+  const error = preview === undefined && current?.error === true
+  const open = opened !== null && opened.attachment === attachment && opened.previewUrl === preview?.url && opened.load === load
   const label = ('attachment' in image ? image.label : undefined)
     ?? preview?.name ?? attachment?.name ?? labels.image
-  const contextMenuProps = getTriggerProps(src === null ? undefined : { kind: 'image', value: {
+  const contextMenuProps = getTriggerProps(src === null || error ? undefined : { kind: 'image', value: {
     url: src, name: label, ...(attachment === undefined ? {} : { mediaType: attachment.mediaType }),
   } })
   const loadingThumbnail = variant === 'thumbnail' && src === null
-  if (error) return (
-    <button
-      type="button"
-      className={css.error}
-      data-variant={variant}
-      title={variant === 'thumbnail' ? labels.loadFailed : undefined}
-      aria-label={variant === 'thumbnail' ? labels.loadFailed : undefined}
-      onClick={request}
-    >
-      {variant === 'thumbnail'
-        ? <span aria-hidden="true"><IconRefreshOutlineRegular /></span>
-        : labels.loadFailed}
-    </button>
-  )
+  const compactError = variant !== 'single' || (fit !== undefined && Math.min(fit.width, fit.height) < 120)
   return (
     <>
       <button
         type="button"
-        className={css.frame}
+        className={error ? css.error : css.frame}
         data-variant={variant}
         style={fit === undefined ? undefined : { width: fit.width, height: fit.height }}
-        title={loadingThumbnail ? labels.loading : labels.open}
-        aria-label={loadingThumbnail ? labels.loading : labels.openNamed(label)}
-        aria-busy={loadingThumbnail || undefined}
+        title={error ? labels.loadFailed : loadingThumbnail ? labels.loading : labels.open}
+        aria-label={error ? labels.loadFailed : loadingThumbnail ? labels.loading : labels.openNamed(label)}
+        aria-busy={(!error && src === null) || undefined}
         {...contextMenuProps}
-        onClick={() => { if (src !== null) setOpen(true) }}
+        onClick={() => {
+          if (error) request()
+          else if (src !== null) setOpened({ attachment, previewUrl: preview?.url, load })
+        }}
       >
-        {src === null
+        {error
+          ? compactError
+            ? <span aria-hidden="true"><IconRefreshOutlineRegular /></span>
+            : labels.loadFailed
+          : src === null
           ? (
             <span className={css.loading} aria-hidden={loadingThumbnail || undefined}>
               {loadingThumbnail ? <IconLoadingOutlineRegular className={css.spinner} /> : labels.loading}
@@ -152,7 +168,7 @@ export function MessageImage({ image, load, variant, labels, fileDrag, getTrigge
           : <DraggableImage fileDrag={fileDrag} src={src} alt={label} name={preview?.name ?? attachment?.name ?? 'image'}
             style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }} />}
       </button>
-      {open && src !== null && <ImageLightbox src={src} alt={label} labels={labels.lightbox} onClose={close}
+      {open && !error && src !== null && <ImageLightbox src={src} alt={label} labels={labels.lightbox} onClose={close}
         contextMenuProps={contextMenuProps} />}
     </>
   )

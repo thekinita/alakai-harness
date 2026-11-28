@@ -25,6 +25,10 @@
   --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
+.root.web:not(.collapsed) {
+  padding-block-start: 0;
+}
+
 :global([data-animating]:not([data-dragging])) .root {
   transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
@@ -215,19 +219,7 @@
   margin-top: -12px;
 }
 
-/* Logo row: 8px vertical and leading padding, with no trailing padding or
-   bottom margin. Expanded keeps the panel toggle at the
-   right edge; the rail gives every control the same base left anchor before
-   the shared entry translation is applied. macOS hiddenInset titlebar: the row
-   is marked `data-window-drag` in markup (SidebarRoot), so ui-web base.css's
-   single darwin rule carries the drag over its own box — below the top strip
-   (40–100px: the strip's 52px foot with the row's -12px tuck). The brand rides
-   that box (SidebarRoot renders the wordmark as a plain span there, so the
-   global interactive no-drag rule never subtracts it; only the local-build
-   fallbacks opt out through .copyVersion); the dedicated New
-   Session button below keeps the pointer and keyboard paths. Safe as a drag
-   source: it precedes the sidebar's overlay slots in document order, so their
-   no-drag still wins. */
+/* On macOS the brand row extends the title strip's window drag region. */
 .logoRow {
   flex: none;
   display: flex;
@@ -241,6 +233,22 @@
   overflow: hidden;
 }
 
+.web:not(.collapsed) .logoRow {
+  height: var(--alakai-frame-header-height, 48px);
+  padding-block: 0;
+}
+
+.workspaceSelector {
+  flex: none;
+  min-width: 0;
+  margin-block: 4px 8px;
+}
+
+.workspaceSelector:empty,
+.workspaceSelector:has(> [data-slot='sidebar.workspace.selector']:empty) {
+  display: none;
+}
+
 .collapsed .logoRow {
   height: 36px;
   padding: 0;
@@ -251,10 +259,6 @@
   overflow: visible;
 }
 
-/* Brand group (figma I133:7632): the full wordmark rides the text ink
-   (figma flows: the main-screen instance is black; blue is brand
-   emphasis only). A button only in behavior (New Session shortcut): the
-   pointer cursor is the sole affordance — no hover chrome on the mark. */
 .brand {
   flex: 1;
   min-width: 0;
@@ -265,13 +269,10 @@
   border: none;
   background: transparent;
   color: inherit;
-  cursor: pointer;
 }
 
-/* On macOS the brand is a window-drag surface, not a New Session button;
-   a pointer cursor would promise a click that drags the window instead. */
-:global([data-platform='darwin']) .brand {
-  cursor: default;
+button.brand {
+  cursor: pointer;
 }
 
 /* Mark and name are independent slots; the shell owns their shared baseline,
@@ -298,40 +299,18 @@
   min-width: 0;
   height: 24px;
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 24px;
   letter-spacing: 0.04em;
 }
 
 .fallbackBrandName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 17px;
   letter-spacing: 0px;
   white-space: nowrap;
-}
-
-.localBuildBrand {
-  flex: none;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  height: 24px;
-  white-space: nowrap;
-}
-
-/* Local-build fallbacks copy the version, also on macOS, where the
-   surrounding brand is a window-drag surface. */
-.copyVersion {
-  display: inline-flex;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
-
-.localBuildTitle {
-  font-size: 12px;
-  line-height: 13px;
-  letter-spacing: 0;
 }
 
 .iconButton {
@@ -370,10 +349,21 @@
   border-radius: var(--dsw-radius-md);
 }
 
-/* Rail logo swap: collapsed, the toggle rests as the whale mark (brand ink,
-   no hover circle) and hovering reveals the panel icon — the expand
-   affordance (figma sidebar-hover flow). Expanded it is a plain panel icon. */
-.collapsed .toggle .panelIcon {
+.web .toggle[aria-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Desktop rails with a brand mark reveal the expand icon on hover or focus. */
+.collapsed .toggle:has(.railMark) .panelIcon {
+  display: none;
+}
+
+.collapsed .toggle:focus-visible .panelIcon {
+  display: inline;
+}
+
+.collapsed .toggle:focus-visible .railMark {
   display: none;
 }
 
@@ -397,22 +387,6 @@
    secondary icon-button ink. */
 .collapsed .iconButton {
   color: var(--dsw-alias-label-primary);
-}
-
-.buildVersion {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 10px;
-  padding: 0 3px;
-  border-radius: 2px;
-  color: var(--dsw-alias-label-primary-inverted);
-  background: var(--dsw-alias-label-primary);
-  font-family: var(--ds-font-family-code);
-  font-size: 6px;
-  font-weight: 500;
-  line-height: 10px;
-  white-space: nowrap;
 }
 
 /* New Session: 38px bar, 12px radius (figma 133:7634 geometry, squared-off
@@ -793,6 +767,18 @@
 
 .footerActions {
   display: flex;
+}
+
+.footerToggle {
+  flex: none;
+  width: 100%;
+  background-clip: padding-box;
+  font-size: 13px;
+  min-height: 36px;
+}
+
+.footerToggle > svg {
+  flex: none;
 }
 
 .collapsed .footArea {

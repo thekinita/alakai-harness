@@ -47,6 +47,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@alakai-harness/alakai-client-locale": "workspace:*",
     "@alakai-harness/alakai-client-test-runtime": "workspace:*",
+    "@alakai-harness/alakai-client-ui-primitives": "workspace:*",
     "@alakai-harness/alakai-client-ui-renderer": "workspace:*",
     "@alakai-harness/alakai-client-ui-settings": "workspace:*",
     "@alakai-harness/alakai-client-ui-slots": "workspace:*",

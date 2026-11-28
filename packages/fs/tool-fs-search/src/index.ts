@@ -29,6 +29,7 @@
 import type {} from '@alakai-harness/alakai-working-directory'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import type { ToolDefinition } from '@alakai-harness/alakai-tools'
 import { MAX_TIMER_DELAY_MS } from '@alakai-harness/alakai-timeout'
 import { GLOB_MAX_RESULTS, applyGlobTool } from './glob.ts'
 import { GREP_MAX_LINE_BYTES, GREP_MAX_MATCHES, applyGrepTool } from './grep.ts'
@@ -128,7 +129,19 @@ function assertPositiveInteger(name: string, value: number): void {
 // oxlint-disable-next-line typescript/require-await -- async keeps a load-time config rejection a rejection, not a synchronous throw
 export async function apply(ctx: Context, config: Config): Promise<void> {
   // schemastery (Config) has already filled every defaulted field.
-  const resolved = config as ResolvedConfig
+  registerSearchTools(ctx, config as ResolvedConfig)
+}
+
+/**
+ * Register the discovery tools for an Agent with a bound Session filesystem.
+ * @param ctx - exact Agent scope that owns the tool definitions.
+ * @returns the definitions to admit for this scope.
+ */
+export function registerSessionSearchTools(ctx: Context): readonly ToolDefinition[] {
+  return registerSearchTools(ctx, Config({ sampleOverCapGlobResults: false }) as ResolvedConfig, true)
+}
+
+function registerSearchTools(ctx: Context, resolved: ResolvedConfig, scopedOnly = false): readonly ToolDefinition[] {
   assertPositiveInteger('globMaxResults', resolved.globMaxResults)
   assertPositiveInteger('grepMaxMatches', resolved.grepMaxMatches)
   assertPositiveInteger('grepMaxLineBytes', resolved.grepMaxLineBytes)
@@ -140,7 +153,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }
   assertPositiveInteger('stderrMaxBytes', resolved.stderrMaxBytes)
   assertPositiveInteger('timeoutMs', resolved.timeoutMs)
-  applyGlobTool(ctx, {
+  const glob = applyGlobTool(ctx, {
     sampleOverCapGlobResults: resolved.sampleOverCapGlobResults,
     maxResults: resolved.globMaxResults,
     maxMetaBytes: resolved.searchMetaMaxBytes,
@@ -148,8 +161,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     graceMs: resolved.graceMs,
     stderrMaxBytes: resolved.stderrMaxBytes,
     timeoutMs: resolved.timeoutMs,
-  })
-  applyGrepTool(ctx, {
+  }, scopedOnly)
+  const grep = applyGrepTool(ctx, {
     maxMatches: resolved.grepMaxMatches,
     maxLineBytes: resolved.grepMaxLineBytes,
     maxMetaBytes: resolved.searchMetaMaxBytes,
@@ -157,5 +170,6 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     graceMs: resolved.graceMs,
     stderrMaxBytes: resolved.stderrMaxBytes,
     timeoutMs: resolved.timeoutMs,
-  })
+  }, scopedOnly)
+  return [glob, grep]
 }

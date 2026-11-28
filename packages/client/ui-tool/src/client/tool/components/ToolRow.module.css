@@ -307,6 +307,11 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.commandInput {
+  --dsl-command-whitespace: pre-wrap;
+  color: var(--dsw-alias-label-secondary);
+}
+
 /* A failed call's OUT text shares the collapsed summary's error color. */
 .ioText[data-error] {
   color: var(--dsw-alias-state-error-primary);

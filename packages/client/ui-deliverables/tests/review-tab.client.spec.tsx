@@ -392,6 +392,16 @@ describe('ReviewTab', () => {
     expect(view.container.querySelector('[data-diff-truncated]')?.textContent).toBe(makeTranslate(ru)('diff.truncated', { count: MAX_RENDERED_LINES }))
   })
 
+  it('explains an empty retained summary without offering inactive file controls', () => {
+    const summaries = new ChangesSummaryStore()
+    summaries.state.set({ [SUMMARY_URL]: { ...summary, files: [], total: 0, added: 0, deleted: 0 } })
+    const { view, injected } = mount({ summaries })
+    expect(view.getByText(en['review.empty'])).toBeTruthy()
+    expect(view.queryByRole('button', { name: en['review.splitAria'] })).toBeNull()
+    expect(view.queryByRole('button', { name: en['review.selectFile'] })).toBeNull()
+    expect(injected.loadChangesDiff).not.toHaveBeenCalled()
+  })
+
   it('falls back to the first file for an index the summary does not list, and forgets its state with the tab', () => {
     const summaries = new ChangesSummaryStore()
     summaries.state.set({ [SUMMARY_URL]: summary })

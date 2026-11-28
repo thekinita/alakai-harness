@@ -115,8 +115,9 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                   disabled={crumb.current === true}
                   // mousedown, not click: the composer keeps focus, same as a row.
                   onMouseDown={(ev) => {
+                    if (ev.button !== 0) return
                     ev.preventDefault()
-                    onCrumb(group.source, index)
+                    if (headers.getSnapshot().get(group.source)?.[index] === crumb) onCrumb(group.source, index)
                   }}
                 >
                   {crumb.label}
@@ -153,6 +154,11 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                 )
                 : group.items.map((item, index) => {
                   const active = highlight !== null && highlight.source === group.source && highlight.index === index
+                  // The live group may have replaced this slot before React commits.
+                  const canPick = () => {
+                    const current = menu.getSnapshot().groups.find(candidate => candidate.source === group.source)
+                    return group.status === 'ready' && current?.status === 'ready' && current.items[index] === item
+                  }
                   return (
                     <Fragment key={optionId(group.source, index)}>
                       {item.section !== undefined && item.section !== group.items[index - 1]?.section
@@ -163,13 +169,15 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                         type="button"
                         role="option"
                         aria-selected={active}
+                        aria-disabled={group.status === 'pending' || undefined}
                         className={clsx(css.item, active && css.active)}
                         // mousedown, not click: the textarea keeps focus (combobox
                         // pattern) — preventing default stops the focus steal, and the
                         // pick runs before any blur-driven teardown.
                         onMouseDown={(ev) => {
+                          if (ev.button !== 0) return
                           ev.preventDefault()
-                          onPick(group.source, index)
+                          if (canPick()) onPick(group.source, index)
                         }}
                         // mousemove, not mouseenter: real pointer motion moves the
                         // shared highlight; keyboard scrolling rows under a resting
@@ -201,9 +209,10 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                               // mousedown so the composer keeps focus, same as the row;
                               // stopPropagation keeps the row's settling pick out of it.
                               onMouseDown={(ev) => {
+                                if (ev.button !== 0) return
                                 ev.preventDefault()
                                 ev.stopPropagation()
-                                onPick(group.source, index, 'drill')
+                                if (canPick()) onPick(group.source, index, 'drill')
                               }}
                             >
                               <IconChevronRightOutlineRegular size={12} />

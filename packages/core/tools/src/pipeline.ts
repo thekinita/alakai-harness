@@ -77,7 +77,16 @@ export class ToolExecutionPipeline {
     name: string, scope: ScopeKey | undefined, nested: boolean, toolSet: ResolvedToolSet | undefined,
   ): ToolDefinition | undefined {
     const tool = this.get(name, scope, toolSet)
-    return tool !== undefined && this.source.reject?.(name, nested) === undefined ? tool : undefined
+    return tool !== undefined && this.tools.permitsSessionTool(scope, tool, name)
+      && this.source.reject?.(name, nested) === undefined ? tool : undefined
+  }
+
+  private readonly admittedDefinitions = new WeakMap<ToolRunContext, ToolDefinition>()
+
+  private requireSessionAdmission(exec: ToolRunContext): void {
+    if (!this.tools.permitsSessionTool(exec.agent, this.admittedDefinitions.get(exec), exec.name)) {
+      throw new ToolNotFoundError(exec.name)
+    }
   }
 
   /** Context deferred by a running tool body, keyed by its scheduler-owned execution. */
@@ -121,10 +130,13 @@ export class ToolExecutionPipeline {
     const name = exec.name
     const agent = exec.agent
     const parent = exec.parent
-    const signal = exec.signal
+    const signal = this.tools.withSessionToolLifetime(agent, exec.signal)
     // Executor refusals precede extensible policy; unknown tools retain dispatch-stage handling.
-    const visible = this.get(name, agent, exec.toolSet)
-    const rejection = visible === undefined ? undefined : this.source.reject?.(name, parent !== undefined)
+    const resolved = this.get(name, agent, exec.toolSet)
+    const permitted = this.tools.permitsSessionTool(agent, resolved, name)
+    const visible = permitted ? resolved : undefined
+    const rejection = !permitted ? new ToolNotFoundError(name)
+      : visible === undefined ? undefined : this.source.reject?.(name, parent !== undefined)
     const rejected = rejection !== undefined
     const concludingExecutions = this.concludingExecutions
     const base = {
@@ -155,6 +167,7 @@ export class ToolExecutionPipeline {
         throw new TypeError('tool execution arguments must be losslessly JSON-serializable')
       }
       const execution: MutableToolRunContext = { ...base, arguments: deepFreeze(detached) }
+      if (visible !== undefined) this.admittedDefinitions.set(execution, visible)
       this.deferredContexts.set(execution, deferredContexts)
       this.contentFinalizers.set(execution, finalizerFor())
       if (!rejected) this.contentProjectors.set(execution, capturedProjector)
@@ -164,7 +177,7 @@ export class ToolExecutionPipeline {
       })
       if (rejected) {
         // Cancellation takes precedence over an executor refusal.
-        if (signal.aborted) {
+        if (exec.signal.aborted) {
           return { kind: 'final-result', exec: execution, result: toolAbortedBeforeDispatchResult() }
         }
         return {
@@ -195,15 +208,21 @@ export class ToolExecutionPipeline {
       return { kind: 'final-result', exec, result: toolAbortedBeforeDispatchResult() }
     }
     try {
+      this.requireSessionAdmission(exec)
+      const authority = this.tools.verifySessionToolAuthority(exec.agent, exec.signal)
+      if (authority !== undefined) await authority
+      this.requireSessionAdmission(exec)
       const carrier = scopeTarget(this.tools, exec.agent)
       const gate = await this.ctx.waterfall(
         carrier, 'tools/pre-execute', exec,
         () => Promise.resolve<PreToolDecision>({ kind: 'allow' }),
       )
+      this.requireSessionAdmission(exec)
       const askResolution = gate.kind === 'ask'
         ? await this.serviceAsk(exec, gate)
         : { decision: gate, approvalCancelled: false }
       const { decision } = askResolution
+      this.requireSessionAdmission(exec)
       if (this.callerCancelled(exec) && askResolution.approvalCancelled) {
         return { kind: 'post-result', exec, result: toolAbortedBeforeDispatchResult() }
       }
@@ -269,10 +288,17 @@ export class ToolExecutionPipeline {
     }
     exec.signal = signal
     try {
+      this.requireSessionAdmission(exec)
+      const authority = this.tools.verifySessionToolAuthority(exec.agent, signal)
+      if (authority !== undefined) await authority
+      this.requireSessionAdmission(exec)
       const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
       if (!tool) throw new ToolNotFoundError(exec.name)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
+      const resultAuthority = this.tools.verifySessionToolAuthority(exec.agent, signal)
+      if (resultAuthority !== undefined) await resultAuthority
+      this.requireSessionAdmission(exec)
       const result = this.createSuccessResult(exec, tool, returned)
       return isAborted(signal)
         ? toolAbortedResult(result)
@@ -294,12 +320,17 @@ export class ToolExecutionPipeline {
    */
   async dispatch(exec: ToolRunContext): Promise<ScheduledToolDispatch> {
     try {
+      this.requireSessionAdmission(exec)
+      const authority = this.tools.verifySessionToolAuthority(exec.agent, exec.signal)
+      if (authority !== undefined) await authority
+      this.requireSessionAdmission(exec)
       const mutableExec = exec as MutableToolRunContext
       const carrier = scopeTarget(this.tools, exec.agent)
       const result = await this.ctx.waterfall(
         carrier, 'tools/execute', mutableExec,
         () => this.dispatchToolBody(mutableExec),
       )
+      this.requireSessionAdmission(exec)
       const normalized = this.normalizeDispatchResult(exec, result)
       const deferredContexts = this.deferredContexts.get(exec)
       /* v8 ignore next -- dispatch only receives executions minted by this registry's prepare stage */
@@ -345,6 +376,10 @@ export class ToolExecutionPipeline {
     }
     const { result } = outcome
     try {
+      this.requireSessionAdmission(exec)
+      const authority = this.tools.verifySessionToolAuthority(exec.agent, exec.signal)
+      if (authority !== undefined) await authority
+      this.requireSessionAdmission(exec)
       const project = this.contentProjectors.get(exec)
       this.contentProjectors.delete(exec)
       const content = project?.(exec, result)
@@ -352,6 +387,8 @@ export class ToolExecutionPipeline {
         ? result
         : this.markCanonical(exec, this.materializeFinalResult({ ...result, content }))
       const postResult = await this.postExecute(exec, projected)
+      const publishAuthority = this.tools.verifySessionToolAuthority(exec.agent, exec.signal)
+      if (publishAuthority !== undefined) await publishAuthority
       return this.finish(
         exec,
         this.callerCancelled(exec) && !postResult.isError
@@ -374,13 +411,17 @@ export class ToolExecutionPipeline {
   private finish(exec: ToolRunContext, result: ToolExecutionResult): ToolExecutionResult {
     let materializedResult: ToolExecutionResult
     try {
+      this.requireSessionAdmission(exec)
       materializedResult = this.materializeFinalResult(result)
     } catch (error: unknown) {
       materializedResult = this.materializeFinalResult(toolErrorResult(error))
     }
     let finalResult: ToolExecutionResult
     try {
-      finalResult = this.materializeFinalResult(this.applyFinalContent(exec, materializedResult))
+      this.requireSessionAdmission(exec)
+      const candidate = this.applyFinalContent(exec, materializedResult)
+      this.requireSessionAdmission(exec)
+      finalResult = this.materializeFinalResult(candidate)
     } catch (error: unknown) {
       finalResult = this.materializeFinalResult(toolErrorResult(error))
     }

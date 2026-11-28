@@ -149,6 +149,7 @@ export class Session implements SessionFace {
   }>()
   /** Owns the addressed page/follow lifecycle while this Session is open. */
   private events: SessionEventStream | undefined
+  private activateWithHistory = false
 
   /**
    * Per-session projection value store (push model; see the session-projection
@@ -275,7 +276,7 @@ export class Session implements SessionFace {
         content,
         clientTimeZone,
       }, signal)
-    } else if (content.some(part => part.type === 'file')) {
+    } else if (content.some(part => part.type === 'file' || part.type === 'project-image')) {
       result = {
         ok: false,
         error: new RemoteError(
@@ -287,7 +288,7 @@ export class Session implements SessionFace {
     } else {
       // The preceding branch rejects file parts before the narrower subagent
       // wire type is used; this array is not filtered or reordered.
-      const routedContent = content as Exclude<PromptContentPart, { readonly type: 'file' }>[]
+      const routedContent = content as Extract<PromptContentPart, { readonly type: 'text' | 'image' }>[]
       const routed = await this.remote.subagents.prompt({
         requestId: requestId ?? randomUUID() as SessionRequestId,
         childSessionId: this.address.childSessionId,
@@ -403,8 +404,12 @@ export class Session implements SessionFace {
     return { ok: true, value: { matched: result.value !== undefined } }
   }
 
-  /** First open: pull the tail page (idempotent — in-flight/already-open returns the existing promise). */
-  open(): Promise<void> {
+  /** Open the shared history and keep its activation policy through later resyncs.
+   * @param activateAgent - request Agent activation in the ordinary conversation view.
+   * @returns when the initial history window settles.
+   */
+  open(activateAgent = true): Promise<void> {
+    this.setHistoryActivation(activateAgent)
     if (this.openState === 'open') return Promise.resolve()
     if (this.openPromise !== null) return this.openPromise
     const promise = this.doOpen(this.openGeneration).finally(() => {
@@ -415,8 +420,23 @@ export class Session implements SessionFace {
     return promise
   }
 
+  /**
+   * Update activation requested by live references.
+   * @param activate - whether the next history follow may activate the Agent.
+   */
+  setHistoryActivation(activate: boolean): void {
+    if (activate === this.activateWithHistory) return
+    this.activateWithHistory = activate
+    const events = this.events
+    if (events === undefined) return
+    if (!activate || this.openPromise === null) events.setActivation(activate)
+    else void this.openPromise.then(() => {
+      if (this.events === events) events.setActivation(this.activateWithHistory)
+    }, () => { /* The caller receives the same opening failure. */ })
+  }
+
   /** Prepend one Turn-aligned page: at least 50 messages and two Turn starts, capped at 500 messages. */
-  async loadOlder(): Promise<void> {
+  async loadOlder(): Promise<void | 'failed'> {
     if (this.openState !== 'open' || !this.hasMore || this.loadingOlder) return
     const events = this.events
     if (events === undefined) return
@@ -431,6 +451,7 @@ export class Session implements SessionFace {
       if (!isRemoteFailure(error)) {
         console.error('[session-controller] loadOlder failed:', error)
       }
+      return 'failed'
     } finally {
       this.loadingOlder = false
       this.notifier.markDirty()
@@ -507,7 +528,7 @@ export class Session implements SessionFace {
     this.openError = null
     this.baseSeq = SessionLogOffset(0)
     this.notifier.markDirty()
-    await this.open()
+    await this.open(this.activateWithHistory)
   }
 
   // ---- Subscription API (useSyncExternalStore direct wiring) ----
@@ -626,7 +647,7 @@ export class Session implements SessionFace {
       failed: (error) => {
         this.failEventStream(events, generation, error)
       },
-    })
+    }, this.activateWithHistory)
     this.events = events
     try {
       await events.open(HISTORY_PAGE_OPTIONS)
@@ -766,6 +787,8 @@ export class Session implements SessionFace {
     if (this.submissionSettlements.size === 0) return
     if (event.type === 'agent/inbox/spliced') {
       const { target, start, removedCount = 0, inserted, outcome } = event.data
+      // A splice may put an accepted message back at a new position without canceling its submission.
+      this.observeSubmissionInsertions(target, inserted, start, event.seq)
       for (const [requestId, settlement] of this.submissionSettlements) {
         const receipt = settlement.receipt
         if (receipt?.target !== target || receipt.index === null || receipt.seq >= event.seq) continue
@@ -777,7 +800,6 @@ export class Session implements SessionFace {
           index: removed ? null : receipt.index < start ? receipt.index : receipt.index + inserted.length - removedCount,
         }
       }
-      this.observeSubmissionInsertions(target, inserted, start, event.seq)
       // A queued echo waits for the inbox projection the queue dock renders, which can arrive after this
       // event; retiring it here would empty the dock for a frame. A claim in the same projection notification
       // still retires it through the durable user message.

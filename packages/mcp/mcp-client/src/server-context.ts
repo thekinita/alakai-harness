@@ -7,6 +7,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { McpResourceProvider } from '@alakai-harness/alakai-mcp-resources'
 import type {} from '@alakai-harness/alakai-system-prompt'
+import type {} from '@alakai-harness/alakai-tools'
 
 /** Connection-owned values used by the resource and prompt consumers. */
 export interface ServerContext {
@@ -29,12 +30,12 @@ export function registerServerContext(ctx: Context, server: string, connection: 
   ctx.inject(['mcpResources'], (inner) => {
     inner.mcpResources.register(server, connection.resources)
   })
-  ctx.inject(['systemPrompt'], (inner) => {
+  ctx.inject(['systemPrompt', 'tools'], (inner) => {
     inner.systemPrompt.section({
       name: `mcp:${server}`,
       order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),
       interpolate: false,
-      text: () => connection.instructions(),
+      text: ({ scope }) => inner.tools.hasSessionToolAdmission(scope) ? '' : connection.instructions(),
     })
   })
 }

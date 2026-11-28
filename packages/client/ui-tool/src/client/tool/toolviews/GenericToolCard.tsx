@@ -61,10 +61,9 @@ export function GenericToolCard({
       icon={VARIANT_ICONS[model.variant]}
       title={t(model.titleKey)}
       summary={model.summary}
-      // Single-file tools never expose an args body — the path link is the only
-      // args interaction. A card is not an args body: a read/write/edit row is
-      // single-file AND carries a card, so the card expands under the path link.
-      bodyRaw={singleFile || autoReview !== null ? null : model.bodyRaw}
+      // A structured card replaces the input body. If no card can interpret an
+      // older result, keep its arguments available even when its path is linked.
+      bodyRaw={autoReview !== null || singleFile && !('kind' in block) ? null : model.bodyRaw}
       output={autoReview?.output ?? model.output}
       errorSummary={autoReview?.summary ?? model.errorSummary}
       terminal={terminal}

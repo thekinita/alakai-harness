@@ -113,9 +113,10 @@ export class MessageFeedbackController implements HostObservable<MessageFeedback
 
   /**
    * Load once; a failed load stays retryable.
-   * @returns the settled load result, shared by concurrent callers.
+   * @returns the settled load result, shared by concurrent callers, or a disposal failure.
    */
   ensure(): Promise<MessageFeedbackActionResult> {
+    if (this.disposed) return Promise.resolve(DISPOSED)
     if (this.view.status === 'ready') return Promise.resolve(OK)
     return this.refresh()
   }
@@ -131,6 +132,7 @@ export class MessageFeedbackController implements HostObservable<MessageFeedback
    * @returns the settled reload result.
    */
   refresh(): Promise<MessageFeedbackActionResult> {
+    if (this.disposed) return Promise.resolve(DISPOSED)
     if (this.loadPromise !== null) return this.loadPromise
     this.publish({ status: 'loading', items: this.view.items, error: null })
     const pending = this.load()
@@ -240,7 +242,7 @@ export class MessageFeedbackController implements HostObservable<MessageFeedback
   /** Fetch the whole sidecar and publish it as the seeded view. */
   private async load(): Promise<MessageFeedbackActionResult> {
     const carried = await this.remote.list({ sessionId: this.sessionId })
-    if (this.disposed) return OK
+    if (this.disposed) return DISPOSED
     if (!carried.ok) {
       this.publish({ status: 'error', items: this.view.items, error: carried.error.message })
       return carrierFailure(carried.error)
@@ -284,12 +286,7 @@ export class MessageFeedbackController implements HostObservable<MessageFeedback
     return result
   }
 
-  /**
-   * Replace one message's entry, keeping every other entry's identity. Only a
-   * `mutate` operation reaches this, and `mutate` refuses admission once the
-   * controller is disposed, so no disposal guard belongs here; `publish` is
-   * the single place that stops notifying after listeners are dropped.
-   */
+  /** Replace one message's entry, keeping every other entry's identity. */
   private commit(messageId: MessageId, item: MessageFeedbackItem | null): void {
     const items = new Map(this.view.items)
     if (item === null) items.delete(messageId)
@@ -299,6 +296,7 @@ export class MessageFeedbackController implements HostObservable<MessageFeedback
 
   /** Replace the view and contain subscriber failures at the observable boundary. */
   private publish(view: MessageFeedbackView): void {
+    if (this.disposed) return
     this.view = Object.freeze(view)
     for (const listener of this.listeners) {
       try {

@@ -21,6 +21,7 @@ it('discloses the saved result and offers call inspection', () => {
   const view = render(<PresentRow {...props(settled, inspect)} />)
   expect(view.getByText('Delivered')).toBeTruthy()
   expect(view.getByText('report.txt')).toBeTruthy()
+  expect(view.getByTitle('report.txt')).toBeTruthy()
   expect(view.container.querySelector('[data-tool="present"] svg')).not.toBeNull()
   expect(view.container.querySelector('[data-tool="present"] [data-state]')).toBeNull()
   expect(view.queryByText('Presented report.txt (4 bytes)')).toBeNull()
@@ -54,6 +55,7 @@ it.each([
   expect(view.container.querySelector('[data-tool="present"] svg')).not.toBeNull()
   expect(view.container.querySelector('[data-tool="present"] [data-state]')).toBeNull()
   expect(view.getByText(label)).toBeTruthy()
+  expect(view.container.querySelector('[data-tool="present"]')?.getAttribute('aria-busy')).toBe(String(state === 'running'))
   expect(view.queryByText('Delivered')).toBeNull()
 })
 

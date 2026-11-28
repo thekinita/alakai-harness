@@ -23,7 +23,7 @@ Open **Plugins** in the sidebar and select **Agent loop** in the Official group 
 <a id="use-this-package"></a>
 ## Use this package
 
-The **Agent loop** card in the Official group opens the page. **Parallel tool calls** bounds the calls the loop runs at once within one step; the field renders the effective value, and once overridden carries an **Overridden** badge with **Reset to default** beside it. Nothing is written until **Save**; leaving the page drops the draft, an empty field saves as a reset, and text that is not a number blocks the save and says so under the field.
+The **Agent loop** card in the Official group opens the page. **Parallel tool calls** bounds the calls the loop runs at once within one step. The field shows the effective value and offers **Reset to default** beside an **Overridden** badge when an override is present. **Save** writes the staged change. Reopening shows the current effective value and discards unsaved edits. An empty field saves as a reset, and invalid text disables **Save** and shows a message under the field. A refused save keeps the edit in the form for correction or retry. In read-only deployments, the page shows the effective value with editing, reset, and save disabled.
 
 -----
 
@@ -33,7 +33,7 @@ The **Agent loop** card in the Official group opens the page. **Parallel tool ca
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half binds the `agent-loop` namespace through `ctx.configForms.get`, keeps the staged form in `AgentLoopCardController` over the shared `SettingsFormModel` of `ui-primitives`, and registers `AgentLoopCard` into the Plugins page's `plugins.item` slot through `ctx.configForms.whileServed`. The page's copy lives in this package's `settings.agentLoop` dictionary.
+The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half binds the `agent-loop` namespace through `ctx.configForms.get`, stages edits with the shared `SettingsFormModel`, and registers `AgentLoopCard` into the Plugins page's `plugins.item` slot through `ctx.configForms.whileServed`. The card supplies `settings.agentLoop` copy to the shared `SettingsForm` and `SettingsValueField`, which render the form actions, field help, and feedback.
 
 </details>
 

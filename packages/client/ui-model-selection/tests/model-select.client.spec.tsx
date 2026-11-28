@@ -226,7 +226,6 @@ describe('ModelSelect reasoning effort', () => {
       name: 'Выберите модель, текущую версию DeepSeek-V4-Flash, аргументацию High',
     })
     fireEvent.click(trigger)
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
     expect(screen.getAllByRole('menuitemradio').map(item => item.textContent))
       .toEqual(['Off', 'High', 'Max'])
     expect(screen.queryByText('Largest budget')).toBeNull()
@@ -243,7 +242,7 @@ describe('ModelSelect reasoning effort', () => {
     })
   })
 
-  it('offers provider default only when the adapter does not configure a model default', () => {
+  it('keeps an unadvertised provider default distinct from real discrete levels', () => {
     const directory = createSnapshotStore(state({
       groups: [{
         id: 'provider',
@@ -268,9 +267,10 @@ describe('ModelSelect reasoning effort', () => {
     fireEvent.click(screen.getByRole('button', {
       name: 'Выберите модель, текущую версию Model, аргументацию По умолчанию',
     }))
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
     expect(screen.getAllByRole('menuitemradio').map(item => item.textContent))
-      .toEqual(['По умолчанию', 'Standard'])
+      .toEqual(['Standard'])
+    expect(screen.getByText(ru['effort.defaultUnknown'])).toBeTruthy()
+    expect(screen.getByRole('menuitemradio', { name: 'Standard' }).getAttribute('aria-checked')).toBe('false')
   })
 
   it('opens model choices without exposing a saved route absent from the catalog', () => {
@@ -375,15 +375,14 @@ describe('ModelSelect reasoning effort', () => {
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('menuitem', { name: /Модель/ }))
     const rejected = screen.getByRole('menuitemradio', { name: /DeepSeek-V4-Pro/ })
-    fireEvent.mouseMove(rejected)
+    fireEvent.pointerMove(rejected, { pointerType: 'mouse' })
     fireEvent.click(rejected)
-    const toast = await screen.findByRole('alert')
+    const notice = await screen.findByRole('alert')
     expect(document.activeElement).toBe(trigger)
-    expect(toast.textContent).toBe(sessionInUse
+    expect(notice.querySelector('span')?.textContent).toBe(sessionInUse
       ? ru['error.sessionInUse']
-      : 'Не удалось выполнить операцию модели: session/model-unavailable: session already contains images.')
-    // The selection failure does not render the in-menu load strip (no Retry).
-    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull()
+      : ru['error.selection'])
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeTruthy()
     fireEvent.keyDown(trigger, { key: 'Tab' })
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }))
@@ -424,7 +423,7 @@ describe('ModelSelect reasoning effort', () => {
 
     // Leaving the pane unmounts the row; the trigger keeps the feedback.
     fireEvent.keyDown(trigger, { key: 'Escape' })
-    expect(screen.queryByRole('menuitemradio')).toBeNull()
+    expect(screen.queryByRole('menuitemradio', { name: 'DeepSeek-V4-Pro' })).toBeNull()
     expect(spinners()).toHaveLength(1)
     expect(trigger.querySelector('[data-state="ongoing"]')).not.toBeNull()
 
@@ -443,7 +442,6 @@ describe('ModelSelect reasoning effort', () => {
       resolveText={resolveText} select={select} t={t} />)
 
     fireEvent.click(screen.getByRole('button', { name: /Выберите модель|текущую/ }))
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Max/ }))
     expect(screen.getAllByRole('menuitemradio')
       .filter(row => row.querySelector('[data-state="ongoing"]') !== null)
@@ -478,7 +476,7 @@ describe('ModelSelect reasoning effort', () => {
     expect(fireEvent.mouseDown(trigger)).toBe(false)
     fireEvent.blur(trigger, { relatedTarget: menu })
     expect(screen.getByRole('menu')).toBeTruthy()
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' })
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
@@ -498,265 +496,263 @@ describe('ModelSelect reasoning effort', () => {
   })
 })
 
-describe('ModelSelect keyboard walk', () => {
+describe('ModelSelect compact effort keyboard and touch', () => {
   function mountOpen() {
     const select = vi.fn().mockResolvedValue({ ok: true, value: undefined })
-    render(<ModelSelect renderSlot={renderLabel}
-      locked={false}
-      available
-      directory={createSnapshotStore(state())}
-      load={vi.fn()} resolveText={resolveText}
-      select={select}
-      t={t}
-    />)
-    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
-    return select
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available
+      directory={createSnapshotStore(state())} load={vi.fn()} resolveText={resolveText} select={select} t={t} />)
+    const trigger = screen.getByRole('button', { name: /Выберите модель/ })
+    fireEvent.click(trigger)
+    return { select, trigger }
   }
 
-  it.each([
-    { device: 'iPhone', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1', platform: 'iPhone', maxTouchPoints: 5 },
-    { device: 'desktop-mode iPad', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15', platform: 'MacIntel', maxTouchPoints: 5 },
-  ].flatMap(device => [1, 5].map(modelCount => ({ ...device, modelCount }))))(
-    'retains menu keyboard focus on $device with $modelCount models without automatically focusing search',
-    async ({ userAgent, platform, maxTouchPoints, modelCount }) => {
-      for (const [name, value] of Object.entries({ userAgent, platform, maxTouchPoints })) {
-        const descriptor = Object.getOwnPropertyDescriptor(navigator, name)
-        Object.defineProperty(navigator, name, { configurable: true, value })
-        onTestFinished(() => {
-          if (descriptor === undefined) Reflect.deleteProperty(navigator, name)
-          else Object.defineProperty(navigator, name, descriptor)
-        })
-      }
-      vi.resetModules()
-      const detection = await import('@alakai-harness/alakai-client-ui-primitives/src/focus.ts')
-      const device = vi.spyOn(uiPrimitives, 'isMobileDevice').mockImplementation(detection.isMobileDevice)
-      onTestFinished(() => { device.mockRestore() })
-      const select = vi.fn()
-      render(<ModelSelect renderSlot={renderLabel} locked={false} available
-        directory={createSnapshotStore(state({ groups: modelGroups(modelCount) }))}
-        load={vi.fn()} resolveText={resolveText} select={select} t={t}
-      />)
-      const trigger = screen.getByRole('button', { name: /Выберите модель/ })
-      fireEvent.click(trigger)
-      expect(document.activeElement).toBe(trigger)
-
-      const modelCell = screen.getByRole('menuitem', { name: /^Модель/ })
-      const effortCell = screen.getByRole('menuitem', { name: /Усилие/ })
-      fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-      fireEvent.keyDown(modelCell, { key: 'ArrowDown' })
-      expect(document.activeElement).toBe(effortCell)
-      fireEvent.keyDown(effortCell, { key: 'Tab' })
-      const high = screen.getByRole('menuitemradio', { name: 'High' })
-      const max = screen.getByRole('menuitemradio', { name: /Max/ })
-      expect(document.activeElement).toBe(high)
-      fireEvent.keyDown(high, { key: 'ArrowDown' })
-      expect(document.activeElement).toBe(max)
-      fireEvent.keyDown(max, { key: 'Escape' })
-
-      const restoredEffortCell = screen.getByRole('menuitem', { name: /Усилие/ })
-      expect(document.activeElement).toBe(restoredEffortCell)
-      fireEvent.keyDown(restoredEffortCell, { key: 'ArrowUp' })
-      const restoredModelCell = screen.getByRole('menuitem', { name: /^Модель/ })
-      expect(document.activeElement).toBe(restoredModelCell)
-      fireEvent.keyDown(restoredModelCell, { key: 'Tab' })
-      const model = screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' })
-      expect(document.activeElement).toBe(model)
-      if (modelCount > 4) {
-        const search = screen.getByRole('searchbox')
-        expect(document.activeElement).not.toBe(search)
-        fireEvent.keyDown(model, { key: 'ArrowDown' })
-        expect(document.activeElement).toBe(search)
-      } else {
-        expect(screen.queryByRole('searchbox')).toBeNull()
-      }
-      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-      expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: /^Модель/ }))
-      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-      expect(screen.queryByRole('menu')).toBeNull()
-      await waitFor(() => { expect(document.activeElement).toBe(trigger) })
-      expect(select).not.toHaveBeenCalled()
-    },
-  )
-
-  it.each(['model', 'effort'])('prevents button mousedown defaults in the %s pane without selecting it', (pane) => {
-    const select = mountOpen()
-    const cell = screen.getByRole('menuitem', { name: pane === 'model' ? /^Модель/ : /Усилие/ })
-    expect(fireEvent.mouseDown(cell.firstElementChild!)).toBe(false)
-    fireEvent.click(cell)
-    const rows = screen.getAllByRole('menuitemradio')
-    const focused = document.activeElement
-    expect(fireEvent.mouseDown(rows[0]!.firstElementChild!)).toBe(false)
-    fireEvent.mouseUp(screen.getByRole('menu'))
+  it('opens effort directly with one surface and returns from model choices using Back', async () => {
+    const { trigger, select } = mountOpen()
+    const surface = screen.getByRole('menu', { name: ru['menu.aria'] })
+    expect(screen.getAllByRole('menuitemradio').map(item => item.textContent)).toEqual(['Off', 'High', 'Max'])
+    expect(screen.getByRole('group', { name: ru['menu.effort'] }).getAttribute('aria-describedby')).toBeTruthy()
+    expect(screen.getByRole('menuitemradio', { name: 'High' }).getAttribute('aria-checked')).toBe('true')
+    await expect(`${JSON.stringify({
+      trigger: trigger.getAttribute('aria-label'),
+      surface: surface.getAttribute('aria-label'),
+      levels: screen.getAllByRole('menuitemradio').map(item => ({ name: item.textContent, checked: item.getAttribute('aria-checked') })),
+      reset: screen.getByRole('menuitem', { name: ru['effort.reset'] }).getAttribute('aria-label'),
+      content: surface.textContent,
+    }, null, 2)}\n`).toMatchFileSnapshot('./expected/compact-effort.txt')
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.querySelectorAll('svg')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Модель/ }))
+    expect(screen.getByRole('group', { name: ru['menu.aria'] })).toBe(surface)
+    expect(screen.queryByRole('group', { name: ru['menu.effort'] })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: ru['menu.back'] }))
+    const model = screen.getByRole('menuitem', { name: /^Модель/ })
+    expect(document.activeElement).toBe(model)
+    expect(screen.getByRole('menu', { name: ru['menu.aria'] })).toBe(surface)
     expect(select).not.toHaveBeenCalled()
-    fireEvent.keyDown(focused!, { key: 'Escape' })
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: pane === 'model' ? /^Модель/ : /Усилие/ }))
   })
 
-  it('↑↓ walk the rows of the shown pane, wrapping, and stay open', () => {
-    mountOpen()
-    // The trigger holds focus while the menu opens: the first forward step
-    // enters at the first cell instead of skipping it. false = preventDefault ran.
-    const cells = screen.getAllByRole('menuitem')
-    expect(fireEvent.keyDown(cells[0]!, { key: 'ArrowDown' })).toBe(false)
-    expect(document.activeElement).toBe(cells[0])
-
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    expect(rows.map(row => row.textContent)).toEqual(['Off', 'High', 'Max'])
-    // The pane opens on its checked row, so walking starts from High.
-    fireEvent.keyDown(rows[1]!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(rows[2])
-    fireEvent.keyDown(rows[2]!, { key: 'ArrowDown' }) // wraps to the top
-    expect(document.activeElement).toBe(rows[0])
-    fireEvent.keyDown(rows[0]!, { key: 'ArrowUp' }) // wraps to the bottom
-    expect(document.activeElement).toBe(rows[2])
-    expect(screen.getByRole('menu')).toBeTruthy()
-  })
-
-  it('Tab settles the focused row like Enter and closes the menu', async () => {
-    const select = mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    fireEvent.keyDown(rows[1]!, { key: 'ArrowDown' }) // High → Max
-    expect(fireEvent.keyDown(rows[2]!, { key: 'Tab' })).toBe(false)
-    expect(select).toHaveBeenCalledWith({
-      provider: 'deepseek-official', model: 'deepseek-v4-flash', reasoningEffort: 'max',
-    })
+  it('moves through actual effort levels with left/right and Home/End without writing until activation', async () => {
+    const { select } = mountOpen()
+    const [off, high, max] = screen.getAllByRole('menuitemradio')
+    act(() => { high!.focus() })
+    fireEvent.keyDown(high!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(max)
+    fireEvent.keyDown(max!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(off)
+    fireEvent.keyDown(off!, { key: 'End' })
+    expect(document.activeElement).toBe(max)
+    fireEvent.keyDown(max!, { key: 'Home' })
+    expect(document.activeElement).toBe(off)
+    fireEvent.keyDown(off!, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(max)
+    expect(select).not.toHaveBeenCalled()
+    expect(fireEvent.keyDown(max!, { key: 'Tab' })).toBe(false)
+    expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash', reasoningEffort: 'max' })
     await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
   })
 
-  it('Shift+Tab leaves a drilled pane and then closes, like Escape', () => {
-    mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    expect(fireEvent.keyDown(rows[0]!, { key: 'Tab', shiftKey: true })).toBe(false)
-    // Back on the drilled cell, then closed on the second press.
-    const cells = screen.getAllByRole('menuitem')
-    expect(document.activeElement).toBe(cells[1])
-    expect(screen.getByRole('menu')).toBeTruthy()
-    fireEvent.keyDown(cells[1]!, { key: 'Tab', shiftKey: true })
+  it.each(['Escape', 'Tab'])('closes effort with %s and restores trigger focus', async (key) => {
+    const { trigger, select } = mountOpen()
+    const high = screen.getByRole('menuitemradio', { name: 'High' })
+    fireEvent.keyDown(high, { key, shiftKey: key === 'Tab' })
     expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('Tab with the keyboard still on the trigger enters the menu at the value in use', () => {
-    render(<ModelSelect renderSlot={renderLabel}
-      locked={false}
-      available
-      directory={createSnapshotStore(state())}
-      load={vi.fn()} resolveText={resolveText}
-      select={vi.fn().mockResolvedValue({ ok: true, value: undefined })}
-      t={t}
-    />)
-    const trigger = screen.getByRole('button', { name: /Выберите модель/ })
-    fireEvent.click(trigger)
-    expect(fireEvent.keyDown(trigger, { key: 'Tab' })).toBe(false)
-    // The root pane's first cell carries the current selection.
-    const cells = screen.getAllByRole('menuitem')
-    expect(document.activeElement).toBe(cells[0])
-    expect(screen.getByRole('menu')).toBeTruthy()
-  })
-
-  it('a backward step from outside the list enters at the last row, and a closed menu leaves Tab native', () => {
-    mountOpen()
-    const [modelRow, effortRow] = screen.getAllByRole('menuitem')
-    expect(fireEvent.keyDown(modelRow!, { key: 'ArrowUp' })).toBe(false)
-    expect(document.activeElement).toBe(effortRow)
-    const trigger = screen.getByRole('button', { name: /Выберите модель/ })
-    fireEvent.keyDown(trigger, { key: 'Escape' })
-    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+    expect(select).not.toHaveBeenCalled()
     expect(fireEvent.keyDown(trigger, { key: 'Tab' })).toBe(true)
   })
 
-  it('hands a drilled pane the focus its unmounted cell left behind, on the value in use', () => {
-    mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    // The fixture's model defaults to the High effort: the checked row is where
-    // the keyboard lands, not the top of the list.
-    expect(rows[1]!.getAttribute('aria-checked')).toBe('true')
-    expect(document.activeElement).toBe(rows[1])
-    // The walk continues from there.
-    fireEvent.keyDown(rows[1]!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(rows[2])
+  it('Tab enters the compact panel on its confirmed effort', () => {
+    const { trigger } = mountOpen()
+    fireEvent.keyDown(trigger, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'High' }))
   })
 
-  it('keeps the card navigable when a pane has no rows, and leaves a retry its Tab', () => {
-    const load = vi.fn()
-    const directory = createSnapshotStore<ModelDirectoryState>(state({
-      groups: [], failures: [], status: 'error', error: 'catalog down',
-    }))
-    render(<ModelSelect renderSlot={renderLabel}
-      locked={false}
-      available
-      directory={directory}
-      load={load} resolveText={resolveText}
-      select={vi.fn().mockResolvedValue({ ok: true, value: undefined })}
-      t={t}
-    />)
+  it('keeps mousedown cancellable and chooses an effort only on the completed touch click', async () => {
+    const { select, trigger } = mountOpen()
+    const max = screen.getByRole('menuitemradio', { name: 'Max' })
+    expect(fireEvent.mouseDown(max.firstElementChild!)).toBe(false)
+    fireEvent.pointerDown(max, { pointerType: 'touch' })
+    fireEvent.pointerCancel(max, { pointerType: 'touch' })
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.pointerDown(max, { pointerType: 'touch' })
+    fireEvent.pointerUp(max, { pointerType: 'touch' })
+    fireEvent.click(max)
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+    expect(select).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([1, 5])('opens %i-model choices without invoking a mobile keyboard and returns focus with Back', (count) => {
+    const mobile = vi.spyOn(uiPrimitives, 'isMobileDevice').mockReturnValue(true)
+    onTestFinished(() => { mobile.mockRestore() })
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available
+      directory={createSnapshotStore(state({ groups: modelGroups(count) }))}
+      load={vi.fn()} resolveText={resolveText} select={vi.fn()} t={t} />)
     const trigger = screen.getByRole('button', { name: /Выберите модель/ })
     fireEvent.click(trigger)
-    expect(screen.queryByRole('searchbox')).toBeNull()
     expect(document.activeElement).toBe(trigger)
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Модель/ }))
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: /^Модель/ }))
+  })
 
+  it('keeps a failed empty catalog navigable and retries its load', () => {
+    const load = vi.fn()
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available
+      directory={createSnapshotStore(state({ groups: [], status: 'error', error: 'catalog down' }))}
+      load={load} resolveText={resolveText} select={vi.fn()} t={t} />)
+    const trigger = screen.getByRole('button', { name: /Выберите модель/ })
+    fireEvent.click(trigger)
     const retry = screen.getByRole('button', { name: 'Повторить' })
     expect(fireEvent.mouseDown(retry)).toBe(false)
     fireEvent.click(retry)
     expect(load).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('group', { name: 'Модель и рассуждения' })).toBeTruthy()
-    retry.focus()
-    // A control that is not a row keeps the browser's traversal.
+    act(() => { retry.focus() })
     expect(fireEvent.keyDown(retry, { key: 'Tab' })).toBe(true)
     fireEvent.keyDown(retry, { key: 'Escape' })
-    expect(screen.queryByRole('group', { name: 'Модель и рассуждения' })).toBeNull()
+    expect(screen.queryByRole('group', { name: ru['menu.aria'] })).toBeNull()
   })
+})
 
-  it('focuses the checked model in a small catalog', () => {
-    mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /^Модель/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    expect(rows[0]!.getAttribute('aria-checked')).toBe('true')
-    expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(document.activeElement).toBe(rows[0])
-  })
+describe('ModelSelect explicit effort reset', () => {
+  type SelectionResult = Awaited<ReturnType<ComponentProps<typeof ModelSelect>['select']>>
+  const resetName = ru['effort.reset']
 
-  it('Escape returns to the root pane with the keyboard on the cell that drilled in', () => {
-    mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /Усилие/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    fireEvent.keyDown(rows[0]!, { key: 'Escape' })
-    // The root pane is back with its two cells.
-    const cells = screen.getAllByRole('menuitem')
-    // Back on the drilled cell, so the next keystroke still reaches the menu.
-    expect(document.activeElement).toBe(cells[1])
-    expect(screen.getByRole('menu')).toBeTruthy()
-    // A second Escape closes back to the trigger.
-    fireEvent.keyDown(cells[1]!, { key: 'Escape' })
-    expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('Escape from the model list lands back on the model cell', () => {
-    mountOpen()
-    fireEvent.click(screen.getByRole('menuitem', { name: /^Модель/ }))
-    fireEvent.keyDown(screen.getAllByRole('menuitemradio')[0]!, { key: 'Escape' })
-    const cells = screen.getAllByRole('menuitem')
-    expect(document.activeElement).toBe(cells[0])
-  })
-
-  it('focuses the first row when no model is checked in a small catalog', () => {
-    // The session runs a model the catalog no longer lists: no row is checked.
-    render(<ModelSelect renderSlot={renderLabel}
-      locked={false}
-      available
-      directory={createSnapshotStore(state({ current: { provider: 'gone', model: 'gone' } }))}
-      load={vi.fn()} resolveText={resolveText}
-      select={vi.fn().mockResolvedValue({ ok: true, value: undefined })}
-      t={t}
-    />)
+  it.each(['high', 'max'])('clears the persisted %s override, rereads it and reopens on the actual model default', async (effort) => {
+    let persisted: ModelSelection = { ...state().current!, reasoningEffort: effort }
+    const directory = createSnapshotStore(state({ current: persisted }))
+    const select = vi.fn(async (selection: ModelSelection) => {
+      persisted = { ...selection }
+      directory.set(state({ current: persisted }))
+      return { ok: true as const, value: undefined }
+    })
+    const props = { renderSlot: renderLabel, locked: false, available: true, load: vi.fn(), resolveText, select, t }
+    const view = render(<><textarea aria-label="Draft" defaultValue="Keep this draft" />
+      <ModelSelect {...props} directory={directory} /></>)
     fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
-    const rows = screen.getAllByRole('menuitemradio')
-    expect(rows.every(row => row.getAttribute('aria-checked') === 'false')).toBe(true)
-    expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(document.activeElement).toBe(rows[0])
+    const reset = screen.getByRole('menuitem', { name: resetName })
+    expect(reset.hasAttribute('disabled')).toBe(false)
+    act(() => { reset.focus() })
+    fireEvent.keyDown(reset, { key: 'Tab' })
+    await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash' })
+    expect(persisted).not.toHaveProperty('reasoningEffort')
+    expect((screen.getByRole('textbox', { name: 'Draft' }) as HTMLTextAreaElement).value).toBe('Keep this draft')
+    view.unmount()
+
+    const reread = createSnapshotStore(state({ current: { ...persisted } }))
+    render(<ModelSelect {...props} directory={reread} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    expect(screen.getByRole('menuitemradio', { name: 'High' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('menuitem', { name: resetName }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('По умолчанию: High')).toBeTruthy()
+  })
+
+  it('clears an override without inventing a provider default level', async () => {
+    const groups = [{ id: 'provider', name: 'Provider', models: [{ id: 'model', name: 'Model',
+      reasoning: { efforts: [{ id: 'standard', name: 'Standard' }] } }] }]
+    const directory = createSnapshotStore(state({ groups,
+      current: { provider: 'provider', model: 'model', reasoningEffort: 'standard' } }))
+    const select = vi.fn(async (selection: ModelSelection) => {
+      directory.set(state({ groups, current: selection }))
+      return { ok: true as const, value: undefined }
+    })
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory}
+      load={vi.fn()} resolveText={resolveText} select={select} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: resetName }))
+    await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
+    expect(directory.getSnapshot().current).toEqual({ provider: 'provider', model: 'model' })
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(1)
+    expect(screen.getByRole('menuitemradio', { name: 'Standard' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText(ru['effort.defaultUnknown'])).toBeTruthy()
+  })
+
+  it('locks all writes while reset is pending, preserves confirmation on failure, and retries the same reset', async () => {
+    const previous = { ...state().current!, reasoningEffort: 'high' }
+    const directory = createSnapshotStore(state({ current: previous }))
+    const reset = Promise.withResolvers<SelectionResult>()
+    const select = vi.fn<(selection: ModelSelection) => Promise<SelectionResult>>()
+      .mockReturnValueOnce(reset.promise)
+      .mockImplementationOnce(async selection => {
+        directory.set(state({ current: selection }))
+        return { ok: true, value: undefined }
+      })
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory}
+      load={vi.fn()} resolveText={resolveText} select={select} t={t} />)
+    const trigger = screen.getByRole('button', { name: /Выберите модель/ })
+    fireEvent.click(trigger)
+    const action = screen.getByRole('menuitem', { name: resetName })
+    fireEvent.pointerDown(action, { pointerType: 'touch' })
+    fireEvent.pointerUp(action, { pointerType: 'touch' })
+    fireEvent.click(action)
+    fireEvent.click(action)
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Max' }))
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(action.hasAttribute('disabled')).toBe(true)
+    expect(trigger.getAttribute('aria-busy')).toBe('true')
+    expect(directory.getSnapshot().current).toEqual(previous)
+    expect(screen.getByRole('menuitemradio', { name: 'High' }).getAttribute('aria-checked')).toBe('true')
+    await act(async () => { reset.resolve({ ok: false,
+      error: new RemoteError('session/model-unavailable', 'Model unavailable', { provider: previous.provider, model: previous.model }) }) })
+    expect(screen.getByRole('alert').textContent).toContain(ru['error.selection'])
+    expect(directory.getSnapshot().current).toEqual(previous)
+    fireEvent.click(trigger)
+    fireEvent.click(trigger)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+    await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
+    expect(select).toHaveBeenCalledTimes(2)
+    expect(select.mock.calls[1]?.[0]).toEqual({ provider: previous.provider, model: previous.model })
+    expect(directory.getSnapshot().current).not.toHaveProperty('reasoningEffort')
+  })
+
+  it.each(['model', 'session'])('discards a late reset failure after changing the %s', async (change) => {
+    const previous = { ...state().current!, reasoningEffort: 'max' }
+    const directory = createSnapshotStore(state({ current: previous, groups: modelGroups(2) }))
+    const deferred = Promise.withResolvers<SelectionResult>()
+    const select = vi.fn().mockReturnValue(deferred.promise)
+    const props = { renderSlot: renderLabel, locked: false, available: true, load: vi.fn(), resolveText, select, t }
+    const view = render(<ModelSelect {...props} directory={directory} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: resetName }))
+    const next = state({ current: { provider: 'deepseek-official', model: 'model-2' }, groups: modelGroups(2) })
+    if (change === 'model') act(() => { directory.set(next) })
+    else view.rerender(<ModelSelect {...props} directory={createSnapshotStore(next)} />)
+    await act(async () => { deferred.resolve({ ok: false,
+      error: new RemoteError('session/model-unavailable', 'Stale failure', { provider: previous.provider, model: previous.model }) }) })
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Выберите модель/ }).textContent).toBe('Model 2')
+    expect(select).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a late successful reset from closing or focusing a replacement Session panel', async () => {
+    const deferred = Promise.withResolvers<SelectionResult>()
+    const select = vi.fn().mockReturnValue(deferred.promise)
+    const props = { renderSlot: renderLabel, locked: false, available: true, load: vi.fn(), resolveText, select, t }
+    const view = render(<ModelSelect {...props} directory={createSnapshotStore(state({ current: { ...state().current!, reasoningEffort: 'max' } }))} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: resetName }))
+    view.rerender(<ModelSelect {...props} directory={createSnapshotStore(state())} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    const max = screen.getByRole('menuitemradio', { name: 'Max' })
+    act(() => { max.focus() })
+    await act(async () => { deferred.resolve({ ok: true, value: undefined }) })
+    expect(screen.getByRole('menu', { name: ru['menu.aria'] })).toBeTruthy()
+    expect(document.activeElement).toBe(max)
+  })
+
+  it('contains transport rejection and exposes an unconfirmed-write report', async () => {
+    const directory = createSnapshotStore(state({ current: { ...state().current!, reasoningEffort: 'max' } }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory}
+      load={vi.fn()} resolveText={resolveText} select={vi.fn().mockRejectedValue(new Error('Disconnected'))} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: resetName }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain(ru['error.selectionUnknown']) })
+    expect(directory.getSnapshot().current?.reasoningEffort).toBe('max')
   })
 })
 
@@ -866,7 +862,7 @@ describe('ModelSelect catalog size', () => {
     fireEvent.click(screen.getByRole('button', { name: /Выберите модель/ }))
     fireEvent.click(screen.getByRole('menuitem', { name: /^Модель/ }))
     const row = screen.getByRole('menuitemradio', { name: 'Model 3' })
-    fireEvent.mouseMove(row)
+    fireEvent.pointerMove(row, { pointerType: 'mouse' })
     expect(document.activeElement).toBe(row)
     expect(row.hasAttribute('data-highlighted')).toBe(true)
     expect(fireEvent.keyDown(row, { key: 'Tab' })).toBe(false)
@@ -989,7 +985,7 @@ describe('ModelSelect search', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Очистить поиск' }))
     const restored = screen.getAllByRole('menuitemradio')
     expect(search.getAttribute('aria-activedescendant')).toBe(restored[0]!.id)
-    fireEvent.mouseMove(restored[4]!)
+    fireEvent.pointerMove(restored[4]!, { pointerType: 'mouse' })
     expect(search.getAttribute('aria-activedescendant')).toBe(restored[4]!.id)
     expect(document.activeElement).toBe(search)
     fireEvent.keyDown(search, { key })

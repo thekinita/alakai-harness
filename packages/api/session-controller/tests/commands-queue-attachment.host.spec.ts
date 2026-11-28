@@ -128,6 +128,30 @@ async function expectFailure(operation: Promise<unknown>, code: string): Promise
 }
 
 describe('Session queue commands', () => {
+  it('moves only a queued item with a live anchor from the same pending turn queue', async () => {
+    const { ctx, controller, agent, inbox } = await commandHarness()
+    try {
+      const first = createUserMessage({ content: [{ type: 'text', text: 'first' }], source: { kind: 'user' } })
+      const second = createUserMessage({ content: [{ type: 'text', text: 'second' }], source: { kind: 'user' } })
+      const nextStep = createUserMessage({ content: [{ type: 'text', text: 'step' }], source: { kind: 'user' } })
+      inbox.append('next-turn', first)
+      inbox.append('next-turn', second)
+      inbox.append('next-step', nextStep)
+      const moveUp = { kind: 'reorder', anchorId: first.id, position: 'before' } as const
+      const move = { sessionId: agent.id, itemId: second.id, action: moveUp }
+      await expect(controller.updateQueue(move)).resolves.toEqual({ accepted: true })
+      await expect(controller.updateQueue(move)).resolves.toEqual({ accepted: true })
+      await expect(controller.updateQueue({ ...move, itemId: nextStep.id }))
+        .rejects.toMatchObject({ code: 'session/queue-reorder-unavailable' })
+      expect(inbox.nextTurn).toEqual([second, first])
+      expect(inbox.nextStep).toEqual([nextStep])
+
+      inbox.remove(first.id)
+      await expect(controller.updateQueue(move)).rejects.toMatchObject({ code: 'session/queue-reorder-unavailable' })
+      expect(inbox.nextTurn).toEqual([second])
+    } finally { await ctx.fiber.dispose() }
+  })
+
   it('edits a blockquote into ordinary text without changing prompt correlation', async () => {
     const { ctx, controller, agent, inbox } = await commandHarness()
     try {
@@ -324,7 +348,7 @@ describe('Session queue commands', () => {
   })
 })
 
-describe('Session attachment reads', () => {
+describe('ordinary Session attachment reads', () => {
   it.each(['commands-session', 'other-session', 'missing-session'])('reads a supplied reference without looking up history for %s', async (id) => {
     const { ctx, controller, agent, resolveAgent } = await commandHarness()
     const ref: ImageAttachmentRef = {
@@ -341,9 +365,10 @@ describe('Session attachment reads', () => {
     const snapshot = vi.spyOn(agent.session, 'snapshotEvents').mockImplementation(failHistory)
     const observe = vi.spyOn(ctx.sessionQuery, 'observeSession').mockImplementation(failHistory)
     try {
-      await expect(controller.attachment({ sessionId: SessionId(id), attachment: ref }))
+      const signal = new AbortController().signal
+      await expect(controller.attachment({ sessionId: SessionId(id), attachment: ref }, signal))
         .resolves.toEqual({ attachment: ref, data: 'AQI=' })
-      expect(readImage).toHaveBeenCalledExactlyOnceWith(ref)
+      expect(readImage).toHaveBeenCalledExactlyOnceWith(ref, signal)
       expect(get).not.toHaveBeenCalled()
       expect(snapshot).not.toHaveBeenCalled()
       expect(observe).not.toHaveBeenCalled()
@@ -359,10 +384,9 @@ describe('Session attachment reads', () => {
   it.each([
     'INVALID_ATTACHMENT_REF', 'ATTACHMENT_NOT_FOUND', 'ATTACHMENT_CORRUPT', 'ATTACHMENT_READ_FAILED',
   ] as const)('returns %s as an explicit attachment failure', async (reason) => {
-    const ctx = new Context()
+    const { ctx, controller } = await commandHarness()
     const readImage = vi.fn(() => Promise.reject(new AttachmentError('Stored image is unavailable.', reason)))
     ctx.provide('attachments', { readImage } as never)
-    const controller = new SessionCommandController(ctx, new ApiSessionAgentController(ctx), '/workspace')
     try {
       await expect(controller.attachment({
         sessionId: SessionId('unopened'),
@@ -375,9 +399,8 @@ describe('Session attachment reads', () => {
   })
 
   it('contains unexpected backend failures without exposing internal details', async () => {
-    const ctx = new Context()
+    const { ctx, controller } = await commandHarness()
     ctx.provide('attachments', { readImage: () => Promise.reject(new Error('/private/storage failed')) } as never)
-    const controller = new SessionCommandController(ctx, new ApiSessionAgentController(ctx), '/workspace')
     try {
       await expect(controller.attachment({
         sessionId: SessionId('unopened'),

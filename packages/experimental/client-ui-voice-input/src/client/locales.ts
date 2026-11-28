@@ -83,6 +83,7 @@ export const en = {
 
   cloudReady: 'Cloud speech recognition is ready.',
   discard: 'Discard transcript',
+  transcriptPreview: 'Recognized text',
   transcribingShort: 'Transcribing…', wakingShort: 'Waking…',
   provider: 'Recognition service', language: 'Recognition language',
   inputDevice: 'Input device',
@@ -191,6 +192,7 @@ export const ru = {
 
   cloudReady: 'Облачное распознавание речи готово.',
   discard: 'Удалить расшифровку',
+  transcriptPreview: 'Распознанный текст',
   transcribingShort: 'Расшифровка…', wakingShort: 'Пробуждение…',
   provider: 'Служба распознавания', language: 'Язык распознавания',
   inputDevice: 'Устройство ввода',
@@ -202,7 +204,7 @@ export const ru = {
   deviceUnavailable: 'Недоступно',
   deviceMissing: 'Микрофон недоступен. Выберите другое устройство ввода.',
   auto: 'Обнаруживать автоматически', zh: 'китайский', en: 'английский', yue: 'Кантонский диалект', ja: 'японский', es: 'испанский', fr: 'французский', de: 'немецкий', ru: 'русский', pt: 'португальский', ko: 'корейский',
-  start: 'Начать запись', stop: 'Остановись и перепиши', cancel: 'Отмена', insert: 'Вставить текст',
+  start: 'Начать запись', stop: 'Остановить и распознать', cancel: 'Отмена', insert: 'Вставить текст',
   loading: 'Загрузка служб распознавания…', requesting: 'Разрешите доступ к микрофону, чтобы продолжить…', recording: 'Запись…',
   interrupted: 'Запись была прервана. Пожалуйста, попробуйте еще раз.',
   local: 'Звук распознается на машине под управлением ALAKAI. Если модели необходимо загрузить, этот компьютер должен иметь доступ к выбранному источнику и его файловым службам. При необходимости настройте прокси-сервер на этом компьютере.',

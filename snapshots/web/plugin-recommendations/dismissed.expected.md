@@ -1,6 +1,6 @@
 - region "Voice input":
   - text: Recommended plugin Official
-  - 'button "View details: Voice input"':
-    - strong: Voice input
-    - text: Transcribe recordings locally with SenseVoice; first use requires installing dependencies.
+  - strong: Voice input
+  - paragraph: Transcribe recordings locally with SenseVoice; first use requires installing dependencies.
+  - 'button "View details: Voice input"': View details
   - status: Dismissed

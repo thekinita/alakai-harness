@@ -27,7 +27,9 @@ Mount this plugin alongside `ui-workspace` and the host backend [`alakai-host-di
 
 ### Navigating and creating
 
-Step through folders, edit the path directly, or filter the last pane by prefix; a Host-flagged hidden entry stays hidden until the footer toggle reveals it. **New folder** opens a nested create dialog targeting the selected folder and selects what it creates; **Open** adopts the selected folder, falling back to the listed level. Confirming a directory is the picked path; dismissing the dialog is the cancellation.
+Step through folders, edit the path directly, or filter the last pane by prefix; a Host-flagged hidden entry stays hidden until the footer toggle reveals it. Descending from the right column keeps keyboard focus on the selected folder in the next level. **New folder** opens a nested create dialog targeting the selected folder and selects what it creates; **Open** adopts the selected folder, falling back to the listed level. Confirming a directory is the picked path; dismissing the dialog is the cancellation.
+
+If a folder is created but refreshing its parent fails, **Retry** refreshes the listing and selects the created folder without creating it again. Navigating elsewhere withdraws that retry.
 
 -----
 

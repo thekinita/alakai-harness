@@ -287,6 +287,30 @@ describe('BrowserAuth', () => {
     }
   })
 
+  it('keeps one Session query after browser token exchange and removes the other parameters', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    const launch = new URL(auth.authenticatedUrl('http://127.0.0.1:3080'))
+    launch.searchParams.append('session', 'fixture/session')
+    launch.searchParams.append('other', 'discard')
+    const result = response()
+    expect(auth.authorizeIndex(request(launch.href), result.value)).toBe(false)
+    expect(result.state.status).toBe(303)
+    expect(result.state.headers?.['location']).toBe('./?session=fixture%2Fsession')
+  })
+
+  it('serves a localized browser denial without including request parameters', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    const result = response()
+    expect(auth.authorizeIndex({
+      method: 'GET', url: '/?token=invalid-synthetic-token',
+      headers: new Headers({ host: 'localhost', accept: 'text/html', 'accept-language': 'ru-RU,en;q=0.8' }),
+    }, result.value)).toBe(false)
+    expect(result.state.status).toBe(401)
+    expect(result.state.headers?.['content-type']).toBe('text/html; charset=utf-8')
+    expect(result.state.body).toContain('<main><h1>Требуется доступ</h1>')
+    expect(result.state.body).not.toContain('invalid-synthetic-token')
+  })
+
   it('rejects tampering, expiry, future issuance, and a longer lifetime than configured', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-08-24T00:00:00.000Z'))

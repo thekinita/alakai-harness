@@ -12,10 +12,11 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { sep } from 'node:path'
 import { defineTool } from '@alakai-harness/alakai-tools'
-import type { GenericCallView, SearchResultView, ToolResult } from '@alakai-harness/alakai-tools'
+import type { GenericCallView, SearchResultView, ToolDefinition, ToolResult } from '@alakai-harness/alakai-tools'
 import type { SpillRef } from '@alakai-harness/alakai-spill'
-import { runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
+import { SearchError, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
 import { globSearchMeta, searchViewFromMeta } from './presentation.ts'
+import { matchesScopedGlob, scopedSearchBudget, scopedSearchFiles, sessionSearchReader } from './session-search.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 
 /**
@@ -307,8 +308,10 @@ export function presentGlobResult(_args: { pattern: string; path?: string }, res
  * @param ctx - the plugin context; registrations are effects scoped to it, and
  *   execution uses its `subprocess` service.
  * @param caps - the deployment's resolved glob caps (plugin config after defaulting).
+ * @param scopedOnly - whether to declare the Session filesystem search semantics.
+ * @returns the exact registered definition.
  */
-export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
+export function applyGlobTool(ctx: Context, caps: GlobToolCaps, scopedOnly = false): ToolDefinition {
   ctx.systemPrompt.section({
     name: 'tool:glob',
     order: ctx.systemPrompt.getSectionOrder('TOOL_GLOB'),
@@ -320,7 +323,8 @@ export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
   const overCapDescription = caps.sampleOverCapGlobResults ? 'is sampled across top-level entries' : 'keeps the first paths'
   const tool = defineTool({
     name: 'glob',
-    description: 'Find files, not directories, whose paths match a glob pattern, including hidden and ignored files. '
+    description: scopedOnly ? `Find files matching a glob in this workspace. Returns up to ${caps.maxResults} paths.`
+      : 'Find files, not directories, whose paths match a glob pattern, including hidden and ignored files. '
       + `Returns up to ${caps.maxResults} paths in modification-time order; a larger result ${overCapDescription} `
       + 'and reports where the complete list was saved.',
     parameters: {
@@ -350,6 +354,19 @@ export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
     },
     async execute(args, exec) {
       const input = parseGlobArgs(args)
+      const scoped = sessionSearchReader(ctx, exec)
+      if (scopedOnly && scoped === undefined) throw new SearchError('The Session filesystem is unavailable.', 'SEARCH_FAILED')
+      if (scoped !== undefined) {
+        const paths: string[] = []
+        const charge = scopedSearchBudget(caps.rawOutputMaxBytes)
+        for await (const file of scopedSearchFiles(scoped, input.path, exec.signal, charge, GLOB_VCS_EXCLUDES)) {
+          if (!matchesScopedGlob(file.path, input.pattern)) continue
+          if ((await scoped.stat(file.target, exec.signal))?.type === 'file') paths.push(file.path)
+        }
+        const rootPath = scoped.processPath(await scoped.resolve('.', { signal: exec.signal }))
+        const target = input.path === undefined ? '.' : scoped.processPath(await scoped.resolve(input.path, { signal: exec.signal }))
+        return { root: toWorkdirRelative(target, rootPath), paths }
+      }
       const run = await runRipgrep(ctx, exec, 'glob', buildGlobCommand(input), caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
       const root = input.path === undefined ? '.' : toWorkdirRelative(input.path, run.workdir)
       if (run.noMatches) return { root, paths: [] }
@@ -371,6 +388,7 @@ export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
     const decision = await next()
     const value = acceptedDirectCallValue(ctx, tool, exec, result, decision) as { root: string; paths: string[] } | undefined
     if (value === undefined) return decision
+    if (sessionSearchReader(ctx, exec) !== undefined) return decision
     const paths = value.paths
     if (paths.length <= caps.maxResults) return decision
     const spillRef = await trySaveFormattedResult(ctx, exec, 'glob-results.txt', paths.join('\n'))
@@ -380,4 +398,5 @@ export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
       ...decision.additionalContexts !== undefined ? { additionalContexts: decision.additionalContexts } : {},
     }
   })
+  return tool
 }

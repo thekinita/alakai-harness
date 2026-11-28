@@ -1,7 +1,8 @@
 - listitem:
-  - button "查看 slow-package": slow-package
+  - button "Посмотреть slow-package": slow-package
+  - text: Установлен Включён в профиле
   - status
-  - switch "启用 slow-package" [checked]
+  - switch "Включить slow-package" [checked]
 
 [
   {

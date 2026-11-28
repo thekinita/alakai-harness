@@ -1,2 +1,23 @@
-.title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name { width: 120px; min-width: 48px; max-width: 100%; padding: 0 4px; color: inherit; font: inherit; background: var(--dsw-alias-bg-l1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); outline: none; }
+.icon { display: inline-flex; flex: none; }
+.title { flex: none; white-space: nowrap; }
+
+.name {
+  box-sizing: border-box;
+  inline-size: var(--gl-spacing-scale-15);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0 var(--gl-spacing-scale-2);
+  border: 0.5px solid var(--gl-control-border-color-default);
+  border-radius: var(--dsw-radius-xs);
+  color: var(--gl-text-color-default);
+  background: var(--gl-control-background-color-default);
+  font: inherit;
+}
+
+/* The active docked tab's close control covers the title's trailing 14px. */
+:global([data-dockkit-tab]) .name { margin-inline-end: 14px; }
+.name:focus { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: -2px; }
+
+@media (pointer: coarse) {
+  .name { font-size: 1rem; }
+}

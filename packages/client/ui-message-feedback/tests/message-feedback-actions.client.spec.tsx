@@ -42,7 +42,6 @@ function mount(options: {
   current?: MessageFeedbackItem | undefined
   /** The controller's committed item when it differs from the rendered view (a cold row). */
   committed?: MessageFeedbackItem
-  ensureResult?: MessageFeedbackActionResult
   retractResult?: MessageFeedbackActionResult
   status?: MessageFeedbackView['status']
   /** The Session access answer for recording message feedback; allowed when omitted. */
@@ -53,7 +52,7 @@ function mount(options: {
     items: new Map(options.current === undefined ? [] : [[MSG, options.current]]),
     error: null,
   }
-  const ensure = vi.fn(() => Promise.resolve<MessageFeedbackActionResult>(options.ensureResult ?? { ok: true }))
+  const ensure = vi.fn(() => Promise.resolve<MessageFeedbackActionResult>({ ok: true }))
   const retract = vi.fn((_id: MessageId, _rating: MessageFeedbackRating) =>
     Promise.resolve<MessageFeedbackActionResult>(options.retractResult ?? { ok: true }))
   const openDialog = vi.fn((_id: MessageId, _rating: MessageFeedbackRating) => {})
@@ -134,7 +133,7 @@ describe('MessageFeedbackActions', () => {
     fireEvent.click(ui.getByLabelText(ru['action.likeActive']))
 
     await waitFor(() => { expect(ui.retract).toHaveBeenCalledWith(MSG, 'positive') })
-    await waitFor(() => { expect(ui.getByLabelText(ru['action.likeActive']).hasAttribute('disabled')).toBe(false) })
+    await waitFor(() => { expect(ui.getByLabelText(ru['action.likeActive']).getAttribute('aria-disabled')).toBe('false') })
     expect(ui.openDialog).not.toHaveBeenCalled()
   })
 
@@ -156,12 +155,23 @@ describe('MessageFeedbackActions', () => {
     expect(ui.retract).not.toHaveBeenCalled()
   })
 
-  it('opens the dialog for a Dislike when the seeding read fails, leaving the put to decide', async () => {
-    const ui = mount({ ensureResult: { ok: false, error: { code: 'session-not-found', message: 'gone' } } })
+  it('retries the list after a failed read without opening the dialog or retracting feedback', async () => {
+    const ui = mount({ status: 'error' })
+    ui.ensure.mockResolvedValueOnce({ ok: false, error: { code: 'session-not-found', message: 'gone' } })
+    const dislike = ui.getByLabelText(ru['action.dislike'])
 
-    fireEvent.click(ui.getByLabelText(ru['action.dislike']))
+    fireEvent.click(dislike)
+    expect(dislike.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(dislike)
+    fireEvent.click(dislike)
+    await waitFor(() => { expect(dislike.getAttribute('aria-disabled')).toBe('false') })
+    expect(ui.ensure).toHaveBeenCalledTimes(1)
+    expect(ui.getByRole('status').textContent).toBe(ru['error.load'])
+    fireEvent.click(ui.getByRole('button', { name: commonRu.retry }))
+    await waitFor(() => { expect(dislike.getAttribute('aria-disabled')).toBe('false') })
 
-    await waitFor(() => { expect(ui.openDialog).toHaveBeenCalledWith(MSG, 'negative') })
+    expect(ui.ensure).toHaveBeenCalledTimes(2)
+    expect(ui.openDialog).not.toHaveBeenCalled()
     expect(ui.retract).not.toHaveBeenCalled()
   })
 
@@ -194,7 +204,7 @@ describe('MessageFeedbackActions', () => {
     await waitFor(() => { expect(ui.getByText(ru['error.conflict'])).toBeTruthy() })
   })
 
-  it('reports any other retraction failure with the generic copy', async () => {
+  it('retries a rejected retraction with the original judgment', async () => {
     const ui = mount({
       current: item({ rating: 'positive' }),
       retractResult: { ok: false, error: { code: 'target-not-found', message: 'no such message' } },
@@ -202,7 +212,14 @@ describe('MessageFeedbackActions', () => {
 
     fireEvent.click(ui.getByLabelText(ru['action.likeActive']))
 
-    await waitFor(() => { expect(ui.getByText(ru['error.generic'])).toBeTruthy() })
+    await waitFor(() => { expect(ui.getByText(ru['error.retract'])).toBeTruthy() })
+    expect(ui.getByLabelText(ru['action.likeActive']).getAttribute('aria-pressed')).toBe('true')
+    ui.retract.mockResolvedValueOnce({ ok: true })
+    fireEvent.click(ui.getByRole('button', { name: commonRu.retry }))
+
+    await waitFor(() => { expect(ui.retract).toHaveBeenCalledTimes(2) })
+    expect(ui.retract).toHaveBeenLastCalledWith(MSG, 'positive')
+    expect(ui.openDialog).not.toHaveBeenCalled()
   })
 
   it('reports a failed retraction of a recorded Dislike', async () => {
@@ -315,10 +332,10 @@ describe('MessageFeedbackActions', () => {
     expect(errors).toEqual([])
   })
 
-  it('surfaces a failed list load next to the controls', () => {
+  it('keeps rows the user has not interacted with clear of load notices', () => {
     const ui = mount({ status: 'error' })
 
-    expect(ui.getByText(ru['error.load'])).toBeTruthy()
+    expect(ui.queryByText(ru['error.load'])).toBeNull()
   })
 
   it('prefers the action failure over the load notice', async () => {
@@ -330,7 +347,7 @@ describe('MessageFeedbackActions', () => {
 
     fireEvent.click(ui.getByLabelText(ru['action.likeActive']))
 
-    await waitFor(() => { expect(ui.getByText(ru['error.generic'])).toBeTruthy() })
+    await waitFor(() => { expect(ui.getByText(ru['error.retract'])).toBeTruthy() })
     expect(ui.queryByText(ru['error.load'])).toBeNull()
   })
 })

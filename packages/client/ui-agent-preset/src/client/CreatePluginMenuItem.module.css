@@ -7,13 +7,9 @@
 }
 
 .description {
-  display: -webkit-box;
-  max-height: 36px;
-  overflow: hidden;
+  display: block;
   overflow-wrap: anywhere;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }

@@ -10,6 +10,7 @@ import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection
 import SystemPrompt from '@alakai-harness/alakai-system-prompt'
 import AgentRegistry, { type Agent } from '@alakai-harness/alakai-agent'
 import AgentLoop from '@alakai-harness/alakai-agent-loop'
+import { createScope, type Scope, type ScopeKey } from '@alakai-harness/alakai-scope'
 import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@alakai-harness/alakai-user-approval'
 import ToolRuntime, { defineTool, JsonSchemaError, parameterSchemaSpecToJsonSchema, validateArgs, ToolArgsError, ToolNotFoundError, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, type InferArgs, type ParameterSchemaSpec, type PreToolDecision, type PostToolDecision, type JsonSchemaNode, type ToolDefinition, type ToolDispatchExecution, type ToolExecutionResult, type ToolExecutionToken } from '@alakai-harness/alakai-tools'
 import { defineContentToolFixture } from '@alakai-harness/alakai-tool-testkit'
@@ -51,7 +52,136 @@ const echoTool = defineTool({
   },
 })
 
+async function mountToolScope(ctx: Context, key: ScopeKey, parent?: ScopeKey): Promise<Scope> {
+  let scope: Scope | undefined
+  await ctx.plugin(Object.assign((inner: Context) => {
+    scope = createScope(inner, key, parent === undefined ? undefined : { parent })
+  }, { inject: ['tools'] }))
+  if (scope === undefined) throw new Error('Tool scope did not mount')
+  return scope
+}
+
 describe('ToolRuntime', () => {
+  it('checks a bound placement before tool policy and again after the admitted body settles', async () => {
+    const ctx = await setup()
+    const session = Session.create(SessionId('tool-workspace-authority'))
+    const agent = { id: session.id, session } as Agent
+    const scope = await mountToolScope(ctx, agent)
+    const executor = new NativeToolExecutor.NativeToolExecutor(ctx)
+    scope.ctx.tools.setExecutor(executor)
+    const lifetime = new AbortController()
+    let verified = false
+    let callbacks = 0
+    let bodies = 0
+    const tool = {
+      ...echoTool,
+      async execute() {
+        bodies++
+        verified = false
+        return 'unpublished value'
+      },
+    }
+    ctx.tools.register(tool)
+    ctx.on('tools/pre-execute', async (_exec, next) => { callbacks++; return next() })
+    scope.ctx.tools.bindSessionTools(executor, [tool], {
+      root: '/verified-workspace',
+      signal: lifetime.signal,
+      async verify() {
+        if (!verified) throw new Error('Workspace membership is unavailable.')
+      },
+    })
+    const call = () => executeToolFixture(ctx, {
+      name: 'echo', arguments: {}, agent, callId: ToolCallId('verified'), signal: testToolSignal,
+    })
+    try {
+      await expect(call()).resolves.toMatchObject({ isError: true })
+      expect(callbacks).toBe(0)
+      verified = true
+      const result = await call()
+      expect(result.isError).toBe(true)
+      expect(result).not.toHaveProperty('value')
+      expect(callbacks).toBe(1)
+      expect(bodies).toBe(1)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('pins Session tool registrations and intersects a descendant scope', async () => {
+    const ctx = await setup()
+    const session = Session.create(SessionId('tool-admission'))
+    const agent = { id: session.id, session } as Agent
+    const scope = await mountToolScope(ctx, agent)
+    const childKey = {}
+    const child = await mountToolScope(ctx, childKey, agent)
+    const executor = new NativeToolExecutor.NativeToolExecutor(ctx)
+    scope.ctx.tools.setExecutor(executor)
+    const disposeEcho = ctx.tools.register(echoTool)
+    const authority = new AbortController()
+    try {
+      scope.ctx.tools.bindSessionTools(executor, [echoTool], authority.signal)
+      child.ctx.tools.register({ ...echoTool, name: 'unapproved-child' })
+      expect(ctx.tools.definitions(agent)).toEqual([echoTool])
+      expect(ctx.tools.definitions(childKey)).toEqual([echoTool])
+
+      const call = () => executeToolFixture(ctx, {
+        name: 'echo', arguments: { text: 'hello' }, agent, callId: ToolCallId('admitted'), signal: testToolSignal,
+      })
+      await expect(call()).resolves.toMatchObject({ value: 'hello' })
+
+      let rejectedCallbacks = 0
+      ctx.on('tools/pre-execute', async (_exec, next) => { rejectedCallbacks++; return next() })
+      const disposeShadow = child.ctx.tools.register(echoTool)
+      expect(ctx.tools.definitions(childKey)).toEqual([])
+      disposeShadow()
+      disposeEcho()
+      ctx.tools.register(echoTool)
+      await expect(call()).resolves.toMatchObject({ isError: true, error: { info: { code: 'UNKNOWN_TOOL' } } })
+      expect(rejectedCallbacks).toBe(0)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('cancels an admitted tool and withholds its result when Session authority is revoked', async () => {
+    const ctx = await setup()
+    const session = Session.create(SessionId('tool-revocation'))
+    const agent = { id: session.id, session } as Agent
+    const scope = await mountToolScope(ctx, agent)
+    const executor = new NativeToolExecutor.NativeToolExecutor(ctx)
+    scope.ctx.tools.setExecutor(executor)
+    const authority = new AbortController()
+    let rendered = false
+    let postProcessed = false
+    const tool = {
+      ...echoTool,
+      async execute(_args: unknown, exec: Parameters<ToolDefinition['execute']>[1]) {
+        authority.abort()
+        expect(exec.signal.aborted).toBe(true)
+        return 'private-output'
+      },
+      output: {
+        ...echoTool.output,
+        render() { rendered = true; return [] },
+      },
+    }
+    ctx.tools.register(tool)
+    ctx.on('tools/post-execute', async (_exec, _result, next) => { postProcessed = true; return next() })
+    try {
+      scope.ctx.tools.bindSessionTools(executor, [tool], authority.signal)
+      const result = await executeToolFixture(ctx, {
+        name: 'echo', arguments: {}, agent, callId: ToolCallId('revoked'), signal: testToolSignal,
+      })
+      expect(result).toMatchObject({ isError: true, error: { info: { code: 'UNKNOWN_TOOL' } } })
+      expect(result).not.toHaveProperty('value')
+      expect(rendered).toBe(false)
+      expect(postProcessed).toBe(false)
+      expect(ctx.tools.definitions(agent)).toEqual([])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it.each([{ mode: 'ptc' }, { maxParallelSubCalls: 4 }])('rejects removed execution configuration %j during plugin mounting', async (config) => {
     const ctx = new Context()
     try {

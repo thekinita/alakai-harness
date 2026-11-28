@@ -27,6 +27,8 @@ export interface DisclosureRowProps {
   children?: ReactNode
   className?: string | undefined
   rowClassName?: string | undefined
+  /** Data attributes for the disclosure header's owner. */
+  rowData?: Readonly<Record<`data-${string}`, string>> | undefined
   /** Sizing class for the header text area, beside the leading icon. */
   contentClassName?: string | undefined
   /** Layout class shared by the header text and its decorative copy. */
@@ -57,6 +59,7 @@ export const DisclosureRow = memo(function DisclosureRow({
   children,
   className,
   rowClassName,
+  rowData,
   contentClassName,
   contentLayoutClassName,
   leadingClassName,
@@ -89,6 +92,7 @@ export const DisclosureRow = memo(function DisclosureRow({
     <div className={clsx(css.root, className)} data-open={open || undefined}>
       <div className={css.header} data-disclosure-header data-has-accessory={!!headerAccessory || undefined}>
         <div
+          {...rowData}
           className={clsx(css.row, rowClassName)}
           data-disclosure-row
           data-expandable={rowExpands || undefined}

@@ -41,6 +41,15 @@ export function createInboxStub(): Inbox {
       pending[location.target].splice(location.index, 1, message)
       return true
     },
+    reorderNextTurn(messageId, anchorId, position) {
+      const queue = pending['next-turn']
+      const from = queue.findIndex(message => message.id === messageId)
+      if (from < 0 || messageId === anchorId || !queue.some(message => message.id === anchorId)) return false
+      const [message] = queue.splice(from, 1)
+      const anchor = queue.findIndex(item => item.id === anchorId)
+      queue.splice(anchor + (position === 'after' ? 1 : 0), 0, message!)
+      return true
+    },
     remove(messageId) {
       const location = locate(messageId)
       if (location === undefined) return false
@@ -68,6 +77,7 @@ export function unsupportedInbox(): Inbox {
     append: rejectMutation,
     prepend: rejectMutation,
     replace: rejectMutation,
+    reorderNextTurn: rejectMutation,
     remove: rejectMutation,
     splice: rejectMutation,
   }

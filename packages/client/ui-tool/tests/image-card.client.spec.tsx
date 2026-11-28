@@ -342,12 +342,14 @@ describe('ReadImageRow keyed toolview', () => {
     expect(view.container.textContent).toContain('1496x260px (уменьшено с 2992x520px), 24588 байт')
   })
 
-  it('keeps appended non-envelope text under the picture', () => {
+  it('keeps long appended text under the picture', () => {
+    const annotation = `${'Image annotation. '.repeat(120)}End of annotation.`
     const view = render(<ReadImageRow {...rowProps(settled({
-      content: [...settled().content, { type: 'text', text: 'analysis: empty card' }],
+      content: [...settled().content, { type: 'text', text: annotation }],
     } as never), stubRenderSlot())} />)
     toggleRow(view)
-    expect(view.container.textContent).toContain('analysis: empty card')
+    expect(view.container.querySelector('[data-images]')).not.toBeNull()
+    expect(view.container.textContent).toContain(annotation)
   })
 
   it('keeps the result text readable when the attachment slot renders nothing', () => {

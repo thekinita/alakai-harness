@@ -94,6 +94,21 @@ describe('Client reference sources', () => {
     expect(b.svc.binding(ID)).toBeUndefined()
   })
 
+  it('reads recovery history passively until an ordinary conversation retains the same generation', async ({ mock, start }) => {
+    const b = await bench(mock, start)
+    const activations: Array<boolean | undefined> = []
+    mock.stream(FOLLOW, followScript(request => {
+      activations.push(request.activate)
+      return EMPTY_HISTORY
+    }))
+    using recovery = b.svc.retain(ID, { source: workSource, activateAgent: false })
+    await recovery.ready
+    expect(activations).toEqual([false])
+    using conversation = b.svc.retain(ID, { source: viewSource })
+    expect(await conversation.ready).toBe(recovery.binding)
+    await expect.poll(() => activations).toEqual([false, true])
+  })
+
   it('counts repeated uses of one source and omits it after the final release', async ({ mock, start }) => {
     const b = await bench(mock, start)
     using first = b.svc.retain(ID, { source: workSource, signal: undefined })

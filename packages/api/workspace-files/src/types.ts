@@ -152,6 +152,8 @@ export type WorkspaceFileWatchFrame =
 
 declare module '@alakai-harness/alakai-typert-protocol' {
   interface RemoteErrorDetailsMap {
+    /** The live Agent has no verified Session filesystem. */
+    'workspace-file/isolation-unavailable': Record<string, never>
     /** The filesystem provider cannot initialize a watch for this target. */
     'workspace-file/watch-unsupported': { readonly path: string }
     /** No entry exists at that path inside the workspace. */

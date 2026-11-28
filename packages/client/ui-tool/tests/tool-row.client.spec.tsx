@@ -672,6 +672,18 @@ describe('GenericToolCard', () => {
     expect(bash.openFile).not.toHaveBeenCalled()
   })
 
+  it('keeps file arguments and an unrecognized result inspectable in the generic fallback', () => {
+    const argsRaw = '{"path":"src/x.ts","legacyOption":"kept"}'
+    const block = result({
+      call: { name: 'read', argsRaw },
+      content: [{ type: 'text', text: 'legacy result' }],
+    })
+    const view = render(<GenericToolCard {...props('read', block)} />)
+    fireEvent.click(view.getByRole('button', { name: /Читать/ }))
+    expect(view.getByText(/"legacyOption": "kept"/)).toBeTruthy()
+    expect(view.getByText('legacy result')).toBeTruthy()
+  })
+
   it('renders a nested Auto denial as one localized OUT line without formatting its input', () => {
     const stringify = vi.spyOn(JSON, 'stringify')
     const denied = result({

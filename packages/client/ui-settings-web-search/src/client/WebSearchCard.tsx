@@ -143,12 +143,12 @@ function Dropdown(props: {
 }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  // A disabled menu stays closed even if it was open when the lock arrived.
-  const shown = open && !props.disabled
+  // Clearing the open state prevents the menu from reopening when the form unlocks.
+  if (open && props.disabled) setOpen(false)
   const valueId = `${props.id}-value`
   const anchor = (
     <button ref={trigger} id={props.id} type="button" className={styles.selector}
-      aria-haspopup="menu" aria-expanded={shown} aria-labelledby={`${props.labelledBy} ${valueId}`} disabled={props.disabled}
+      aria-haspopup="menu" aria-expanded={open} aria-labelledby={`${props.labelledBy} ${valueId}`} disabled={props.disabled}
       onClick={() => { setOpen(value => !value) }}>
       <span id={valueId} className={styles.selectorLabel}>{props.valueLabel}</span>
       <IconChevronDownOutlineRegular className={styles.chevron} />
@@ -156,7 +156,7 @@ function Dropdown(props: {
   )
   return (
     <Menu
-      open={shown}
+      open={open}
       onClose={() => { setOpen(false) }}
       items={props.items}
       selectedId={props.selectedId}

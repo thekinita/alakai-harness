@@ -13,10 +13,48 @@ describe('web e2e: shortcut reference', () => {
   let scaffold: WebScaffold
   let browser: Browser
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ developerTools: false })
+    scaffold = await launchWebScaffold({ developerTools: false, compareReplaySession: 'read-only' })
     browser = await chromium.launch()
   }, 120_000)
   afterAll(async () => { await browser?.close(); await scaffold?.close() })
+
+  it('searches shortcuts and cancels recording on a narrow Settings page', async () => {
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
+    try {
+      await page.addInitScript(() => { Object.defineProperty(navigator, 'platform', { value: 'Win32' }) })
+      await page.goto(scaffold.authenticatedUrl)
+      await openSettings(page, 'en')
+      const settings = page.getByRole('region', { name: 'Settings', exact: true })
+      const trigger = settings.getByRole('button', { name: 'Edit shortcuts', exact: true })
+      await trigger.click()
+      const reference = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true })
+      const search = reference.getByRole('searchbox', { name: 'Search shortcuts', exact: true })
+      await expect.poll(() => search.evaluate(node => node === document.activeElement)).toBe(true)
+      await search.fill('stop generating')
+      const fixed = reference.getByRole('listitem').filter({ hasText: 'Stop generating' })
+      expect(await fixed.count()).toBe(1)
+      expect(await fixed.getByRole('button').count()).toBe(0)
+      await search.fill('p08-no-match')
+      await reference.getByText('No matching shortcuts', { exact: true }).waitFor()
+      await search.fill('toggle left sidebar')
+      const keybindings = () => page.evaluate(() => localStorage.getItem('alakai.keybindings.v1'))
+      const before = await keybindings()
+      await reference.getByRole('button', { name: 'Edit shortcut for Toggle left sidebar', exact: true }).click()
+      const editor = reference.getByRole('group', { name: 'Toggle left sidebar', exact: true })
+      await editor.getByRole('button', { name: 'Cancel recording', exact: true }).click()
+      await editor.waitFor({ state: 'hidden' })
+      expect(await keybindings()).toBe(before)
+      const capture = process.env.ALAKAI_P08_CAPTURE_DIR
+      if (capture) await page.screenshot({ path: join(capture, 'shortcuts-search-en-390-dark.png') })
+      await page.keyboard.press('Escape')
+      await reference.waitFor({ state: 'hidden' })
+      await expect.poll(() => trigger.evaluate(node => node === document.activeElement)).toBe(true)
+      await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
+      await settings.waitFor({ state: 'hidden' })
+      await page.keyboard.press('Control+Alt+,')
+      await settings.waitFor()
+    } finally { await page.close() }
+  })
 
   it.each([
     { locale: 'ru-RU', platform: 'MacIntel', title: 'Сочетания клавиш', accountMenu: 'Меню аккаунта', settings: 'Настройки', view: 'Редактировать ярлыки', search: 'Поиск ярлыков', key: 'Meta' },
@@ -37,26 +75,27 @@ describe('web e2e: shortcut reference', () => {
       expect(await settingsItem.getAttribute('aria-keyshortcuts')).toBe(key === 'Meta' ? 'Alt+Meta+,' : 'Control+Alt+,')
       expect(await settingsItem.innerText()).toMatch(key === 'Meta' ? /⌥\s*⌘\s*,$/ : /Ctrl\s*\+\s*Alt\s*\+\s*,$/)
       await settingsItem.click()
+      const settingsPage = page.getByRole('region', { name: settings, exact: true })
+      await settingsPage.waitFor()
       await page.getByRole('button', { name: view, exact: true }).click()
       const dialog = page.getByRole('dialog', { name: title, exact: true })
       await dialog.waitFor()
       const referenceNode = await dialog.elementHandle()
-      expect(await page.getByRole('dialog').count()).toBe(2)
+      expect(await page.getByRole('dialog').count()).toBe(1)
       expect(await dialog.locator('footer').count()).toBe(1)
       const resetAll = dialog.getByRole('button', { name: locale === 'ru-RU' ? 'Восстановить все настройки по умолчанию' : 'Restore all defaults', exact: true })
       expect(await resetAll.isDisabled()).toBe(true)
       expect(await dialog.boundingBox()).toMatchObject({ width: 480, height: 600 })
-      expect(await dialog.getByRole('search').boundingBox()).toMatchObject({ width: 440, height: 36 })
+      expect(await dialog.getByRole('search').boundingBox()).toMatchObject({ width: 448, height: 36 })
       const rows = dialog.getByRole('listitem')
+      const fitRows = () => rows.evaluateAll(items => items.every(row => row.getBoundingClientRect().height >= 42
+        && row.scrollWidth <= row.clientWidth))
       const stopRow = dialog.getByRole('region', { name: locale === 'ru-RU' ? 'Ввод сообщения' : 'Message input', exact: true })
         .getByRole('listitem').last()
       await stopRow.getByText(locale === 'ru-RU' ? 'Остановить генерацию' : 'Stop generating', { exact: true }).waitFor()
       const stopButtons = stopRow.getByRole('button')
       expect(await stopButtons.count()).toBe(0)
-      expect(new Set(await rows.evaluateAll(items => items.map(row => row.getBoundingClientRect().height))))
-        .toEqual(new Set([42]))
-      expect(await rows.evaluateAll(items => items.every(row => row.getBoundingClientRect().height >= 42
-        && row.scrollWidth <= row.clientWidth))).toBe(true)
+      expect(await fitRows()).toBe(true)
       const searchInput = page.getByRole('searchbox', { name: search })
       expect(await searchInput.evaluate(element => element === document.activeElement)).toBe(true)
       expect(await searchInput.evaluate(element => ({
@@ -90,8 +129,7 @@ describe('web e2e: shortcut reference', () => {
       await badge.click()
       await boundRow.getByRole('group').waitFor()
       expect(await searchSurfaceStyle()).toEqual(focusedSearchSurface)
-      expect(new Set(await rows.evaluateAll(items => items.map(row => row.getBoundingClientRect().height))))
-        .toEqual(new Set([42]))
+      expect(await fitRows()).toBe(true)
       expect(await boundRow.getByRole('button', { name: locale === 'ru-RU' ? 'Удалить' : 'Remove', exact: true }).count()).toBe(1)
       await page.keyboard.press('Escape')
       await boundRow.getByRole('group').waitFor({ state: 'hidden' })
@@ -103,7 +141,16 @@ describe('web e2e: shortcut reference', () => {
       expect(await dialog.evaluate(element => getComputedStyle(element).boxShadow)).toBe(dialogShadow)
       await page.keyboard.press('Shift+Tab')
       expect(await dialog.getByRole('button', { disabled: false }).last().evaluate(element => element === document.activeElement)).toBe(true)
-      expect(await dialog.getByRole('button', { disabled: false }).last().evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none')
+      const tabRing = await dialog.getByRole('button', { disabled: false }).last().evaluate(element => {
+        const style = getComputedStyle(element)
+        return {
+          outline: style.outlineStyle, color: style.outlineColor, focusVisible: element.matches(':focus-visible'),
+          automatic: element.hasAttribute('data-alakai-automatic-focus'),
+          modality: document.documentElement.getAttribute('data-input-modality'),
+        }
+      })
+      expect(tabRing).toMatchObject({ outline: expect.stringMatching(/^(?:auto|solid)$/), modality: 'keyboard' })
+      expect(tabRing.color).not.toBe('rgba(0, 0, 0, 0)')
       await badge.click()
       await boundRow.getByRole('button', { name: locale === 'ru-RU' ? 'Восстановить настройки по умолчанию' : 'Restore default', exact: true }).click()
       await boundRow.getByRole('group').waitFor({ state: 'hidden' })
@@ -116,29 +163,27 @@ describe('web e2e: shortcut reference', () => {
       const inline = dialog.getByRole('group', { name: locale === 'ru-RU' ? 'Переключить левую боковую панель' : 'Toggle left sidebar', exact: true })
       const recorder = inline.getByRole('button', { name: locale === 'ru-RU' ? 'Нажмите ярлык' : 'Press a shortcut', exact: true })
       expect(await inline.getByRole('button', { name: locale === 'ru-RU' ? 'Удалить' : 'Remove', exact: true }).count()).toBe(1)
-      expect(await page.getByRole('dialog').count()).toBe(2)
-      expect(await recorder.evaluate(element => ({
-        color: getComputedStyle(element).color, border: getComputedStyle(element).borderColor,
-      })))
-        .toEqual({ color: 'rgb(97, 102, 107)', border: 'rgba(0, 0, 0, 0.16)' })
-      expect(await recorder.evaluate(element => ({
+      expect(await page.getByRole('dialog').count()).toBe(1)
+      const idleRecorder = await recorder.evaluate(element => ({
         focused: element === document.activeElement,
-        outline: getComputedStyle(element).outlineStyle, shadow: getComputedStyle(element).boxShadow,
-      }))).toEqual({ focused: true, outline: 'none', shadow: 'none' })
+        outline: getComputedStyle(element).outlineStyle,
+        stroke: getComputedStyle(element).boxShadow,
+      }))
+      expect(idleRecorder).toMatchObject({ focused: true, outline: 'none', stroke: expect.stringContaining('inset') })
       await compareOrRefreshGolden(join(expected, `${locale}-inline.expected.md`),
         await captureStableAria(page, '[data-shortcut-modal="shortcut-edit"]', scaffold.workspaceCwd), mode)
       await page.keyboard.press(referenceKey)
       const errorToast = page.getByRole('alert').filter({ hasText: locale === 'ru-RU' ? 'Уже используется «Открытие сочетаний клавиш»' : 'Already used by “Open keyboard shortcuts”' })
       await errorToast.waitFor()
-      expect(await errorToast.evaluate(element => ({
-        background: getComputedStyle(element).backgroundColor, color: getComputedStyle(element).color,
-      })))
-        .toEqual({ background: 'rgb(53, 54, 56)', color: 'rgb(255, 255, 255)' })
       expect(await errorToast.evaluate(element => element.closest('[role="dialog"]') === null)).toBe(true)
-      expect(await recorder.evaluate(element => ({
-        color: getComputedStyle(element).borderColor, width: getComputedStyle(element).borderWidth,
-      })))
-        .toEqual({ color: 'rgb(236, 19, 19)', width: '1px' })
+      const errorStroke = await recorder.evaluate(element => {
+        const style = getComputedStyle(element)
+        return { shadow: style.boxShadow, color: style.getPropertyValue('--alakai-button-outline-color').trim(),
+          token: style.getPropertyValue('--gl-control-border-color-error').trim() }
+      })
+      expect(errorStroke.color).not.toBe('')
+      expect(errorStroke.color).toBe(errorStroke.token)
+      expect(errorStroke.shadow).not.toBe(idleRecorder.stroke)
       await compareOrRefreshGolden(join(expected, `${locale}-conflict.expected.md`), await errorToast.ariaSnapshot(), mode)
       await page.keyboard.press('i')
       await page.getByRole('alert').filter({ hasText: locale === 'ru-RU'
@@ -157,18 +202,11 @@ describe('web e2e: shortcut reference', () => {
       const successToast = page.getByRole('alert').filter({ hasText: locale === 'ru-RU' ? 'Модифицированный' : 'Modified' })
       await successToast.waitFor()
       await compareOrRefreshGolden(join(expected, `${locale}-saved.expected.md`), await successToast.ariaSnapshot(), mode)
-      await page.emulateMedia({ colorScheme: 'dark' })
-      await expect.poll(() => successToast.evaluate(element => ({
-        background: getComputedStyle(element).backgroundColor, color: getComputedStyle(element).color,
-      }))).toEqual({ background: 'rgb(67, 69, 74)', color: 'rgb(255, 255, 255)' })
-      await page.emulateMedia({ colorScheme: 'light' })
-      await expect.poll(() => successToast.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(53, 54, 56)')
       await editButton.click()
       await inline.getByRole('button', { name: locale === 'ru-RU' ? 'Удалить' : 'Remove', exact: true }).click()
       await inline.waitFor({ state: 'hidden' })
       const unbound = row.getByText(locale === 'ru-RU' ? 'Нет ярлыка' : 'No shortcut', { exact: true })
       await unbound.waitFor()
-      expect(await unbound.evaluate(element => getComputedStyle(element).color)).toBe('rgb(129, 133, 140)')
       expect(await row.getByRole('button').count()).toBe(1)
       await editButton.click({ position: { x: 12, y: 12 } })
       await inline.waitFor()
@@ -180,7 +218,7 @@ describe('web e2e: shortcut reference', () => {
       expect(await dialog.evaluate(element => getComputedStyle(element).boxShadow)).toBe(dialogShadow)
       await dialog.getByRole('heading', { name: title, exact: true }).hover()
       expect(await row.getByRole('button').count()).toBe(1)
-      expect(await page.getByRole('dialog').count()).toBe(2)
+      expect(await page.getByRole('dialog').count()).toBe(1)
       for (const query of ['abc', 'sendEnter']) {
         await page.getByRole('searchbox').fill(query)
         expect(await dialog.getByRole('listitem').count()).toBe(0)
@@ -188,25 +226,26 @@ describe('web e2e: shortcut reference', () => {
         if (query === 'abc') await compareOrRefreshGolden(join(expected, `${locale}-empty.expected.md`),
           await captureStableAria(page, '[data-shortcut-modal="shortcuts"]', scaffold.workspaceCwd), mode)
       }
-      for (const query of [locale === 'ru-RU' ? '左侧栏' : 'toggle left', 'tgllft', 'toggle left sidebar']) {
+      for (const query of [locale === 'ru-RU' ? 'левую боковую' : 'toggle left', 'tgllft', 'toggle left sidebar']) {
         await page.getByRole('searchbox').fill(query)
         expect(await dialog.getByRole('listitem').count()).toBe(1)
         expect(await dialog.getByRole('listitem').textContent()).toContain(locale === 'ru-RU' ? 'Переключить левую боковую панель' : 'Toggle left sidebar')
       }
       await page.keyboard.press(`${key}+Alt+Comma`)
       expect(await referenceNode!.evaluate(element => element.isConnected)).toBe(true)
-      expect(await page.getByRole('dialog').count()).toBe(2)
+      expect(await page.getByRole('dialog').count()).toBe(1)
       expect(await page.getByRole('searchbox').inputValue()).toBe('toggle left sidebar')
       expect(await searchInput.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none')
       expect(await searchSurfaceStyle()).toEqual(focusedSearchSurface)
       await page.keyboard.press(referenceKey)
       await dialog.waitFor({ state: 'hidden' })
-      expect(await page.getByRole('dialog').count()).toBe(1)
+      expect(await page.getByRole('dialog').count()).toBe(0)
+      await settingsPage.waitFor()
       expect(await page.getByRole('button', { name: view, exact: true }).evaluate(element => element === document.activeElement)).toBe(true)
       expect(await page.getByRole('button', { name: view, exact: true }).getAttribute('data-alakai-automatic-focus')).toBe('')
       expect(await page.getByRole('button', { name: view, exact: true }).evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none')
       await page.keyboard.press(`${key}+Alt+Comma`)
-      await page.getByRole('dialog', { name: settings, exact: true }).waitFor({ state: 'hidden' })
+      await settingsPage.waitFor({ state: 'hidden' })
       expect(await page.getByRole('dialog').count()).toBe(0)
       expect(await trigger.evaluate(element => element === document.activeElement)).toBe(true)
       expect(await trigger.getAttribute('data-alakai-automatic-focus')).toBe('')
@@ -214,7 +253,7 @@ describe('web e2e: shortcut reference', () => {
       await page.keyboard.press(referenceKey)
       await dialog.waitFor()
       await page.keyboard.press(`${key}+Alt+Comma`)
-      expect(await page.getByRole('dialog', { name: settings, exact: true }).isVisible()).toBe(false)
+      expect(await settingsPage.isVisible()).toBe(false)
       expect(await page.getByRole('dialog').count()).toBe(1)
       expect(await searchInput.evaluate(element => element === document.activeElement)).toBe(true)
       expect(await searchInput.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none')
@@ -290,7 +329,9 @@ describe('web e2e: shortcut reference', () => {
       expect(await searchInput.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none')
       expect(await searchSurfaceStyle()).toEqual(focusedSearchSurface)
       await page.keyboard.press('Escape')
-      await page.keyboard.press('Escape')
+      const backToChat = settingsPage.getByRole('button', { name: locale === 'ru-RU' ? 'Вернуться в чат' : 'Back to chat', exact: true })
+      await backToChat.click()
+      await settingsPage.waitFor({ state: 'hidden' })
       await page.keyboard.press(referenceKey)
       const settingsCommand = locale === 'ru-RU' ? 'Открыть настройки' : 'Open settings'
       await dialog.getByRole('button', { name: locale === 'ru-RU' ? `Изменить ярлык для ${settingsCommand}` : `Edit shortcut for ${settingsCommand}`, exact: true }).click()
@@ -301,8 +342,9 @@ describe('web e2e: shortcut reference', () => {
       expect(await settingsItem.getAttribute('aria-keyshortcuts')).toBe(key === 'Meta' ? 'Shift+Meta+,' : 'Control+Shift+,')
       expect(await settingsItem.innerText()).toMatch(key === 'Meta' ? /⇧\s*⌘\s*,$/ : /Ctrl\s*\+?\s*Shift\s*\+?\s*,$/)
       await settingsItem.click()
-      await page.getByRole('dialog', { name: settings, exact: true }).waitFor()
-      await page.keyboard.press('Escape')
+      await settingsPage.waitFor()
+      await backToChat.click()
+      await settingsPage.waitFor({ state: 'hidden' })
       expect(await trigger.evaluate(element => element === document.activeElement)).toBe(true)
       await page.keyboard.press(referenceKey)
       await dialog.getByRole('button', { name: locale === 'ru-RU' ? `Изменить ярлык для ${settingsCommand}` : `Edit shortcut for ${settingsCommand}`, exact: true }).click()

@@ -64,7 +64,7 @@ describe('SkillRow', () => {
     expect(view.container.querySelector('pre')).toBeNull()
   })
 
-  it('renders a compact Bash-shaped summary and discloses the exact instructions', () => {
+  it('renders a compact summary and discloses the exact instructions', () => {
     const inspect = vi.fn()
     const view = render(<SkillRow {...props(settled(), inspect)} />)
     const row = screen.getByRole('button', { name: `${ru['row.title']}alakai-manage-issues` })
@@ -76,31 +76,64 @@ describe('SkillRow', () => {
     fireEvent.click(row)
     expect(row.getAttribute('aria-expanded')).toBe('true')
     const card = screen.getByLabelText('Инструкции')
+    expect(row.getAttribute('aria-controls')).toBe(card.id)
     expect(card.textContent).toBe(`${ru['row.instructions']}Follow the issue workflow.\nKeep project fields in sync.`)
     expect(view.container.textContent).not.toContain('{"name":"alakai-manage-issues"}')
-    fireEvent.click(screen.getByRole('button', { name: 'Осмотреть' }))
+    fireEvent.click(screen.getByRole('button', { name: ru['row.inspect'] }))
     expect(inspect).toHaveBeenCalledTimes(1)
 
     fireEvent.click(row)
     expect(row.getAttribute('aria-expanded')).toBe('false')
+    expect(row.hasAttribute('aria-controls')).toBe(false)
   })
 
   it('supports Enter and Space while ignoring unrelated keys', () => {
     render(<SkillRow {...props(settled())} />)
     const row = screen.getByRole('button')
+    row.focus()
     fireEvent.keyDown(row, { key: 'Escape' })
     expect(row.getAttribute('aria-expanded')).toBe('false')
     fireEvent.keyDown(row, { key: 'Enter' })
     expect(row.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(row, { key: 'Enter', repeat: true })
+    expect(row.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(row)
     fireEvent.keyDown(row, { key: ' ' })
     expect(row.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps long names and instruction text literal and exposes a keyboard scroll target', () => {
+    const name = 'review-' + 'long-name-'.repeat(40)
+    const output = '<script>alert("skill")</script>\n' + 'Read the exact instructions.\n'.repeat(80)
+    const view = render(<SkillRow {...props(settled({
+      call: { name: 'skill', argsRaw: JSON.stringify({ name }) },
+      content: [{ type: 'text', text: output }],
+    }))} />)
+    const row = screen.getByRole('button')
+    expect(row.textContent).toContain(name)
+    fireEvent.click(row)
+    const instructions = view.container.querySelector('pre')!
+    expect(instructions.textContent).toBe(output)
+    expect(view.container.querySelector('script')).toBeNull()
+    expect(instructions.tabIndex).toBe(0)
+    instructions.focus()
+    expect(document.activeElement).toBe(instructions)
+  })
+
+  it('addresses each expanded instructions panel separately', () => {
+    render(<><SkillRow {...props(settled())} /><SkillRow {...props(settled())} /></>)
+    const rows = screen.getAllByRole('button')
+    for (const row of rows) fireEvent.click(row)
+    const panels = screen.getAllByLabelText('Инструкции')
+    expect(panels[0]!.id).not.toBe(panels[1]!.id)
+    expect(rows.map(row => row.getAttribute('aria-controls'))).toEqual(panels.map(panel => panel.id))
   })
 
   it('keeps a running call compact and announces its state', () => {
     const view = render(<SkillRow {...props(running())} />)
     const row = view.container.querySelector('[data-tool="skill"] > div')!
     expect(row.getAttribute('role')).toBeNull()
-    expect(view.container.textContent).toContain('Навык загрузки')
+    expect(view.container.textContent).toContain(ru['row.running'])
     expect(view.container.textContent).toContain('alakai-manage-issues')
     expect(view.container.querySelector('svg[data-icon="dsw-icon-skill-outline-regular"]')).not.toBeNull()
   })
@@ -126,7 +159,7 @@ describe('SkillRow', () => {
     const stoppedView = render(<SkillRow {...props(settled({
       error: { name: 'InterruptedError', code: 'interrupted' },
     }))} />)
-    const stoppedSummary = stoppedView.getByText('Загрузка навыков остановлена')
+    const stoppedSummary = stoppedView.getByText(ru['row.stopped'])
     expect(stoppedSummary.parentElement?.className).toContain('stoppedSummary')
     expect(stoppedView.container.querySelector('[data-tool="skill"] [role="button"] svg')).not.toBeNull()
     expect(stoppedView.container.querySelector('[data-tool="skill"] [data-state]')).toBeNull()
@@ -165,6 +198,6 @@ describe('SkillRow', () => {
     const blank = render(<SkillRow {...props(settled({ call: null, content: [] }))} />)
     expect(blank.container.textContent).toContain('call-skill')
     expect(blank.container.querySelector('[role="button"]')).toBeNull()
-    expect(blank.container.textContent).not.toContain('Навык загрузки')
+    expect(blank.container.textContent).not.toContain(ru['row.running'])
   })
 })

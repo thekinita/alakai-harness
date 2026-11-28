@@ -6,15 +6,15 @@
   width: 240px;
   height: 64px;
   padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-specific-input-major, transparent);
+  background: var(--dsw-specific-input-major);
   box-sizing: border-box;
   text-align: left;
 }
 
 .failed {
-  border-color: var(--dsw-alias-state-error-primary, #d54941);
+  border-color: var(--dsw-alias-state-error-primary);
 }
 
 .icon {
@@ -48,7 +48,8 @@
   padding: 8px 0;
 }
 
-.retry {
+.retry,
+.refusal {
   padding: 0;
   border: 0;
   background: transparent;
@@ -56,6 +57,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.refusal {
+  cursor: default;
 }
 
 .name {
@@ -72,13 +77,13 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, 0.45));
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 15px;
 }
 
 .metaFailed {
-  color: var(--dsw-alias-state-error-primary, #d54941);
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .remove {
@@ -94,8 +99,8 @@
   border: none;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill, rgba(0, 0, 0, 0.72));
-  color: var(--dsw-alias-label-primary-inverted, #fff);
+  background: var(--dsw-alias-button-contrast-fill);
+  color: var(--dsw-alias-label-primary-inverted);
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.2s ease-in-out;
@@ -121,6 +126,7 @@
   .remove {
     transition: none;
   }
+
 }
 
 .card:focus-within .name {
@@ -134,8 +140,8 @@
 }
 
 .removeFailed {
-  background: var(--dsw-alias-state-error-primary, #d54941);
-  color: #fff;
+  background: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-primary-inverted);
   opacity: 1;
 }
 
@@ -147,7 +153,7 @@
   overflow: hidden;
   height: 2px;
   border-radius: 1px;
-  background: var(--dsw-alias-fill-tertiary, rgba(0, 0, 0, 0.08));
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .progressBar {
@@ -155,7 +161,7 @@
   width: 35%;
   height: 100%;
   border-radius: inherit;
-  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--dsw-alias-state-business-primary);
   animation: file-card-progress 1.2s ease-in-out infinite alternate;
 }
 
@@ -171,5 +177,30 @@
 @media (hover: none), (pointer: coarse) {
   .remove {
     opacity: 1;
+  }
+}
+
+.remove:focus-visible,
+.retry:focus-visible,
+.refusal:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .remove {
+    width: 28px;
+    height: 28px;
+  }
+
+  .card .name {
+    padding-right: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .progressBar {
+    animation: none;
   }
 }

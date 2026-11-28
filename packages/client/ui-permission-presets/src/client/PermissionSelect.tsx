@@ -1,29 +1,24 @@
-import { useEffect, useState } from 'react'
+/** Current-session permission picker backed by the Host catalog and Session projection. */
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronDownOutlineRegular, Menu, PermissionIconAutoReviewRegular, PermissionIconFullAccessRegular,
+  focusWithoutRing, IconChevronDownOutlineRegular, Menu,
+  PermissionIconAutoReviewRegular, PermissionIconFullAccessRegular,
   PermissionIconReadOnlyRegular, PermissionIconWorkspaceWriteRegular, RiskConfirmation,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { MenuEntry } from '@alakai-harness/alakai-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRuntime,
 } from '@alakai-harness/alakai-client-ui-slots'
-import type { PresetOption } from '@alakai-harness/alakai-permission-presets/client'
-// Type-only: pulls the conversation-owned permission slot declaration and
-// the standard session projection hook into this package's Client face.
 import type {} from '@alakai-harness/alakai-client-ui-conversation/client'
 import type { PermissionCatalogState } from './catalog.ts'
 import { PERMISSION_ACCESS_NS } from './locales.ts'
 import {
-  AUTO_REVIEW_PRESET as AUTO_REVIEW,
-  displayPermissionPreset,
-  FULL_ACCESS_PRESET as FULL_ACCESS,
+  AUTO_REVIEW_PRESET as AUTO_REVIEW, displayPermissionPreset,
+  FULL_ACCESS_PRESET as FULL_ACCESS, permissionPresetDescription,
 } from './presentation.ts'
 import css from './PermissionSelect.module.css'
-
-/* Permission glyphs follow currentColor so the trigger and menu rows tint the
-   shared product artwork with their own text color. */
 
 const permissionGlyphs = new Map<string, ReactNode>([
   ['read-only', <PermissionIconReadOnlyRegular />],
@@ -32,40 +27,16 @@ const permissionGlyphs = new Map<string, ReactNode>([
   [AUTO_REVIEW, <PermissionIconAutoReviewRegular />],
 ])
 
-/** Glyph for a permission option value; host-configured names outside the design set get none. */
-function permissionGlyph(value: string): ReactNode | undefined {
-  return permissionGlyphs.get(value)
-}
-
-function permissionLabel(
-  value: string,
-  name: string,
-  t: PermissionSelectProps['t'],
-): string {
-  if (value === AUTO_REVIEW) return t('auto.label')
-  return displayPermissionPreset(value, name, key => t(key))
-}
-
-function optionBadge(value: string, t: PermissionSelectProps['t']): string | undefined {
-  return value === AUTO_REVIEW ? t('auto.badge') : undefined
-}
-
-/** Resolve locale-owned copy for the shipped Auto option; preserve host copy for other presets. */
-function optionDescription(
-  option: PresetOption,
-  t: PermissionSelectProps['t'],
-): string | undefined {
-  return option.value === AUTO_REVIEW ? t('auto.description') : option.description
-}
-
 /** Business face injected by the permission package's slot registration. */
 export interface PermissionSelectInjected {
   hooks: {
-    /** One process catalog shared with the slash popup. */
+    /** Current Host catalog and its loading or failure state. */
     permissionCatalog: HostObservable<PermissionCatalogState>
   }
   /** Submit one current-session preset through the existing command writer. */
   select: (preset: string) => Promise<boolean>
+  /** Request a fresh Host catalog after a failed read. */
+  reload: () => void
 }
 
 /** Complete props derived from the conversation slot, injected hooks, and locale. */
@@ -74,15 +45,42 @@ export type PermissionSelectProps =
   & InjectFace<PermissionSelectInjected>
   & PropsLocale<typeof PERMISSION_ACCESS_NS>
 
+/** Render the current confirmed mode and an anchored catalog picker.
+ * @param props - scoped selection, catalog, writer, lock state and locale.
+ * @returns a picker, or null when this Session has no permission capability.
+ */
 export function PermissionSelect({
-  locked, select, usePermissionCatalog, useProjection, t,
+  locked, select, reload, usePermissionCatalog, useProjection, t,
 }: PermissionSelectProps) {
   const selection = useProjection('permissions')
-  const catalog = usePermissionCatalog(state => state.value)
-  const [pick, setPick] = useState<string | null>(null)
+  const ordinary = useProjection('sessionListMetadata', metadata => metadata?.executionMode === 'ordinary')
+  const catalogState = usePermissionCatalog(state => state)
+  const catalog = catalogState.value
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const operation = useRef(0)
+  const restoreAfterWrite = useRef(false)
+  const feedbackId = useId()
+
+  useEffect(() => {
+    setPending(false)
+    setFailed(false)
+    restoreAfterWrite.current = false
+    return () => { operation.current += 1 }
+  }, [select])
+
+  useEffect(() => {
+    if (pending || !restoreAfterWrite.current) return
+    restoreAfterWrite.current = false
+    const trigger = triggerRef.current
+    if (document.activeElement === document.body && trigger !== null && !trigger.disabled) {
+      focusWithoutRing(trigger, { preventScroll: true })
+    }
+  }, [pending])
 
   useEffect(() => {
     if (!locked && selection !== undefined && catalog !== null
@@ -92,50 +90,55 @@ export function PermissionSelect({
     setConfirmation(null)
   }, [catalog, confirmation, locked, selection])
 
-  if (selection === undefined || catalog === null) return null
-
-  const currentValue = pick !== null && catalog.options.some(option => option.value === pick)
-    ? pick : selection.currentValue
-  const current = catalog.options.find(option => option.value === currentValue)
-  const currentLabel = current === undefined
-    ? permissionLabel(currentValue, currentValue, t)
-    : permissionLabel(current.value, current.name, t)
-  const busy = pick !== null || confirmation !== null
-
-  const items: MenuEntry[] = catalog.options.map((option) => {
-    const icon = permissionGlyph(option.value)
-    const label = permissionLabel(option.value, option.name, t)
-    const badge = optionBadge(option.value, t)
-    return {
-      id: option.value,
-      label: badge === undefined
-        ? label
-        : (
-          <span className={css.optionLabel} aria-label={`${label} ${badge}`}>
-            <span className={css.optionLabelText}>{label}</span>
-            <span className={css.badge}>{badge}</span>
+  if (selection === undefined) return null
+  const currentValue = selection.currentValue
+  const current = catalog?.options.find(option => option.value === currentValue)
+  const permissionLabel = (value: string, name: string): string => value === AUTO_REVIEW
+    ? t('auto.label') : displayPermissionPreset(value, name, t)
+  const currentLabel = permissionLabel(currentValue, current?.name ?? currentValue)
+  const busy = pending || confirmation !== null
+  const loading = catalogState.status === 'loading'
+  const unavailable = catalogState.status === 'unavailable'
+  const catalogFailed = catalogState.status === 'error'
+  const empty = catalogState.status === 'ready' && catalog?.options.length === 0
+  const feedback = failed ? t('failed') : pending ? t('saving')
+    : catalogFailed ? t('catalogFailed') : unavailable ? t('unavailable')
+      : loading ? t('loading') : empty ? t('empty') : locked ? t('locked') : null
+  const icon = permissionGlyphs.get(currentValue)
+  const items: MenuEntry[] = [
+    { type: 'label', id: 'permission-title', text: t('title') },
+    ...(catalog?.options.map(option => {
+      const description = permissionPresetDescription(option.value, option.name, option.description, t)
+      return {
+        id: option.value,
+        icon: permissionGlyphs.get(option.value),
+        label: (
+          <span className={css.option}>
+            <span className={css.optionLabel}>
+              <span data-permission-title="">{permissionLabel(option.value, option.name)}</span>
+              {option.value === AUTO_REVIEW && <span className={css.badge}>{' '}{t('auto.badge')}</span>}
+            </span>
+            {description !== undefined && <span className={css.optionDescription}>{' '}{description}</span>}
           </span>
         ),
-      ...icon === undefined ? {} : { icon },
-    }
-  })
+      }
+    }) ?? []),
+  ]
 
   const submit = (id: string): void => {
-    setPick(id)
+    const epoch = ++operation.current
+    const focused = document.activeElement
+    restoreAfterWrite.current = focused === triggerRef.current
+      || (focused !== null && focused.closest('[role="menu"], [role="dialog"]') !== null)
+    setPending(true)
+    setFailed(false)
     void select(id)
       .catch(() => false)
-      .then(() => { setPick(null) })
-  }
-
-  const choose = (id: string): void => {
-    setOpen(false)
-    if (id === selection.currentValue) return
-    if (id === FULL_ACCESS || id === AUTO_REVIEW) {
-      setAcknowledged(false)
-      setConfirmation(id)
-      return
-    }
-    submit(id)
+      .then(ok => {
+        if (epoch !== operation.current) return
+        setFailed(!ok)
+        setPending(false)
+      })
   }
 
   const closeConfirmation = (): void => {
@@ -143,69 +146,86 @@ export function PermissionSelect({
     setConfirmation(null)
   }
 
-  const confirmSelection = (id: string): void => {
-    closeConfirmation()
+  const choose = (id: string): void => {
+    setOpen(false)
+    if (locked || busy || catalogState.status !== 'ready'
+      || !catalog?.options.some(option => option.value === id) || id === currentValue) return
+    setFailed(false)
+    if (id === FULL_ACCESS || id === AUTO_REVIEW) {
+      const trigger = triggerRef.current
+      if (trigger !== null) focusWithoutRing(trigger, { preventScroll: true })
+      setAcknowledged(false)
+      setConfirmation(id)
+      return
+    }
     submit(id)
   }
 
-  const confirmationTitle = confirmation === AUTO_REVIEW
-    ? t('auto.confirm.title')
-    : t('confirm.title')
-  const confirmationDescription = confirmation === AUTO_REVIEW
-    ? t('auto.confirm.description')
-    : t('confirm.description')
-  const confirmationAcknowledge = confirmation === AUTO_REVIEW
-    ? t('auto.confirm.acknowledge')
-    : t('confirm.acknowledge')
-  const confirmationEnable = confirmation === AUTO_REVIEW
-    ? t('auto.confirm.enable')
-    : t('confirm.enable')
-
   return (
-    <>
+    <span className={css.control}>
       <Menu
         open={open}
         items={items}
         selectedId={currentValue}
         onSelect={choose}
         onClose={() => { setOpen(false) }}
+        footer={[{ type: 'label', id: 'permission-scope', text: t(ordinary ? 'scope.ordinary' : 'scope') }]}
+        listClassName={css.menu}
         side="top"
         portal
-        anchor={
+        autoFocus
+        anchor={(
           <button
+            ref={triggerRef}
             type="button"
             className={css.trigger}
             aria-label={t('mode', { name: currentLabel })}
-            title={current === undefined ? undefined : optionDescription(current, t)}
-            disabled={locked || busy}
-            onClick={() => { setOpen(!open) }}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-busy={pending || loading}
+            aria-describedby={feedback === null ? undefined : feedbackId}
+            disabled={locked || pending || loading || unavailable || empty}
+            onClick={() => {
+              if (catalogFailed) { reload(); return }
+              setOpen(value => !value)
+            }}
           >
-            {permissionGlyph(currentValue) !== undefined && (
-              <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue)}</span>
-            )}
+            {icon !== undefined && <span className={css.triggerIcon} aria-hidden>{icon}</span>}
             <span className={css.triggerLabel}>{currentLabel}</span>
             <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden>
               <IconChevronDownOutlineRegular />
             </span>
           </button>
-        }
+        )}
       />
+      {feedback !== null && (
+        <span id={feedbackId} className={clsx(css.feedback, (failed || catalogFailed || unavailable || empty) && css.feedbackVisible)} role={failed || catalogFailed ? 'alert' : 'status'}>
+          {feedback}
+          {catalogFailed && <button type="button" className={css.retry} disabled={locked} onClick={reload}>{t('retry')}</button>}
+        </span>
+      )}
       {confirmation !== null && (
         <RiskConfirmation
           open
-          title={confirmationTitle}
-          description={confirmationDescription}
-          acknowledgeLabel={confirmationAcknowledge}
+          title={t(confirmation === AUTO_REVIEW ? 'auto.confirm.title' : 'confirm.title')}
+          description={t(confirmation === AUTO_REVIEW ? 'auto.confirm.description'
+            : ordinary ? 'confirm.description.ordinary' : 'confirm.description')}
+          acknowledgeLabel={t(confirmation === AUTO_REVIEW ? 'auto.confirm.acknowledge' : 'confirm.acknowledge')}
           cancelLabel={t('confirm.cancel')}
           closeLabel={t('close')}
-          confirmLabel={confirmationEnable}
+          confirmLabel={t(confirmation === AUTO_REVIEW ? 'auto.confirm.enable' : 'confirm.enable')}
           acknowledged={acknowledged}
           disabled={locked}
           onAcknowledgedChange={setAcknowledged}
           onCancel={closeConfirmation}
-          onConfirm={() => { confirmSelection(confirmation) }}
+          onConfirm={() => {
+            if (!acknowledged || locked || !catalog?.options.some(option => option.value === confirmation)) return
+            const id = confirmation
+            closeConfirmation()
+            submit(id)
+          }}
         />
       )}
-    </>
+    </span>
   )
 }

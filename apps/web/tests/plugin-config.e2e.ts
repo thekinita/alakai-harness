@@ -16,7 +16,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { RU_BROWSER_LOCALE, saveFailureShot } from './support.ts'
+import { RU_BROWSER_LOCALE, saveFailureShot , openPluginManager } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/plugin-config', import.meta.url))
 const OFFICIAL_EXPECTED = join(SNAPSHOT_DIR, 'official.expected.md')
@@ -60,17 +60,13 @@ describe('web e2e: plugin configuration pages', () => {
 
   /**
    * Show the Plugins page's cards. The scenarios share one page so the
-   * settings document accumulates across them, so this closes any settings
-   * dialog a previous scenario left open and leaves whatever page it opened.
+   * settings document accumulates across them. Return from the previously
+   * selected detail before exercising the Plugins list.
    */
   async function openPlugins(): Promise<Locator> {
-    if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) {
-      await page.keyboard.press('Escape')
-      await expect.poll(() => page.getByRole('dialog', { name: 'Настройки' }).count(), { timeout: 5_000 }).toBe(0)
-    }
     const panel = page.locator('[data-plugin-panel]')
     if (!await panel.isVisible()) {
-      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(page, 'ru')
     }
     await panel.waitFor({ timeout: 10_000 })
     const back = panel.getByRole('button', { name: /^Вернуться к / })
@@ -98,6 +94,56 @@ describe('web e2e: plugin configuration pages', () => {
     return readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8').catch(() => '')
   }
 
+  it('validates, retries and resets the Agent loop limit on the built page', async () => {
+    const panel = await openPlugins()
+    await openPage(panel, 'Цикл агента')
+    const parallel = panel.getByLabel('Параллельные вызовы инструментов', { exact: true })
+    await parallel.waitFor()
+    const defaultValue = await parallel.inputValue()
+    const override = defaultValue === '3' ? '4' : '3'
+    const save = panel.getByRole('button', { name: 'Сохранить', exact: true })
+    await parallel.fill('invalid')
+    await expect.poll(() => save.isDisabled()).toBe(true)
+    const viewport = page.viewportSize()!
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      const drawer = page.locator('[data-sidebar-drawer]')
+      await drawer.waitFor()
+      if (await drawer.getAttribute('data-sidebar-collapsed') === null) {
+        await page.locator('[data-sidebar-mask]').click({ position: { x: 382, y: 100 } })
+      }
+      await expect.poll(() => drawer.getAttribute('data-sidebar-collapsed')).toBe('true')
+      await parallel.scrollIntoViewIfNeeded()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+      if (process.env.ALAKAI_P08_CAPTURE_DIR) {
+        await page.screenshot({ path: join(process.env.ALAKAI_P08_CAPTURE_DIR, 'agent-loop-invalid-ru-390.png'), animations: 'disabled' })
+      }
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+    await parallel.fill(override)
+    await page.route('**/api/settings/mutate', async (route) => {
+      const envelope = route.request().postDataJSON() as { rpcId: string }
+      await route.fulfill({ json: {
+        type: 'server-response', rpcId: envelope.rpcId,
+        result: { ok: false, error: { code: 'settings/rejected', message: 'Test write refused', details: {} } },
+      } })
+    }, { times: 1 })
+    await save.click()
+    const retry = panel.getByRole('button', { name: 'Повторить сохранение', exact: true })
+    await retry.waitFor()
+    expect(await parallel.inputValue()).toBe(override)
+    expect(await settingsDocument()).not.toContain(`maxParallelToolCalls: ${override}`)
+    await retry.click()
+    await expect.poll(settingsDocument).toContain(`maxParallelToolCalls: ${override}`)
+    await openPage(await openPlugins(), 'Цикл агента')
+    await expect.poll(() => parallel.inputValue()).toBe(override)
+    await panel.getByRole('button', { name: 'Сбросить настройки по умолчанию' }).click()
+    await save.click()
+    await expect.poll(settingsDocument).not.toContain('maxParallelToolCalls:')
+    await expect.poll(() => parallel.inputValue()).toBe(defaultValue)
+  }, 90_000)
+
   it('keeps configuration pages first and opens the full experimental plugin list separately', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-config-cards'))
     const panel = await openPlugins()
@@ -109,7 +155,7 @@ describe('web e2e: plugin configuration pages', () => {
     expect(await basic.locator('[data-plugin-item]').count()).toBe(4)
     expect(await basic.locator(':scope > ul > li').evaluateAll(cards => cards.map(card => card.getAttribute('data-plugin-item'))))
       .toEqual(['subagent', 'web-search', 'agent-loop', 'shell'])
-    for (const title of ['Субагент', 'Веб-поиск и загрузка', 'Цикл агента', '终端']) {
+    for (const title of ['Субагент', 'Веб-поиск и загрузка', 'Цикл агента', 'Ракушка']) {
       expect(await basic.getByRole('button', { name: `Посмотреть ${title}`, exact: true }).count()).toBe(1)
     }
     // A card carries the one-liner; the fields wait for the page.
@@ -181,8 +227,8 @@ describe('web e2e: plugin configuration pages', () => {
     // The shipped composition selects the DeepSeek Search API and local fetch, and the page writes nothing on mount.
     expect(await searchMenu.textContent()).toBe('DeepSeek Search API')
     expect(await fetchMenu.textContent()).toBe('Прямая загрузка')
-    expect(await panel.getByRole('button', { name: '网页搜索提供方 DeepSeek Search API', exact: true }).count()).toBe(1)
-    expect(await panel.getByRole('button', { name: '网页获取提供方 本机直接获取', exact: true }).count()).toBe(1)
+    expect(await panel.getByRole('button', { name: 'Поставщик веб-поиска DeepSeek Search API', exact: true }).count()).toBe(1)
+    expect(await panel.getByRole('button', { name: 'Поставщик загрузки веб-страниц Прямая загрузка', exact: true }).count()).toBe(1)
     expect(await entries(searchMenu)).toEqual(['DeepSeek Search API', 'DeepSeek (прежняя версия)'])
     expect(await entries(fetchMenu)).toEqual(['Прямая загрузка', 'DeepSeek Fetch API'])
     expect(await settingsDocument()).not.toContain('searchProvider:')
@@ -191,10 +237,10 @@ describe('web e2e: plugin configuration pages', () => {
     const hostWeb = scaffold.ctx.get('web') as { listProviders(): Record<'search' | 'fetch', { id: string }[]> } | undefined
     expect(hostWeb?.listProviders().search.map(provider => provider.id).sort()).toEqual(['deepseek-official', 'deepseek-search-api'])
     expect(await panel.getByRole('link', { name: 'Руководство по поиску и получению', exact: true }).getAttribute('href'))
-      .toBe('https://api-docs.deepseek.com/zh-cn/guides/search')
+      .toBe('https://api-docs.deepseek.com/guides/search')
     // Each section shows the description its selected provider registered with the Host, in the active language.
-    expect(await searchSection.getByText('直接请求搜索接口返回标题、URL 与摘要，无需额外调用模型。使用当前会话的 DeepSeek 账号或 DeepSeek API Key，可能产生计费', { exact: true }).count()).toBe(1)
-    expect(await fetchSection.getByText('本机直接请求，免 API Key 与计费，可访问内网和本机。仅解码 HTML、JSON 等文本，不执行 JavaScript、不带登录态，不支持 PDF；也可以试试 DeepSeek Fetch API', { exact: true }).count()).toBe(1)
+    expect(await searchSection.getByText('Напрямую запрашивает поисковый сервис и возвращает заголовки, URL и фрагменты без дополнительного вызова модели. Использует учётную запись DeepSeek текущего разговора или ключ API DeepSeek; возможна оплата API.', { exact: true }).count()).toBe(1)
+    expect(await fetchSection.getByText('Загружает URL напрямую с этого компьютера без ключа API и оплаты, включая адреса интрасети и loopback. Декодирует только текст, HTML, JSON и XML; без JavaScript, cookie и PDF. Можно также попробовать DeepSeek Fetch API.', { exact: true }).count()).toBe(1)
     // The Fetch API suggestion is text, not an action.
     expect(await fetchSection.getByRole('button').count()).toBe(1)
     expect(await save.isDisabled()).toBe(true)
@@ -211,7 +257,7 @@ describe('web e2e: plugin configuration pages', () => {
 
     // The Fetch API takes no settings here, so its section shows no panel.
     await choose(fetchMenu, 'DeepSeek Fetch API')
-    expect(await fetchSection.getByText('由 DeepSeek 服务端抓取公网页面并返回 Markdown。使用当前会话的 DeepSeek 账号或 DeepSeek API Key，可能产生计费，且无法访问内网和本机', { exact: true }).count()).toBe(1)
+    expect(await fetchSection.getByText('Загружает публичные URL на серверах DeepSeek и возвращает Markdown. Использует учётную запись DeepSeek текущего разговора или ключ API DeepSeek, возможна оплата API; адреса интрасети и loopback недоступны.', { exact: true }).count()).toBe(1)
     expect(await fetchSection.getByRole('textbox').count()).toBe(0)
     expect(await fetchSection.getByRole('button').count()).toBe(1)
     await save.click()
@@ -303,8 +349,8 @@ describe('web e2e: plugin configuration pages', () => {
     await depthRules.waitFor()
     expect(await depthRules.getByText('Ограничивает количество уровней субагентов, которые может создать агент.', { exact: true }).count()).toBe(1)
     const depthTable = depthRules.getByRole('table', { name: 'О максимальной глубине рекурсии', exact: true })
-    expect(await depthTable.getByRole('row', { name: '0 禁用子智能体', exact: true }).count()).toBe(1)
-    expect(await depthTable.getByRole('row', { name: '1 仅允许主 Agent 创建子智能体', exact: true }).count()).toBe(1)
+    expect(await depthTable.getByRole('row', { name: '0 Отключить субагенты', exact: true }).count()).toBe(1)
+    expect(await depthTable.getByRole('row', { name: '1 Только главный агент может создавать субагентов.', exact: true }).count()).toBe(1)
     expect(await depthRules.getByText('Если инструмент определяет собственную максимальную глубину рекурсии, этот параметр имеет приоритет.', { exact: true }).count()).toBe(1)
     await depthHelp.press('Enter')
     expect(await depthRules.count()).toBe(0)
@@ -537,9 +583,9 @@ describe('web e2e: plugin configuration pages', () => {
     // The page's own view of the row follows the Host's change event, which
     // can land after the browser half mounted; the golden holds the settled page.
     await row.getByText('Бег', { exact: true }).waitFor({ timeout: 10_000 })
-    expect(await bundlePage.getByRole('button', { name: '夹具操作' }).count()).toBe(1)
-    expect(await bundlePage.locator('[data-live-badge="bundle"]').textContent()).toBe('夹具标签')
-    expect(await bundlePage.getByRole('region', { name: '夹具区块' }).getByText('来自夹具的区块内容').count()).toBe(1)
+    expect(await bundlePage.getByRole('button', { name: 'Действие тестового плагина' }).count()).toBe(1)
+    expect(await bundlePage.locator('[data-live-badge="bundle"]').textContent()).toBe('Метка тестового плагина')
+    expect(await bundlePage.getByRole('region', { name: 'Раздел тестового плагина' }).getByText('Содержимое раздела тестового плагина').count()).toBe(1)
     const bundleSnapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
       replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
     })
@@ -548,14 +594,14 @@ describe('web e2e: plugin configuration pages', () => {
 
     const rowPage = panel.locator('[data-plugin-row-detail="@fixture/live-client#fixture-live-client"]')
     await rowPage.waitFor({ timeout: 10_000 })
-    expect(await rowPage.getByRole('heading', { level: 3 }).textContent()).toBe('@fixture/live-client')
-    expect(await rowPage.getByText('示例配置项', { exact: true }).count()).toBe(1)
+    expect(await rowPage.getByRole('heading', { level: 1 }).textContent()).toBe('@fixture/live-client')
+    expect(await rowPage.getByText('Пример настройки', { exact: true }).count()).toBe(1)
     // The same entries render for the row's page, told it is about the row.
     expect(await rowPage.locator('[data-live-action="row"]').count()).toBe(1)
     expect(await rowPage.locator('[data-live-badge="row"]').count()).toBe(1)
     expect(await rowPage.locator('[data-live-section="row"]').count()).toBe(1)
-    const form = rowPage.getByRole('form', { name: '动态插件配置' })
-    await form.getByLabel('问候语').fill('你好')
+    const form = rowPage.getByRole('form', { name: 'Настройки тестового плагина' })
+    await form.getByLabel('Приветствие').fill('Привет')
     await form.getByRole('button', { name: 'Сохранить' }).click()
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.liveSaves), { timeout: 5_000 }).toBe('1')
 
@@ -566,7 +612,7 @@ describe('web e2e: plugin configuration pages', () => {
 
     // An official plugin's page is another subject; the fixture's entries render nothing for it.
     await panel.getByRole('button', { name: 'Вернуться к плагинам' }).click()
-    await openPage(panel, '终端')
+    await openShell(panel)
     const itemPage = panel.locator('[data-plugin-item-detail]')
     expect(await itemPage.locator('[data-live-action], [data-live-badge], [data-live-section]').count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])

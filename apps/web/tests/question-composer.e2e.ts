@@ -9,7 +9,7 @@
 // the turn cannot complete without it, in record and replay alike).
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
@@ -17,15 +17,16 @@ import type { SessionEvent } from '@alakai-harness/alakai-session'
 import type { SessionId } from '@alakai-harness/alakai-session/types'
 import { TIMED_WAIT_PARAMETER } from '@alakai-harness/alakai-user-questions'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
+  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME,
+  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, openWebFixtureSessionRow, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
-const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
+const FIXTURE = join(SNAPSHOT_DIR, 'session.v4.jsonl')
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
 const SIDEBAR_EXPECTED = join(SNAPSHOT_DIR, 'sidebar.expected.md')
 const COMPOSED_EXPECTED = join(SNAPSHOT_DIR, 'composed.expected.md')
@@ -253,17 +254,17 @@ function resettledFixture(fixture: string, outcome: 'cancelled' | 'queued' | 'la
     }
     if (asked === undefined) throw new Error('question fixture settles a call it never made')
     if (outcome === 'cancelled') {
-      message.content[0].content = [{
+      message.content = [{
         type: 'text',
         text: 'Error: the user cancelled ask_user_question',
       }]
-      message.content[0].isError = true
+      message.isError = true
       data.error = {
         name: 'UserQuestionError',
         code: 'ASK_CANCELLED',
       }
     } else {
-      message.content[0].content = [{ type: 'text', text: pendingResultText(asked.callId) }]
+      message.content = [{ type: 'text', text: pendingResultText(asked.callId) }]
     }
     replaced = true
     lines.push(JSON.stringify(event))
@@ -297,20 +298,19 @@ async function openSeededTranscript(fixtureText: string, seedId: string): Promis
   const scaffold = await launchWebScaffold({})
   let browser: Browser | undefined
   try {
-    await seedSession(scaffold, fixtureText, seedId, undefined, { createdAt: WEB_FIXTURE_TIME })
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Question fixtures')
+    await workspace.attachSession(await seedSession(scaffold, fixtureText, seedId, undefined, { createdAt: WEB_FIXTURE_TIME }))
     browser = await chromium.launch()
     const page = await newEnglishPage(browser)
     await pinBrowserClock(page)
+    await page.addInitScript(workspaceId => {
+      localStorage.setItem('alakai.workspace.current', JSON.stringify({ workspaceId }))
+    }, workspace.id)
     const tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWebFixtureSessionRow(page, 'Question fixtures', seedId)
     return { scaffold, browser, page, tripwire }
   } catch (error) {
     await Promise.allSettled([browser?.close(), scaffold.close()])
@@ -329,7 +329,9 @@ describe('web e2e: resident question composer round trip', () => {
 
   beforeAll(async () => {
     if (MODE !== 'record') hostClock = pinHostClock()
-    scaffold = await launchWebScaffold(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 15, compareReplaySession: true })
+    scaffold = await launchWebScaffold({ extraOverlayPath: picker, ...MODE === 'record' ? {} : {
+      replayFixture: FIXTURE, paceMs: 15, compareReplaySession: 'read-only',
+    } })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -1105,6 +1107,7 @@ describe.skipIf(MODE === 'record')('web e2e: cancelled question transcript', () 
       cancelledPage,
       '[class*="centerCol"]',
       scaffold.workspaceCwd,
+      { replacements: [[basename(scaffold.workspaceCwd), '{{workspace}}']] },
     )).split(CANCELLED_SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(CANCELLED_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
@@ -1136,7 +1139,10 @@ describe.skipIf(MODE === 'record')('web e2e: queued question reply', () => {
     await page.getByRole('button', { name: 'View answers', exact: true }).waitFor()
     expect(await page.locator('[data-question-key]').count()).toBe(0)
 
+    const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
+    await openWebFixtureSessionRow(page, 'Question fixtures', QUEUED_SEED_ID)
+    acknowledgeReloadConnectionLoss(tripwire, warningStart)
     await expandTurnProcesses(page)
     await row.waitFor()
     await page.getByRole('button', { name: 'View answers', exact: true }).waitFor()
@@ -1144,7 +1150,8 @@ describe.skipIf(MODE === 'record')('web e2e: queued question reply', () => {
     await page.getByRole('button', { name: 'View answers', exact: true }).click()
     await page.getByText('Answered after the timeout', { exact: true }).waitFor()
 
-    const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
+    const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd,
+      { replacements: [[basename(scaffold.workspaceCwd), '{{workspace}}']] }))
       .split(QUEUED_SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(QUEUED_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
@@ -1204,9 +1211,8 @@ describe.skipIf(MODE === 'record')('web e2e: late-answered question transcript',
     expect(await recorded.getAttribute('aria-checked')).toBe('true')
     expect(await recorded.isDisabled()).toBe(true)
     expect(await review.getByRole('checkbox', { name: 'Blue' }).getAttribute('aria-checked')).toBe('false')
-    const recordedCustom = review.getByRole('textbox')
-    expect(await recordedCustom.inputValue()).toBe('Answered after the timeout')
-    expect(await recordedCustom.isDisabled()).toBe(true)
+    await review.getByText('Answered after the timeout', { exact: true }).waitFor()
+    expect(await review.getByRole('textbox').count()).toBe(0)
     expect(await review.getByRole('button', { name: 'Submit' }).count()).toBe(0)
     expect(await review.getByRole('button', { name: 'Skip' }).count()).toBe(0)
 
@@ -1214,6 +1220,7 @@ describe.skipIf(MODE === 'record')('web e2e: late-answered question transcript',
       latePage,
       '[class*="centerCol"]',
       scaffold.workspaceCwd,
+      { replacements: [[basename(scaffold.workspaceCwd), '{{workspace}}']] },
     )).split(LATE_ANSWERED_SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(LATE_ANSWERED_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
@@ -1245,7 +1252,7 @@ it.each(['another-feature', 'cua-app-access'])('answers %s approval without a sp
     await resources.browser?.close()
     await resources.scaffold?.close()
   })
-  const scaffold = await launchWebScaffold()
+  const scaffold = await launchWebScaffold({ extraOverlayPath: picker })
   resources.scaffold = scaffold
   const browser = await chromium.launch()
   resources.browser = browser
@@ -1268,3 +1275,38 @@ it.each(['another-feature', 'cua-app-access'])('answers %s approval without a sp
   await question.waitFor({ state: 'hidden' })
   expect(tripwire.pageErrors).toEqual([])
 })
+
+it.skipIf(MODE === 'record')('retains the keyboard-selected answer when a narrow question card is reopened', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: picker })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const controller = new AbortController()
+  const agent = scaffold.ctx.agents.list()[0]!
+  const label = 'Review the complete fixture including all documented configuration values'
+  const reply = scaffold.ctx.userQuestions.ask({ agent, signal: controller.signal, questions: [{
+    id: 'write-refused', question: 'Which fixture should we use?', options: [{ label }, { label: 'Use the short fixture' }],
+  }] })
+  const settled = Promise.allSettled([reply])
+  onTestFinished(async () => { controller.abort(); await settled })
+  const card = page.locator('[data-question-key]')
+  const option = card.getByRole('radio', { name: label })
+  await option.waitFor()
+  await option.press('Space')
+  await expect.poll(() => option.getAttribute('aria-checked')).toBe('true')
+  await card.getByRole('button', { name: 'Collapse the question card', exact: true }).press('Enter')
+  await option.waitFor({ state: 'hidden' })
+  await card.getByRole('button', { name: 'Expand the question card', exact: true }).press('Enter')
+  await option.waitFor()
+  expect(await option.getAttribute('aria-checked')).toBe('true')
+  expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  const capture = process.env.ALAKAI_P10_CAPTURE_DIR
+  if (capture !== undefined) await page.screenshot({ path: join(capture, 'question-options-en-390-light.png') })
+  await card.getByRole('button', { name: 'Submit', exact: true }).press('Enter')
+  await expect(reply).resolves.toEqual({ answers: [{ id: 'write-refused', selected: [label] }] })
+  await card.waitFor({ state: 'hidden' })
+}, 90_000)

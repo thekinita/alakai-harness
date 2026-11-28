@@ -5,8 +5,8 @@ import { StateDot } from '@alakai-harness/alakai-client-ui-primitives'
 import css from './LoadingIndicator.module.css'
 
 /**
- * @param props - localized status label and compact inline placement for additional pages.
- * @returns a centered document loading status or an accessible inline spinner.
+ * @param props - localized accessible name and compact inline placement for additional pages.
+ * @returns a bare centered spinner or compact inline loading feedback.
  */
 export function LoadingIndicator({ label, inline = false }: {
   label: string
@@ -14,6 +14,5 @@ export function LoadingIndicator({ label, inline = false }: {
 }): ReactNode {
   return <span className={clsx(css.loading, inline && css.inline)} role="status" aria-label={label} data-document-loading>
     <StateDot state="ongoing" size={inline ? 14 : 28} />
-    {!inline && <span>{label}</span>}
   </span>
 }

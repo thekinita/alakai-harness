@@ -117,6 +117,8 @@ The stable sentence joins the system-prompt prefix. Mounting or removing this pr
 
 ## Known Limitations and Deferred Work
 
+Strict Workspace mode disables file-reference suggestions from the ordinary Host index.
+
 <a id="known-limitations-and-deferred-work"></a>
 
 

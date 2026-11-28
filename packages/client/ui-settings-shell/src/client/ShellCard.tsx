@@ -1,4 +1,4 @@
-/** The shell executor's settings page: the limits every command the agent runs is bound by. */
+/** The Plugins view for the composed shell executor's command timeout and output cap. */
 
 import type {} from '@alakai-harness/alakai-client-ui-plugin-manager/client'
 import { SettingsForm, SettingsValueField } from '@alakai-harness/alakai-client-ui-primitives'
@@ -13,9 +13,9 @@ export type ShellCardProps =
   & InjectFace<ShellCardFace>
 
 /**
- * Render the shell executor's one-liner or its settings form, as the Plugins page asks.
- * @param props - the view asked for, locale copy, the form snapshot, and its actions.
- * @returns the one-liner, or the form.
+ * Render the shell executor's summary or bind its staged fields to the shared settings form.
+ * @param props - the Plugins view, locale reader, form snapshot hook, and staged actions.
+ * @returns the summary or the form with field validation and save feedback.
  */
 export function ShellCard(props: ShellCardProps) {
   const { t } = props

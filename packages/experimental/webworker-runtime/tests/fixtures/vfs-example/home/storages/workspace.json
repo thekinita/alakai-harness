@@ -1,0 +1,29 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "defaultWorkspaceId": "c5b09d08-abdb-4800-8373-2dbec83d18e3",
+    "workspaceIds": [
+      "c5b09d08-abdb-4800-8373-2dbec83d18e3"
+    ],
+    "archivedSessionIds": [],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "c5b09d08-abdb-4800-8373-2dbec83d18e3": {
+        "path": "/alakai/workspace",
+        "title": "Preview Workspace",
+        "sessionIds": [
+          "preview-showcase",
+          "preview-turn-spacing"
+        ],
+        "createdAt": "2026-08-23T08:00:00.000Z",
+        "updatedAt": "2026-08-23T08:00:00.000Z"
+      }
+    }
+  }
+}

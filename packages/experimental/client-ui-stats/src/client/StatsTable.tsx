@@ -9,7 +9,9 @@ import {
 } from 'react'
 import type { ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
 import type { ObservableSnapshot } from '@alakai-harness/alakai-client-store'
-import { HoverCard, ImageLightbox, MarkdownText } from '@alakai-harness/alakai-client-ui-primitives'
+import {
+  Button, HoverCard, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, ImageLightbox, MarkdownText,
+} from '@alakai-harness/alakai-client-ui-primitives'
 import type { MarkdownLabels } from '@alakai-harness/alakai-client-ui-primitives'
 import type { ConvViewProps } from '@alakai-harness/alakai-client-ui-conversation/client'
 import type { InjectFace, PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
@@ -294,13 +296,6 @@ interface TimeCellProps {
   readonly t: StatsTranslate
 }
 
-/** Props of the pagination/expand footer button. */
-interface TableButtonProps {
-  readonly caption: string
-  readonly enabled: boolean
-  readonly onClick: () => void
-}
-
 /** Props of the prompt column cell. */
 interface PromptCellProps {
   readonly turn: StatsTurnMetrics
@@ -567,8 +562,8 @@ function CopyButton({ clipboard, clipboardValue, t }: CopyButtonProps): ReactEle
     ? t('detail.copied')
     : status === 'failed' ? t('detail.copyFailed') : t('detail.copy')
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       className={css.copy}
       title={t('detail.copy.title')}
       onClick={() => {
@@ -584,7 +579,7 @@ function CopyButton({ clipboard, clipboardValue, t }: CopyButtonProps): ReactEle
       }}
     >
       {label}
-    </button>
+    </Button>
   )
 }
 
@@ -620,9 +615,8 @@ function CallBlock({ call, t, wrap, raw, onToggleRaw }: CallBlockProps): ReactEl
           </span>
         ) : null}
         {call.args === null ? null : (
-          <button
-            type="button"
-            className={raw ? css.chipOn : css.chip}
+          <Button
+            size="sm"
             title={t('detail.raw.title')}
             aria-pressed={raw}
             onClick={(event) => {
@@ -631,7 +625,7 @@ function CallBlock({ call, t, wrap, raw, onToggleRaw }: CallBlockProps): ReactEl
             }}
           >
             {'{}'}
-          </button>
+          </Button>
         )}
         {clipboardValue === '' || clipboard === undefined
           ? null
@@ -872,7 +866,12 @@ function MetricCells({ cells, className }: MetricCellsProps): ReactElement {
   return (
     <Fragment>
       {cells.slice(1).map(cell => (
-        <td key={cell.name} className={className} title={cell.title === '' ? undefined : cell.title}>
+        <td
+          key={cell.name}
+          className={className}
+          title={cell.title === '' ? undefined : cell.title}
+          data-missing={cell.text === DASH || undefined}
+        >
           {cell.text}
         </td>
       ))}
@@ -883,7 +882,7 @@ function MetricCells({ cells, className }: MetricCellsProps): ReactElement {
 /** Context column: the last measured prompt size of the row. */
 function ContextCell({ value, className, delta = null }: ContextCellProps): ReactElement {
   return (
-    <td className={className}>
+    <td className={className} data-missing={!isNumber(value) || undefined}>
       <span className={css.num}>{formatTokensShort(value)}</span>
       {isNumber(delta) && delta !== 0
         ? (
@@ -901,8 +900,8 @@ function TimeCell({ value, scale, gap, className, trackClass, now, t }: TimeCell
   const total = totalSpan(value, now)
   if (total === null || total <= 0) {
     return (
-      <td className={className} title={t('unknown')}>
-        <span className={css.timeValue}>{DASH}</span>
+      <td className={className} title={t('unknown')} data-missing>
+        {DASH}
       </td>
     )
   }
@@ -943,14 +942,14 @@ function TimeCell({ value, scale, gap, className, trackClass, now, t }: TimeCell
   return (
     <td className={className} title={parts.join(' · ')}>
       <div className={css.timeWrap}>
+        <span className={running ? css.timeRunning : undefined}>
+          {running ? `≥ ${formatMs(total)}` : formatMs(total)}
+        </span>
         <div className={trackClass}>
           <div className={css.barFill} style={{ width: `${Math.round(share * 100)}%` }}>
             {segments}
           </div>
         </div>
-        <span className={running ? css.timeRunning : css.timeValue}>
-          {running ? `≥ ${formatMs(total)}` : formatMs(total)}
-        </span>
       </div>
     </td>
   )
@@ -964,7 +963,7 @@ interface TotalsRowProps {
   readonly now: number
 }
 
-/** Bottom row summing the turns loaded in the current window. */
+/** Complete Session totals when projections are available, otherwise loaded-window totals. */
 export function TotalsRow({ totals, full, t, now }: TotalsRowProps): ReactElement {
   const cells = metricsCells(totals, t)
   const value: TimeState = {
@@ -979,7 +978,7 @@ export function TotalsRow({ totals, full, t, now }: TotalsRowProps): ReactElemen
   return (
     <tr className={css.totalsRow} title={full ? t('totals.full.title') : t('totals.window.title')}>
       <td colSpan={2} className={css.totalsLabel}>
-        <span className={css.totalsTitle}>{full ? t('totals.full') : t('totals.window')}</span>
+        <span>{full ? t('totals.full') : t('totals.window')}</span>
         <span className={css.totalsMeta}>{` · ${t('summary', { turns: totals.turnCount, steps: totals.stepCount })}`}</span>
       </td>
       <td className={css.turnMetric} />
@@ -1039,9 +1038,8 @@ function PromptImageThumb({
     <span className={css.imageThumbStatus} data-state={image.status}>
       <span>{image.status === 'loading' ? t('imagePreview.loading') : t('imagePreview.failed')}</span>
       {image.status === 'failed' ? (
-        <button
-          type="button"
-          className={css.chip}
+        <Button
+          size="sm"
           onClick={(event) => {
             event.stopPropagation()
             setImage({ status: 'loading' })
@@ -1049,7 +1047,7 @@ function PromptImageThumb({
           }}
         >
           {t('imagePreview.retry')}
-        </button>
+        </Button>
       ) : null}
     </span>
   )
@@ -1094,9 +1092,10 @@ function ImagePromptPill({ first, images, loadImage, t }: ImagePromptPillProps):
         inline
         openDelayMs={IMAGE_PREVIEW_DELAY_MS}
         anchor={(
-          <button
-            type="button"
-            className={cx(css.triggerPill, css.imagePill)}
+          <Button
+            size="sm"
+            variant="outline"
+            className={css.imagePill}
             data-state={status}
             title={t('imagePreview.hint')}
             onClick={(event) => {
@@ -1113,7 +1112,7 @@ function ImagePromptPill({ first, images, loadImage, t }: ImagePromptPillProps):
             }}
           >
             {label}
-          </button>
+          </Button>
         )}
         content={preview}
       />
@@ -1131,7 +1130,7 @@ function ImagePromptPill({ first, images, loadImage, t }: ImagePromptPillProps):
   )
 }
 
-/** Prompt column: the turn's user question, clipped with the full text in the title. */
+/** Prompt column with the original prompt in the title. */
 function PromptCell({ turn, t, className, loadImage }: PromptCellProps): ReactElement {
   const images = turn.promptImages
   const first = images[0]
@@ -1235,7 +1234,7 @@ function stepDidCell(step: StatsStepMetrics, t: StatsTranslate): ReactElement {
     nodes.push(<Fragment key="answer">{answerPreview(step.answer)}</Fragment>)
     return (
       <td className={css.stepDid}>
-        <span className={css.didClip}>{nodes}</span>
+        <span className={css.didPreview}>{nodes}</span>
       </td>
     )
   }
@@ -1270,7 +1269,7 @@ function stepDidCell(step: StatsStepMetrics, t: StatsTranslate): ReactElement {
   }
   return (
     <td className={css.stepDid}>
-      <span className={css.didClip}>{nodes}</span>
+      {nodes}
     </td>
   )
 }
@@ -1281,7 +1280,7 @@ function turnDidCell(turn: StatsTurnMetrics, t: StatsTranslate): ReactElement {
     const label = turn.running ? t('did.working') : turn.aborted ? t('did.aborted') : t('did.answer')
     return (
       <td className={css.turnDid} title={turn.answer ?? undefined}>
-        <span className={css.didClip}>
+        <span className={css.didPreview}>
           {label}
           {answerPreview(turn.answer)}
         </span>
@@ -1356,58 +1355,60 @@ function stepDetailRow(
   return (
     <tr key={`detail:${step.turn}:${step.step}`}>
       <td colSpan={TOTAL_COLUMNS} className={css.detailCell}>
-        {answerBody === null
-          ? null
-          : (
-            <section className={css.answerSection}>
-              <div className={css.detailHead}>
-                <span className={css.detailTitle}>{t('detail.answer')}</span>
-                <span className={css.blockMeta}>
-                  {` · ${t('detail.chars', { chars: formatTokens(answerBody.length) })}`}
-                </span>
-              </div>
-              <AnswerBody text={answerBody} t={t} />
-              {step.answerTruncated
-                ? <div className={css.blockEmpty}>{t('detail.answer.truncated')}</div>
-                : null}
-            </section>
-          )}
-        {hasCalls
-          ? (
-            <>
-              <div className={css.detailHead}>
-                <span className={css.detailTitle}>{t('detail.calls', { count: allCalls })}</span>
-                {total > 0
-                  ? <span className={css.blockMeta}>{` · ${t('detail.chars', { chars: formatTokens(total) })}`}</span>
+        <div className={css.wideRowContent}>
+          {answerBody === null
+            ? null
+            : (
+              <section className={css.answerSection}>
+                <div className={css.detailHead}>
+                  <span className={css.detailTitle}>{t('detail.answer')}</span>
+                  <span className={css.blockMeta}>
+                    {` · ${t('detail.chars', { chars: formatTokens(answerBody.length) })}`}
+                  </span>
+                </div>
+                <AnswerBody text={answerBody} t={t} />
+                {step.answerTruncated
+                  ? <div className={css.blockEmpty}>{t('detail.answer.truncated')}</div>
                   : null}
-                <span className={css.detailActions}>
-                  <button
-                    type="button"
-                    className={wrap ? css.chipOn : css.chip}
-                    title={t('detail.wrap.title')}
-                    aria-pressed={wrap}
-                    onClick={() => { onControl({ wrap: !wrap }) }}
-                  >
-                    {t('detail.wrap')}
-                  </button>
-                </span>
-              </div>
-              {calls.map(call => (
-                <CallBlock
-                  key={call.callId}
-                  call={call}
-                  t={t}
-                  wrap={wrap}
-                  raw={raw[call.callId] === true}
-                  onToggleRaw={() => { onControl({ raw: { ...raw, [call.callId]: raw[call.callId] !== true } }) }}
-                />
-              ))}
-              {hidden > 0
-                ? <div className={css.blockEmpty}>{t('detail.hidden', { count: hidden, limit: CALL_LIMIT })}</div>
-                : null}
-            </>
-          )
-          : null}
+              </section>
+            )}
+          {hasCalls
+            ? (
+              <>
+                <div className={css.detailHead}>
+                  <span className={css.detailTitle}>{t('detail.calls', { count: allCalls })}</span>
+                  {total > 0
+                    ? <span className={css.blockMeta}>{` · ${t('detail.chars', { chars: formatTokens(total) })}`}</span>
+                    : null}
+                  <span className={css.detailActions}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      title={t('detail.wrap.title')}
+                      aria-pressed={wrap}
+                      onClick={() => { onControl({ wrap: !wrap }) }}
+                    >
+                      {t('detail.wrap')}
+                    </Button>
+                  </span>
+                </div>
+                {calls.map(call => (
+                  <CallBlock
+                    key={call.callId}
+                    call={call}
+                    t={t}
+                    wrap={wrap}
+                    raw={raw[call.callId] === true}
+                    onToggleRaw={() => { onControl({ raw: { ...raw, [call.callId]: raw[call.callId] !== true } }) }}
+                  />
+                ))}
+                {hidden > 0
+                  ? <div className={css.blockEmpty}>{t('detail.hidden', { count: hidden, limit: CALL_LIMIT })}</div>
+                  : null}
+              </>
+            )
+            : null}
+        </div>
       </td>
     </tr>
   )
@@ -1429,17 +1430,17 @@ function moreRows(
   ]
   turn.tools.forEach((item) => {
     parts.push(
-      <button
+      <Button
         key={`tool:${item.name}`}
-        type="button"
-        className={filter === item.name ? css.chipOn : css.chip}
+        size="sm"
+        variant="outline"
         title={t('steps.filter', { tool: item.name })}
         aria-pressed={filter === item.name}
         onClick={() => { onControl({ filter: filter === item.name ? null : item.name }) }}
       >
         <span className={cx(css.dot, toneClass(item.name))} />
         {`${item.name} ×${item.count}`}
-      </button>,
+      </Button>,
     )
   })
   if (filter !== null) {
@@ -1449,27 +1450,29 @@ function moreRows(
       </span>,
     )
     parts.push(
-      <button key="clear" type="button" className={css.button} onClick={() => { onControl({ filter: null }) }}>
+      <Button key="clear" size="sm" onClick={() => { onControl({ filter: null }) }}>
         {t('steps.clear')}
-      </button>,
+      </Button>,
     )
   }
   if (state.mode === 'all' && pool.length > STEP_LIMIT) {
     parts.push(
-      <button key="tail" type="button" className={css.button} onClick={() => { onControl({ mode: 'tail' }) }}>
+      <Button key="tail" size="sm" onClick={() => { onControl({ mode: 'tail' }) }}>
         {t('steps.tail', { limit: STEP_LIMIT })}
-      </button>,
+      </Button>,
     )
   } else if (shown.length < pool.length) {
     parts.push(
-      <button key="all" type="button" className={css.button} onClick={() => { onControl({ mode: 'all' }) }}>
+      <Button key="all" size="sm" onClick={() => { onControl({ mode: 'all' }) }}>
         {t('steps.all', { total: pool.length })}
-      </button>,
+      </Button>,
     )
   }
   return (
     <tr key={`more:${turn.turn}`}>
-      <td colSpan={TOTAL_COLUMNS} className={css.moreCell}>{parts}</td>
+      <td colSpan={TOTAL_COLUMNS} className={css.moreCell}>
+        <div className={cx(css.wideRowContent, css.stepControls)}>{parts}</div>
+      </td>
     </tr>
   )
 }
@@ -1619,7 +1622,7 @@ function eventRow(event: StatsEventMetrics, t: StatsTranslate): ReactElement {
       <td className={css.stepDid}>{detail}</td>
       <ContextCell value={null} className={css.stepMetric} />
       <MetricCells cells={metricsCells(metrics, t)} className={css.stepMetric} />
-      <td className={css.stepMetric} title={t('event.title')}>{DASH}</td>
+      <td className={css.stepMetric} title={t('event.title')} data-missing>{DASH}</td>
     </tr>
   )
 }
@@ -1680,7 +1683,7 @@ function compactionRow(
           <span className={css.stepClock}>{range}</span>
         </span>
       </td>
-      <td className={cx(css.promptCell, css.stepWhen)} title={model}>{model}</td>
+      <td className={css.promptCell} title={model}>{model}</td>
       <td className={css.stepDid}>{parts.join(' · ')}</td>
       <ContextCell value={compaction.context} className={css.stepMetric} />
       <MetricCells cells={cells} className={css.stepMetric} />
@@ -1752,9 +1755,10 @@ function stepRows(options: StepRowsOptions): ReactNode[] {
         <td className={css.stepCell}>
           {hasDetail
             ? (
-              <button
-                type="button"
+              <Button
+                size="sm"
                 className={css.rowToggle}
+                icon={expanded ? <IconChevronDownOutlineRegular /> : <IconChevronRightOutlineRegular />}
                 aria-expanded={expanded}
                 aria-label={t('step.toggle.aria', { step: step.step })}
                 title={t('detail.title')}
@@ -1764,7 +1768,7 @@ function stepRows(options: StepRowsOptions): ReactNode[] {
                 }}
               >
                 {t('step.label', { step: step.step })}
-              </button>
+              </Button>
             )
             : t('step.label', { step: step.step })}
           {scopeMarkers(step, t)}
@@ -1848,9 +1852,10 @@ export function turnRows(options: TurnRowsOptions): ReactNode[] {
       title={t('turn.toggle.title')}
     >
       <td className={css.turnCell}>
-        <button
-          type="button"
+        <Button
+          size="sm"
           className={css.rowToggle}
+          icon={open ? <IconChevronDownOutlineRegular /> : <IconChevronRightOutlineRegular />}
           aria-expanded={open}
           aria-label={t('turn.toggle.aria', { turn: turn.turn })}
           title={t('turn.toggle.title')}
@@ -1860,7 +1865,7 @@ export function turnRows(options: TurnRowsOptions): ReactNode[] {
           }}
         >
           {t('turn.label', { turn: turn.turn })}
-        </button>
+        </Button>
         {isNumber(turn.startTime) ? (
           <span
             className={css.turnClock}
@@ -1891,18 +1896,4 @@ export function turnRows(options: TurnRowsOptions): ReactNode[] {
   if (controls !== null) rows.push(controls)
   rows.push(...stepRows({ turn, t, now, state, showEvents, showContextDelta, onToggleDetail, onControl }))
   return rows
-}
-
-/** Footer button that switches between enabled and disabled styling. */
-export function TableButton({ caption, enabled, onClick }: TableButtonProps): ReactElement {
-  return (
-    <button
-      type="button"
-      className={enabled ? css.button : css.buttonOff}
-      disabled={!enabled}
-      onClick={enabled ? onClick : undefined}
-    >
-      {caption}
-    </button>
-  )
 }

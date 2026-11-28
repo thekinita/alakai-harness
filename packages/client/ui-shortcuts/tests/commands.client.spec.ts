@@ -51,7 +51,7 @@ describe('assembled shortcut command owners', () => {
     expect(shortcuts.fixedCatalog.getSnapshot().some(row => row.id.startsWith('fixed.'))).toBe(false)
   }, 60_000)
 
-  it('toggles foreground dialogs, permits shortcuts above settings, and blocks settings behind shortcuts', async ({ start }) => {
+  it('toggles Settings, permits shortcuts above Settings, and blocks Settings behind a dialog', async ({ start }) => {
     const previous = document.documentElement.dataset.platform
     const previousBridge = Object.getOwnPropertyDescriptor(window, 'alakaiDesktop')
     const listeners = new Set<(input: DesktopShortcutInput) => void>()
@@ -81,8 +81,7 @@ describe('assembled shortcut command owners', () => {
       const settingsState = useSyncExternalStore(listener => settings.subscribe(listener), () => settings.getSnapshot())
       const referenceState = useSyncExternalStore(listener => reference.subscribe(listener), () => reference.getSnapshot())
       return createElement(Fragment, null,
-        createElement(Modal, { open: settingsState.open, title: 'Settings', closeLabel: 'Close settings',
-          shortcutModal: 'settings', onClose: settings.actions.close }),
+        settingsState.open ? createElement('section', { 'aria-label': 'Settings' }) : null,
         createElement(Modal, { open: referenceState.open, title: 'Shortcuts', closeLabel: 'Close shortcuts',
           shortcutModal: 'shortcuts', onClose: reference.actions.close }))
     }
@@ -123,7 +122,7 @@ describe('assembled shortcut command owners', () => {
     expect(reference.getSnapshot()).toMatchObject({ open: false, query: '' })
     expect(settings.getSnapshot()).toBe(selected)
     press('Comma')
-    expect(settings.getSnapshot()).toEqual({ open: false, activeId: undefined })
+    expect(settings.getSnapshot()).toEqual({ open: false, activeId: 'general' })
     press('Slash')
     expect(reference.getSnapshot().open).toBe(true)
     press('Comma')
@@ -146,6 +145,8 @@ describe('assembled shortcut command owners', () => {
     }
     menu('settings.open' as ShortcutCommandId)
     expect(settings.getSnapshot().open).toBe(true)
+    press('KeyB')
+    expect(layout.getSnapshot().layoutInfo.sidebar).not.toBe(sidebar)
     press('KeyB')
     expect(layout.getSnapshot().layoutInfo.sidebar).toBe(sidebar)
     menu('settings.open' as ShortcutCommandId)

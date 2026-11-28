@@ -4,6 +4,7 @@ import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
 import type { GlobalStandardProps, RenderOpts } from '@alakai-harness/alakai-client-ui-slots'
 import { allowAllAccess, bindSnapshotSelector } from '@alakai-harness/alakai-client-test-runtime'
 import { createSnapshotStore, type SnapshotStore } from '@alakai-harness/alakai-client-store'
+import { Modal } from '@alakai-harness/alakai-client-ui-primitives'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { AppFrame } from '../src/client/AppFrame.tsx'
@@ -298,6 +299,32 @@ describe('AppFrame', () => {
       expect(selectedSession).toBe(sessionId)
       expect(document.title).toBe(panelId === null ? 'Session title — Alakaʻi Local Build' : 'Alakaʻi Local Build')
     }
+  })
+
+  it('keeps a visited draft page mounted until its registration is removed', () => {
+    const settings = 'settings' as MainPanelId
+    const { instance, frame, queryByRole } = mountFrame(frameWidth, (key, _owner, options) =>
+      key === 'main' && options?.entryKey === String(settings)
+        ? <div data-entry-key={settings}><Modal open title="Edit draft" closeLabel="Close" onClose={() => {}} /></div>
+        : null)
+    act(() => { instance.actions.selectPanel(settings, true) })
+    const page = frame.querySelector('[data-entry-key="settings"]')
+    expect(page).not.toBeNull()
+    expect(page?.parentElement?.hidden).toBe(false)
+    expect(queryByRole('dialog', { name: 'Edit draft' })).not.toBeNull()
+
+    act(() => { instance.actions.selectPanel(null) })
+    expect(frame.querySelector('[data-entry-key="settings"]')).toBe(page)
+    expect(page?.parentElement?.hidden).toBe(true)
+    expect(queryByRole('dialog', { name: 'Edit draft' })).toBeNull()
+
+    act(() => { instance.actions.selectPanel(settings) })
+    expect(frame.querySelector('[data-entry-key="settings"]')).toBe(page)
+    expect(page?.parentElement?.hidden).toBe(false)
+    expect(queryByRole('dialog', { name: 'Edit draft' })).not.toBeNull()
+
+    act(() => { instance.actions.retainMainPanels(['conversation']) })
+    expect(frame.querySelector('[data-entry-key="settings"]')).toBeNull()
   })
 })
 

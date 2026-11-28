@@ -608,14 +608,14 @@ describe('web e2e: long Chat scroll contract', () => {
         await page.emulateMedia({ reducedMotion: scenario.reduced ? 'reduce' : 'no-preference' })
         await openSeed(page, fixture, bodyMarker)
         await openSettings(page, 'en')
-        const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+        const dialog = page.getByRole('region', { name: 'Settings', exact: true })
         const timing = dialog.getByText('When to Collapse Work Details', { exact: true }).locator('../..')
         await timing.getByRole('button').click()
         await page.getByRole('menuitem', { name: 'On next message', exact: true }).click()
         const details = dialog.getByText('Work details', { exact: true }).locator('../..')
         await details.getByRole('button').click()
         await page.getByRole('menuitem', { name: 'Detailed', exact: true }).click()
-        await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+        await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
         const thoughts = page.locator('[data-chat-turn="8"] [data-variant="think"]')
         await expect.poll(() => thoughts.count()).toBe(6)
         for (let index = 0; index < 6; index++) {
@@ -666,7 +666,7 @@ describe('web e2e: long Chat scroll contract', () => {
         else expect(before.visibleSteps).toBeGreaterThan(0)
         if (scenario.name === 'cancel-all-during-fold') {
           await openSettings(page, 'en')
-          const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+          const settings = page.getByRole('region', { name: 'Settings', exact: true })
           await settings.getByText('Work details', { exact: true }).locator('../..').getByRole('button').click()
           await page.getByRole('menuitem', { name: 'Verbose', exact: true }).waitFor()
         }
@@ -868,7 +868,7 @@ describe('web e2e: long Chat scroll contract', () => {
           expect(samples.some(sample => sample.raceApplied)).toBe(true)
           expect(last.folding).toBe(false)
           expect(last.spacer).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
-          expect(await page.getByRole('dialog', { name: 'Settings', exact: true })
+          expect(await page.getByRole('region', { name: 'Settings', exact: true })
             .getByText('Work details', { exact: true }).locator('../..')
             .getByRole('button', { name: 'Verbose', exact: true }).count()).toBe(1)
           expect(await page.locator('[data-input-fold]').count()).toBe(0)
@@ -929,7 +929,7 @@ describe('web e2e: long Chat scroll contract', () => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       const selectPreference = async (title: string, choice: string): Promise<void> => {
         await openSettings(page, 'en')
-        const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+        const dialog = page.getByRole('region', { name: 'Settings', exact: true })
         const row = dialog.getByText(title, { exact: true }).locator('../..')
         await row.getByRole('button').click()
         await page.getByRole('menuitem', { name: choice, exact: true }).click()
@@ -938,7 +938,7 @@ describe('web e2e: long Chat scroll contract', () => {
           await expect.poll(() => world.scaffold.ctx.settings.describe().find(row => row.ns === 'ui-chat')?.value)
             .toMatchObject({ transcriptView: choice.toLowerCase() })
         }
-        await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+        await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
         await expect.poll(() => page.locator('[data-chat-motion="collapse"], [data-chat-motion="reveal"]').count()).toBe(0)
         await nextPaint(page)
       }
@@ -1025,7 +1025,7 @@ describe('web e2e: long Chat scroll contract', () => {
       await page.setViewportSize({ width: 1280, height: 720 })
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await openSettings(page, 'en')
-      const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+      const dialog = page.getByRole('region', { name: 'Settings', exact: true })
       for (const [title, choice] of [
         ['Work details', 'Standard'],
         ['When to Collapse Work Details', 'On next message'],
@@ -1035,7 +1035,7 @@ describe('web e2e: long Chat scroll contract', () => {
       }
       await expect.poll(() => world.scaffold.ctx.settings.describe().find(row => row.ns === 'ui-chat')?.value)
         .toMatchObject({ transcriptView: 'standard' })
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+      await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
       await openSeed(page, fixtureA, fixtureA.markers.assistant(fixtureA.turns))
       await expectBottom(page)
 
@@ -1394,7 +1394,7 @@ describe('web e2e: long Chat scroll contract', () => {
       await world.page.emulateMedia({ reducedMotion: 'no-preference' })
       await openSeed(world.page, HISTORY_FIXTURE, HISTORY_FIXTURE.markers.assistant(HISTORY_FIXTURE.turns))
       await openSettings(world.page, 'en')
-      await world.page.getByRole('dialog', { name: 'Settings', exact: true })
+      await world.page.getByRole('region', { name: 'Settings', exact: true })
         .getByText('Work details', { exact: true }).locator('../..')
         .getByRole('button', { name: 'Detailed', exact: true }).click()
       await world.page.getByRole('menuitem', { name: 'Standard', exact: true }).click()

@@ -1,10 +1,11 @@
 /** Target-neutral Conversation slot declarations and composed component props. */
 import type { ReactNode, RefObject } from 'react'
+import type { ClientRemote } from '@alakai-harness/alakai-api-remotes/client'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@alakai-harness/alakai-attachment'
-import type { SessionSnapshot } from '@alakai-harness/alakai-api-session-controller/client'
+import type { SessionExecutionMode, SessionSnapshot } from '@alakai-harness/alakai-api-session-controller/client'
 import type { FileUploadReceiptId } from '@alakai-harness/alakai-client-file-upload/client'
 import type { ImageLightboxLabels } from '@alakai-harness/alakai-client-ui-primitives'
-import type { WorkspaceSnapshot } from '@alakai-harness/alakai-api-workspace-controller/client'
+import type { WorkspaceScopeView, WorkspaceSnapshot, WorkspaceView } from '@alakai-harness/alakai-api-workspace-controller/client'
 import type {
   MaybeSnapshotSelectorHook, ObservableSnapshot, SnapshotSelectorHook,
 } from '@alakai-harness/alakai-client-store'
@@ -33,7 +34,7 @@ declare module '@alakai-harness/alakai-client-ui-context-menu/client' {
 }
 
 /** Browser-owned draft attachment that has not crossed the durable Host boundary. */
-export type ComposerAttachment = ComposerImageAttachment | ComposerFileAttachment
+export type ComposerAttachment = ComposerImageAttachment | ComposerFileAttachment | ComposerProjectImageAttachment
 
 /**
  * Browser-owned image. An ordinary Session's draft uploads it to the Host as
@@ -56,6 +57,16 @@ export interface ComposerFileAttachment {
   kind: 'file'
   id: DraftAttachmentId
   file: File
+}
+
+/** Path-only image draft confined to the Session that selected it. */
+export interface ComposerProjectImageAttachment {
+  kind: 'project-image'
+  id: DraftAttachmentId
+  sessionId: SessionId
+  path: string
+  name: string
+  bytes?: number
 }
 
 /**
@@ -290,6 +301,8 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
     'conversation.composer': { kind: 'chain'; scope: 'session'; owner: ComposerChainProps }
     /** Workspace picker shown by the blank-session Hero. */
     'conversation.hero.workspace': { kind: 'single'; scope: 'root'; owner: EmptyWorkspaceOwnerProps }
+    /** Root and registered projects in the confirmed Workspace before a Web draft starts. */
+    'conversation.hero.scope': { kind: 'single'; scope: 'root'; owner: HeroScopeOwnerProps }
     /** Layers wrapping the Conversation scroll body; `hero` reports a blank, standalone home. */
     'conversation.hero.frame': { kind: 'hoc'; scope: 'root'; owner: HeroFrameOwnerProps }
     /** Brand mark shown before the blank-session headline. */
@@ -375,6 +388,7 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
         'conversation.hero.frame': { kind: 'hoc'; scope: 'root' }
         'conversation.hero.brand.mark': { kind: 'single'; scope: 'root' }
         'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
+        'conversation.hero.scope': { kind: 'single'; scope: 'root' }
         'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe' }
         'conversation.hero.options': { kind: 'list'; scope: 'session' }
       }
@@ -466,12 +480,31 @@ export interface ConvViewOwnerProps {
 /** Base props of one target-owned Conversation View entry. */
 export type ConvViewProps = PropsRuntime<'conversation.view'>
 
+/** The Workspace and any recovery notice shown before a Web Session is selected. */
+export interface WebStartupState {
+  /** Served Web launches use the sessionless startup presentation. */
+  readonly enabled?: true
+  /** Last confirmed Workspace tab context, when still visible to the current Peer. */
+  readonly workspaceId?: WorkspaceId
+  /** Advances only when a New chat presentation is accepted. */
+  readonly heroPresentation?: number
+  /** Historical Session opened for recovery with a locked composer. */
+  readonly recoverySessionId?: SessionId
+  /** Recovery reason. A refused link leaves the current Workspace unchanged. */
+  readonly problem?: 'workspaceUnavailable' | 'sessionLinkUnavailable'
+}
+
 /** Business callbacks injected into the resident Conversation shell. */
 export interface ConversationInjected {
-  /** Connect and open a blank Session in the selected Workspace. */
-  selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
-  /** Session-addressed composer block source, or the stable absent source. */
-  hooks: { composerBlock: ObservableSnapshot<ComposerBlock | undefined> }
+  /** Select the Workspace. Web keeps the new conversation sessionless. */
+  selectWorkspace: (workspaceId: WorkspaceId, signal?: AbortSignal) => Promise<void>
+  /** Open the reusable draft after the Host verifies the new chat's placement. */
+  startWorkspaceDraft: (workspaceId: WorkspaceId, scope?: WorkspaceScopeView, mode?: SessionExecutionMode) => Promise<void>
+  /** Session-addressed composer block and the sessionless Web launch context. */
+  hooks: {
+    composerBlock: ObservableSnapshot<ComposerBlock | undefined>
+    webStartup: ObservableSnapshot<WebStartupState>
+  }
 }
 
 /** Business callbacks injected into the strict Session body. */
@@ -553,6 +586,8 @@ export interface ComposerBarOwnerProps {
   workspacePickerOpen?: boolean
   /** Open the Workspace picker from the inert composer surface. */
   onRequestWorkspace?: () => void
+  /** Open a draft in the confirmed Workspace from the sessionless composer. */
+  onStartDraft?: () => void
   placeholder?: string
   /** Optional content rendered above the composer surface. */
   accessory?: ReactNode
@@ -569,6 +604,10 @@ export interface ComposerBarInjected {
    * identified as directories.
    */
   addFiles: ((files: readonly File[], directories?: ReadonlySet<File>) => string | null) | undefined
+  /** Read one directory through the current Session's Host filesystem. */
+  listProjectDirectory?: (...args: [path: string, signal: AbortSignal]) => ReturnType<ClientRemote['workspaceFiles']['list']>
+  /** Add a path-only draft to the current Session. */
+  addProjectImage?: (image: Pick<ComposerProjectImageAttachment, 'path' | 'name' | 'bytes'>) => boolean
   removeAttachment: ((id: DraftAttachmentId) => void) | undefined
   resolveDraftAttachments: ((ids: readonly DraftAttachmentId[]) => readonly ComposerAttachment[]) | undefined
   /** Restart one failed file upload; absent without a session. */
@@ -690,6 +729,7 @@ export type ConversationSessionSlotProps =
 export type ConversationHeaderProps =
   PropsRuntime<'conversation.header'>
   & PropsRenderSlots<'conversation.header.leading' | 'conversation.session.header'>
+  & InjectFace<{ hooks: Pick<ConversationInjected['hooks'], 'webStartup'> }>
 
 /** Full props of the strict Session header. */
 export type ConversationSessionHeaderSlotProps =
@@ -716,6 +756,18 @@ export interface EmptyWorkspaceOwnerProps {
   anchorRef?: RefObject<HTMLElement>
   /** Currently selected Workspace, when available. */
   selectedId?: WorkspaceId | undefined
+  /** Whether the Host is confirming the requested Workspace. */
+  isSelectionPending?: boolean | undefined
   onPick: (workspaceId: WorkspaceId) => void
   onClose: () => void
+}
+
+/** New chat's confirmed Workspace and current scope for its directory chooser. */
+export interface HeroScopeOwnerProps {
+  workspace: WorkspaceView
+  scope: WorkspaceScopeView
+  /** Publish a newly verified root or project. */
+  onConfirm: (scope: WorkspaceScopeView) => void
+  /** Disable draft activation while the chooser is verifying a different scope. */
+  onPending: (pending: boolean) => void
 }

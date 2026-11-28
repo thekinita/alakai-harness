@@ -7,7 +7,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { Context } from '@deepseek-ai/cordis'
 import { bindSnapshotSelector, RemoteError } from '@alakai-harness/alakai-client-test-runtime'
 import type {
-  CredentialInfo, RemoteResult, SettingsNamespaceView,
+  AuthorizationView, CredentialInfo, RemoteResult, SettingsNamespaceView,
 } from '@alakai-harness/alakai-api-remotes/client'
 import type { JsonValue } from '@alakai-harness/alakai-util-values'
 import {
@@ -215,7 +215,7 @@ function scriptedFace(overrides: {
       mutate,
     },
     credentials: {
-      authorizations: vi.fn(() => Promise.resolve(remoteOk([]))),
+      authorizations: vi.fn((): ReturnType<PageContext['remote']['credentials']['authorizations']> => Promise.resolve(remoteOk([]))),
       // Typed as the Remote answer rather than the success branch alone: a
       // case that scripts a refusal replaces this mock.
       describe: vi.fn((refs: string[]): Promise<RemoteResult<Record<string, CredentialInfo>>> =>
@@ -323,7 +323,7 @@ async function mountFace(scripted: ReturnType<typeof scriptedFace>) {
   const injected: ModelsSectionProps = {
     controller,
     useSnapshot: bindSnapshotSelector(controller.store),
-    operations: operationsWith(face),
+    operations: createModelsOperations(ctx, written => { mirror.acceptView(written) }),
     schema: settingsSchema,
     t,
     renderSlot: renderSlot as unknown as ModelsSectionProps['renderSlot'],
@@ -683,6 +683,32 @@ describe('ModelsSection', () => {
     renderSlot.mockClear()
     fireEvent.click(screen.getByRole('button', { name: en.add }))
     expect(cardSeatCalls(renderSlot)).toContainEqual(['anthropic', false, false, 'llm-pi-ai'])
+  })
+
+  it('signs in a dormant provider without applying its draft until Apply is pressed', async () => {
+    const scripted = scriptedFace()
+    scripted.face.credentials.authorizations.mockResolvedValue(remoteOk([{
+      key: 'llm-pi-ai/anthropic' as AuthorizationView['key'], label: 'Anthropic',
+      methods: [{ id: 'oauth', label: 'OAuth' }], inFlight: false, configured: false,
+    }]))
+    const authorize = vi.fn<ModelsOperations['authorize']>(() => ({
+      send: vi.fn(), end: vi.fn(), dispose: vi.fn(),
+      async *[Symbol.asyncIterator]() { yield { kind: 'settled', status: 'authorized' } as const },
+    }))
+    Object.assign(scripted.face.credentials, { authorize })
+    const { mutate, set } = await mountFace(scripted)
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    fireEvent.click(screen.getByRole('button', { name: en.providerSignIn }))
+    await waitFor(() => { expect(screen.getByRole('status').textContent).toBe(en.authorizationSucceeded) })
+    expect(authorize).toHaveBeenCalledWith('llm-pi-ai', 'anthropic', 'oauth', expect.any(AbortSignal))
+    expect(mutate).not.toHaveBeenCalled()
+    expect(set).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('button', { name: en.close }).at(-1)!)
+    await waitFor(() => { expect(screen.getByRole<HTMLButtonElement>('button', { name: en.apply }).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: en.apply }))
+    await waitFor(() => { expect(mutate).toHaveBeenCalledWith('llm-pi-ai', [
+      { op: 'set', path: ['providers', 'anthropic'], value: {} },
+    ], 0) })
   })
 
   it('derives the draft seat\'s key fact from the page\'s conventional reference', async () => {
@@ -1507,7 +1533,7 @@ describe('ModelsSection', () => {
     expect(set).not.toHaveBeenCalled()
   })
 
-  it('retries only the credential after refreshed settings already committed', async () => {
+  it.each(['retry', 'cancel'] as const)('retains committed settings when the user chooses to %s after a credential failure', async (action) => {
     const committed = wireNamespaces()[2]!
     const afterSettings: SettingsNamespaceView = {
       ...committed,
@@ -1530,8 +1556,15 @@ describe('ModelsSection', () => {
     await screen.findByLabelText(en.provider)
     fireEvent.change(screen.getByLabelText<HTMLInputElement>(en.keyInput), { target: { value: 'sk-ant' } })
     fireEvent.click(screen.getByText(en.apply))
-    await screen.findByText('credential store unavailable')
+    expect((await screen.findByRole('alert')).textContent).toBe(`${en.settingsAppliedWithoutCredential} credential store unavailable`)
     expect(mutate).toHaveBeenCalledOnce()
+    if (action === 'cancel') {
+      fireEvent.click(screen.getByRole('button', { name: en.cancel }))
+      await waitFor(() => { expect(controller.store.getSnapshot().namespaces.get('llm-pi-ai')?.revision).toBe(1) })
+      expect(screen.queryByText(/^Saved Anthropic/)).toBeNull()
+      expect(set).toHaveBeenCalledOnce()
+      return
+    }
     face.settings.describe.mockResolvedValue(remoteOk({
       writable: true,
       hasDocument: false,

@@ -5,13 +5,16 @@ import { fileURLToPath } from 'node:url'
 import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { createLaunchEnvironmentSnapshot } from '@alakai-harness/alakai-launch-environment'
+import { SessionId } from '@alakai-harness/alakai-session/types'
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
+import { selectWebFixtureWorkspace } from './support.ts'
 
 const FIRST = 'open-app-menu-foreground'
 const OTHER = 'open-app-menu-background'
 const SETTLED_SESSION = new URL('../../../snapshots/web/code-language/session.v4.jsonl', import.meta.url)
+const WORKSPACE_TITLE = 'Open in app fixture'
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" rx="3" fill="gray"/></svg>'
 const devices = [
   { name: 'macOS desktop', platform: 'MacIntel', width: 1280, height: 800, touch: false, mobile: false },
@@ -27,10 +30,18 @@ const devices = [
 /** Choose the recorded Session through the real sidebar before testing viewport changes. */
 async function openSeed(page: Page, url: string): Promise<void> {
   await page.goto(url)
-  const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' })
-  await group.click()
+  await selectWebFixtureWorkspace(page, WORKSPACE_TITLE)
+  const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: WORKSPACE_TITLE })
+  if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
   await page.locator(`[data-row-key="session:${FIRST}"]`).click()
   await page.getByText('Read all three files.', { exact: true }).waitFor()
+}
+
+async function registerMenuWorkspace(scaffold: WebScaffold) {
+  const workspaceCwd = join(scaffold.workspaceCwd, 'open-in-app-targets')
+  await mkdir(workspaceCwd)
+  const workspace = await scaffold.ctx.workspaceRegistry.create(workspaceCwd, WORKSPACE_TITLE)
+  return { workspace, scaffold: { ...scaffold, workspaceCwd } }
 }
 
 /** Every visible parent and child menu stays inside the viewport, including long lists. */
@@ -71,11 +82,18 @@ describe('Open in Session menus', () => {
     scaffold = await launchWebScaffold({ openInAppEnvironment: createLaunchEnvironmentSnapshot([
       { source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } },
     ]) })
+    const registered = await registerMenuWorkspace(scaffold)
+    scaffold = registered.scaffold
     const recorded = await readFile(SETTLED_SESSION, 'utf8')
     otherDirectory = join(scaffold.workspaceCwd, 'background-directory')
     await mkdir(otherDirectory)
-    await seedSession(scaffold, recorded, FIRST)
-    await seedSession({ ...scaffold, workspaceCwd: otherDirectory }, recorded, OTHER)
+    const { project } = await scaffold.ctx.workspaceRegistry.addProject(registered.workspace.id, otherDirectory)
+    await registered.workspace.attachSession(await seedSession(scaffold, recorded, FIRST))
+    const placement = await scaffold.ctx.workspaceRegistry.prepareSessionPlacement(SessionId(OTHER), {
+      kind: 'project', workspaceId: registered.workspace.id, projectId: project.id,
+    })
+    await seedSession({ ...scaffold, workspaceCwd: placement.scope.root }, recorded, OTHER)
+    await placement.attach()
     browser = await chromium.launch()
   })
   afterAll(async () => {
@@ -91,7 +109,8 @@ describe('Open in Session menus', () => {
     })
     onTestFinished(() => isolated.close())
     const recorded = await readFile(SETTLED_SESSION, 'utf8')
-    await seedSession(isolated, recorded, FIRST)
+    const registered = await registerMenuWorkspace(isolated)
+    await registered.workspace.attachSession(await seedSession(registered.scaffold, recorded, FIRST))
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' })
     onTestFinished(() => context.close())
     const launches: { app: string; path: string }[] = []
@@ -113,7 +132,7 @@ describe('Open in Session menus', () => {
     await page.getByRole('menuitem', { name: 'Open in', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Finder', exact: true }).click()
     await expect.poll(() => launches.length).toBe(1)
-    expect(launches[0]).toEqual({ app: 'finder', path: isolated.workspaceCwd })
+    expect(launches[0]).toEqual({ app: 'finder', path: registered.scaffold.workspaceCwd })
   })
 
   it('keeps export feedback across Session navigation and dismissal does not cancel the download', async () => {
@@ -140,14 +159,14 @@ describe('Open in Session menus', () => {
     await openSeed(page, scaffold.authenticatedUrl)
     await page.getByRole('button', { name: 'More actions', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Download session log', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Exporting Session', exact: true })
+    const dialog = page.getByRole('dialog', { name: 'Exporting session', exact: true })
     await dialog.waitFor()
-    expect(await dialog.textContent()).toContain(`Session: ${FIRST} `)
+    expect(await dialog.textContent()).toContain(`Session: ${FIRST}`)
     const other = page.locator(`[data-row-key="session:${OTHER}"]`)
     // Exercise navigation's real handler while the modal owns pointer hit-testing.
     await other.dispatchEvent('click')
     await expect.poll(() => other.getAttribute('aria-selected')).toBe('true')
-    expect(await dialog.textContent()).toContain(`Session: ${FIRST} `)
+    expect(await dialog.textContent()).toContain(`Session: ${FIRST}`)
     await compareOrRefreshGolden(
       fileURLToPath(new URL('./expected/open-in-app-menus/global-export.expected.md', import.meta.url)),
       await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode(),

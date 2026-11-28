@@ -4,6 +4,7 @@ export type SidebarKey = keyof typeof en
 
 /** English dictionary and translation key set. */
 export const en = {
+  'brand.name': 'Alakaʻi Harness',
   'panels.unpinTooltip': 'Unpin from left sidebar',
   'panels.unpin': 'Unpin {name} from sidebar',
   'session.new': 'New Session',
@@ -13,11 +14,11 @@ export const en = {
   'panels.label': 'Global panels',
   'navigation.label': 'Navigation',
   'panels.more': 'More',
-  'version.copied': 'Version copied',
 }
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  'brand.name': 'Alakaʻi Harness',
   'panels.unpinTooltip': 'Открепить от левой боковой панели',
   'panels.unpin': 'Открепить {name} от боковой панели',
   'session.new': 'Новая сессия',
@@ -27,5 +28,4 @@ export const ru = {
   'panels.label': 'Глобальные панели',
   'navigation.label': 'Навигация',
   'panels.more': 'Ещё',
-  'version.copied': 'Версия скопирована',
 } satisfies Record<keyof typeof en, string>

@@ -270,6 +270,8 @@ type SessionTreeProps = Pick<
   workspaces: readonly WorkspaceView[]
   /** Browser-projected order for Sessions outside every Workspace. */
   ungroupedSessionIds: readonly SessionId[]
+  /** Show the ungrouped account in the all-Workspace browser. */
+  includeUngrouped: boolean
   /** Whether the current Workspace stream has a complete Host baseline. */
   workspaceReady: boolean
   /** Grouping, ordering, and filter changes replace the view without row motion. */
@@ -312,7 +314,7 @@ function EmptySessions({ rowState, onLeaveArchivedOnly, t }: Pick<SessionTreePro
 
 /** The scrolling session tree; unmounting drops the sessions subscription and the session watermarks. */
 function SessionTree({
-  list, useSessionStatus, startSession, open, workspaces, ungroupedSessionIds,
+  list, useSessionStatus, startSession, open, workspaces, ungroupedSessionIds, includeUngrouped,
   rowState, onLeaveArchivedOnly,
   workspaceReady, animationResetKey, usePanelInfo, useRemoteAccess, useSessionAccess, useWorkspaceAccess,
   onSessionRenameRequest,
@@ -373,8 +375,8 @@ function SessionTree({
     () => deriveGroups(list, workspaces, rowState, statuses, {
       expandedGroups,
       ungroupedOrder: ungroupedSessionIds,
-    }),
-    [list, workspaces, rowState, statuses, expandedGroups, ungroupedSessionIds],
+    }).filter(group => includeUngrouped || group.key !== UNGROUPED_KEY),
+    [list, workspaces, rowState, statuses, expandedGroups, ungroupedSessionIds, includeUngrouped],
   )
   useEffect(() => {
     for (let key = revealGroup; key !== undefined; key = parents.get(key)) {
@@ -907,6 +909,9 @@ export function WorkspaceBrowser({
   useStore,
   actions,
   startSession,
+  selectWorkspace,
+  mayInspectWorkspace,
+  mayReadSession,
   open,
   requestSessionRename,
   notifyArchivedNotOpenable,
@@ -921,6 +926,8 @@ export function WorkspaceBrowser({
   useHostInfo,
   useShortcuts,
   useWorkspaceShortcuts,
+  useWorkspaceContext,
+  useAccessRevision,
   requestSearch,
   requestAddWorkspace,
   closeAddWorkspace,
@@ -933,9 +940,16 @@ export function WorkspaceBrowser({
   const searchShortcut = shortcuts.find(row => row.id === 'session.search')
   const addShortcut = shortcuts.find(row => row.id === 'workspace.add')
   const shortcutState = useWorkspaceShortcuts(state => state)
+  const workspaceContext = useWorkspaceContext(state => state)
+  const accessRevision = useAccessRevision(value => value)
+  const web = workspaceContext.enabled === true
+  const hasGlobalWorkspaceInspection = useRemoteAccess('workspace/inspectScope')
+  useEffect(() => { if (web && !wide && shortcutState.addRequested) expandSidebar() }, [web, wide, shortcutState.addRequested, expandSidebar])
   // Ordering remains live while the rail or search replaces the list body.
   const list = useSessions(state => state)
   const storedWorkspaces = useWorkspaces(state => state.items)
+  const grantedSessionsOnly = web && !hasGlobalWorkspaceInspection
+    && !storedWorkspaces.some(workspace => mayInspectWorkspace(workspace.workspaceId))
   // The resolved name, not `t`, is the memo dependency: the bound seat keeps
   // its identity across a language switch.
   const defaultWorkspaceName = t('workspace.defaultName')
@@ -970,7 +984,7 @@ export function WorkspaceBrowser({
     open(sessionId)
   }
   const leaveArchivedOnly = (): void => { actions.setArchivedFilter('default') }
-  const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading'
+  const workspaceReady = workspacePhase === 'ready' && (web ? workspaceStreamState === 'idle' : workspaceStreamState !== 'loading')
   const mainSessionId = Object.values(list.byId)
     .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
   const currentBlank = mainSessionId !== undefined && list.byId[mainSessionId]?.blank === true
@@ -1020,19 +1034,31 @@ export function WorkspaceBrowser({
       currentBlank !== undefined && flatMemberIds.includes(currentBlank) ? currentBlank : undefined,
     )
   }, [currentBlank, flatMemberIds, list.byId, orderBy, orderState, sessionOrderByAccount])
+  const visibleWorkspaces = useMemo(() => {
+    if (!web) return orderedWorkspaces
+    if (!workspaceReady || workspaceStreamState !== 'idle') return []
+    const confirmed = orderedWorkspaces.find(workspace => workspace.workspaceId === workspaceContext.workspaceId)
+    return confirmed === undefined ? [] : [{ ...confirmed, sessionIds: confirmed.sessionIds.filter(mayReadSession) }]
+  }, [accessRevision, mayReadSession, orderedWorkspaces, web, workspaceContext.workspaceId, workspaceReady, workspaceStreamState])
+  const visibleFlatSessionIds = useMemo(() => {
+    if (!web) return orderedFlatSessionIds
+    if (grantedSessionsOnly) return orderedFlatSessionIds.filter(mayReadSession)
+    const members = new Set(visibleWorkspaces[0]?.sessionIds)
+    return orderedFlatSessionIds.filter(id => members.has(id))
+  }, [accessRevision, grantedSessionsOnly, mayReadSession, orderedFlatSessionIds, visibleWorkspaces, web])
   const activeSessionOrders = useMemo<Readonly<Record<string, readonly SessionId[]>>>(() => Object.fromEntries([
     ...orderedWorkspaces.map(workspace => [workspace.workspaceId, workspace.sessionIds] as const),
     [UNGROUPED_KEY, orderedUngroupedSessionIds] as const,
     [FLAT_SESSION_ORDER_KEY, orderedFlatSessionIds] as const,
   ]), [orderedFlatSessionIds, orderedUngroupedSessionIds, orderedWorkspaces])
   useEffect(() => {
-    if (workspacePhase !== 'ready') return
+    if (web || workspacePhase !== 'ready') return
     actions.retainAccountKeys([
       UNGROUPED_KEY,
       FLAT_SESSION_ORDER_KEY,
       ...workspaces.map(workspace => workspace.workspaceId),
     ])
-  }, [actions.retainAccountKeys, workspacePhase, workspaces])
+  }, [actions.retainAccountKeys, web, workspacePhase, workspaces])
   useEffect(() => {
     if (list.phase !== 'ready' || workspaceReady || orderBy !== 'manual' || currentBlank === undefined) return
     // A first prompt can end blank pinning before the Workspace baseline arrives.
@@ -1070,6 +1096,12 @@ export function WorkspaceBrowser({
     workspaceReady,
   ])
   const saveSessionOrder = (accountKey: string, order: readonly string[]): void => {
+    if (web && accountKey === FLAT_SESSION_ORDER_KEY) {
+      const reordered = new Set(order)
+      let next = 0
+      actions.setSessionOrder(accountKey, orderedFlatSessionIds.map(id => reordered.has(id) ? order[next++] ?? id : id), activeSessionOrders)
+      return
+    }
     actions.setSessionOrder(accountKey, order, activeSessionOrders)
   }
   // The query outlives the tree and the input (both wide-only) so collapsing
@@ -1082,7 +1114,7 @@ export function WorkspaceBrowser({
   // Search state must commit before the effect expands the shell's external store.
   if (lastSearchRequest !== shortcutState.searchRequest) {
     setLastSearchRequest(shortcutState.searchRequest)
-    if (shortcutState.searchRequest !== 0) {
+    if (!web && shortcutState.searchRequest !== 0) {
       setSearchExpanded(true)
       setSearchSpacingMotionEnabled(wide)
       if (!wide) setSearchOnExpand(true)
@@ -1095,7 +1127,7 @@ export function WorkspaceBrowser({
     setSearchExpanded(expanded)
   }
   const [revealSessionId, setRevealSessionId] = useState<SessionId | undefined>(undefined)
-  const normalizedQuery = sanitizeSearchQuery(query).trim()
+  const normalizedQuery = web ? '' : sanitizeSearchQuery(query).trim()
   const [remoteSearch, setRemoteSearch] = useState<RemoteSearchState>({
     query: '',
     status: 'idle',
@@ -1145,13 +1177,13 @@ export function WorkspaceBrowser({
     }
   }, [wide, searchOnExpand, focusSearch])
   useEffect(() => {
-    if (shortcutState.searchRequest === 0) return
+    if (web || shortcutState.searchRequest === 0) return
     closeAddWorkspace()
     if (!wide || searchInput.current?.closest('[inert]')) {
       setSearchOnExpand(true)
       expandSidebar()
     } else focusSearch()
-  }, [shortcutState.searchRequest, focusSearch])
+  }, [shortcutState.searchRequest, focusSearch, web])
 
   useEffect(() => {
     if (!wide || !searchExpanded || searchOnExpand) return
@@ -1224,10 +1256,10 @@ export function WorkspaceBrowser({
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
         {wide && (
           <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>
-            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
+            {web || groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
           </span>
         )}
-        {wide && (
+        {!web && wide && (
           <div className={clsx(css.searchSlot, searchExpanded && css.searchSlotExpanded)}>
             <div
               ref={searchRoot}
@@ -1299,7 +1331,7 @@ export function WorkspaceBrowser({
           {/* Adding is the button's one action, so a composition with no
               picking affordance has nothing to offer here: the region hides the
               button rather than leaving a dead one in the header. */}
-          {directoryFlowAvailable && (
+          {!web && directoryFlowAvailable && (
             <Tooltip label={t('workspace.add')} shortcutKeys={addShortcut?.keys} side="bottom" delayMs={500} portal>
               <button
                 ref={wsPlusRef}
@@ -1317,7 +1349,7 @@ export function WorkspaceBrowser({
           )}
         </div>
         {/* Add flow + its error dialog (same package — direct composition). */}
-        <WorkspacePickFlow
+        {!web && <WorkspacePickFlow
           t={t}
           open={wsPickerOpen}
           anchorRef={wsPlusRef}
@@ -1330,14 +1362,18 @@ export function WorkspaceBrowser({
           side="right"
           onPick={(workspaceId) => {
             closeAddWorkspace()
-            startSession(workspaceId, { clearPreviousDraft: false })
+            if (selectWorkspace === undefined) {
+              startSession(workspaceId, { clearPreviousDraft: false })
+              return
+            }
+            void selectWorkspace(workspaceId).catch(() => { /* The Workspace notice reports a refusal. */ })
           }}
           onClose={() => { closeAddWorkspace() }}
-        />
+        />}
       </div>
 
       {/* The collapsed rail keeps search as its own 36px control. */}
-      {!wide && <div className={css.search}>
+      {!web && !wide && <div className={css.search}>
         <Tooltip label={t('search')} shortcutKeys={searchShortcut?.keys} portal>
           <button
             type="button"
@@ -1374,13 +1410,13 @@ export function WorkspaceBrowser({
               t={t}
             />
           )
-          : groupBy === 'flat'
+          : groupBy === 'flat' || grantedSessionsOnly
             ? (
               <FlatList
                 useSessionAccess={useSessionAccess}
                 usePanelInfo={usePanelInfo}
                 list={list}
-                sessionIds={orderedFlatSessionIds}
+                sessionIds={visibleFlatSessionIds}
                 rowState={rowState}
                 onLeaveArchivedOnly={leaveArchivedOnly}
                 workspaceReady={workspaceReady}
@@ -1411,8 +1447,9 @@ export function WorkspaceBrowser({
                 renderSlot={renderSlot}
                 renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
                 useContextMenuTarget={useContextMenuTarget}
-                workspaces={orderedWorkspaces}
-                ungroupedSessionIds={orderedUngroupedSessionIds}
+                workspaces={visibleWorkspaces}
+                ungroupedSessionIds={web ? [] : orderedUngroupedSessionIds}
+                includeUngrouped={!web}
                 workspaceReady={workspaceReady}
                 nestWorkspaces={groupBy === 'workspace-tree'}
                 animationResetKey={`${groupBy}/${orderBy}/${archivedFilter}`}
@@ -1433,7 +1470,7 @@ export function WorkspaceBrowser({
       </div>
 
       {workspaceActionRequest !== null && <WorkspaceDialogs key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
-        request={workspaceActionRequest} workspaces={workspaces} renameWorkspace={renameWorkspace} deleteWorkspace={deleteWorkspace}
+        request={workspaceActionRequest} workspaces={workspaces} web={web} renameWorkspace={renameWorkspace} deleteWorkspace={deleteWorkspace}
         settleWorkspaceAction={settleWorkspaceAction} t={t} />}
     </div>
   )

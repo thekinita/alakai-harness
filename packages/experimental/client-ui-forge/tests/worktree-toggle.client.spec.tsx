@@ -107,7 +107,9 @@ describe('WorktreeToggle checkbox', () => {
     expect(b.checkbox().checked).toBe(false)
     expect(b.checkbox().closest('label')?.hasAttribute('data-disabled')).toBe(true)
     expect(b.base()).toBeNull()
-    expect(hint(b)).toBe(reason)
+    expect(b.view.getByText(reason).id).toBe(b.checkbox().getAttribute('aria-describedby'))
+    expect(b.request).not.toHaveBeenCalled()
+    expect(b.branches).not.toHaveBeenCalled()
   })
 
   it.each(['read-only', 'outside-writable-root'] as const)('keeps the selected base visible after %s blocks a request until it is withdrawn', async (blocker) => {
@@ -118,8 +120,7 @@ describe('WorktreeToggle checkbox', () => {
     expect(b.checkbox().closest('label')?.hasAttribute('data-disabled')).toBe(false)
     expect(b.base()).toBeNull()
     expect(b.view.getByRole('button', { name: 'From release' }).textContent).toBe('From release')
-    expect(hint(b)).toBe(en[`worktree.blocked.${blocker}`])
-    vi.useRealTimers()
+    expect(b.view.getByText(en[`worktree.blocked.${blocker}`]).id).toBe(b.checkbox().getAttribute('aria-describedby'))
     await act(async () => { fireEvent.click(b.checkbox()) })
     expect(b.cancel).toHaveBeenCalledOnce()
     expect(b.request).not.toHaveBeenCalled()
@@ -140,7 +141,7 @@ describe('WorktreeToggle checkbox', () => {
 
   it.each([
     ['en', en, 'Current branch: main', 'Not on a branch · 0a1b2c3'],
-    ['ru', ru, '当前分支：main', '未在分支上 · 0a1b2c3'],
+    ['ru', ru, 'Текущая ветка: main', 'Вне ветки · 0a1b2c3'],
   ] as const)('names the branch and detached checkout in an informational tooltip (%s)', (_locale, copy, branchLabel, detachedLabel) => {
     const b = option(editable(), makeTranslate(copy))
     const chip = b.view.getByRole('button', { name: branchLabel })
@@ -162,8 +163,12 @@ describe('WorktreeToggle checkbox', () => {
 
   it('offers the option again once the blocker clears', () => {
     const b = option(editable({ blocker: 'read-only' }))
+    const checkbox = b.checkbox()
     b.publish(editable())
-    expect(b.checkbox().disabled).toBe(false)
+    expect(b.checkbox()).toBe(checkbox)
+    expect(checkbox.disabled).toBe(false)
+    expect(checkbox.hasAttribute('aria-describedby')).toBe(false)
+    expect(b.view.queryByText(en['worktree.blocked.read-only'])).toBeNull()
     expect(b.checkbox().closest('label')?.hasAttribute('data-disabled')).toBe(false)
     expect(hint(b)).toBe(en['worktree.hint'])
   })

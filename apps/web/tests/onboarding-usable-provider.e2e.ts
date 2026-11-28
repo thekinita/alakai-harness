@@ -11,7 +11,7 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
-  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+  acknowledgeReloadConnectionLoss, assertFixtureInventory, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { openSettings, RU_BROWSER_LOCALE, saveFailureShot } from './support.ts'
@@ -28,9 +28,8 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
+    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, compareReplaySession: false })
     browser = await chromium.launch()
-    // The scenario asserts the shipped Chinese copy, so the browser asks for it.
     page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: RU_BROWSER_LOCALE })
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
@@ -53,11 +52,11 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
     await credentialStep.waitFor({ state: 'detached', timeout: 15_000 })
 
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const settings = page.getByRole('region', { name: 'Настройки' })
     await settings.waitFor({ timeout: 10_000 })
     // Dismissing the onboarding step leaves Settings closed, so enter the
     // Models section explicitly before exercising its normal cards.
-    await settings.getByRole('button', { name: '模型', exact: true }).click()
+    await settings.getByRole('button', { name: 'Модели', exact: true }).click()
     const setupKey = settings.getByRole('textbox', { name: 'Ключ API', exact: true })
     await setupKey.waitFor({ timeout: 10_000 })
 
@@ -81,7 +80,7 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
       { timeout: 10_000 },
     ).toBe(1)
     await settings.getByRole('button', { name: 'Редактировать DeepSeek (deepseek-official)' }).waitFor({ timeout: 10_000 })
-    const dismissed = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
+    const dismissed = await settings.ariaSnapshot()
     await compareOrRefreshGolden(DISMISSED_EXPECTED, dismissed, MODE)
 
     expect(tripwire.warnings).toEqual([])
@@ -90,9 +89,9 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
 
   it('stops prompting for DeepSeek once the other provider can serve requests', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-other-provider'))
-    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const settings = page.getByRole('region', { name: 'Настройки' })
     await settings.getByRole('textbox', { name: 'Ключ API', exact: true }).fill('sk-e2e-minimax')
-    await settings.getByRole('button', { name: 'Сохранить', exact: true }).click()
+    await settings.getByRole('button', { name: /^(Применить|Сохранить)$/ }).click()
     await settings.getByText('Сохранено minimax-cn.', { exact: true }).waitFor({ timeout: 15_000 })
 
     // Only minimax-cn is reachable; DeepSeek still holds no credential.
@@ -118,7 +117,7 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
     // setup card over a user who already has somewhere to send a request.
     await openSettings(page, 'ru')
     await settings.waitFor({ timeout: 10_000 })
-    await settings.getByRole('button', { name: '模型', exact: true }).click()
+    await settings.getByRole('button', { name: 'Модели', exact: true }).click()
     await settings.getByRole('button', { name: 'Редактировать DeepSeek (deepseek-official)' }).waitFor({ timeout: 10_000 })
     expect(await settings.getByRole('textbox', { name: 'Ключ API', exact: true }).count()).toBe(0)
 

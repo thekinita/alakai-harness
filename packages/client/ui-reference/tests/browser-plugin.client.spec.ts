@@ -579,6 +579,14 @@ describe('directory header', () => {
       .toEqual(['@"', '@"my dir/', '@"my dir/sub/'])
   })
 
+  it('keeps the breadcrumb aligned with a directory query using Windows separators', async () => {
+    const { source } = await bench()
+    const crumbs = source.header?.(session, { query: 'src/module1\\ind', drilled: true })
+    expect(crumbs?.map(crumb => [crumb.label, crumb.current])).toEqual([
+      ['Workspace', undefined], ['src', undefined], ['module1', true],
+    ])
+  })
+
   it('publishes no header when a segment cannot be written back as mention text', async () => {
     const { source } = await bench()
     expect(source.header?.(session, { query: 'ok/we\u0001ird/', drilled: true })).toBeUndefined()

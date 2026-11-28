@@ -25,25 +25,28 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "lib/windows-mxc-broker.js",
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
     "@alakai-harness/alakai-llm": "workspace:*",
     "@alakai-harness/alakai-sandbox": "workspace:*",
-    "@alakai-harness/alakai-session": "workspace:*"
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
     "@alakai-harness/alakai-sandbox-windows-acl": "workspace:*",
     "@alakai-harness/alakai-util-values": "workspace:*",
+    "@alakai-harness/alakai-win32-process": "workspace:*",
     "@deepseek-ai/node-addon-system": "workspace:~",
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@deepseek-ai/schemastery": "workspace:~",
+    "@microsoft/mxc-sdk": "1.1.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
     "@alakai-harness/alakai-llm": "workspace:*",
     "@alakai-harness/alakai-sandbox": "workspace:*",
-    "@alakai-harness/alakai-session": "workspace:*"
+    "@alakai-harness/alakai-session": "workspace:*",
+    "@deepseek-ai/cordis": "workspace:~"
   }
 }

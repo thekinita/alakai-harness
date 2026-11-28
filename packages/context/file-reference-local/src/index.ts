@@ -71,7 +71,8 @@ export class LocalFileReferenceService extends FileReferenceService {
         scope.systemPrompt.section({
           name: 'context:file-reference',
           order: scope.systemPrompt.getSectionOrder('FILE_REFERENCE'),
-          text: () => agent.ctx.tools.get('read', agent) === undefined ? '' : FILE_REFERENCE_PROMPT,
+          text: () => ctx.agents.isStrictSession(agent.session) || scope.tools.get('read', agent) === undefined
+            ? '' : FILE_REFERENCE_PROMPT,
         })
       })
       this.promptFibers.set(agent, fiber)
@@ -118,6 +119,7 @@ export class LocalFileReferenceService extends FileReferenceService {
     query: string,
     signal: AbortSignal,
   ): Promise<FileReferenceCandidate[]> {
+    this.ctx.agents.assertExecutionAvailable()
     const cwd = await this.ctx.workingDirectory.ensure(agent, signal)
     let cached = this.searches.get(agent)
     if (cached?.cwd !== cwd) {

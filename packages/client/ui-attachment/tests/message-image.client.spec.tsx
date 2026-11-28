@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { contextMenuHook } from '@alakai-harness/alakai-client-test-runtime'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { PropsRenderFactories, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
@@ -12,7 +12,7 @@ import { LocaleRuntime } from '@alakai-harness/alakai-client-locale/client'
 import { en, ru } from '@alakai-harness/alakai-client-ui-conversation/src/client/locales.ts'
 import { UiConversation } from '@alakai-harness/alakai-client-ui-conversation/src/client/conversation/assembly.ts'
 import { ImageGallery, MessageImage } from '../src/MessageImage.tsx'
-import type { MessageImageLabels } from '../src/MessageImage.tsx'
+import type { ImageLoader, MessageImageLabels } from '../src/MessageImage.tsx'
 import * as attachmentPlugin from '../src/client/index.ts'
 
 afterEach(cleanup)
@@ -40,6 +40,66 @@ const attachment = {
 }
 
 describe('MessageImage', () => {
+  it.each(['reference', 'loader'])('never paints the preceding URL in the first committed frame after a changed %s', async (change) => {
+    const frames: (string | null)[] = []
+    function Frame({ source, loader }: { source: typeof attachment; loader: ImageLoader }) {
+      const root = useRef<HTMLDivElement>(null)
+      // Observe before passive load effects can conceal a stale first frame.
+      useLayoutEffect(() => { frames.push(root.current?.querySelector('img')?.getAttribute('src') ?? null) })
+      return <div ref={root}><MessageImage getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+        image={{ attachment: source }} load={loader} variant="single" labels={labels} /></div>
+    }
+    const pending = Promise.withResolvers<string>()
+    const first = vi.fn().mockResolvedValueOnce('blob:first').mockReturnValue(pending.promise)
+    const view = render(<Frame source={attachment} loader={first} />)
+    await view.findByAltText(attachment.name)
+    frames.length = 0
+    const source = change === 'reference' ? { ...attachment, attachmentId: AttachmentId(`sha256:${'b'.repeat(64)}`) } : attachment
+    const loader = change === 'loader' ? vi.fn(() => pending.promise) : first
+    view.rerender(<Frame source={source} loader={loader} />)
+    expect(frames[0]).toBeNull()
+    expect(view.queryByAltText(attachment.name)).toBeNull()
+    await act(async () => { pending.resolve('blob:replacement') })
+    expect(view.getByAltText(attachment.name).getAttribute('src')).toBe('blob:replacement')
+    expect(loader).toHaveBeenLastCalledWith(source)
+  })
+
+  it('keeps one focused image control and its single-image dimensions across failure and retry', async () => {
+    const pending = Promise.withResolvers<string>()
+    const load = vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValueOnce('blob:recovered')
+    const view = render(<MessageImage getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment }} load={load} variant="single" labels={labels} />)
+    const frame = view.getByRole('button', { name: labels.openNamed(attachment.name) })
+    act(() => { frame.focus() })
+    await act(async () => { pending.reject(new Error('Offline')) })
+    const retry = view.getByRole('button', { name: labels.loadFailed })
+    expect(retry).toBe(frame)
+    expect(retry.style.width).toBe('240px')
+    expect(retry.style.height).toBe('120px')
+    expect(document.activeElement).toBe(frame)
+    fireEvent.click(retry)
+    await view.findByAltText(attachment.name)
+    expect(document.activeElement).toBe(frame)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not reopen an old lightbox when a replacement image finishes loading', async () => {
+    const pending = Promise.withResolvers<string>()
+    const load = vi.fn().mockResolvedValueOnce('blob:first').mockReturnValueOnce(pending.promise)
+    const view = render(<MessageImage getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment }} load={load} variant="single" labels={labels} />)
+    await view.findByAltText(attachment.name)
+    fireEvent.click(view.getByRole('button', { name: labels.openNamed(attachment.name) }))
+    expect(view.getByRole('dialog')).toBeTruthy()
+    const next = { ...attachment, attachmentId: AttachmentId(`sha256:${'c'.repeat(64)}`), name: 'replacement.png' }
+    view.rerender(<MessageImage getTriggerProps={contextMenuHook()().getTriggerProps} fileDrag={fileDrag}
+      image={{ attachment: next }} load={load} variant="single" labels={labels} />)
+    expect(view.queryByRole('dialog')).toBeNull()
+    await act(async () => { pending.resolve('blob:replacement') })
+    expect(view.getByAltText(next.name)).toBeTruthy()
+    expect(view.queryByRole('dialog')).toBeNull()
+  })
+
   it('renders a cached URL on the first frame while refreshing it', () => {
     const load = Object.assign(vi.fn(() => new Promise<string>(() => {})), {
       peek: vi.fn(() => 'blob:seeded'),

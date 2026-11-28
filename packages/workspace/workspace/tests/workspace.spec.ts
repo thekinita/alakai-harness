@@ -59,7 +59,9 @@ async function harness(options: HarnessOptions = {}) {
   const list = vi.fn(async (): Promise<SessionPersistenceSnapshot[]> =>
     listed.map(header => ({ header, revision: SessionPersistenceRevision(`rev-${header.id}`) })))
   const open = vi.fn(() => { throw new Error('event bodies must not be opened') })
-  const stat = vi.fn(() => { throw new Error('per-session stat must not be needed') })
+  const stat = vi.fn<(id: SessionId) => Promise<SessionPersistenceSnapshot | undefined>>(() => {
+    throw new Error('per-session stat must not be needed')
+  })
   ctx.provide('sessionPersistence', { list, open, stat } as never)
 
   if (options.sessionStore === true) {
@@ -1545,6 +1547,66 @@ describe('first-use Workspace preparation', () => {
 const supportsScopeInspection = process.platform === 'win32' || process.platform === 'linux'
 
 describe.skipIf(!supportsScopeInspection)('Workspace project registrations', () => {
+  it('commits a project binding before activation, keeps it across restart, and refuses a replacement root', async () => {
+    const directory = await makeDir('placed-workspace')
+    const root = await makeDir('placed-workspace/project')
+    const first = await harness({ sessionStore: true })
+    onTestFinished(() => first.ctx.fiber.dispose())
+    first.stat.mockResolvedValue(undefined)
+    const workspace = await first.registry.create(directory)
+    const { project } = await first.registry.addProject(workspace.id, root)
+    const request = { kind: 'project', workspaceId: workspace.id, projectId: project.id } as const
+    const id = SessionId('placed-project-session')
+    const [placed, duplicate] = await Promise.allSettled([
+      first.registry.prepareSessionPlacement(id, request),
+      first.registry.prepareSessionPlacement(id, { kind: 'workspace', workspaceId: workspace.id }),
+    ])
+    expect(duplicate).toMatchObject({ status: 'rejected', reason: { reason: 'already-reserved' } })
+    if (placed.status !== 'fulfilled') throw placed.reason
+    const placement = placed.value
+    expect(placement.scope).toMatchObject({ ...request, root })
+    const session = first.ctx.sessions.create(id, { meta: { cwd: directory } })
+    expect(workspace.sessionIds).toEqual([])
+    await expect(first.registry.verifySessionPlacement(id)).rejects.toMatchObject({ reason: 'not-attached' })
+    await expect(workspace.attachSession(id)).rejects.toMatchObject({ reason: 'already-reserved' })
+    await placement.attach()
+    expect(workspace.sessionIds).toEqual([id])
+    expect(session.header.cwd).toBe(directory)
+    await expect(first.registry.verifySessionPlacement(id)).resolves.toEqual(placement.scope)
+    await first.ctx.fiber.dispose()
+
+    const second = await harness({ pool: first.pool, sessions: [session.header] })
+    onTestFinished(() => second.ctx.fiber.dispose())
+    expect(second.registry.get(workspace.id)?.sessionIds).toEqual([id])
+    await expect(second.registry.verifySessionPlacement(id)).resolves.toEqual(placement.scope)
+    await rename(root, join(directory, 'former-project'))
+    await mkdir(root)
+    await expect(second.registry.verifySessionPlacement(id)).rejects.toMatchObject({ reason: 'identity-changed' })
+  })
+
+  it.each(['cancel', 'write'] as const)('keeps a stored Session unavailable when pending attach fails by %s', async (failure) => {
+    const directory = await makeDir('pending-workspace')
+    const pool = new MemoryMediaPool()
+    const backend = selectiveFailureBackend(pool, failure === 'write' ? { putAt: 4 } : {})
+    const first = await harness({ pool, sessionStore: true, backend })
+    onTestFinished(() => first.ctx.fiber.dispose())
+    first.stat.mockResolvedValue(undefined)
+    const workspace = await first.registry.create(directory)
+    const id = SessionId('pending-workspace-session')
+    const placement = await first.registry.prepareSessionPlacement(id, { kind: 'workspace', workspaceId: workspace.id })
+    const session = first.ctx.sessions.create(id, { meta: { cwd: directory } })
+    const signal = failure === 'cancel' ? AbortSignal.abort(new Error('cancelled placement')) : undefined
+    await expect(placement.attach(signal)).rejects.toThrow(failure === 'cancel' ? 'cancelled placement' : 'selected bootstrap put failure')
+    expect(workspace.sessionIds).toEqual([])
+    expect(first.ctx.sessions.get(id)?.header).toEqual(session.header)
+    await first.ctx.fiber.dispose()
+
+    const second = await harness({ pool, sessions: [session.header] })
+    onTestFinished(() => second.ctx.fiber.dispose())
+    await expect(second.registry.verifySessionPlacement(id)).rejects.toMatchObject({ reason: 'not-attached' })
+    expect(second.registry.get(workspace.id)?.sessionIds).toEqual([])
+  })
+
   it('records the Workspace and project as distinct verified scopes and reuses concurrent registrations', async () => {
     const directory = await makeDir('scope-workspace')
     const root = await makeDir('scope-workspace/Project')

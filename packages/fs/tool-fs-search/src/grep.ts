@@ -13,13 +13,15 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@alakai-harness/alakai-tools'
-import type { GenericCallView, SearchResultView, ToolResult } from '@alakai-harness/alakai-tools'
+import type { GenericCallView, SearchResultView, ToolDefinition, ToolResult } from '@alakai-harness/alakai-tools'
 import type { RetainedItems } from '@alakai-harness/alakai-output-retention'
 import type { SpillRef } from '@alakai-harness/alakai-spill'
 import type { GrepMatch } from './search-core.ts'
 import { SearchError, previewLine, retainGrepMatches, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
 import { grepSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
+import { matchesScopedGlob, scopedSearchBudget, scopedSearchFiles, sessionSearchReader } from './session-search.ts'
+import { GLOB_VCS_EXCLUDES } from './glob.ts'
 
 /**
  * Default cap on flat matches retained inline by one `grep` call (the
@@ -272,8 +274,10 @@ export function presentGrepResult(
  * @param ctx - the plugin context; registrations are effects scoped to it, and
  *   execution uses its `subprocess` service.
  * @param caps - the deployment's resolved grep caps (plugin config after defaulting).
+ * @param scopedOnly - whether to declare the Session filesystem search semantics.
+ * @returns the exact registered definition.
  */
-export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
+export function applyGrepTool(ctx: Context, caps: GrepToolCaps, scopedOnly = false): ToolDefinition {
   ctx.systemPrompt.section({
     name: 'tool:grep',
     order: ctx.systemPrompt.getSectionOrder('TOOL_GREP'),
@@ -285,10 +289,14 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
 
   const tool = defineTool({
     name: 'grep',
-    description: 'Search file contents with a ripgrep regular expression. Returns matching lines with line numbers, grouped by file. '
+    description: scopedOnly ? `Search files in this workspace for literal text. Returns up to ${caps.maxMatches} matching lines.`
+      : 'Search file contents with a ripgrep regular expression. Returns matching lines with line numbers, grouped by file. '
       + `Returns up to ${caps.maxMatches} matches; a larger result reports where the complete match list was saved.`,
     parameters: {
-      pattern: { type: 'string', required: true, description: 'Regular expression to search for (ripgrep syntax).' },
+      pattern: {
+        type: 'string', required: true,
+        description: scopedOnly ? 'Literal text to find in file contents.' : 'Regular expression to search for (ripgrep syntax).',
+      },
       path: { type: 'string', description: 'File or directory to search. Defaults to the session workspace; a relative path resolves against it.' },
       include: { type: 'string', description: 'One glob filter for which files to search (e.g. "*.ts", "*.{js,jsx}"). Not a list; negation is not supported.' },
     },
@@ -322,6 +330,29 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
     },
     async execute(args, exec) {
       const input = parseGrepArgs(args)
+      const scoped = sessionSearchReader(ctx, exec)
+      if (scopedOnly && scoped === undefined) throw new SearchError('The Session filesystem is unavailable.', 'SEARCH_FAILED')
+      if (scoped !== undefined) {
+        if (!scopedOnly && /[\\.^$*+?()[\]{}|]/u.test(input.pattern)) {
+          throw new SearchError('Session text search accepts literal text only.', 'SEARCH_FAILED')
+        }
+        const matches: GrepMatch[] = []
+        const charge = scopedSearchBudget(caps.rawOutputMaxBytes)
+        for await (const file of scopedSearchFiles(scoped, input.path, exec.signal, charge, GLOB_VCS_EXCLUDES)) {
+          if (input.include !== undefined && !matchesScopedGlob(file.path, input.include)) continue
+          const bytes = await scoped.readBytes(file.target, exec.signal, charge(0))
+          charge(bytes.length)
+          if (bytes.includes(0)) continue
+          const lines = Buffer.from(bytes).toString('utf8').split(/\r?\n/u)
+          for (const [index, line] of lines.entries()) {
+            if (!line.includes(input.pattern)) continue
+            const match = { path: file.path, lineNumber: index + 1, line: previewLine(line, caps.maxLineBytes) }
+            charge(Buffer.byteLength(JSON.stringify(match), 'utf8'))
+            matches.push(match)
+          }
+        }
+        return { matches }
+      }
       const run = await runRipgrep(ctx, exec, 'grep', buildGrepCommand(input), caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
       if (run.noMatches) return { matches: [] }
 
@@ -345,6 +376,7 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
     const decision = await next()
     const value = acceptedDirectCallValue(ctx, tool, exec, result, decision) as { matches: GrepMatch[] } | undefined
     if (value === undefined) return decision
+    if (sessionSearchReader(ctx, exec) !== undefined) return decision
     const matches = value.matches
     if (matches.length <= caps.maxMatches) return decision
     // The spill artifact holds the COMPLETE result: preview each line, but keep
@@ -365,4 +397,5 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
       ...decision.additionalContexts !== undefined ? { additionalContexts: decision.additionalContexts } : {},
     }
   })
+  return tool
 }

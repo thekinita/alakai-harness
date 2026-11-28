@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import clsx from 'clsx'
-import { IconCloseOutlineRegular, IconPanelLeftOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconCloseOutlineRegular, IconPanelLeftOutlineRegular, Tooltip } from '@alakai-harness/alakai-client-ui-primitives'
 import type { DockIntents, DockLabels, TabRenderer } from '../contract/adapter.ts'
 import type { FloatRect, LayoutState, PaneId, TabId, TabRecord } from '../contract/types.ts'
 import { FLOAT_MIN_SIZE } from '../engine/constraints.ts'
@@ -328,19 +328,19 @@ export function FloatHeader({ paneId, tab, labels, intents, renderTabTitle, canC
       </div>
       <div className={css.stripFill} />
       <Tooltip label={labels.dockFloat} side="bottom" delayMs={500}>
-        <button type="button" className={css.iconButton} aria-label={labels.dockFloat}
+        <Button size="sm" className={css.iconButton} aria-label={labels.dockFloat}
           data-dockkit-float-dock={paneId} onPointerDown={(event) => { event.stopPropagation() }}
           onClick={() => { intents.unfloatPane(paneId) }}>
           <IconPanelLeftOutlineRegular className={css.dockGlyph} />
-        </button>
+        </Button>
       </Tooltip>
       {(canCloseTab?.(tab.id) ?? true) && (
         <Tooltip label={labels.closeTab} shortcutKeys={labels.closeTabKeys} side="bottom" delayMs={500}>
-          <button type="button" className={css.iconButton} aria-label={labels.closeTab}
+          <Button size="sm" className={css.iconButton} aria-label={labels.closeTab}
             data-dockkit-float-close={paneId} onPointerDown={(event) => { event.stopPropagation() }}
             onClick={() => { intents.closeTab(tab.id) }}>
             <IconCloseOutlineRegular />
-          </button>
+          </Button>
         </Tooltip>
       )}
     </header>

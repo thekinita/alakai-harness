@@ -3,13 +3,14 @@
   flex-direction: column;
   gap: 12px;
   max-width: 720px;
+  min-width: 0;
   color: var(--dsw-alias-label-primary);
 }
 
 .title {
   margin: 0;
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .intro {
@@ -35,7 +36,7 @@
 .groupHead {
   margin: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--dsw-alias-label-tertiary);
@@ -46,12 +47,13 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(268px, 100%), 1fr));
   /* Match neighboring cards within a row, without stretching shorter rows. */
   gap: 12px;
 }
 
 .card {
+  min-width: 0;
   border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-xl);
   display: flex;
@@ -179,6 +181,7 @@
 /* The card body is the control that picks the preset. */
 .cardMain {
   flex: 1;
+  min-width: 0;
   appearance: none;
   border: 0;
   background: none;
@@ -204,6 +207,8 @@
 
 .cardHead {
   display: flex;
+  flex-wrap: wrap;
+  width: 100%;
   align-items: flex-start;
   gap: 12px;
   /* Anchors the broken badge's tooltip: the badge itself stays unpositioned so
@@ -217,6 +222,7 @@
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -224,7 +230,7 @@
 .cardName {
   min-width: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -281,6 +287,7 @@
 
 .cardHelp {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin-right: auto;
@@ -386,6 +393,27 @@
   margin: 0;
   font-size: 12px;
   color: var(--dsw-alias-state-error-primary);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+.fullDescription {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* The conversational authoring entry, after the card grid. Dashed like the
@@ -398,7 +426,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px dashed var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-lg);
   font: inherit;
@@ -407,6 +436,8 @@
   background: transparent;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 @media (hover: hover) {

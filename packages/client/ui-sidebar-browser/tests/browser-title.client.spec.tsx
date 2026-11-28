@@ -8,11 +8,11 @@ import { BrowserTitle } from '../src/client/view/BrowserTitle.tsx'
 
 const TAB = 'tab' as TabId
 
-function props(entry = false): BrowserTitleProps {
-  const state = entry
+function props(title?: string): BrowserTitleProps {
+  const state = title !== undefined
     ? {
       ...BrowserNavigation.empty(),
-      entries: [{ kind: 'https' as const, url: 'https://example.test/', title: 'Loaded page' }],
+      entries: [{ kind: 'https' as const, url: 'https://example.test/', title }],
       index: 0,
     }
     : BrowserNavigation.empty()
@@ -24,9 +24,13 @@ function props(entry = false): BrowserTitleProps {
 
 describe('BrowserTitle', () => {
   it('uses the current page title and falls back to the tab title', () => {
-    const view = render(<BrowserTitle {...props(true)} />)
-    expect(view.getByText('Loaded page')).toBeDefined()
+    const title = 'A long page title in the Browser tab'
+    const view = render(<BrowserTitle {...props(title)} />)
+    const label = view.getByText(title)
+    expect(label.getAttribute('title')).toBe(title)
+    expect(view.container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
     view.rerender(<BrowserTitle {...props()} />)
-    expect(view.getByText('Browser')).toBeDefined()
+    expect(view.getByText('Browser')).toBe(label)
+    expect(label.getAttribute('title')).toBe('Browser')
   })
 })

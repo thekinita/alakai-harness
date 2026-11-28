@@ -1,27 +1,31 @@
 /** Review tab sizing, file selector, and file action controls. */
 .root { height: 100%; }
+.header { flex-wrap: wrap; height: auto; min-height: 38px; padding-block: var(--gl-spacing-scale-2); }
 .selector { flex: 0 1 auto; min-width: 0; }
-.selectorLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.selectorButton { display: inline-flex; gap: 4px; align-items: center; box-sizing: border-box; max-width: 100%; height: 28px; padding: 0 6px 0 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 12px; line-height: 20px; }
-.selectorButton[aria-expanded='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.selectorLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: var(--gl-font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.selectorButton { display: inline-flex; gap: 4px; align-items: center; box-sizing: border-box; max-width: 100%; height: 28px; padding: 0 6px 0 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--gl-text-color-default); cursor: pointer; font: inherit; font-size: var(--gl-font-size-sm); line-height: var(--gl-line-height-20); }
+.selectorButton[aria-expanded='true'] { background: var(--gl-button-default-tertiary-background-color-hover); }
 
 @media (hover: hover) {
-  .selectorButton:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .selectorButton:hover { background: var(--gl-button-default-tertiary-background-color-hover); }
 }
 .selectorButton svg { display: block; flex: none; }
 .item { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-width: 0; }
-.itemPath { min-width: 0; overflow: hidden; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-.itemCounts, .counts { display: inline-flex; flex: none; gap: 6px; align-items: center; font-family: var(--ds-font-family-code); font-size: 12px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
+.itemPath { min-width: 0; line-height: var(--gl-line-height-20); white-space: normal; overflow-wrap: anywhere; }
+.itemCounts, .counts { display: inline-flex; flex: none; gap: 6px; align-items: center; font-family: var(--ds-font-family-code); font-size: var(--gl-font-size-sm); line-height: var(--gl-line-height-20); color: var(--gl-text-color-subtle); }
 .counts { min-width: 0; margin-right: auto; }
-.added { color: var(--dsw-alias-state-success-primary); }
-.deleted { color: var(--dsw-alias-state-error-primary); }
-.label { color: var(--dsw-alias-label-tertiary); }
+.added { color: var(--gl-text-color-success); }
+.deleted { color: var(--gl-text-color-danger); }
+.label { color: var(--gl-text-color-subtle); }
 .tools { display: inline-flex; flex: none; gap: 2px; align-items: center; margin-left: auto; }
-.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--gl-text-color-subtle); cursor: pointer; }
 .tool svg { width: 15px; height: 15px; }
 @media (hover: hover) {
-  .tool:hover:not(:disabled) { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+  .tool:hover:not(:disabled) { color: var(--gl-text-color-default); background: var(--gl-button-default-tertiary-background-color-hover); }
 }
 .tool[aria-pressed='true'] .compareIcon { transform: rotate(90deg); }
+.tool[aria-pressed='true'] { background: var(--gl-action-selected-background-color-default); color: var(--gl-action-selected-foreground-color-default); }
+.tool:focus-visible, .selectorButton:focus-visible { outline: 2px solid var(--gl-focus-ring-outer-color); outline-offset: 2px; }
 .tool:disabled { cursor: progress; }
-.tool[data-error] { color: var(--dsw-alias-state-error-primary); }
+.tool[data-error] { color: var(--gl-text-color-danger); }
+@media (pointer: coarse) { .tool { width: 44px; height: 44px; } .selectorButton { min-height: 44px; height: auto; } }

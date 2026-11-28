@@ -23,6 +23,9 @@ import { distinguishingPathSuffixes } from './path-suffix.ts'
 import css from './WorkspacePicker.module.css'
 
 const ADD_WORKSPACE = '::add-workspace'
+const RETRY_WORKSPACES = '::retry-workspaces'
+const RECOVER_HISTORY = '::recover-history'
+const MANAGE_WORKSPACE = '::manage-workspace'
 
 /** Core flow props: the owner supplies popover control and pick semantics. */
 export interface WorkspacePickFlowProps {
@@ -36,6 +39,8 @@ export interface WorkspacePickFlowProps {
   useWorkspaces: <S>(selector: (state: WorkspaceSnapshot) => S) => S
   /** Adopt a picked host directory as a real Workspace. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
+  /** Retry the Host registry without changing the confirmed Workspace. */
+  retryWorkspaces?: (() => void) | undefined
   /** Bound occupancy selector hook for this surface's directory-flow hole (empty leaves the surface with no add action). */
   useDirectoryFlow: SnapshotSelectorHook<boolean>
   /** Render this surface's directory-flow hole with the owner conversation (the entry's narrowed renderSlot). */
@@ -52,6 +57,14 @@ export interface WorkspacePickFlowProps {
   side?: 'bottom' | 'top' | 'right'
   /** Currently active workspace (trailing check in the picker list). */
   selectedId?: WorkspaceId | undefined
+  /** The owner is verifying a selection; dismissal remains available. */
+  isSelectionPending?: boolean | undefined
+  /** The saved Workspace needs a fresh Host check. */
+  selectionUnavailable?: boolean | undefined
+  /** Open explicit read-only recovery for chats outside Workspace groups. */
+  recoverHistory?: (() => void) | undefined
+  /** Open management for the confirmed Workspace; omission hides the management entry. */
+  manageWorkspace?: (() => void) | undefined
 }
 
 /**
@@ -65,6 +78,7 @@ export function WorkspacePickFlow({
   anchorRef,
   useWorkspaces,
   createWorkspace,
+  retryWorkspaces,
   useDirectoryFlow,
   renderDirectoryFlow,
   onPick,
@@ -73,6 +87,10 @@ export function WorkspacePickFlow({
   onBusyChange,
   side = 'bottom',
   selectedId,
+  isSelectionPending = false,
+  selectionUnavailable = false,
+  recoverHistory,
+  manageWorkspace,
 }: WorkspacePickFlowProps) {
   // Without an owner-provided anchor, the menu remains hidden.
   const absentAnchor = useRef<HTMLElement>(null)
@@ -82,11 +100,24 @@ export function WorkspacePickFlow({
   const [modalError, setModalError] = useState<string | null>(null)
   const [flowOpen, setFlowOpen] = useState(false)
   const [pickingFolder, setPickingFolder] = useState(false)
+  const active = useRef(true)
+  const flowPending = useRef(false)
+  const adoptionPending = useRef(false)
+  const consumedOpen = useRef(false)
+  const flowGeneration = useRef(0)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      flowGeneration.current += 1
+    }
+  }, [])
   // One picking interaction at a time: while the flow is open (native chooser
   // pending, browse dialog up) or its pick is being adopted, every other
   // menu action stays disabled — a late outcome must not race a concurrent
   // selection or adoption.
   const flowBusy = flowOpen || pickingFolder
+  const actionsBusy = flowBusy || isSelectionPending
   useEffect(() => { onBusyChange?.(flowBusy) }, [flowBusy, onBusyChange])
 
   // The occupied hole gates the picking affordance: with no composed flow the
@@ -100,14 +131,21 @@ export function WorkspacePickFlow({
   // empty hole (Choose again after the occupant unloaded with the error
   // dialog up) — that transition must snap back too, not just occupancy loss.
   useEffect(() => {
-    if (flowOpen && !flowAvailable) setFlowOpen(false)
-  }, [flowOpen, flowAvailable])
+    if (flowOpen && !flowAvailable) {
+      flowPending.current = false
+      flowGeneration.current += 1
+      setFlowOpen(false)
+      if (anchorRef?.current?.isConnected) anchorRef.current.focus({ preventScroll: true })
+    }
+  }, [flowOpen, flowAvailable, anchorRef])
   const addEntries: MenuEntry[] = flowAvailable
-    ? [{ id: ADD_WORKSPACE, label: t('menu.addWorkspace'), icon: <IconPlusOutlineRegular size={16} />, disabled: flowBusy }]
+    ? [{ id: ADD_WORKSPACE, label: t('menu.addWorkspace'), icon: <IconPlusOutlineRegular size={16} />, disabled: actionsBusy }]
     : []
   // With workspaces listed, the add action pins below the scroll region
   // (divider + always visible); otherwise it IS the menu.
-  const pinAdd = !addOnly && workspaces.length > 0
+  const registryReady = workspaceSnapshot.phase === 'ready' && workspaceSnapshot.state === 'idle'
+  const registryFailed = workspaceSnapshot.state === 'error'
+  const pinAdd = !addOnly && (workspaces.length > 0 || !registryReady || selectionUnavailable || recoverHistory !== undefined)
   // The resolved name, not `t`, is the memo dependency: the bound seat keeps
   // its identity across a language switch.
   const defaultWorkspaceName = t('workspace.defaultName')
@@ -136,36 +174,57 @@ export function WorkspacePickFlow({
           </span>
         ),
       icon: <IconFolderCloseRegular size={16} />,
-      disabled: flowBusy,
+      disabled: actionsBusy || !registryReady,
     }))
     : addEntries
-  // Nothing listed and nothing to add with (a composition that mounts this
-  // package without any directory-picker): an empty popover would claim a
-  // choice that does not exist, so the anchor gesture shows nothing at all.
-  const menuIsEmpty = items.length === 0
+  const registryStatus = !addOnly && (!registryReady || workspaces.length === 0)
+  const retryEntries: MenuEntry[] = (registryFailed || selectionUnavailable) && retryWorkspaces !== undefined
+    ? [{ id: RETRY_WORKSPACES, label: t('picker.retry'), disabled: actionsBusy }]
+    : []
+  const recoveryEntries: MenuEntry[] = !addOnly && recoverHistory !== undefined
+    ? [{ id: RECOVER_HISTORY, label: t('history.recover'), disabled: actionsBusy }]
+    : []
+  const managementEntries: MenuEntry[] = !addOnly && manageWorkspace !== undefined
+    ? [{ id: MANAGE_WORKSPACE, label: t('workspace.manage'), disabled: actionsBusy || !registryReady || selectionUnavailable }]
+    : []
 
   const closeModal = (): void => {
     setErrorOpen(false)
     setModalError(null)
+    if (anchorRef?.current?.isConnected) anchorRef.current.focus({ preventScroll: true })
   }
 
   /** Adopt a picked directory; failures land in the folder-error dialog (Choose again reopens the flow). */
-  const adoptDirectory = (path: string): Promise<void> =>
-    createWorkspace({ path }).then((workspace) => {
+  const adoptDirectory = async (path: string): Promise<void> => {
+    const generation = flowGeneration.current
+    try {
+      const workspace = await createWorkspace({ path })
+      if (!active.current || generation !== flowGeneration.current) return
+      flowPending.current = false
       setFlowOpen(false)
       onPick(workspace.workspaceId)
-    }).catch((reason: unknown) => {
+    } catch (reason: unknown) {
+      if (!active.current || generation !== flowGeneration.current) return
+      flowPending.current = false
       setModalError(reason instanceof Error ? reason.message : String(reason))
       setFlowOpen(false)
       setErrorOpen(true)
-    })
+    } finally {
+      adoptionPending.current = false
+      if (active.current) setPickingFolder(false)
+    }
+  }
 
   const openDirectoryFlow = useCallback((): void => {
+    if (flowPending.current || adoptionPending.current || isSelectionPending || !flowAvailable) return
+    consumedOpen.current = true
+    flowPending.current = true
+    flowGeneration.current += 1
     onClose()
     setErrorOpen(false)
     setModalError(null)
     setFlowOpen(true)
-  }, [onClose])
+  }, [onClose, flowAvailable, isSelectionPending])
 
   // A menu exists to disambiguate between targets. With no workspaces listed
   // and the add action the only entry left, the anchor gesture IS that action:
@@ -175,24 +234,37 @@ export function WorkspacePickFlow({
   // only final once the baseline lands — until then the menu stays up with its
   // loading status instead of jumping into a flow the arriving list would have
   // made unnecessary; the add-only surface lists nothing and never waits.
-  const listSettled = addOnly || workspaceSnapshot.phase === 'ready'
+  const listSettled = addOnly || registryReady
   const addIsTheOnlyEntry = !pinAdd && listSettled && addEntries.length === 1
   // `flowBusy` gates this exactly as it disables the equivalent menu entry: a
   // pick still being adopted owns the surface until it settles.
   useEffect(() => {
-    if (open && addIsTheOnlyEntry && !flowBusy) openDirectoryFlow()
-  }, [open, addIsTheOnlyEntry, flowBusy, openDirectoryFlow])
+    if (!open) consumedOpen.current = false
+    if (open && addIsTheOnlyEntry && !actionsBusy && !consumedOpen.current) openDirectoryFlow()
+  }, [open, addIsTheOnlyEntry, actionsBusy, openDirectoryFlow])
 
   /** Owner side of the flow conversation: adopt keeps the flow open (busy) until the Host answers. */
+  const ownerGeneration = flowGeneration.current
   const flowOwner: DirectoryFlowOwnerProps = {
     open: flowOpen,
     busy: pickingFolder,
     onPicked: (path) => {
+      if (ownerGeneration !== flowGeneration.current || !flowPending.current || adoptionPending.current) return
+      adoptionPending.current = true
       setPickingFolder(true)
-      void adoptDirectory(path).finally(() => { setPickingFolder(false) })
+      void adoptDirectory(path)
     },
-    onCancel: () => { setFlowOpen(false) },
+    onCancel: () => {
+      if (ownerGeneration !== flowGeneration.current || !flowPending.current || adoptionPending.current) return
+      flowPending.current = false
+      flowGeneration.current += 1
+      setFlowOpen(false)
+      if (anchorRef?.current?.isConnected) anchorRef.current.focus({ preventScroll: true })
+    },
     onError: (message) => {
+      if (ownerGeneration !== flowGeneration.current || !flowPending.current || adoptionPending.current) return
+      flowPending.current = false
+      flowGeneration.current += 1
       setFlowOpen(false)
       setModalError(message)
       setErrorOpen(true)
@@ -200,28 +272,45 @@ export function WorkspacePickFlow({
   }
 
   const handleSelect = (id: string): void => {
+    if (flowPending.current || adoptionPending.current || isSelectionPending) return
+    if (id === RETRY_WORKSPACES) {
+      retryWorkspaces?.()
+      return
+    }
+    if (id === RECOVER_HISTORY) {
+      recoverHistory?.()
+      return
+    }
+    if (id === MANAGE_WORKSPACE) {
+      manageWorkspace?.()
+      return
+    }
     if (id === ADD_WORKSPACE) {
       openDirectoryFlow()
       return
     }
-    onPick(id as WorkspaceId)
+    if (registryReady) onPick(id as WorkspaceId)
   }
 
   return (
     <>
       <Menu
-        open={open && !addIsTheOnlyEntry && !menuIsEmpty}
+        open={open && (!addIsTheOnlyEntry || isSelectionPending) && (!addOnly || items.length > 0)}
         anchor={null}
         items={items}
-        {...pinAdd ? { footer: addEntries } : {}}
+        footer={[...retryEntries, ...managementEntries, ...recoveryEntries, ...(pinAdd ? addEntries : [])]}
         selectedId={selectedId}
         onSelect={handleSelect}
         onClose={onClose}
         side={side}
         portal
         anchorRef={anchorRef ?? absentAnchor}
-      />
-      {open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && <div className={css.menuStatus} role="status">{t('picker.loading')}</div>}
+      >
+        {registryStatus && <div className={css.menuStatus} role={registryFailed ? 'alert' : 'status'}>
+          {registryFailed ? t('picker.failed') : registryReady ? t('picker.empty') : t('picker.loading')}
+        </div>}
+        {isSelectionPending && <div className={css.menuStatus} role="status">{t('picker.switching')}</div>}
+      </Menu>
       {renderDirectoryFlow(flowOwner)}
       <Modal
         open={errorOpen}
@@ -233,11 +322,14 @@ export function WorkspacePickFlow({
             <Button variant="outline" className={css.modalAction} onClick={closeModal}>{t('cancel')}</Button>
             {/* Retrying needs an occupant to serve the flow; without one the
               * button would open a flow nobody can answer or cancel. */}
-            <Button variant="primary" className={css.modalAction} disabled={!flowAvailable} onClick={openDirectoryFlow}>{t('folderError.retry')}</Button>
+            <Button variant="primary" className={css.modalAction} disabled={!flowAvailable || isSelectionPending} onClick={openDirectoryFlow}>{t('folderError.retry')}</Button>
           </>
         )}
       >
-        <div className={css.modalError} role="alert">{modalError}</div>
+        <div className={css.modalError} role="alert">
+          <p>{t('folderError.description')}</p>
+          <p>{modalError}</p>
+        </div>
       </Modal>
     </>
   )
@@ -254,9 +346,11 @@ export function WorkspacePicker({
   anchorRef,
   useWorkspaces,
   selectedId,
+  isSelectionPending,
   onPick,
   onClose,
   createWorkspace,
+  retryWorkspaces,
   useDirectoryFlow,
   renderSlot,
   t,
@@ -268,9 +362,11 @@ export function WorkspacePicker({
       anchorRef={anchorRef}
       useWorkspaces={useWorkspaces}
       createWorkspace={createWorkspace}
+      retryWorkspaces={retryWorkspaces}
       useDirectoryFlow={useDirectoryFlow}
       renderDirectoryFlow={owner => renderSlot('conversation.hero.workspace.directoryFlow', owner)}
       selectedId={selectedId}
+      isSelectionPending={isSelectionPending}
       onPick={onPick}
       onClose={onClose}
     />

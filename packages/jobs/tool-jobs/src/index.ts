@@ -238,6 +238,21 @@ function readBody(read: JobRead): { text: string; job: PublicJobSnapshot } {
 }
 
 export function apply(ctx: Context, config: Config): void {
+  registerJobTools(ctx, config)
+}
+
+/**
+ * Install the standard job controller and return its exact tool definitions.
+ * @param ctx - Scope whose owners are served by the controller.
+ * @param config - Job wait and completion delivery policy.
+ * @returns The output, listing and cancellation definitions.
+ */
+export function registerJobTools(ctx: Context, config: Config): readonly ToolDefinition[] {
+  const definitions: ToolDefinition[] = []
+  const register = (tool: ToolDefinition): void => {
+    ctx.tools.register(tool)
+    definitions.push(tool)
+  }
   const waitDefault = config.waitTimeoutMs ?? 30_000
   const waitCap = config.maxWaitTimeoutMs ?? 600_000
   const delivery = config.completionDelivery ?? 'wakeup'
@@ -429,7 +444,7 @@ export function apply(ctx: Context, config: Config): void {
     deliverSettlement(event)
   })
 
-  ctx.tools.register(defineTool({
+  register(defineTool({
     name: 'job_output',
     description: 'Read a background job: output since the previous read for stream jobs, or the result of a finished final-output job.',
     // A timed-out wait returns job state rather than a TOOL_TIMEOUT error, so
@@ -537,7 +552,7 @@ export function apply(ctx: Context, config: Config): void {
     presentCall: args => presentJobCall(`Read output from background job ${args.job_id}`, 'read', args.job_id),
   }))
 
-  ctx.tools.register(defineTool({
+  register(defineTool({
     name: 'job_list',
     description: 'List your background jobs (running and finished) with their ids, kinds, and statuses.',
     parameters: {},
@@ -557,7 +572,7 @@ export function apply(ctx: Context, config: Config): void {
     presentCall: () => presentJobCall('List background jobs', 'read'),
   }))
 
-  ctx.tools.register(defineTool({
+  register(defineTool({
     name: 'job_kill',
     description: 'Request cancellation of a running background job.',
     parameters: {
@@ -601,4 +616,5 @@ export function apply(ctx: Context, config: Config): void {
     },
     presentCall: args => presentJobCall(`Kill background job ${args.job_id}`, 'execute', args.job_id),
   }))
+  return definitions
 }

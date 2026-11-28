@@ -9,7 +9,7 @@ import type { PlanProjection } from '@alakai-harness/alakai-plan-mode/types'
 import type { GoalProjection } from '@alakai-harness/alakai-goal/types'
 import type { Context } from '@deepseek-ai/cordis'
 import type {
-  ISessions, SessionBinding, SessionFace,
+  ISessions, SessionBinding, SessionFace, SessionReference,
 } from '@alakai-harness/alakai-api-session-controller/client'
 import type { SessionId, SessionSeq } from '@alakai-harness/alakai-session/types'
 import type { TranslateNS } from '@alakai-harness/alakai-client-locale/client'
@@ -21,12 +21,19 @@ import type {
   SessionInputResolver, SessionInput, SubmitOutcome,
 } from '../contract/input.ts'
 import type { ComposerKeyboard } from '../contract/draft-editor.ts'
+import type { ComposerAttachment } from '../contract/slots.ts'
 import type { ComposerBlocks } from '../contract/composer-blocks.ts'
 import type { InputSubmitMode } from '../contract/composer-submission.ts'
 import type { PopupDismissFace } from './facade.ts'
 import { SessionInputShell } from './facade.ts'
 import { reportMessageSubmission } from './submission-analytics.ts'
 import { readConversationDraft } from '../stores.ts'
+
+declare module '@alakai-harness/alakai-api-session-controller/client' {
+  interface SessionReferenceSourceMap {
+    draftAttachments: unknown
+  }
+}
 
 /** Structural command face for per-session popup resolution. */
 interface CommandFace {
@@ -51,6 +58,7 @@ interface ConversationAttachmentFace {
     accept?: () => void,
   ): Promise<SubmitOutcome>
   serializeDraftAttachments(attachmentIds: readonly DraftAttachmentId[]): Promise<DraftAttachmentSerializationResult>
+  resolveDraftAttachments(attachmentIds: readonly DraftAttachmentId[]): readonly ComposerAttachment[]
   releaseDraftAttachment(id: DraftAttachmentId): void
 }
 
@@ -61,10 +69,12 @@ export class InputHub implements SessionInputResolver {
   /**
    * @param ctx - client root context (services resolved lazily per call — boot order stays free).
    * @param t - conversation-namespace translate thunk (reads the active locale at call time).
+   * @param recovering - whether this Session is displayed as recovered history.
    */
   constructor(
     private readonly rootCtx: Context,
     private readonly t: TranslateNS<'conversation'>,
+    private readonly recovering: (sessionId: SessionId) => boolean = () => false,
   ) {}
 
   /**
@@ -136,7 +146,11 @@ export class InputHub implements SessionInputResolver {
       steerQueue: () => { void this.steerQueue(session, shell) },
       commandAttachments: {
         serialize: async (ids) => {
-          const result = await this.conversation().serializeDraftAttachments(ids)
+          const conversation = this.conversation()
+          if (conversation.resolveDraftAttachments(ids).some(item => item.kind === 'project-image')) {
+            throw new Error(this.t('image.projectCommandsUnavailable'))
+          }
+          const result = await conversation.serializeDraftAttachments(ids)
           return result.attachments
         },
         // Asymmetric with serialize on purpose: release settles AFTER the
@@ -174,6 +188,25 @@ export class InputHub implements SessionInputResolver {
         for (const attachmentId of drafts) conversation?.releaseDraftAttachment(attachmentId)
       }
     }, 'conversation.input: session shell')
+    if (this.rootCtx.get('webLaunch') !== undefined) {
+      actx.effect(() => {
+        let reference: SessionReference | undefined
+        const release = (): void => {
+          const previous = reference
+          reference = undefined
+          previous?.release()
+        }
+        const update = (): void => {
+          const input = shell.snapshot
+          const submitting = input.phase === 'submitting' || input.phase === 'sending'
+          if (session.getSnapshot().removed || input.attachmentIds.length === 0 && !submitting) release()
+          else reference ??= this.sessions().retain(binding.sessionId, { source: 'draftAttachments' })
+        }
+        const offInput = shell.state.subscribe(update)
+        const offSession = session.subscribe(update)
+        return () => { offInput(); offSession(); release() }
+      }, 'conversation.input: retain unsent attachments across navigation')
+    }
     actx.inject(['inputTriggers'], (scope) => {
       scope.effect(() => {
         shell.refreshLexiconSubscription()
@@ -306,7 +339,8 @@ export class InputHub implements SessionInputResolver {
   }
 
   private controller(actx: Context): InputTriggerController | undefined {
-    if (this.sessions().sessionOf(actx) === undefined) return undefined
+    const session = this.sessions().sessionOf(actx)
+    if (session === undefined || this.recovering(session.sessionId)) return undefined
     const inputTriggers = this.rootCtx.get('inputTriggers') as InputTriggerServiceFace | undefined
     return inputTriggers?.sessionOf(actx)
   }

@@ -1,0 +1,29 @@
+.location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gl-spacing-scale-2);
+  padding-block-end: var(--gl-spacing-scale-3);
+}
+
+.path,
+.status {
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  padding: var(--gl-spacing-scale-3);
+}
+
+.entry {
+  inline-size: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+@media (pointer: coarse) {
+  .entry {
+    min-block-size: 44px;
+  }
+}

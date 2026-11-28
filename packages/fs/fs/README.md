@@ -23,6 +23,8 @@ Use `alakai-fs` for consistent file access across local, confined, and SSH execu
 <a id="use-this-package"></a>
 ## Use this package
 
+Verified Session file access requires an explicit provider binding. `sessionReader` selects the provider by exact live Agent identity. A provider without scoped support refuses the binding.
+
 You rarely load `alakai-fs` directly: you mount a backend that registers as `ctx.fs`, then either call the service from your own plugin or let the `alakai-tool-fs` tools call it for you. This page serves the two audiences that do touch it — deployments choosing a backend, and developers implementing or consuming the contract.
 
 ### Choosing and mounting a backend

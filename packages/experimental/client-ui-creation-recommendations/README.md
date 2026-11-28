@@ -23,7 +23,7 @@ Users see one creation proposal below the completed answer. Short plans appear i
 <a id="use-this-package"></a>
 ## Use this package
 
-Enable the [Personalized recommendations bundle](../personalized-recommendations/README.md). This browser contribution has no configuration fields; it fills the shared [action card frame](../client-ui-action-cards/README.md) for `create_personalized_page` cards.
+Explicitly enable the experimental [Personalized recommendations bundle](../personalized-recommendations/README.md). This browser contribution has no configuration fields; it fills the shared [action card frame](../client-ui-action-cards/README.md) for `create_personalized_page` cards after a completed Turn. It does not contribute suggestions to Home or the composer; without an eligible proposal the shared frame renders no card.
 
 ### Outcomes and recovery
 
@@ -34,6 +34,8 @@ Creation, installation and removal receipts come from the Session projection. Th
 Write your own reveals a placement field, limited to 1,000 characters; blank input cannot start creation. Choosing a preset ignores that custom text. Accepted requests persist it with the receipt for reconnect and retry, and Creator receives it with the full brief. Editing the draft, opening the menu and reading the cost notice make no model request. Dismissing the notice or choosing Create/Not now acknowledges it in browser-local storage; a new browser or cleared/unavailable storage can show it again. Historical settled cards keep the notice collapsed.
 
 Plan disclosure depends on omitted text, not rendered height. Long previews collapse whitespace and preserve grapheme boundaries, including combined emoji; expanding restores the original brief. Short plans remain complete at every viewport width. Lines wrap naturally, with no fixed three-line limit, DOM measurement, or ResizeObserver.
+
+Placement and action groups wrap within narrow cards. The location menu supports arrow-key selection, Tab activation and Escape dismissal, returning focus to its trigger. Connection and permission errors stay beside the controls with the placement draft available for recovery. A different proposal or Session starts with its own placement draft.
 
 -----
 

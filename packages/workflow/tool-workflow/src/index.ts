@@ -15,14 +15,14 @@
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@alakai-harness/alakai-tools'
-import type { ToolCallView, ToolResultView } from '@alakai-harness/alakai-tools'
-import type { Agent } from '@alakai-harness/alakai-agent'
+import type { ToolCallView, ToolDefinition, ToolResultView } from '@alakai-harness/alakai-tools'
+import type { Agent, SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import type { ContentBlock } from '@alakai-harness/alakai-llm'
 import type { JobId, JobOutcome, JobToolCall } from '@alakai-harness/alakai-jobs'
 import type { Session, SessionEventMap } from '@alakai-harness/alakai-session'
 import type { JsonValue } from '@alakai-harness/alakai-util-values'
 import type {
-  WorkflowResult, WorkflowRun, WorkflowRunId, WorkflowStopReason,
+  WorkflowEngine, WorkflowResult, WorkflowRun, WorkflowRunId, WorkflowStopReason,
 } from '@alakai-harness/alakai-workflow'
 import { createWorkflowRecordMirror } from './record.ts'
 import type { WorkflowRecordMirror } from './record.ts'
@@ -266,7 +266,8 @@ function startBackgroundRun(
   parent: Agent,
   toolCall: JobToolCall,
   recordsRun: boolean,
-  deps: { recorder: WorkflowRecorder; mirror: WorkflowRecordMirror; maxResultChars: number },
+  deps: { recorder: WorkflowRecorder; mirror: WorkflowRecordMirror; maxResultChars: number;
+    engine: WorkflowEngine; authority?: SessionWorkspaceAuthority },
 ): { kind: 'background'; jobId: JobId; runId: WorkflowRunId } {
   const jobs = ctx.get('jobs')
   if (jobs === undefined) {
@@ -277,12 +278,13 @@ function startBackgroundRun(
     kind: 'workflow',
     label: args.meta.name,
     owner: parent.id,
+    ...deps.authority === undefined ? {} : { workspaceAuthority: deps.authority },
     toolCall,
     run: (job) => {
       // A synchronous engine rejection (META_INVALID/SCRIPT_PARSE) propagates
       // out of the starter, so the registry registers nothing and the model
       // sees the violation list as an ordinary tool error.
-      run = ctx.workflowEngine.start({
+      run = deps.engine.start({
         script: args.script,
         meta: args.meta,
         ...args.args !== undefined ? { args: args.args } : {},
@@ -316,6 +318,19 @@ function startBackgroundRun(
 }
 
 export function apply(ctx: Context, config: Config): void {
+  registerWorkflowTool(ctx, config)
+}
+
+/**
+ * Register the ordinary tool or bind it to one strict workflow engine and Session grant.
+ * @param ctx - The tool scope, including recorder events and optional jobs.
+ * @param config - Resolved workflow tool configuration.
+ * @param strict - Exact engine and grant for a strict Session.
+ * @returns The definition eligible for admission in this scope.
+ */
+export function registerWorkflowTool(ctx: Context, config: Config, strict?: {
+  engine: WorkflowEngine; authority: SessionWorkspaceAuthority
+}): ToolDefinition {
   // schemastery (the exported Config schema) has already filled the defaulted
   // fields; the assertion records that resolution, not a hidden fallback.
   const { toolName, maxResultChars, enableRunInBackground } = config as ResolvedConfig
@@ -328,7 +343,7 @@ export function apply(ctx: Context, config: Config): void {
     order: ctx.systemPrompt.getSectionOrder('TOOL_WORKFLOW'),
     text: `Use the ${toolName} tool ONLY when the user explicitly asks for a workflow or for large multi-agent orchestration: you write a JavaScript script (the tool description documents the exact format) that fans work out across many subagents with phases and structured results. For one or two delegations, prefer plain subagent calls.`,
   })
-  ctx.tools.register(defineTool({
+  const tool = defineTool({
     name: toolName,
     description: DESCRIPTION,
     parameters: {
@@ -414,6 +429,8 @@ export function apply(ctx: Context, config: Config): void {
         // parent to attribute the children to. Fail loud rather than guess.
         throw new Error('workflow tool requires a calling agent (exec.agent was undefined)')
       }
+      if (strict !== undefined) await strict.authority.verify(exec.signal)
+      const engine = strict?.engine ?? ctx.workflowEngine
       if (args.run_in_background === true) {
         if (!enableRunInBackground) {
           throw new Error('run_in_background is disabled for this tool')
@@ -427,13 +444,15 @@ export function apply(ctx: Context, config: Config): void {
           recorder,
           mirror,
           maxResultChars,
+          engine,
+          ...strict === undefined ? {} : { authority: strict.authority },
         })
       }
 
       // Meta/body validation failures (META_INVALID/SCRIPT_PARSE) throw
       // synchronously here and become isError results via the registry — the
       // model sees the violation list and can correct the call.
-      const run = ctx.workflowEngine.start({
+      const run = engine.start({
         script: args.script,
         meta: args.meta,
         ...args.args !== undefined ? { args: args.args } : {},
@@ -483,5 +502,7 @@ export function apply(ctx: Context, config: Config): void {
     },
     presentCall: args => presentWorkflowCall(args),
     presentResult: (args, result) => presentWorkflowResult(args, result),
-  }))
+  })
+  ctx.tools.register(tool)
+  return tool
 }

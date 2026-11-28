@@ -36,3 +36,17 @@
 }
 
 .signedOutMenu [role='menuitem'] > span:first-child:not(:last-child) svg { width: 16px; height: 16px; }
+
+.headerProfile {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3);
+  overflow-wrap: anywhere;
+  color: var(--gl-text-color-default);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.headerProfileDetail { color: var(--gl-text-color-subtle); font-weight: 400; }
+.headerDivider { height: 0.5px; margin: 3px 8px; background: var(--gl-dropdown-divider-color); }

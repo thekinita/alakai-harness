@@ -51,6 +51,12 @@
   line-height: 18px;
 }
 
+.notice[data-scope-refusal] {
+  box-sizing: border-box;
+  color: var(--gl-feedback-danger-text-color);
+  background: var(--gl-feedback-danger-background-color);
+}
+
 .card {
   box-sizing: border-box;
   position: relative; /* overlay anchor positioning context */

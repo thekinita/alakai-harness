@@ -18,7 +18,7 @@ import { en } from '../src/client/locales.ts'
 import type { PanelSnapshot } from '../src/client/source.ts'
 import css from '../src/client/ForgeTab.module.css'
 import type { ForgePanelChangeRequest, ForgePanelState } from '../src/types.ts'
-import { created, entry, ready, removed, snapshot, worktree } from './client-fixtures.client.ts'
+import { check, created, entry, ready, removed, snapshot, worktree } from './client-fixtures.client.ts'
 
 afterEach(cleanup)
 
@@ -131,24 +131,31 @@ describe('ForgeTab connection', () => {
 })
 
 describe('ForgeTab checkout', () => {
-  it('shows no checkout row while the first inspection runs', () => {
+  it('shows a loading indicator while the first inspection runs', () => {
     const b = tab(ready({ checkout: { state: 'pending' } }))
     expect(checkoutRow(b.view)).toBeNull()
-    expect(b.view.getByText('Change requests of this Session · 0')).toBeTruthy()
+    const region = b.view.getByRole('region', { name: 'Change requests of this Session · 0' })
+    expect(region.getAttribute('aria-busy')).toBe('true')
+    expect(region.querySelector('[data-state="ongoing"]')).not.toBeNull()
+    expect(within(region).queryByText(en['changes.empty'])).toBeNull()
   })
 
   it('explains a directory outside a Git checkout', () => {
     const b = tab(ready({ checkout: { state: 'none' } }))
     expect(checkoutRow(b.view)?.textContent).toBe(en['checkout.none'])
+    expect(b.view.queryByText(en['changes.empty'])).toBeNull()
+    expect(b.view.queryByText(en['changes.unbound'])).toBeNull()
   })
 
-  it('shows a failed inspection and its message on hover', () => {
+  it('shows a failed inspection and opens its diagnostic on demand', () => {
     const b = tab(ready({ checkout: { state: 'failed', message: 'git status failed (128): fatal' } }))
-    const row = checkoutRow(b.view)
-    if (row === null) throw new Error('no checkout row')
-    expect(row.textContent).toBe(en['checkout.failed'])
-    fireEvent.pointerEnter(row)
+    const row = b.view.getByRole('button', { name: en['checkout.failed'] })
+    expect(b.view.queryByText(en['changes.empty'])).toBeNull()
+    expect(b.view.queryByRole('tooltip')).toBeNull()
+    fireEvent.click(row)
     expect(b.view.getByRole('tooltip').textContent).toBe('git status failed (128): fatal')
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(b.view.queryByRole('tooltip')).toBeNull()
   })
 
   it('names the branch and kind of the project directory and shows its path on hover', () => {
@@ -244,7 +251,9 @@ describe('ForgeTab local changes', () => {
     expect(within(card).getByText('HEAD → origin/main')).toBeTruthy()
     fireEvent.click(within(card).getByRole('button', { name: 'View the changes of this Session: 1 files, 3 lines added, 1 lines deleted' }))
     expect(b.openResource).toHaveBeenLastCalledWith(LOCAL_ADDRESS, undefined)
-    fireEvent.click(within(card).getByRole('button', { name: en['changes.local.title'] }))
+    const disclosure = within(card).getByRole('button', { name: en['changes.local.title'] })
+    fireEvent.click(disclosure)
+    expect(disclosure.getAttribute('aria-controls')).toBe(within(card).getByRole('list').id)
     fireEvent.click(within(card).getByRole('button', { name: 'src/a.ts+3−1' }))
     expect(b.openResource).toHaveBeenLastCalledWith(LOCAL_ADDRESS, { params: { path: 'src/a.ts' } })
     fireEvent.click(within(card).getByRole('button', { name: en['changes.local.create'] }))
@@ -254,6 +263,8 @@ describe('ForgeTab local changes', () => {
   it('offers no change request for a checkout without a code host repository', () => {
     const b = tab(ready({ local, repository: null }))
     expect(b.view.container.querySelector('[data-forge-local]')).not.toBeNull()
+    expect(b.view.getByText(en['changes.unbound'])).toBeTruthy()
+    expect(b.view.queryByText(en['changes.empty'])).toBeNull()
     expect(b.view.queryByRole('button', { name: en['changes.local.create'] })).toBeNull()
   })
 
@@ -299,6 +310,7 @@ describe('ForgeTab sign-in banner', () => {
     expect(within(banner).getByText('Sign in to github.com to show change request status')).toBeTruthy()
     expect(within(banner).getByText('gh auth login --hostname github.com').tagName).toBe('CODE')
     expect(within(banner).queryByText('not logged in')).toBeNull()
+    expect(b.view.queryByText(en['changes.empty'])).toBeNull()
     fireEvent.click(within(banner).getByRole('button', { name: en['signin.copy'] }))
     expect(b.copyText).toHaveBeenCalledWith('gh auth login --hostname github.com')
   })
@@ -343,6 +355,21 @@ describe('ForgeTab change requests', () => {
     fireEvent.click(b.view.getByRole('button', { name: en.refresh }))
     expect(b.refresh).toHaveBeenCalledOnce()
     await act(async () => {})
+  })
+
+  it('keeps long branch and change request names alongside running checks', () => {
+    const branch = `feature/${'long-branch-'.repeat(9)}`
+    const title = 'A long change request title with details '.repeat(4).trim()
+    const name = 'pipeline / '.repeat(8) + 'build'
+    const b = tab(ready({ changeRequests: [entry(1, snapshot(1, {
+      title, headBranch: branch, checksRollup: 'pending', checks: [check(name, { state: 'pending', completedAt: null })],
+    }))] }, { branch }))
+    expect(b.view.getByRole('link', { name: title })).toBeTruthy()
+    expect(b.view.getByText(`${branch} → main`)).toBeTruthy()
+    fireEvent.click(b.view.getByRole('button', { name: /Checks.*1 running/i }))
+    const menu = b.view.getByRole('menu')
+    expect(within(menu).getByText(name)).toBeTruthy()
+    expect(within(menu).getByText(en['change.check.running'])).toBeTruthy()
   })
 
   it('turns the refresh glyph until the refresh settles and its turn ends, ignoring clicks meanwhile', async () => {

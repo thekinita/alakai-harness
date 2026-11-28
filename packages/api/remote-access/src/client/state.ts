@@ -75,6 +75,15 @@ export class ClientAccessState {
   }
   private readonly listeners = new Set<() => void>()
   private readonly sources = new Map<string, HostObservable<boolean>>()
+  private revision = 0
+  /** Invalidation for results that depend on several grants. */
+  readonly changes: HostObservable<number> = {
+    getSnapshot: () => this.revision,
+    subscribe: (listener) => {
+      this.listeners.add(listener)
+      return () => { this.listeners.delete(listener) }
+    },
+  }
 
   /**
    * Answer for one action on the global resource.
@@ -171,6 +180,7 @@ export class ClientAccessState {
 
   private publish(next: AccessSnapshot): void {
     this.snapshot = next
+    this.revision++
     for (const listener of [...this.listeners]) listener()
   }
 }

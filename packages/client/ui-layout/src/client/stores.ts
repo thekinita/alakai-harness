@@ -18,6 +18,7 @@ type LayoutState = {
     /** Null selects the Conversation; global panels keep the current Session intact. */
     activePanelId: MainPanelId | null
   }
+  retainedPanelIds: MainPanelId[]
   layoutInfo: LayoutInfo
 }
 
@@ -56,7 +57,7 @@ type LayoutInfo = {
  * return type); drift fails assignability at the defineStore call.
  */
 type LayoutActions = {
-  selectPanel: (draft: LayoutState, panelId: MainPanelId | null) => void
+  selectPanel: (draft: LayoutState, panelId: MainPanelId | null, keepMounted?: boolean) => void
   retainMainPanels: (draft: LayoutState, panelIds: readonly string[]) => void
   setSidebar: (draft: LayoutState, px: number) => void
   toggleSidebar: (draft: LayoutState) => void
@@ -79,6 +80,7 @@ export function createLayoutStore(): EngineStoreHandle<LayoutState, LayoutAction
   const handle = defineStore({
     init: (): LayoutState => ({
       panelInfo: { activePanelId: null },
+      retainedPanelIds: [],
       layoutInfo: {
         sidebar: SIDEBAR_DEFAULT,
         viewportWidth: window.innerWidth,
@@ -91,11 +93,17 @@ export function createLayoutStore(): EngineStoreHandle<LayoutState, LayoutAction
       },
     }),
     actions: {
-      selectPanel: (d, panelId: MainPanelId | null) => {
+      selectPanel: (d, panelId: MainPanelId | null, keepMounted?: boolean) => {
         d.panelInfo.activePanelId = panelId
+        if (keepMounted === true && panelId !== null && !d.retainedPanelIds.includes(panelId)) {
+          d.retainedPanelIds.push(panelId)
+        }
         if (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT) d.layoutInfo.narrowExpanded = false
       },
       retainMainPanels: (d, panelIds: readonly string[]) => {
+        if (d.retainedPanelIds.some(id => !panelIds.includes(id))) {
+          d.retainedPanelIds = d.retainedPanelIds.filter(id => panelIds.includes(id))
+        }
         if (d.panelInfo.activePanelId !== null && !panelIds.includes(d.panelInfo.activePanelId)) {
           d.panelInfo.activePanelId = null
         }

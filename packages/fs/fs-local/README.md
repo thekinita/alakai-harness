@@ -9,6 +9,8 @@ kind: "package-reference"
 
 Use `alakai-fs-local` to read, list, watch, write, edit, patch, delete, and move files on the host. Relative paths use a configurable base; absolute paths and parent traversal remain unrestricted. Aliases share one identity. Optional guards reject stale versions, and text publication preserves permissions. Moves can also apply hunks and report a published destination separately from source removal. Use `fs-sandbox` when mutations need confinement.
 
+Filesystem providers can reuse `decodeEditBasis`, `applyLiteralEdit`, `patchFileText`, and `restoreLineEndings` for UTF-8, literal replacement, and hunk matching. These functions transform data supplied by the caller. The provider owns file resolution, version checks, and publication.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

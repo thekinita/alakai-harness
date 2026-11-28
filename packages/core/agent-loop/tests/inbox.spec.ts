@@ -14,7 +14,7 @@ function unsupportedInbox(): Agent['inbox'] {
   }
   return {
     nextTurn: [], nextStep: [], clear: rejectMutation, append: rejectMutation,
-    prepend: rejectMutation, replace: rejectMutation, remove: rejectMutation, splice: rejectMutation,
+    prepend: rejectMutation, replace: rejectMutation, reorderNextTurn: rejectMutation, remove: rejectMutation, splice: rejectMutation,
   }
 }
 
@@ -192,6 +192,39 @@ describe('ReactLoopInbox', () => {
     expect(ctx.sessionProjections.snapshot(session).values.inbox).toEqual({
       'next-turn': [pending], 'next-step': [],
     })
+  })
+
+  it('moves queued identities with one durable replacement and keeps their claim order', async () => {
+    const { ctx, inbox, session } = await inboxAgent('reorder-inbox')
+    const make = (text: string) => createUserMessage({
+      content: [{ type: 'text', text }], source: { kind: 'user' },
+    })
+    const first = make('first')
+    const second = make('second')
+    const third = make('third')
+    const nextStep = make('next step')
+    for (const message of [first, second, third]) inbox.append('next-turn', message)
+    inbox.append('next-step', nextStep)
+    const notifications: UserMessage[] = []
+    ctx.on('agent/inbox/discarded', ({ message }) => { notifications.push(message) })
+    ctx.on('agent/inbox/inserted', ({ message }) => { notifications.push(message) })
+    const before = session.snapshotEvents().length
+    expect(inbox.reorderNextTurn(third.id, first.id, 'before')).toBe(true)
+    expect(inbox.reorderNextTurn(third.id, first.id, 'before')).toBe(true)
+    expect(inbox.reorderNextTurn(second.id, nextStep.id, 'after')).toBe(false)
+    expect(inbox.reorderNextTurn(second.id, second.id, 'after')).toBe(false)
+    expect(inbox.nextTurn).toEqual([third, first, second])
+    expect(inbox.nextStep).toEqual([nextStep])
+    expect(notifications).toEqual([])
+    expect(session.snapshotEvents().slice(before)).toEqual([expect.objectContaining({
+      type: 'agent/inbox/spliced',
+      data: { target: 'next-turn', start: 0, removedCount: 3, inserted: [third, first, second], outcome: 'canceled' },
+    })])
+    const recovered = session.snapshotEvents().reduce(inboxProjectionDefinition.apply, inboxProjectionDefinition.init())
+    expect(recovered['next-turn']).toEqual([third, first, second])
+    expect(inbox.reorderNextTurn(third.id, first.id, 'after')).toBe(true)
+    expect(inbox.claim('next-turn', 1)).toEqual([nextStep, first])
+    expect(inbox.nextTurn).toEqual([third, second])
   })
 
   it('replaces a pending message by identity across both lists', async () => {

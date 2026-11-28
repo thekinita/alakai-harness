@@ -6,6 +6,7 @@ import { allowAllAccess, bindSnapshotSelector } from '@alakai-harness/alakai-cli
 import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import { Modal } from '@alakai-harness/alakai-client-ui-primitives'
 import { AgentPresetSection, type AgentPresetSectionProps } from '../src/client/AgentPresetSection.tsx'
+import { PresetGuideDialog, presetGuide } from '../src/client/PresetGuideDialog.tsx'
 import type { AgentPresetSectionState } from '../src/client/section-store.ts'
 import { en } from '../src/client/locales.ts'
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
@@ -110,6 +111,7 @@ it('launches a Creator-mode task from the entry and closes the settings dialog',
   fireEvent.click(screen.getByRole('button', { name: en.creatorDraft }))
   expect(launch).toHaveBeenCalledOnce()
   expect(actions.close).toHaveBeenCalledOnce()
+  expect(actions.close.mock.invocationCallOrder[0]!).toBeLessThan(launch.mock.invocationCallOrder[0]!)
 })
 it('offers no Creator entry without the conversation flow or the cordis preset', () => {
   view({ rows: [{ id: 'cordis', isDefault: true }] })
@@ -125,6 +127,56 @@ it('disables the Creator entry while a default is being saved', () => {
   expect(button.disabled).toBe(true)
   fireEvent.click(button)
   expect(launch).not.toHaveBeenCalled()
+})
+it('does not offer Creator from a broken preset even when the conversation flow exists', () => {
+  const launch = vi.fn()
+  view({ rows: [{ id: 'cordis', isDefault: false, broken: 'Missing plugin' }] }, launch)
+  expect(screen.queryByRole('button', { name: en.creatorDraft })).toBeNull()
+  expect(screen.getByRole('alert').textContent).toBe('Missing plugin')
+  expect(launch).not.toHaveBeenCalled()
+})
+it.each(['idle', 'loading'] as const)('announces %s roster loading and disables retained Creator entry', (status) => {
+  const launch = vi.fn()
+  view({ status, rows: [{ id: 'cordis', isDefault: true }] }, launch)
+  expect(screen.getByRole('status').textContent).toBe(en.rosterLoading)
+  const creator = screen.getByRole<HTMLButtonElement>('button', { name: en.creatorDraft })
+  expect(creator.disabled).toBe(true)
+  fireEvent.click(creator)
+  expect(launch).not.toHaveBeenCalled()
+})
+it('announces an empty roster without creating a task or writing a default', () => {
+  const launch = vi.fn()
+  const actions = view({ rows: [] }, launch)
+  expect(screen.getByRole('status').textContent).toBe(en.rosterEmpty)
+  expect(screen.queryByRole('list')).toBeNull()
+  expect(screen.queryByRole('button', { name: en.creatorDraft })).toBeNull()
+  expect(launch).not.toHaveBeenCalled()
+  expect(actions.makeDefault).not.toHaveBeenCalled()
+})
+it('retains failed roster data and retries its read without writing a default', () => {
+  const actions = view({ status: 'error', error: 'Roster unavailable' })
+  expect(screen.getByRole('alert').textContent).toBe('Roster unavailable')
+  expect(rowFor('mine')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.retryRoster }))
+  expect(actions.load).toHaveBeenCalledTimes(2)
+  expect(actions.makeDefault).not.toHaveBeenCalled()
+})
+it('reads a complete custom description in a keyboard-accessible dialog without selecting its preset', async () => {
+  const text = 'Detailed custom workflow.\n' + 'A long path /workspace/'.repeat(12)
+  const actions = view({ rows: [{ id: 'mine', name: 'My detailed workflow', description: text, isDefault: false }] })
+  const trigger = screen.getByRole('button', { name: `${en.readDescription}: My detailed workflow` })
+  act(() => { trigger.focus() })
+  fireEvent.click(trigger)
+  const dialog = screen.getByRole('dialog', { name: 'My detailed workflow' })
+  expect(dialog.querySelector('p')?.textContent).toBe(text)
+  await expect(`${JSON.stringify({ title: dialog.getAttribute('aria-label'), text: dialog.querySelector('p')?.textContent,
+    close: within(dialog).getByRole('button', { name: en.close }).getAttribute('aria-label') }, null, 2)}\n`)
+    .toMatchFileSnapshot('./expected/description-reader.txt')
+  fireEvent.keyDown(within(dialog).getByRole('button', { name: en.close }), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+  expect(actions.makeDefault).not.toHaveBeenCalled()
+  expect(actions.close).not.toHaveBeenCalled()
 })
 it('reads a declared composition read-only from every card, broken ones included', () => {
   const actions = view({ rows: [{ id: 'standard', isDefault: true }, { id: 'broken', isDefault: false, broken: 'Missing plugin' }] })
@@ -254,6 +306,34 @@ it('connects keyboard selection to the visible guide panel', () => {
   expect(details.tabIndex).toBe(-1)
   expect(usage.tabIndex).toBe(0)
   expect(within(dialog).queryByRole('tabpanel', { name: en.modeExplanation })).toBeNull()
+})
+it('preserves each guide page scroll position while switching tabs', () => {
+  view()
+  fireEvent.click(within(rowFor('standard')).getByRole('button', { name: `${en.modeExplanation}: ${en.presetStandardName}` }))
+  const dialog = screen.getByRole('dialog')
+  const explanation = within(dialog).getByRole('tabpanel', { name: en.modeExplanation })
+  explanation.scrollTop = 120
+  fireEvent.click(within(dialog).getByRole('tab', { name: en.howToUse }))
+  const usage = within(dialog).getByRole('tabpanel', { name: en.howToUse })
+  usage.scrollTop = 240
+  fireEvent.click(within(dialog).getByRole('tab', { name: en.modeExplanation }))
+  expect(explanation.scrollTop).toBe(120)
+  fireEvent.click(within(dialog).getByRole('tab', { name: en.howToUse }))
+  expect(usage.scrollTop).toBe(240)
+})
+it('keeps guide links keyboard focusable inside the modal', () => {
+  const guide = presetGuide('standard', 'system')
+  if (guide === undefined) throw new Error('Standard guide is missing')
+  const close = vi.fn()
+  render(<PresetGuideDialog guide={guide} initialPage="explanation" onClose={close}
+    t={key => key === 'guideStandardExplanation' ? '[Read details](https://example.com/help)' : translations.get(key) ?? key} />)
+  const dialog = screen.getByRole('dialog')
+  const link = within(dialog).getByRole('link', { name: 'Read details' })
+  expect(link.tabIndex).toBe(0)
+  act(() => { link.focus() })
+  expect(document.activeElement).toBe(link)
+  fireEvent.keyDown(link, { key: 'Escape' })
+  expect(close).toHaveBeenCalledOnce()
 })
 it('does not attach built-in claims to named or unknown presets', () => {
   view({ rows: [{ id: 'ptc', name: 'My PTC', isDefault: false }, { id: 'third-party', isDefault: false }] })

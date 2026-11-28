@@ -8,6 +8,8 @@ Provider source: [`packages/fs/fs/src/types.ts`](../../packages/fs/fs/src/types.
 
 ## Target identity and metadata (provider contract)
 
+A `SessionReadAuthority` supplies the Session root, a verification function and a revocation signal. `SessionFileReader` owns targets for that authority and exposes metadata, reads, directory enumeration, observation and guarded creation. The Windows implementation holds plain-entry leases during file access.
+
 Every operation resolves a user-supplied path to an opaque backend target first. Consumers may display `displayPath`, but must not parse `targetKey` (a branded opaque id) or assume it is a local absolute path.
 
 Consumers that share the filesystem's execution world obtain cross-capability coordinates through the provider instead of interpreting that identity: `processPath(target)` returns the canonical absolute path a subprocess can open, `processPathFromHostPath(hostPath)` maps an absolute harness-host file only when that execution world shares it, `fileUrl(target)` returns its provider-platform `file:` URI, and `contains(parent, child)` tests canonical identity or descendant containment.
@@ -398,6 +400,20 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and single-file publication is atomic. Moves can retain their source after publishing the destination. Optional guards add stale protection without changing the unguarded provider contract.
 
 ```ts cordis-catalog
+/**
+ * Bind verified file access to one live Agent identity.
+ * @param owner - exact Agent receiving the authority.
+ * @param authority - placement revalidation and revocation from the trusted Host.
+ */
+bindSessionReader(owner: object, authority: SessionReadAuthority): void
+
+/**
+ * Select the reader for the exact Agent, without falling back to Host filesystem access.
+ * @param owner - Agent whose scope supplies the read.
+ * @returns the bound reader, if an authority has been installed.
+ */
+sessionReader(owner: object): SessionFileReader | undefined
+
 /**
  * Observe one file or a directory's direct entries in this provider's execution world.
  * @param target - resolved file or directory, including an absent path to observe for creation.

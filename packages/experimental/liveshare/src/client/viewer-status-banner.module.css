@@ -1,8 +1,58 @@
-/* The banner is mounted from the served page, outside the client UI's own tree. Its colors use the
-   platform tokens with system-color fallbacks, so it stays readable when the client stylesheet never
-   loads and still follows the deployed theme when it does. */
+/* The viewer boot banner can precede client theme loading. */
 .banner {
-  border: 0.5px solid var(--dsw-alias-border-l2, CanvasText);
-  background: var(--dsw-alias-bg-layer-2, Canvas);
-  color: var(--dsw-alias-label-primary, CanvasText);
+  box-sizing: border-box;
+  width: max-content;
+  padding: 16px;
+  border: 1px solid var(--gl-alert-info-border-color, CanvasText);
+  border-radius: var(--gl-alert-border-radius, 4px);
+  background: var(--gl-alert-info-background-color, Canvas);
+  color: var(--gl-text-color-default, CanvasText);
+  font: 13px/20px var(--dsw-font-family, system-ui, sans-serif);
+  text-align: start;
+  overflow-wrap: anywhere;
+  box-shadow: var(--gl-shadow-md);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.banner[data-liveshare-status='invalid'],
+.banner[data-liveshare-status='stopped'],
+.banner[data-liveshare-status='expired'],
+.banner[data-liveshare-status='reauthenticate'] {
+  border-color: var(--gl-alert-danger-border-color, CanvasText);
+  background: var(--gl-alert-danger-background-color, Canvas);
+}
+
+.message { font-weight: 500; }
+.hint { margin-top: 4px; color: var(--gl-text-color-subtle, CanvasText); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.action {
+  box-sizing: border-box;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--gl-button-default-primary-border-color-default, ButtonText);
+  border-radius: var(--gl-control-border-radius, 4px);
+  background: var(--gl-button-default-primary-background-color-default, ButtonFace);
+  color: var(--gl-button-default-primary-foreground-color-default, ButtonText);
+  font: inherit;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color, Highlight);
+  outline-offset: 2px;
+}
+
+.action:active { background: var(--gl-button-default-primary-background-color-active, ButtonFace); }
+
+@media (hover: hover) {
+  .action:hover { background: var(--gl-button-default-primary-background-color-hover, ButtonFace); }
+}
+
+@media (pointer: coarse) {
+  .action { min-height: 44px; }
 }

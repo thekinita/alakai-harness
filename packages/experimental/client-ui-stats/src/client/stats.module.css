@@ -3,60 +3,59 @@
 /* Full-height host: the table owns the viewport scroll and the composer
    overlays its bottom edge, so the content reserves the published height. */
 .root {
+  --stats-inset: var(--gl-spacing-scale-4);
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   height: 100%;
+  min-width: 0;
   min-height: 0;
-  padding-bottom: calc(var(--alakai-composer-height, 152px) + 8px);
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xxs-12);
+  padding-bottom: calc(var(--alakai-composer-height, 152px) + var(--gl-spacing-scale-3));
+  color: var(--gl-text-color-default);
+  font: var(--dsw-font-xs-13);
 }
 
 .scroll {
   box-sizing: border-box;
-  flex: 1;
-  height: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
-  overflow-y: auto;
-  /* No top padding: a sticky header sits at the scrollport top, and padding
-     here would leave a strip where rows scroll above it. */
-  padding: 0 20px 16px;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+  padding: 0 var(--stats-inset) var(--gl-spacing-scale-3);
 }
 
-.scroll > :first-child {
-  margin-top: 12px;
+.scroll:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: calc(-1 * var(--dsw-focus-ring-width));
 }
 
 .empty {
-  padding: 24px 0;
-  color: var(--dsw-alias-label-secondary);
+  box-sizing: border-box;
+  display: grid;
+  place-items: safe center;
+  min-height: 100%;
+  padding: var(--gl-spacing-scale-4) 0;
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
-/* Table shared by the turn rows and their nested step rows. */
+/* Numeric columns keep their reading width inside the panel scrollport. */
 .table {
   width: 100%;
+  min-width: 64rem;
   table-layout: fixed;
-  border-collapse: collapse;
+  border-collapse: separate;
   border-spacing: 0;
-  font: var(--dsw-font-xxs-12);
   font-variant-numeric: tabular-nums;
 }
 
-/* Scope | question | did | seven metrics | total time; fixed widths keep the
-   measurement columns visible instead of letting the did cell push them out. */
-.table col:nth-child(1) { width: 13%; }
-.table col:nth-child(2) { width: 15%; }
-.table col:nth-child(3) { width: 13.5%; }
-.table col:nth-child(4) { width: 5.5%; }
-.table col:nth-child(5) { width: 5.5%; }
-.table col:nth-child(6) { width: 6.5%; }
-.table col:nth-child(7) { width: 6%; }
-.table col:nth-child(8) { width: 6%; }
-.table col:nth-child(9) { width: 7.5%; }
-.table col:nth-child(10) { width: 6%; }
-.table col:nth-child(11) { width: 15.5%; }
+.textColumn { width: 13%; }
+.metricColumn { width: 6.75%; }
+.timeColumn { width: 13.75%; }
 
 .thLeft,
 .th {
@@ -64,16 +63,14 @@
   z-index: 2;
   top: 0;
   box-sizing: border-box;
-  padding: 4px 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  background-clip: padding-box;
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxs-12);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-2);
+  border-bottom: 0.5px solid var(--gl-border-color-strong);
+  background: var(--gl-background-color-overlap);
+  color: var(--gl-text-color-subtle);
   font-weight: 500;
   line-height: 1.25;
   vertical-align: bottom;
-  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .thLeft {
@@ -81,7 +78,7 @@
 }
 
 .th {
-  text-align: left;
+  text-align: end;
 }
 
 /* Turn row: the whole row toggles its steps. */
@@ -89,76 +86,70 @@
   cursor: pointer;
 }
 
-.turnCell,
-.turnMetric,
-.turnDid,
-.promptCellTurn {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 6px 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-  white-space: nowrap;
+.table td {
+  padding: var(--gl-spacing-scale-2);
+  border-bottom: 0.5px solid var(--gl-border-color-subtle);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
 }
 
-.turnCell {
-  overflow: hidden;
-  font-weight: 600;
-  white-space: normal;
+.turnRow td {
+  background: var(--gl-background-color-subtle);
+  color: var(--gl-text-color-strong);
+}
+
+.turnMetric,
+.stepMetric {
+  text-align: end;
 }
 
 .turnMetric {
-  font-weight: 600;
-  text-align: left;
+  font-weight: 500;
 }
 
-.turnDid {
-  white-space: nowrap;
+.table [data-missing] {
+  color: var(--gl-text-color-subtle);
 }
 
-.stepCount {
-  color: var(--dsw-alias-label-secondary);
-  font-weight: 400;
-}
-
-.toggle {
-  border-bottom: 0.5px dotted var(--dsw-alias-border-l2);
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-xxxs-11);
-  font-weight: 400;
-}
-
-/* The row label is a real button so the row toggles from the keyboard too. */
-.rowToggle {
-  padding: 0;
-  border: 0;
-  background: none;
+.table .rowToggle {
+  padding-inline: var(--gl-spacing-scale-1);
   color: inherit;
-  cursor: pointer;
   font: inherit;
-  text-align: left;
-}
-
-.rowToggle:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 2px;
+  font-weight: 500;
+  text-align: start;
 }
 
 /* Older-history control above the table: the keyboard fallback and load state. */
 .older {
   display: flex;
+  position: sticky;
+  inset-inline-start: var(--stats-inset);
   justify-content: center;
-  padding: 2px 0 10px;
+  align-items: center;
+  min-block-size: 28px;
+  padding: var(--gl-spacing-scale-3) 0;
 }
 
 .olderStatus {
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-xxs-12);
+  color: var(--gl-text-color-subtle);
+  text-align: center;
+}
+
+.older[data-load-failed] button {
+  --alakai-button-outline-color: var(--gl-feedback-danger-border-color);
+  color: var(--gl-feedback-danger-text-color);
 }
 
 .turnClock {
-  color: var(--dsw-alias-label-tertiary);
-  font-weight: 400;
+  color: var(--gl-text-color-subtle);
+}
+
+.turnCell,
+.promptCellTurn,
+.turnDid,
+.stepDid,
+.promptCell {
+  text-align: start;
 }
 
 /* Step row: the left inset rule ties it to the turn above. */
@@ -167,48 +158,32 @@
 }
 
 .stepRowError {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  background: var(--gl-feedback-danger-background-color);
 }
 
-.stepCell {
-  box-sizing: border-box;
-  height: 30px;
-  padding: 0 8px 0 22px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-  box-shadow: inset 2px 0 0 var(--dsw-alias-border-l1);
-  color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
+@media (hover: hover) {
+  .turnRow:hover td,
+  .stepRowClickable:not(.stepRowError):hover td {
+    background: var(--gl-table-row-background-color-hover);
+  }
 }
 
-.stepMetric,
-.stepDid,
-.promptCell {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-sizing: border-box;
-  height: 30px;
-  padding: 0 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-  white-space: nowrap;
-}
-
-.stepMetric {
-  text-align: left;
+.table .stepCell {
+  padding-inline-start: var(--gl-spacing-scale-4);
+  border-inline-start: 0.5px solid var(--gl-border-color-subtle);
 }
 
 .compactionRow td,
 .eventRow td {
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--gl-background-color-subtle);
 }
 
 .compactionTag {
   display: inline-block;
-  margin-right: 6px;
-  padding: 0 4px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
-  color: var(--dsw-alias-label-secondary);
+  padding-inline: var(--gl-spacing-scale-2);
+  border: 0.5px solid var(--gl-border-color-default);
+  border-radius: var(--dsw-radius-xs);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xxxs-11);
 }
 
@@ -226,145 +201,88 @@
 
 .rowTagWhen .compactionTag {
   max-width: 100%;
-  margin-right: 0;
   line-height: 1.2;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.rowTagWhen .stepClock {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.eventRow .stepCell,
-.compactionRow .stepCell {
-  height: auto;
-  min-height: 30px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  overflow: hidden;
-  white-space: normal;
-}
-
-.eventRow .rowTagWhen,
-.compactionRow .rowTagWhen {
-  max-width: 100%;
 }
 
 .stepWhen {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  color: var(--dsw-alias-label-secondary);
+  gap: var(--gl-spacing-scale-1);
+  color: var(--gl-text-color-subtle);
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
 
 .stepClock {
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
 }
 
 .stepGap {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xxxs-11);
 }
 
 /* Scope markers appended to the row label. */
 .stateRunning {
   margin-left: 6px;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--gl-text-color-link);
   font-weight: 400;
 }
 
 .stateWarn {
   margin-left: 6px;
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-text-color-warning);
   font-weight: 400;
 }
 
 .stateMuted {
   margin-left: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-weight: 400;
 }
 
 .partialHint {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-text-color-warning);
   font: var(--dsw-font-xxxs-11);
   font-weight: 400;
 }
 
 .detailHint {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xxxs-11);
   font-weight: 400;
 }
 
-/* User question: one clipped line, full text in the title. */
 .promptText {
-  display: inline-block;
-  max-width: 260px;
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-  white-space: nowrap;
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-/* Did column: tool names, hints, and output sizes. */
 .promptClip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-width: 0;
 }
 
-.promptClip .promptText {
-  flex: 1;
-  min-width: 0;
-  max-width: none;
-}
-
 .triggerPill {
-  flex: none;
-  max-width: 70%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-right: 4px;
-  padding: 0 4px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
-  color: var(--dsw-alias-label-secondary);
+  max-inline-size: 100%;
+  padding: var(--gl-spacing-scale-1) var(--gl-spacing-scale-2);
+  border: 0.5px solid var(--gl-border-color-default);
+  border-radius: var(--dsw-radius-xs);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xxxs-11);
 }
 
-/* Image-count pill: the trigger pill's material on an interactive button. */
-.imagePill {
-  margin-right: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
 .promptText + .imagePill {
-  margin-left: 4px;
+  margin-block-start: var(--gl-spacing-scale-1);
 }
 
 .imagePill[data-state='failed'] {
-  color: var(--dsw-alias-state-error-primary);
-}
-
-@media (hover: hover) {
-  .imagePill:hover {
-    background: var(--dsw-alias-bg-layer-2);
-    color: var(--dsw-alias-label-primary);
-  }
-}
-
-.imagePill:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 1px;
+  color: var(--gl-feedback-danger-text-color);
 }
 
 /* Prompt image preview inside the shared hover card: a small strip, or one large image. */
@@ -381,7 +299,7 @@
   height: 76px;
   padding: 0;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-2);
   cursor: pointer;
   overflow: hidden;
@@ -404,8 +322,8 @@
 }
 
 .imageThumb:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 1px;
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
@@ -425,7 +343,7 @@
   min-height: 76px;
   padding: 4px;
   border: 0.5px dashed var(--dsw-alias-border-l2);
-  border-radius: 4px;
+  border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-label-secondary);
   font: var(--dsw-font-xxxs-11);
   text-align: center;
@@ -439,21 +357,15 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
-.imageThumbStatus .chip {
-  margin-right: 0;
-}
-
 .answerPreview {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-weight: 400;
 }
 
-.didClip {
-  display: inline-block;
-  max-width: 380px;
+.didPreview {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: bottom;
   white-space: nowrap;
 }
 
@@ -463,7 +375,7 @@
 }
 
 .didHint {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .didSep {
@@ -472,46 +384,36 @@
 }
 
 .didStat {
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-text-color-default);
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-text-color-success);
 }
 
 .removed {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-text-color-danger);
 }
 
 .countBadge {
-  display: inline-flex;
-  align-items: center;
-  height: 19px;
-  margin: 0 3px;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 14px;
-  vertical-align: bottom;
+  display: inline-block;
+  margin-inline: var(--gl-spacing-scale-1);
+  padding-inline: var(--gl-spacing-scale-1);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-background-color-strong);
+  color: var(--gl-text-color-default);
+  font: var(--dsw-font-xxxs-11);
+  font-variant-numeric: tabular-nums;
 }
 
 .failPill {
-  display: inline-flex;
-  align-items: center;
-  height: 19px;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: var(--dsw-alias-state-error-primary);
-  color: var(--dsw-alias-bg-base);
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 14px;
-  vertical-align: bottom;
+  display: inline-block;
+  margin-inline-end: var(--gl-spacing-scale-1);
+  padding-inline: var(--gl-spacing-scale-2);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-feedback-danger-background-color);
+  color: var(--gl-feedback-danger-text-color);
+  font: var(--dsw-font-xxxs-11);
 }
 
 /* Turn did column: tool pills over the composition bar. */
@@ -519,30 +421,29 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  max-width: 380px;
+  gap: var(--gl-spacing-scale-1);
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 19px;
-  padding: 0 6px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-  font-size: 10px;
-  font-weight: 650;
+  gap: var(--gl-spacing-scale-1);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding: var(--gl-spacing-scale-1) var(--gl-spacing-scale-2);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-background-color-section);
+  color: var(--gl-text-color-default);
+  font: var(--dsw-font-xxxs-11);
 }
 
 .pillMuted {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .dot {
   display: inline-block;
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -553,10 +454,9 @@
 .mix {
   display: flex;
   height: 4px;
-  max-width: 380px;
-  margin-top: 5px;
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
+  margin-top: var(--gl-spacing-scale-2);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-background-color-strong);
   overflow: hidden;
 }
 
@@ -598,60 +498,44 @@
   --stats-tool-color: var(--dsw-alias-label-caption);
 }
 
-/* Numeric columns: a fixed-width number with the context delta beside it. */
-.num {
-  display: inline-block;
-  min-width: 62px;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
+.num,
+.numDelta {
+  display: block;
 }
 
 .numDelta {
-  display: inline-block;
-  min-width: 62px;
   font: var(--dsw-font-xxxs-11);
   font-variant-numeric: tabular-nums;
-  text-align: left;
 }
 
 .deltaUp {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-text-color-success);
 }
 
 .deltaDown {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-text-color-danger);
 }
 
-/* Time composition: turn bars are tall and outlined, step bars short and bare. */
+/* Stack the tracks below the times so neither competes for the value's width. */
 .timeWrap {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+  flex-direction: column;
+  gap: var(--gl-spacing-scale-1);
+}
+
+.barTurn,
+.barStep {
+  border-radius: var(--dsw-radius-xs);
+  background: var(--gl-background-color-strong);
+  overflow: hidden;
 }
 
 .barTurn {
-  display: inline-block;
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 40px;
-  height: 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
-  overflow: hidden;
-  vertical-align: middle;
+  height: var(--gl-spacing-scale-2);
 }
 
 .barStep {
-  display: inline-block;
-  flex: 1;
-  min-width: 32px;
-  height: 6px;
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
-  overflow: hidden;
-  vertical-align: middle;
+  height: var(--gl-spacing-scale-1);
 }
 
 .barFill {
@@ -681,65 +565,32 @@
   background: var(--dsw-alias-label-caption);
 }
 
-.timeValue {
-  min-width: 58px;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
 .timeRunning {
-  min-width: 58px;
-  color: var(--dsw-alias-state-business-primary);
-  font-variant-numeric: tabular-nums;
-  text-align: left;
+  color: var(--gl-text-color-link);
 }
 
-/* Step-list controls of a long turn. */
-.moreCell {
-  padding: 2px 8px 8px;
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-xxxs-11);
-  line-height: 1.9;
-  white-space: normal;
+/* Full-width table rows keep their contents inside the visible pane on narrow screens. */
+.wideRowContent {
+  position: sticky;
+  inset-inline-start: calc(var(--stats-inset) + var(--gl-spacing-scale-2));
+  max-inline-size: calc(100cqi - 2 * var(--stats-inset) - var(--gl-spacing-scale-5));
+}
+
+.stepControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gl-spacing-scale-2);
 }
 
 .moreText {
-  margin-right: 10px;
+  color: var(--gl-text-color-subtle);
 }
 
-.chip,
-.chipOn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 19px;
-  margin-right: 8px;
-  padding: 0 6px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 2px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 650;
-}
-
-.chipOn {
-  border-color: var(--dsw-alias-state-business-primary);
-}
-
-.chip:focus-visible,
-.chipOn:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 1px;
-}
-
-/* Tool detail accordion: one block per call. */
-.detailCell {
-  padding: 6px 8px 12px 22px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-  box-shadow: inset 2px 0 0 var(--dsw-alias-border-l1);
-  font: var(--dsw-font-xs-13);
+.table .moreCell,
+.table .detailCell {
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-2);
+  background: var(--gl-background-color-subtle);
 }
 
 .answerSection {
@@ -749,22 +600,22 @@
 .answerBody {
   overflow: auto;
   max-height: 420px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
+  padding: var(--gl-spacing-scale-3);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--gl-background-color-section);
   word-break: break-word;
 }
 
 .detailHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 2px 0 8px;
+  gap: var(--gl-spacing-scale-2);
+  margin-bottom: var(--gl-spacing-scale-2);
 }
 
 .detailTitle {
-  font: var(--dsw-font-xs-strong-13);
+  font-weight: 500;
 }
 
 .detailActions {
@@ -775,34 +626,27 @@
 }
 
 .block {
-  margin-bottom: 10px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
-  overflow: hidden;
+  margin-bottom: var(--gl-spacing-scale-2);
+  border: 0.5px solid var(--gl-border-color-default);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--gl-background-color-section);
 }
 
 .blockHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 8px;
-  background: var(--dsw-alias-bg-layer-2);
-  font: var(--dsw-font-xxs-12);
+  gap: var(--gl-spacing-scale-2);
+  padding: var(--gl-spacing-scale-2);
 }
 
 .blockHint {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--gl-text-color-subtle);
 }
 
 .blockMeta {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: var(--dsw-font-xxxs-11);
-  white-space: nowrap;
 }
 
 .blockSub {
@@ -819,26 +663,7 @@
 }
 
 .copy {
-  height: 18px;
-  margin-left: auto;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  font: var(--dsw-font-xxxs-11);
-}
-
-@media (hover: hover) {
-  .copy:hover {
-    color: var(--dsw-alias-label-primary);
-  }
-}
-
-.copy:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 1px;
+  margin-inline-start: auto;
 }
 
 /* Body text: monospaced, indentation preserved, capped height with scoped scroll. */
@@ -852,7 +677,7 @@
      scrollbar pair so the dark palette draws the l2 thumb, not the l1 one. */
   --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  font: 12px/18px var(--ds-font-family-code);
+  font: var(--gl-font-size-sm) / var(--gl-line-height-20) var(--gl-font-family-monospace);
   tab-size: 2;
   white-space: pre;
 }
@@ -887,79 +712,67 @@
 /* Footer controls: the passive table summary plus expand/collapse everything. */
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 8px 20px 0;
-  padding: 8px 0;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  justify-content: space-between;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-4);
+  max-block-size: 40%;
+  overflow: auto;
+  padding: var(--gl-spacing-scale-3) var(--stats-inset);
+  border-top: 0.5px solid var(--gl-border-color-default);
+  background: var(--gl-background-color-section);
   font: var(--dsw-font-xxs-12);
 }
 
 .summary {
-  margin-right: auto;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
 }
 
 .controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  row-gap: 6px;
+  gap: var(--gl-spacing-scale-2) var(--gl-spacing-scale-4);
   flex-wrap: wrap;
+  min-inline-size: 0;
 }
 
-.controlLabel {
-  color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
+.control,
+.contextControl {
+  display: flex;
+  align-items: center;
+  gap: var(--gl-spacing-scale-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--gl-text-color-subtle);
+  overflow-wrap: anywhere;
 }
 
-.contextMode {
+.control button {
   flex: none;
 }
 
+.control {
+  min-block-size: 28px;
+  cursor: pointer;
+}
+
+.contextControl {
+  flex-wrap: wrap;
+}
+
 .totalsRow td {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  font-weight: 600;
+  border-top: 0.5px solid var(--gl-border-color-strong);
+  background: var(--gl-background-color-subtle);
+  font-weight: 500;
 }
 
 .totalsLabel {
-  color: var(--dsw-alias-label-primary);
-  font-weight: 600;
+  color: var(--gl-text-color-strong);
+  font-weight: 500;
 }
 
 .totalsMeta {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-weight: 400;
-}
-
-.button {
-  padding: 4px 10px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-  font-size: 12px;
-}
-
-@media (hover: hover) {
-  .button:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
-.button:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: 1px;
-}
-
-.buttonOff {
-  padding: 4px 10px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: default;
-  font-size: 12px;
 }

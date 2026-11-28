@@ -12,7 +12,7 @@ import type {} from '@alakai-harness/alakai-experimental-client-ui-forge'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot , openPluginManager } from './support.ts'
 
 const BUNDLE = '@alakai-harness/alakai-experimental-forge-bundle'
 const STANDALONE = '@alakai-harness/alakai-experimental-tool-worktree'
@@ -65,7 +65,7 @@ it('persists the unified review and worktree switch and retains checkouts after 
     return manifest.alakai.profile.bundles
   }
   const openPlugins = async () => {
-    await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openPluginManager(page, 'en')
     const panel = page.locator('[data-plugin-panel]')
     await panel.getByRole('heading', { name: 'Plugins', exact: true }).waitFor()
     await panel.getByRole('button', { name: 'More', exact: true }).click()

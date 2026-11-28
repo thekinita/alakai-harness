@@ -45,7 +45,7 @@ export interface TreeEntry {
 
 /** What the caller knows about one directory's listing besides its entries; every field is optional. */
 export interface TreeDirectoryState {
-  /** The listing is not known yet; the directory shows a loading line instead of its entries. */
+  /** The listing is not known yet; the directory shows a skeleton instead of its entries. */
   readonly loading?: true
   /** Why the directory could not be listed, already localized; the entries known so far still show. */
   readonly failure?: string
@@ -195,13 +195,14 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
   const { input, Accessory } = tree
   const { entry, kind } = node
   const hidden = entry.meta?.hidden === true && css.hidden
-  const label = <span className={css.name}>{entry.name}</span>
+  const label = <span className={css.name} title={entry.name}>{entry.name}</span>
   if (kind === 'directory') {
     const expanded = tree.expanded.has(entry.path)
     return (
       <li className={css.item} data-files-entry="directory" data-files-path={entry.path}>
         <div className={css.row}>
-          <button type="button" className={clsx(css.action, hidden)} aria-expanded={expanded} onClick={() => { input.onToggle(entry, !expanded) }}
+          <button type="button" className={clsx(css.action, hidden)} aria-expanded={expanded} title={entry.path}
+            onClick={() => { input.onToggle(entry, !expanded) }}
             {...input.rowTriggerProps?.(entry, 'directory')}>
             {expanded ? <IconFolderOpenRegular className={css.icon} /> : <IconFolderCloseRegular className={css.icon} />}
             {label}
@@ -217,7 +218,7 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
     return (
       <li className={css.item} data-files-entry="file" data-files-path={entry.path}>
         <div className={clsx(css.row, current && css.current)}>
-          <button type="button" className={clsx(css.action, hidden)} aria-current={current || undefined}
+          <button type="button" className={clsx(css.action, hidden)} aria-current={current || undefined} title={entry.path}
             ref={current ? input.currentRef : undefined}
             {...input.rowTriggerProps?.(entry, 'file')}
             onClick={() => { input.onOpen(entry) }}>
@@ -247,7 +248,7 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
 /** No entries, shared so that an empty level orders nothing. */
 const NO_ENTRIES: readonly never[] = []
 
-/** One directory's rows: a loading line until it is listed, then its entries and notes. */
+/** One directory's rows: a skeleton until it is listed, then its entries and notes. */
 function Level({ path, tree }: { path: string; tree: TreeContext }): ReactNode {
   const { t } = tree
   const state = tree.input.directories?.[path]
@@ -256,10 +257,14 @@ function Level({ path, tree }: { path: string; tree: TreeContext }): ReactNode {
   // it is kept while those are unchanged; the rows draw this render's entries.
   const sortKey = JSON.stringify(level.map(node => [node.kind === 'directory', node.entry.name]))
   const order = useMemo(() => orderOf(level), [sortKey])
-  if (state?.loading === true) return <li className={css.note} data-files-row="loading">{t('loading')}</li>
+  if (state?.loading === true) return (
+    <li className={css.loading} data-files-row="loading" role="status" aria-label={t('loading')} aria-busy="true">
+      <span className={css.loadingLabel}>{t('loading')}</span>
+    </li>
+  )
   return (
     <>
-      {state?.failure !== undefined && <li className={css.note} data-files-row="failed">{state.failure}</li>}
+      {state?.failure !== undefined && <li className={clsx(css.note, css.failure)} data-files-row="failed" role="alert">{state.failure}</li>}
       {level.length === 0 && state?.failure === undefined && <li className={css.note} data-files-row="empty">{t('empty')}</li>}
       {order.map(index => level[index]).filter(node => node !== undefined)
         .map(node => <Entry key={node.entry.path} node={node} tree={tree} />)}

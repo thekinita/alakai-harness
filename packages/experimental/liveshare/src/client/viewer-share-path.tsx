@@ -83,9 +83,10 @@ export function ViewerSharePathBody({ useTabInfo, t }: ViewerSharePathBodyProps)
   // the content identity and needs no second store.
   const { tab } = useTabInfo()
   return (
-    <p className={css.unavailable} data-liveshare-share-path={tab.contentId}>
-      {t('viewer.sharePath.unavailable')}
-    </p>
+    <section className={css.unavailable} data-liveshare-share-path={tab.contentId}>
+      <h2 className={css.title}>{t('viewer.sharePath.title')}</h2>
+      <p className={css.description}>{t('viewer.sharePath.unavailable')}</p>
+    </section>
   )
 }
 

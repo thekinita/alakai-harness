@@ -202,9 +202,9 @@ export class ApprovalService extends Service {
   }
 
   /**
-   * Switch one live agent's policy and queue the transition for its next model
-   * step. Session initialization uses {@link setApprovalPolicy} directly
-   * because there is no previously visible policy to change.
+   * Switch one live Agent's policy and queue a transition notice for ordinary
+   * execution. Strict Agents receive the current policy in request context.
+   * Session initialization uses {@link setApprovalPolicy} directly.
    * @param agent - the live agent whose policy is changing.
    * @param policy - the new effective policy.
    */
@@ -212,6 +212,7 @@ export class ApprovalService extends Service {
     const previous = this.effectivePolicy(agent.session)
     if (previous === policy) return
     setApprovalPolicy(agent.session, policy)
+    if (this.ctx.get('agents')?.isStrictSession(agent.session) === true) return
     agent.inject(createUserMessage({
       content: [{
         type: 'text',

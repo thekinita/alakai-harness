@@ -361,6 +361,7 @@ export function AskQuestionRow({
       bodyRaw={transcript === null ? model.bodyRaw : null}
       output={transcript === null ? model.output : null}
       askQuestion={transcript}
+      errorSummary={model.errorSummary}
       state={state}
       inspect={inspect}
     />

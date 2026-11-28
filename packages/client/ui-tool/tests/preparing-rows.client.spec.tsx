@@ -242,3 +242,43 @@ describe('tool preparation', () => {
     expect(view.queryByRole('button')).toBeNull()
   })
 })
+
+describe('recorded tool fallback', () => {
+  it.each([
+    ['read', ReadRow, { file_path: '/workspace/history.txt' }],
+    ['read_image', ReadImageRow, { file_path: '/workspace/history.png' }],
+    ['write', FileMutationRow, { file_path: '/workspace/history.txt', text: 'historical content field' }],
+    ['edit', FileMutationRow, { file_path: '/workspace/history.txt', old_string: 'before', new_string: 'after' }],
+    ['apply_patch', FileMutationRow, { input: 'historical patch input' }],
+    ['grep', SearchRow, { pattern: 'needle' }],
+    ['glob', SearchRow, { pattern: '*.ts' }],
+    ['web_search', WebRow, { query: 'historical search' }],
+    ['web_fetch', WebRow, { url: 'https://example.com/history' }],
+  ] as const)('%s retains original arguments and long results when no card accepts them', (name, Component, args) => {
+    const argsRaw = JSON.stringify({ ...args, legacyOption: 'kept' })
+    const prepared = preparation(name, PartialArguments.fromText(argsRaw))
+    const output = `Historical result\n${'complete recorded output '.repeat(200)}`
+    const block: ToolResultNode = {
+      kind: 'tool-result', seq: 3, time: 3, callTime: 2, callId: 'call', name,
+      args: prepared.block.args, call: { name, argsRaw }, content: [{ type: 'text', text: output }],
+      isError: false, subCalls: [],
+    }
+    const inspect = vi.fn()
+    const view = render(<Component {...prepared} phase="result" block={block} inspect={inspect} />)
+    const disclosure = view.getByRole('button', { expanded: false })
+    fireEvent.keyDown(disclosure, { key: 'Enter' })
+    expect(view.getByText(/"legacyOption": "kept"/)).toBeTruthy()
+    expect([...view.container.querySelectorAll('[class*="ioText"]')].some(element => element.textContent === output)).toBe(true)
+    fireEvent.click(view.getByRole('button', { name: 'Inspect' }))
+    expect(inspect).toHaveBeenCalledOnce()
+
+    const errorOutput = `Recorded failure\n${'complete failure detail '.repeat(200)}`
+    view.rerender(<Component {...prepared} phase="result"
+      block={{ ...block, isError: true, content: [{ type: 'text', text: errorOutput }] }} inspect={inspect} />)
+    expect(view.getByText(/"legacyOption": "kept"/)).toBeTruthy()
+    expect(view.container.querySelector('[data-error]')?.textContent).toBe(errorOutput)
+    expect(view.queryByRole('link')).toBeNull()
+    fireEvent.keyDown(disclosure, { key: ' ' })
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false')
+  })
+})

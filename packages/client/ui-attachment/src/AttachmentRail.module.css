@@ -120,3 +120,16 @@
 .arrowRight {
   right: 4px;
 }
+
+.rail:focus-visible,
+.arrow:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .arrow {
+    width: 32px;
+    height: 32px;
+  }
+}

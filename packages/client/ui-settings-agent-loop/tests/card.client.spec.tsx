@@ -8,7 +8,7 @@ import { createSnapshotStore } from '@alakai-harness/alakai-client-store'
 import type { SettingsFieldState, SettingsFormShell } from '@alakai-harness/alakai-client-ui-primitives'
 import { AgentLoopCard, type AgentLoopCardProps } from '../src/client/AgentLoopCard.tsx'
 import type { AgentLoopCardState } from '../src/client/agent-loop-card-controller.ts'
-import { en } from '../src/client/locales.ts'
+import { en, ru } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
@@ -20,10 +20,10 @@ function field(text: string, rest: Partial<SettingsFieldState> = {}): SettingsFi
   return { text, overridden: false, invalid: false, ...rest }
 }
 
-function renderCard(state: Partial<AgentLoopCardState> = {}, view: 'summary' | 'page' = 'page') {
+function renderCard(state: Partial<AgentLoopCardState> = {}, view: 'summary' | 'page' = 'page', translate = t) {
   const store = createSnapshotStore<AgentLoopCardState>({ ...settled, maxParallelToolCalls: field('10'), ...state })
   const actions = { edit: vi.fn(), resetField: vi.fn(), save: vi.fn(), discard: vi.fn() }
-  const props = { ...actions, view, t, useAgentLoopCard: bindSnapshotSelector(store) } as AgentLoopCardProps
+  const props = { ...actions, view, t: translate, useAgentLoopCard: bindSnapshotSelector(store) } as AgentLoopCardProps
   render(<AgentLoopCard {...props} />)
   return actions
 }
@@ -54,13 +54,44 @@ describe('AgentLoopCard', () => {
     expect(actions.resetField).toHaveBeenCalledWith('maxParallelToolCalls')
   })
 
+  it('associates the Russian field label and help with the input and replaces help with validation feedback', () => {
+    const translate = (key: keyof typeof ru) => ru[key]
+    renderCard({}, 'page', translate)
+    const readyField = screen.getByRole('textbox', { name: ru.maxParallel, description: ru.maxParallelHint })
+    expect(readyField).toHaveProperty('value', '10')
+    cleanup()
+
+    const actions = renderCard({
+      dirty: true,
+      invalid: true,
+      maxParallelToolCalls: field('abc', { invalid: true }),
+    }, 'page', translate)
+    const invalidField = screen.getByRole('textbox', { name: ru.maxParallel, description: ru.invalidNumber })
+    expect(invalidField.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe(ru.invalidNumber)
+    const save = screen.getByRole('button', { name: ru.save })
+    expect(save).toHaveProperty('disabled', true)
+    fireEvent.click(save)
+    expect(actions.save).not.toHaveBeenCalled()
+  })
+
+  it('keeps the staged value visible and offers retry after a refused save', () => {
+    const actions = renderCard({ dirty: true, failed: true, maxParallelToolCalls: field('4', { overridden: true }) })
+    expect(screen.getByRole('textbox', { name: en.maxParallel })).toHaveProperty('value', '4')
+    expect(screen.getByRole('status').textContent).toBe(en.saveFailed)
+    fireEvent.click(screen.getByRole('button', { name: en.retrySave }))
+    expect(actions.save).toHaveBeenCalledOnce()
+  })
+
   it('says the plugin is not loaded while its namespace is unavailable, and disables the field while the document is read-only', () => {
     renderCard({ available: false })
     expect(screen.getByRole('status').textContent).toBe(en.unavailable)
     cleanup()
 
-    renderCard({ writable: false })
+    renderCard({ writable: false, maxParallelToolCalls: field('4', { overridden: true }) })
     expect(screen.getByRole('status').textContent).toBe(en.readOnly)
     expect(screen.getByLabelText(en.maxParallel)).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: en.reset })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', true)
   })
 })

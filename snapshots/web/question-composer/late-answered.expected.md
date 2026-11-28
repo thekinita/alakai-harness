@@ -1,5 +1,6 @@
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
+  - text: {{workspace}}
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -15,6 +16,7 @@
 - button "Completed in {{duration}}" [expanded]
 - button "Asked questions" [expanded]
 - button "Context injection runtime-context"
+- button "Context injection time-context"
 - button "Think The user wants me to use the ask_user_question tool with specific parameters. Let me do exactly that."
 - button "Ask question" [expanded]
 - text: Ask question 1/1 answered
@@ -34,10 +36,10 @@
   - button "Collapse the question card" [expanded]
   - button "Close the panel — reopen it from the tool call"
   - heading "Which color do you prefer?" [level=2]
-  - group:
+  - group "Which color do you prefer?":
     - checkbox "Blue" [disabled]: Blue A cool recessive hue that reads as calm and trustworthy in long reading sessions and dense dashboards.
     - checkbox "Green" [checked] [disabled]: Green A restful mid-spectrum hue with the highest perceived brightness, easiest on the eye over long sessions.
-    - textbox "Type your answer" [disabled]: Answered after the timeout
+  - paragraph: Answered after the timeout
   - button "Previous question" [disabled]
   - text: 1 / 1
   - button "Next question" [disabled]

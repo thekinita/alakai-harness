@@ -1,13 +1,4 @@
-/**
- * Settings shell and ownerless-copy plugin, browser half: renders the
- * `sidebar.settings` occupant — panel chrome, section navigation, and the
- * onboarding stage — and registers everything on the Settings pages that
- * belongs to no single feature: the trigger/header chrome content,
- * local-document action, General section, `settings` dictionaries, and the
- * Host release change confirmation.
- * Feature-owned rows and sections stay with their features.
- * Export discipline: packages/client/AGENTS.md.
- */
+/** Settings page, sidebar account and recovery seats, and onboarding coordinator. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the remoteAccess service merge (ctx.remoteAccess).
 import type {} from '@alakai-harness/alakai-api-remote-access/client'
@@ -17,7 +8,8 @@ import type { ConnectionHandle } from '@alakai-harness/alakai-client-connection/
 // Type-only: pulls the ctx.modules merge.
 import type {} from '@alakai-harness/alakai-client-modules/client'
 import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
-import { closeTopModal } from '@alakai-harness/alakai-client-ui-primitives'
+import { SettingsMenuItem } from './chrome.tsx'
+import type { MainPanelId } from '@alakai-harness/alakai-client-ui-layout/client'
 // Type-only: the settings slot declarations plus the ctx.configForms Context
 // merge. Cross-plugin collaboration goes through the service, never a value
 // import (client bundle purity gate).
@@ -32,7 +24,7 @@ import type {
 } from './shell-contract.ts'
 import type { ShortcutCommandId } from '@alakai-harness/alakai-client-shortcuts/client'
 import { createSettingsShellStore } from './shell-store.ts'
-import { SettingsRoot } from './SettingsRoot.tsx'
+import { SettingsPage, SettingsRoot } from './SettingsRoot.tsx'
 import { DesktopUpdateBadge } from './DesktopUpdateIndicator.tsx'
 import type { DesktopUpdateBridge } from '../types.ts'
 import { DesktopChannelSource } from './desktop-channel-source.ts'
@@ -68,13 +60,15 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
 
 /** Dictionary namespace owned by this plugin (shell chrome + General copy). */
 const NS = 'settings'
+const PANEL_ID = 'settings' as MainPanelId
+
 
 /**
  * Required services (cordis fiber inject). The target slots are declared by
  * ui-settings' apply, whose activation order relative to this one is NOT
  * constrained; registrations depend on their slots through `slots.inject()`.
  */
-export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']
+export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess', 'layout']
 
 /**
  * Register the `settings` dictionaries, the chrome content, and the General
@@ -156,6 +150,8 @@ export function apply(ctx: ClientContext): void {
   const shellInjected = (): SettingsRootInjected => ({
     openDesktopUpdate: () => { desktopUpdate.open() },
     reconnect: () => { connection.reconnect() },
+    navigateSettings: () => { ctx.layout.selectPanel(PANEL_ID, { keepMounted: true }) },
+    navigateChat: () => { ctx.layout.selectPanel(null) },
     hooks: {
       shortcuts: ctx.shortcuts.catalog,
       desktopUpdate: desktopUpdate.store,
@@ -221,16 +217,39 @@ export function apply(ctx: ClientContext): void {
           'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },
           'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },
         },
-        regions: ['page', 'editable', 'terminal'], modals: ['settings'],
+        regions: ['page', 'editable', 'terminal'], modals: [],
         resolve: ({ modal }) => {
-          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }
-          return { status: 'handled', run: () => {
-            if (modal === 'settings') closeTopModal(document)
-            else shellInstance.actions.open()
-          } }
+          if (modal !== null) return { status: 'blocked', reason: 'modal' }
+          const target = ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID ? null : PANEL_ID
+          return { status: 'handled', run: () => { ctx.layout.selectPanel(target, { keepMounted: true }) } }
         },
       })
 
+      const disposePanel = ctx.slots.inject('main', () => ctx.slots.register({
+        name: 'main', key: PANEL_ID, locale: NS, store: shellStore, inject: shellInjected,
+        children: {
+          'settings.header': { kind: 'single', scope: 'root' },
+          'settings.action': { kind: 'list', scope: 'root' },
+          'settings.section': { kind: 'list', scope: 'root' },
+          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },
+        },
+      }, SettingsPage))
+      const disposeMenu = ctx.slots.inject('shell.header.accountActions', () => ctx.slots.register({
+        name: 'shell.header.accountActions', id: 'settings', locale: NS,
+        inject: () => ({
+          hooks: { shortcuts: ctx.shortcuts.catalog },
+          open: () => { ctx.layout.selectPanel(PANEL_ID, { keepMounted: true }) },
+        }),
+      }, SettingsMenuItem))
+      const syncPanel = () => {
+        if (ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID) {
+          if (!shellInstance.store.getSnapshot().open) void documentController?.load()
+          shellInstance.actions.open()
+        }
+        else shellInstance.actions.close()
+      }
+      const disposePanelSync = ctx.layout.panelInfo.subscribe(syncPanel)
+      syncPanel()
       const disposeSlot = ctx.slots.register({
         name: 'sidebar.settings',
         locale: NS,
@@ -238,16 +257,15 @@ export function apply(ctx: ClientContext): void {
         children: {
           'settings.launcher': { kind: 'single', scope: 'root' },
           'settings.trigger': { kind: 'single', scope: 'root' },
-          'settings.header': { kind: 'single', scope: 'root' },
-          'settings.action': { kind: 'list', scope: 'root' },
           'settings.close': { kind: 'single', scope: 'root' },
-          'settings.section': { kind: 'list', scope: 'root' },
-          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },
           'settings.onboarding': { kind: 'list', scope: 'root' },
         },
         inject: shellInjected,
       }, SettingsRoot)
-      return () => { disposeCommand(); disposeSlot() }
+      return () => {
+        if (ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID) ctx.layout.selectPanel(null)
+        disposePanelSync(); disposeMenu(); disposePanel(); disposeCommand(); disposeSlot()
+      }
     }))
 
   ctx.slots.inject('settings.trigger', () =>

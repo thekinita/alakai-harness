@@ -1,10 +1,4 @@
-// Shared assembly for the read-family toolview rows (`read`, `read_image`).
-//
-// Both rows are the same single-file card row: the browse icon in the shared
-// ToolRow chrome, the args-derived summary as an openable host path, no args body
-// (the path link is the only args interaction), and one result-side card as the
-// collapsed-by-default body. Only which card material they carry differs, so the
-// row assembly lives here once instead of being copied per tool.
+/** Read and image rows share file navigation, disclosure, and recorded-data fallback. */
 
 import type { ReactNode } from 'react'
 import { IconBrowseOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
@@ -57,7 +51,7 @@ export function readFamilyRow(
       icon={<IconBrowseOutlineRegular size={14} />}
       title={t(model.titleKey)}
       summary={model.summary}
-      bodyRaw={null}
+      bodyRaw={'kind' in block ? model.bodyRaw : null}
       output={model.output}
       errorSummary={model.errorSummary}
       {...card}

@@ -55,7 +55,7 @@ export async function expectSelectableTerminalCommand(page: Page, card: Locator,
           element.style.setProperty('--dsl-terminal-command-whitespace', previous.value, previous.priority)
         }, originalWhitespace)
       }
-      await expectCommandFocusAfterResize(card, command)
+      await expectCommandFocusAfterResize(card, command, label)
       await card.evaluate((element, value) => { element.style.width = value }, originalWidth)
     }
   } finally {
@@ -197,18 +197,27 @@ export async function expectFirstLineTerminalState(card: Locator, state: 'ongoin
 }
 
 /**
- * Verify a resized command drops its explicit keyboard stop when all text fits.
+ * Check keyboard navigation after widening a command inside a capped dialog.
  * @param container - Width owner of the command.
  * @param command - Mounted command text.
- * @returns Resolves after widening removes the overflow-only accessibility attributes.
+ * @param label - Accessible name while the text still overflows.
+ * @returns Resolves when the keyboard stop matches the available width.
  */
-export async function expectCommandFocusAfterResize(container: Locator, command: Locator): Promise<void> {
+async function expectCommandFocusAfterResize(container: Locator, command: Locator, label: string): Promise<void> {
   const originalWidth = await container.evaluate(element => element.style.width)
   const extra = await command.evaluate(element => element.scrollWidth - element.clientWidth)
   const width = await container.evaluate(element => element.getBoundingClientRect().width)
   try {
     await container.evaluate((element, value) => { element.style.width = `${value}px` }, width + Math.max(extra, 0) + 20)
-    await expectNoCommandTabStop(command)
+    expect(await container.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(width)
+    const overflow = await command.evaluate(element => element.scrollWidth > element.clientWidth)
+    await expect.poll(() => command.evaluate(element => ({
+      tabIndex: element.getAttribute('tabindex'),
+      role: element.getAttribute('role'),
+      label: element.getAttribute('aria-label'),
+    }))).toEqual(overflow
+      ? { tabIndex: '0', role: 'group', label }
+      : { tabIndex: null, role: null, label: null })
   } finally {
     await container.evaluate((element, value) => { element.style.width = value }, originalWidth)
   }

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"event:session/execution-mode","kind":"event","event":"session/execution-mode","surface":false,"digest":"29823f8ec8300688daa1d5113983871eff522712fd19da902724e3ecceb84c30"}
+  ],
+  "types": [],
+  "nodes": {
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "1f5ee085ba130589": {"kind":"literal","value":"strict"},
+    "29823f8ec8300688": {"kind":"object","properties":[{"name":"data","type":"3a3c9da46abd21f6","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"7c659609841cfeb5","optional":false}],"indices":[]},
+    "3a3c9da46abd21f6": {"kind":"object","properties":[{"name":"mode","type":"c97d3afd190f7202","optional":false}],"indices":[]},
+    "75d72433410f291c": {"kind":"literal","value":"ordinary"},
+    "7c659609841cfeb5": {"kind":"literal","value":"session/execution-mode"},
+    "c97d3afd190f7202": {"kind":"union","types":["1f5ee085ba130589","75d72433410f291c"]},
+    "dacf3d5f3e4ff619": {"kind":"literal","value":true}
+  }
+}

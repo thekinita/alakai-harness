@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto'
 import { availableParallelism } from 'node:os'
 import * as vm from 'node:vm'
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@alakai-harness/alakai-ptc-runtime'
+import type { Agent, SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
+import type { PtcRuntime } from '@alakai-harness/alakai-ptc-runtime'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import type {} from '@alakai-harness/alakai-working-directory'
 import z from '@deepseek-ai/schemastery'
@@ -113,7 +114,9 @@ class PtcWorkflowEngine extends WorkflowEngine {
 
   private readonly config: ResolvedConfig
 
-  constructor(ctx: Context, config: Config) {
+  constructor(ctx: Context, config: Config, private readonly strict?: {
+    parent: Agent; authority: SessionWorkspaceAuthority; runtime: PtcRuntime
+  }) {
     super(ctx)
     if (ctx.ptcRuntime.language !== 'typescript') throw new Error('workflow-ptc requires the Node TypeScript PTC runtime')
     // schemastery (static Config) has already filled the defaulted fields;
@@ -132,6 +135,15 @@ class PtcWorkflowEngine extends WorkflowEngine {
    * @returns the live run (its `result` resolves when the script settles).
    */
   start(request: WorkflowStartRequest): WorkflowRun {
+    const agents = this.ctx.get('agents')
+    const strict = this.strict
+    if (agents?.requiresStrictExecution(request.parent) === true
+      && (strict === undefined || strict.parent !== request.parent || agents.currentInitiator() !== request.parent
+        || agents.strictAuthority(request.parent) !== strict.authority
+        || (request.subagentProvider ?? this.config.provider) !== 'spawn'
+        || this.ctx.subagents.getProvider('spawn')?.strictLocal !== true)) {
+      throw new WorkflowError('Workflow requires the initiating Session’s verified local execution.', 'AGENT_START')
+    }
     const meta = validateMeta(request.meta)
     assertBodyParses(request.script, meta.name)
     const subagentProvider = resolveSubagentProvider(this.ctx, this.config.provider, request.subagentProvider)
@@ -158,7 +170,7 @@ class PtcWorkflowEngine extends WorkflowEngine {
     const run = new PtcWorkflowRun(
       runCtx,
       subagents,
-      runCtx.ptcRuntime,
+      strict?.runtime ?? runCtx.ptcRuntime,
       id,
       meta,
       request.parent,
@@ -171,7 +183,10 @@ class PtcWorkflowEngine extends WorkflowEngine {
         agentStart: (agent) => { this.emitWorkflowEvent('workflow/agent-start', info, agent) },
         agentEnd: (agent) => { this.emitWorkflowEvent('workflow/agent-end', info, agent) },
       },
-      request.signal,
+      strict === undefined ? request.signal : AbortSignal.any([
+        strict.authority.signal, ...request.signal === undefined ? [] : [request.signal],
+      ]),
+      strict?.authority,
     )
 
     this.emitWorkflowEvent('workflow/start', info)

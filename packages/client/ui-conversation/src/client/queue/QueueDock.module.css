@@ -206,7 +206,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: clamp(2px, 1vw, 10px);
 }
 
 .status {
@@ -232,7 +232,7 @@
 }
 
 @media (hover: hover) {
-  .action:hover:not(:disabled) {
+  .action:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
@@ -242,7 +242,7 @@
   outline-offset: -2px;
 }
 
-.action:disabled {
+.action:is(:disabled, [aria-disabled='true']) {
   cursor: default;
   opacity: 0.45;
 }

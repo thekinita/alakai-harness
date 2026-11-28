@@ -4,7 +4,7 @@
  * being restored.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   Button, IconBranchOutlineRegular, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular, StateDot,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -68,14 +68,17 @@ function Steps({ steps, phase, failed, t }: {
   readonly t: Translate
 }): ReactNode {
   return (
-    <ul className={css.steps}>
-      {steps.map(step => (
-        <li key={step.phase} className={css.step} data-state={stepState(phase, failed, step.phase)}>
-          <StepIcon state={stepState(phase, failed, step.phase)} />
-          <span>{t(step.label)}</span>
-        </li>
-      ))}
-    </ul>
+    <ol className={css.steps} role="list">
+      {steps.map(step => {
+        const state = stepState(phase, failed, step.phase)
+        return (
+          <li key={step.phase} className={css.step} data-state={state} aria-current={step.phase === phase ? 'step' : undefined}>
+            <StepIcon state={state} />
+            <span>{t(step.label)}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -111,9 +114,13 @@ function creationOf(worktree: ForgePanelWorktree): CreationView | undefined {
   return { state: 'stopped', phase: 'prepare', branch: null, from: worktree.request?.from ?? null, message: null, held: false }
 }
 
-function Details({ creation, t }: { readonly creation: CreationView; readonly t: Translate }): ReactNode {
+function Details({ id, creation, t }: {
+  readonly id: string
+  readonly creation: CreationView
+  readonly t: Translate
+}): ReactNode {
   return (
-    <dl className={css.details}>
+    <dl id={id} className={css.details}>
       {creation.branch !== null && (
         <>
           <dt>{t('creation.branch')}</dt>
@@ -145,6 +152,7 @@ function CreationCard({ creation, stop, retry, withdraw, t }: {
   readonly withdraw: WorktreeProgressInjected['withdraw']
   readonly t: Translate
 }): ReactNode {
+  const detailsId = useId()
   const [open, setOpen] = useState(false)
   const running = creation.state === 'running'
   const failed = creation.state === 'failed'
@@ -158,11 +166,12 @@ function CreationCard({ creation, stop, retry, withdraw, t }: {
           {creation.branch !== null && <span className={css.branch}>{creation.branch}</span>}
         </div>
         {creation.state !== 'stopped' && <Steps steps={CREATION_STEPS} phase={creation.phase} failed={failed} t={t} />}
-        {(open || failed) && <Details creation={creation} t={t} />}
+        {(open || failed) && <Details id={detailsId} creation={creation} t={t} />}
         {!running && <p className={css.note}>{t('creation.waiting')}</p>}
         <div className={css.footer}>
           {running && (
-            <button type="button" className={css.disclosure} aria-expanded={open} onClick={() => { setOpen(!open) }}>
+            <button type="button" className={css.disclosure} aria-expanded={open} aria-controls={open ? detailsId : undefined}
+              onClick={() => { setOpen(!open) }}>
               <IconChevronRightOutlineRegular size={12} className={open ? css.chevronOpen : css.chevron} />
               {t('creation.details')}
             </button>
@@ -237,7 +246,7 @@ function MissingCard({ created, missing, restoration, waiting, restore, leave, t
         </div>
         <p className={css.note}>{t(missing.branchExists === null ? 'missing.unknown' : missing.branchExists ? 'missing.kept' : 'missing.recreated', { branch: created.branch })}</p>
         {waiting && <p className={css.note}>{t('missing.waiting')}</p>}
-        {error !== null && <p className={css.error}>{error}</p>}
+        {error !== null && <p className={css.error} role="alert">{error}</p>}
         <div className={css.footer}>
           <span className={css.actions}>
             <Button size="sm" variant="primary" onClick={start}>{t('missing.restore')}</Button>

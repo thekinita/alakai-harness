@@ -1,6 +1,8 @@
 /** Shared low-level Win32 process, stdio, and Job Object primitives. */
 
 export { ERROR_INSUFFICIENT_BUFFER } from './abi.ts'
+export { listWindowsDriveRoots, pinWindowsFileEntry, publishWindowsNewFile, replaceWindowsFileStream, transactWindowsFileNames } from './file-pins.ts'
+export type { WindowsFileRevision } from './file-pins.ts'
 export * from './errors.ts'
 export {
   allocPtrSlot,
@@ -20,6 +22,7 @@ export type {
 } from './ffi.ts'
 export {
   closeHandleChecked,
+  buildCommandLine,
   drainPipe,
   isJobEmpty,
   pollProcessExit,

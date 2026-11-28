@@ -12,7 +12,7 @@ import clsx from 'clsx'
 import {
   Button, IconBranchOutlineRegular, IconChevronDownOutlineRegular, IconChevronsUpDownOutlineRegular, IconCompareSplitOutlineRegular,
   IconInfoOutlineRegular, IconListPenOutlineRegular, IconNowrapFillRegular, IconRightUpOutlineRegular, IconWorkspaceTreeOutlineRegular,
-  IconWrapFillRegular,
+  IconWarningTriangleOutlineRegular, IconWrapFillRegular,
   Menu, StateDot, Tooltip,
   type MenuEntry,
 } from '@alakai-harness/alakai-client-ui-primitives'
@@ -252,7 +252,7 @@ function ChangeHeader({ url, entry, openLink, reviewCount, reviewDisabled, onRev
       <Button size="sm" variant="outline" className={clsx(css.headerEnd, css.reviewSubmit)} disabled={reviewDisabled} onClick={onReview}>
         {t('review.submit')}{reviewCount > 0 ? ` (${reviewCount})` : ''}
       </Button>
-      <Tooltip label={t('change.view')} side="bottom">
+      <Tooltip label={t('change.view')} side="bottom" portal>
         <button type="button" className={css.tool} aria-label={t('change.view')} onClick={() => { openLink(href) }}>
           <IconRightUpOutlineRegular size={14} />
         </button>
@@ -284,7 +284,7 @@ function LocalHeader({ state, scope, base, missing, visible, diffBases, choose, 
     <div className={css.header}>
       {scope === 'branch' ? <>
         <span className={css.headerIcon}><IconBranchOutlineRegular size={15} /></span>
-        <Tooltip label={head} side="bottom">
+        <Tooltip label={head} side="bottom" portal>
           <span className={css.headerHead} tabIndex={0} data-forge-head="">{head}</span>
         </Tooltip>
         <span className={css.headerArrow} aria-hidden="true">→</span>
@@ -340,10 +340,15 @@ function ScopeMenu({ scope, choose, t }: {
   )
 }
 
-function Notice({ children, action }: { readonly children: ReactNode; readonly action?: ReactNode }): ReactNode {
+function Notice({ children, action, warning = false }: {
+  readonly children: ReactNode
+  readonly action?: ReactNode
+  readonly warning?: boolean
+}): ReactNode {
+  const Icon = warning ? IconWarningTriangleOutlineRegular : IconInfoOutlineRegular
   return (
-    <div className={css.notice} role="status">
-      <IconInfoOutlineRegular size={14} />
+    <div className={css.notice} role="status" data-warning={warning ? '' : undefined}>
+      <Icon size={14} />
       <span>{children}</span>
       {action}
     </div>
@@ -610,16 +615,18 @@ export function ChangesTab({
   if (data === null) {
     if (state === null && snapshot?.disconnected) {
       body = (
-        <div className={css.centered}>
+        <div className={css.centered} role="status">
+          <IconWarningTriangleOutlineRegular size={20} className={css.warningIcon} />
           <span>{t('stream.failed')}</span>
           <Button size="sm" variant="outline" onClick={reconnect}>{t('retry')}</Button>
         </div>
       )
     } else if (failed === null) {
-      body = <div className={css.centered}><StateDot state="ongoing" /></div>
+      body = <div className={css.centered} aria-busy="true"><StateDot state="ongoing" /></div>
     } else {
       body = (
         <div className={css.centered} role="status">
+          <IconWarningTriangleOutlineRegular size={20} className={css.warningIcon} />
           <span>{failureText}</span>
           {(retry || changeUrl !== null || automaticBase !== false) && (
             <div className={css.actions}>
@@ -634,7 +641,15 @@ export function ChangesTab({
       )
     }
   } else if (data.files.length === 0) {
-    body = <div className={css.files}>{orphanRecords}<div className={css.centered}>{t('diff.empty')}</div></div>
+    body = (
+      <div className={css.files}>
+        {orphanRecords}
+        <div className={css.centered}>
+          <IconListPenOutlineRegular size={20} />
+          {t('diff.empty')}
+        </div>
+      </div>
+    )
   } else {
     body = (
       <div ref={scrollport} className={css.files} data-forge-changes-scroll="" role="region"
@@ -723,32 +738,32 @@ export function ChangesTab({
         {tab.visible && <ChangedFilesMenu {...navigator} visible />}
         {files.length > 0 && <span className={css.totals}><Counts file={{ additions, deletions, binary: false }} t={t} /></span>}
         <span className={css.tools}>
-          <Tooltip label={t('diff.refresh')} side="bottom">
+          <Tooltip label={t('diff.refresh')} side="bottom" portal>
             <button type="button" className={css.tool} aria-label={t('diff.refresh')} onClick={refresh}>
               <RefreshGlyph busy={rereading} size={16} />
             </button>
           </Tooltip>
-          <Tooltip label={expansionLabel} side="bottom">
+          <Tooltip label={expansionLabel} side="bottom" portal>
             <button type="button" className={css.tool} data-expanded={anyExpanded ? '' : undefined} aria-label={expansionLabel}
               disabled={files.length === 0}
               onClick={() => { setChosen(Object.fromEntries(files.map(file => [file.path, !anyExpanded]))) }}>
               <IconChevronsUpDownOutlineRegular />
             </button>
           </Tooltip>
-          <Tooltip label={t(split ? 'diff.unified' : 'diff.split')} side="bottom">
+          <Tooltip label={t(split ? 'diff.unified' : 'diff.split')} side="bottom" portal>
             <button type="button" className={css.tool} aria-pressed={split} aria-label={t('diff.splitAria')}
               onClick={() => { actions.toggledSplit(tab.id) }}>
               <IconCompareSplitOutlineRegular className={css.compareIcon} />
             </button>
           </Tooltip>
-          <Tooltip label={t(wrap ? 'diff.nowrap' : 'diff.wrap')} side="bottom">
+          <Tooltip label={t(wrap ? 'diff.nowrap' : 'diff.wrap')} side="bottom" portal>
             <button type="button" className={css.tool} aria-pressed={wrap} aria-label={t('diff.wrapAria')}
               onClick={() => { actions.toggledWrap(tab.id) }}>
               {wrap ? <IconNowrapFillRegular /> : <IconWrapFillRegular />}
             </button>
           </Tooltip>
           <span className={css.treeToggle}>
-            <Tooltip label={treeAction} side="bottom">
+            <Tooltip label={treeAction} side="bottom" portal>
               <button type="button" className={css.tool} aria-label={treeAction} aria-expanded={treePosition !== 'hidden'}
                 aria-controls={treeId} disabled={files.length === 0}
                 onClick={() => { setTreePosition(value => value === 'left' ? 'right' : value === 'right' ? 'hidden' : 'left') }}>
@@ -759,14 +774,14 @@ export function ChangesTab({
         </span>
       </div>
       {data !== null && failed !== null && (
-        <Notice action={retry
+        <Notice warning action={retry
           ? <Button size="sm" variant="outline" className={css.noticeAction} onClick={refresh}>{t('retry')}</Button>
           : automaticBase !== false && <span className={css.noticeAction}>{automaticBase}</span>}>
           {failureText}
         </Notice>
       )}
       {data?.kind === 'change' && data.localAhead !== null && data.localAhead > 0 && (
-        <Notice>{t('diff.stale', { count: data.localAhead })}</Notice>
+        <Notice warning>{t('diff.stale', { count: data.localAhead })}</Notice>
       )}
       {data?.kind === 'local' && data.omitted > 0 && <Notice>{t('diff.omitted', { count: data.omitted })}</Notice>}
       {reviewForm}

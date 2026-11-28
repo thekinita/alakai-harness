@@ -5,7 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { FsError } from '@alakai-harness/alakai-fs'
-import type { FsInfo, FsTarget } from '@alakai-harness/alakai-fs'
+import type { FsInfo, FsTarget, SessionFileReader } from '@alakai-harness/alakai-fs'
 import type { ToolExecution } from '@alakai-harness/alakai-tools'
 import { sessionResolveOptions } from './session-cwd.ts'
 
@@ -14,15 +14,18 @@ import { sessionResolveOptions } from './session-cwd.ts'
  * @param ctx - the plugin context providing filesystem resolution and observation events.
  * @param exec - the current tool execution, including the owning Agent and cancellation.
  * @param requestedPath - the raw path supplied to the tool.
- * @returns the resolved target and its single stat result.
+ * @returns the chosen reader, resolved target, and its single stat result.
  */
 export async function resolveRegularReadTarget(
   ctx: Context,
   exec: ToolExecution,
   requestedPath: string,
-): Promise<{ target: FsTarget; info: FsInfo }> {
-  const target = await ctx.fs.resolve(requestedPath, await sessionResolveOptions(ctx, exec))
-  const info = await ctx.fs.stat(target, exec.signal)
+): Promise<{ reader: SessionFileReader; target: FsTarget; info: FsInfo }> {
+  const scoped = exec.agent === undefined ? undefined : ctx.fs.sessionReader(exec.agent)
+  const reader = scoped ?? ctx.fs
+  const options = scoped === undefined ? await sessionResolveOptions(ctx, exec) : { signal: exec.signal }
+  const target = await reader.resolve(requestedPath, options)
+  const info = await reader.stat(target, exec.signal)
   if (info === undefined) {
     ctx.emit('fs/observed', target, { kind: 'absent' }, exec)
     throw new FsError(`cannot read "${target.displayPath}": not found`, 'FS_NOT_FOUND')
@@ -30,5 +33,5 @@ export async function resolveRegularReadTarget(
   if (info.type !== 'file') {
     throw new FsError(`cannot read "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
   }
-  return { target, info }
+  return { reader, target, info }
 }

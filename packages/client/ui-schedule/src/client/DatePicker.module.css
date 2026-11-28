@@ -30,7 +30,7 @@
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-md);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-md);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -102,10 +102,36 @@
 
 .selected {
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-button-ghost-active-fill);
-  box-shadow: inset 0 0 0 1px var(--dsw-alias-button-ghost-active-border);
+  background: var(--gl-dropdown-option-background-color-selected-default);
+  box-shadow: inset 0 0 0 1px var(--gl-action-selected-border-color-default);
 }
 
 .blank {
   height: 28px;
+}
+
+.dateEntry { display: flex; flex-wrap: wrap; gap: 4px; }
+.dateEntry > button { margin-inline-start: auto; }
+
+.dateInput {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 6px 8px;
+  border: 0.5px solid var(--gl-control-border-color-default);
+  border-radius: var(--dsw-radius-md);
+  background: var(--gl-control-background-color-default);
+  color: var(--gl-text-color-default);
+  font: inherit;
+}
+
+.dateInput:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .dateInput { font-size: 16px; }
+  .cell, .blank { min-height: 36px; }
+  .nav { width: 36px; height: 36px; }
 }

@@ -108,6 +108,8 @@ The system prompt is identical across checkouts, ports, and installations, so a 
 
 ## Known Limitations and Deferred Work
 
+Strict Workspace mode omits the Host checkout and GUI context from model requests.
+
 <a id="known-limitations-and-deferred-work"></a>
 
 These limits describe what the stability guarantee covers. They are current package constraints.

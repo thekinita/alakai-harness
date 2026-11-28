@@ -1,28 +1,33 @@
 .seat {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  border: none;
-  background: none;
-  color: var(--dsw-alias-label-tertiary);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--gl-border-color-default);
+  border-radius: var(--gl-border-radius-default);
+  background: var(--gl-background-color-subtle);
+  color: var(--gl-text-color-default);
   font: inherit;
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 
-/* A read-only seat is a label, not a control: it states the restriction in its own text. */
-.seat[aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.65;
+.seat[aria-disabled='true'] { cursor: default; }
+button.seat { cursor: pointer; }
+
+button.seat:focus-visible {
+  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline-offset: 2px;
 }
 
-.value {
-  overflow: hidden;
-  text-overflow: ellipsis;
+@media (hover: hover) {
+  button.seat:hover { background: var(--gl-background-color-strong); }
 }
 
-.note {
-  font-size: 11px;
-  opacity: 0.85;
-}
+.value { min-width: 0; font-weight: 500; }
+.note { min-width: 0; color: var(--gl-text-color-subtle); }

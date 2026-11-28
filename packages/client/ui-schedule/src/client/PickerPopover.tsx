@@ -46,6 +46,22 @@ export function PickerPopover({ open, anchorRef, anchorName, label, className, o
       // panel is the dialog they announce, named by the row's own label.
       role="dialog"
       aria-label={label}
+      onKeyDown={(event) => {
+        if (event.defaultPrevented || event.key !== 'Escape' && event.key !== 'Tab') return
+        if (event.key === 'Tab') {
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), [tabindex="0"]',
+          ))
+          const edge = event.shiftKey ? controls[0] : controls.at(-1)
+          if (document.activeElement !== edge) return
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        anchorRef.current?.focus()
+        onClose()
+      }}
       // A click inside the panel belongs to the picker, not to the row that
       // opened it: React bubbles portal events through the React tree.
       onClick={(event) => { event.stopPropagation() }}

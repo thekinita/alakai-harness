@@ -27,7 +27,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, normalize } from 'node:path'
+import { dirname, extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import type { Browser, Page } from 'playwright'
@@ -48,7 +48,7 @@ import {
   buildVfsExampleFiles,
 } from '../../../packages/experimental/webworker-runtime/tests/vfs-example-fixture.ts'
 import { captureStableAria, compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, REPO_ROOT, saveFailureShot } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, REPO_ROOT, saveFailureShot , openPluginManager } from './support.ts'
 
 const DIST_ROOT = fileURLToPath(new URL('../dist', import.meta.url))
 
@@ -219,7 +219,7 @@ async function respond(
   served: string[],
 ): Promise<void> {
   const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
-  const relative = normalize(decodeURIComponent(path)).replace(/^\/+/, '')
+  const relative = posix.normalize(decodeURIComponent(path)).replace(/^\/+/, '')
   served.push(relative)
   try {
     const body = await readFile(overrides.get(relative) ?? join(DIST_ROOT, relative))
@@ -330,7 +330,7 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     expect(await page.getByText('Empty environment', { exact: true }).count()).toBe(1)
     expect(await page.getByText('WebFS directory', { exact: true }).count()).toBe(1)
     expect(await page.locator('input[name="preview-source"][value="webfs"]').isDisabled()).toBe(true)
-    expect(await page.getByRole('textbox', { name: 'Choose workspace' }).count()).toBe(0)
+    expect(await page.locator('[data-workspace-selector]').count()).toBe(0)
     await compareOrRefreshGolden(
       SOURCE_CHOOSER_EXPECTED,
       await captureStableAria(page, '[data-preview-source-card]', '/__preview_no_workspace__'),
@@ -344,17 +344,13 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     // report the older one.
     expect(bootLine).toContain(`image lowering=${WRAPPER_CONTRACT}`)
     expect(bootLine).toContain('data overlays=1')
-    // The versioned notice is the seeded preview's first stable interactive
-    // surface after the startup chain completes over the tunnel.
-    const continueButton = page.getByRole('button', { name: 'Continue' })
-    await continueButton.waitFor({ timeout: HERO_TIMEOUT_MS })
-    await continueButton.click()
-    await page.getByRole('button', { name: 'Add API Key', exact: true }).click()
-    const configureLater = page.getByRole('button', { name: 'Configure later' })
-    await configureLater.waitFor({ timeout: 30_000 })
-    await configureLater.click()
-    await page.locator('[data-composer-input][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
-      .waitFor({ timeout: 30_000 })
+    await page.getByRole('dialog', { name: 'Preview Notice' }).getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Get started' }).getByRole('button', { name: 'Close', exact: true }).click()
+    const workspace = page.locator('[data-workspace-selector]')
+    await workspace.getByRole('button', { name: /Choose workspace/u }).click()
+    await page.getByRole('menuitem', { name: 'Preview Workspace', exact: true }).click({ timeout: 15_000 })
+    await workspace.getByText('Preview Workspace', { exact: true }).waitFor()
+    await page.locator('[data-composer-input]').waitFor({ timeout: 30_000 })
 
     const exercised = await page.evaluate(async ({ seededSessionId, seededSessionTitle }) => {
       type Result<T> = { result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } } }
@@ -469,6 +465,9 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     expect(exercised.credentialConfigured).toBe(true)
 
     const sessions = page.getByRole('tree', { name: 'Sessions' })
+    const group = sessions.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Preview Workspace' })
+    await group.waitFor()
+    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     const showcase = sessions.getByRole('treeitem').filter({ hasText: SHOWCASE_TITLE })
     await expect.poll(() => showcase.count(), { timeout: 15_000 }).toBe(1)
     // The current-generation spacing sample ships beside the showcase and must be listed cold.
@@ -563,9 +562,8 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
         .test(line))).toEqual([])
   } catch (error) {
     await saveFailureShot(page, 'preview-boot')
-    throw pageErrors.length === 0
-      ? error
-      : new AggregateError([error, ...pageErrors], 'preview boot failed, with uncaught page errors')
+    const diagnostics = [...pageErrors, ...consoleErrors.slice(-10).map(message => new Error(message))]
+    throw diagnostics.length === 0 ? error : new AggregateError([error, ...diagnostics], 'preview boot failed')
   }
 }
 
@@ -609,7 +607,7 @@ async function requestLazyChunk(page: Page, site: Site, manifest: ImageManifest)
  * @param page - Booted preview page.
  */
 async function toggleOptionalBundles(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
+  await openPluginManager(page, 'en')
   const panel = page.locator('[data-plugin-panel]')
   const cards = panel.locator('[data-plugin-group="extensions"] [data-plugin-package]')
   await cards.first().waitFor({ timeout: 30_000 })
@@ -811,7 +809,8 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
     )
     expect(bootLine).toContain(`image lowering=${WRAPPER_CONTRACT}`)
     expect(bootLine).toContain('data overlays=0')
-    await page.getByRole('textbox', { name: 'Choose workspace' }).waitFor({ timeout: HERO_TIMEOUT_MS })
+    await page.locator('[data-workspace-selector]').getByRole('button', { name: 'Choose workspace', exact: true })
+      .waitFor({ timeout: HERO_TIMEOUT_MS })
     const sessionCount = await page.evaluate(async () => {
       const transport = (globalThis as typeof globalThis & {
         __ALAKAI_TRANSPORT__?: { fetch(input: string, init: RequestInit): Promise<Response> }

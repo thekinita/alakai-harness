@@ -90,10 +90,9 @@ function isLabel(entry: TaskMenuEntry): entry is TaskMenuLabel {
 }
 
 /**
- * Render an anchored dropdown menu. While the list is open, Tab settles the
- * focused row — from the trigger, Tab enters the list instead — Escape and
- * Shift+Tab close it and return focus to the anchor's first enabled button, and
- * selecting a row does the same.
+ * Render an anchored dropdown menu. Arrow keys move between choices; Enter
+ * and Space select. Escape returns focus to the trigger. Tab closes without
+ * selecting and continues traversal from the trigger.
  * @param props.open - whether the list is showing (owner-controlled).
  * @param props.anchor - the trigger element, rendered in place.
  * @param props.items - selectable rows and optional separators or heading labels.
@@ -190,36 +189,10 @@ export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClo
         dismiss()
         if (anchored) refocusAnchor()
       }
-      // Tab settles like Enter and Shift+Tab leaves like Escape, so a menu's
-      // keys mean what they mean in the composer. Only a keyboard already on
-      // the trigger or inside the list is intercepted: Tab elsewhere on the
-      // page keeps the browser's traversal even while a menu is open.
       if (e.key === 'Tab') {
-        const list = listRef.current
-        /* v8 ignore next -- the list is mounted whenever this effect's `open` is true. */
-        if (list === null) return
         if (!anchored) return
-        if (e.shiftKey) {
-          e.preventDefault()
-          dismiss()
-          refocusAnchor()
-          return
-        }
-        // Tab settles the row it is on; from the anchor it enters the list. A
-        // focused control that is not a row (the header search box) and a list
-        // with no enabled row keep the browser's traversal instead.
-        if (insideList) {
-          if (focused instanceof Element && focused.getAttribute('role') === 'menuitem') {
-            e.preventDefault()
-            ;(focused as HTMLElement).click()
-          }
-          return
-        }
-        const row = list.querySelector<HTMLButtonElement>('button:not(:disabled)')
-        if (row === null) return
-        e.preventDefault()
-        row.focus()
-        walkIndex.current = 0
+        refocusAnchor()
+        dismiss()
         return
       }
       // Arrows walk the list. A keyboard still on the anchor enters at the end
@@ -279,6 +252,8 @@ export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClo
         <button
           type="button"
           role="menuitem"
+          tabIndex={-1}
+          aria-current={selected ? 'true' : undefined}
           className={clsx(css.item, selected && css.selected, entry.danger === true && css.danger)}
           disabled={entry.disabled}
           onClick={() => { onSelect(entry.id) }}

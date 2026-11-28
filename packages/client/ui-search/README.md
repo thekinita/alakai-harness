@@ -25,6 +25,8 @@ Open Search in the Web header to find items from the sources registered for the 
 
 Search uses a popover starting at 768 CSS pixels and a touch-friendly dialog below it. Resizing an open search keeps its query and active result. Every source supplies its own label and access policy. The interface reports individual source failures and leaves successful results available.
 
+The Chats source searches the current confirmed Workspace. A content search failure keeps chat title and ID matches visible with a Retry action. The source reports additional results after a complete response.
+
 | Configuration | Default | Purpose |
 | --- | --- | --- |
 | `debounceMs` | `200` | Wait after input before dispatching a query |

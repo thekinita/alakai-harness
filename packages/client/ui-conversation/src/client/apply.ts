@@ -2,8 +2,10 @@ import type {} from '@alakai-harness/alakai-client-ui-context-menu/client'
 /** Registers the target-neutral Conversation assembly, shell, input, and docks. */
 import type {} from '@alakai-harness/alakai-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
+import type { ClientRemote } from '@alakai-harness/alakai-api-remotes/client'
 import z from '@deepseek-ai/schemastery'
 import type { ISessions, SessionBinding } from '@alakai-harness/alakai-api-session-controller/client'
+import type { WorkspaceScopeView } from '@alakai-harness/alakai-api-workspace-controller/client'
 import { IconPaperclipOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
 import { createSnapshotStore, type BoundActions } from '@alakai-harness/alakai-client-store'
 import { resolveSlotLabel } from '@alakai-harness/alakai-client-ui-slots'
@@ -83,6 +85,11 @@ const ABSENT_BLOCK = {
   getSnapshot: (): ComposerBlock | undefined => undefined,
   subscribe: () => () => {},
 }
+const ABSENT_WEB_STARTUP: ConversationInjected['hooks']['webStartup'] = {
+  getSnapshot: () => EMPTY_WEB_STARTUP,
+  subscribe: () => () => {},
+}
+const EMPTY_WEB_STARTUP = {}
 const EMPTY_LEXICON: ReadonlyMap<'/' | '@', readonly string[]> = new Map()
 const ABSENT_LEXICON = {
   getSnapshot: () => EMPTY_LEXICON,
@@ -114,10 +121,13 @@ function hostPathBridge(): HostPathBridge | undefined {
 }
 
 interface WorkspaceNavigation {
+  readonly webStartup?: ConversationInjected['hooks']['webStartup']
   openSession(sessionId: SessionId): void
+  selectWorkspace?(workspaceId: Parameters<ConversationInjected['selectWorkspace']>[0], signal?: AbortSignal): Promise<void>
   openWorkspace(
     workspaceId: Parameters<ConversationInjected['selectWorkspace']>[0],
     beforeOpen: (sessionId: SessionId) => void,
+    options?: { placement?: WorkspaceScopeView; executionMode?: Parameters<ConversationInjected['startWorkspaceDraft']>[2] },
   ): Promise<void>
 }
 
@@ -299,7 +309,8 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     }, 'ui-conversation: fixed stop reference')
   })
 
-  const inputHub = new InputHub(ctx, t)
+  const recovering = (id: SessionId) => workspaceNavigation.webStartup?.getSnapshot().recoverySessionId === id
+  const inputHub = new InputHub(ctx, t, recovering)
   const composerBlocks = new ComposerBlockRegistry()
 
   ctx.inject(['commandUi'], (scope) => {
@@ -352,6 +363,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.hero.frame': { kind: 'hoc', scope: 'root' },
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
+      'conversation.hero.scope': { kind: 'single', scope: 'root' },
       'conversation.hero.agentPreset': { kind: 'single', scope: 'session-maybe' },
       'conversation.hero.options': { kind: 'list', scope: 'session' },
     },
@@ -362,14 +374,25 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
       hooks: {
         composerBlock: sessionId === undefined ? ABSENT_BLOCK : composerBlocks.storeFor(sessionId),
+        webStartup: workspaceNavigation.webStartup ?? ABSENT_WEB_STARTUP,
       },
-      selectWorkspace: workspaceId => workspaceNavigation.openWorkspace(workspaceId, (nextId) => {
+      startWorkspaceDraft: (workspaceId, placement, executionMode) => workspaceNavigation.openWorkspace(
+        workspaceId, () => {}, placement === undefined && executionMode === undefined ? undefined : {
+          ...(placement === undefined ? {} : { placement }),
+          ...(executionMode === undefined ? {} : { executionMode }),
+        },
+      ),
+      selectWorkspace: (workspaceId, signal) => workspaceNavigation.webStartup?.getSnapshot().enabled === true
+        && workspaceNavigation.selectWorkspace !== undefined
+        ? workspaceNavigation.selectWorkspace(workspaceId, signal)
+        : workspaceNavigation.openWorkspace(workspaceId, (nextId) => {
         if (sessionId !== undefined && nextId !== sessionId) {
           const from = inputHub.shell(sessionId)
           // A draft with a submission in flight stays with the Session that is admitting it.
           if (from.snapshot.phase !== 'plain' && from.snapshot.phase !== 'claimed') return
           const draft = from.draftSnapshot
           const attachmentIds = from.snapshot.attachmentIds
+          if (concreteConversation(ctx).resolveDraftAttachments(attachmentIds).some(item => item.kind === 'project-image')) return
           const next = inputHub.shell(nextId)
           if (attachmentIds.length === 0 || next.addAttachments(attachmentIds)) {
             const binding = sessions.binding(nextId)
@@ -424,7 +447,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
             },
           },
         },
-        bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
+        bindDraftPersistence: write => recovering(sessionId) ? () => {} : inputHub.shell(sessionId).bindDraftPersistence(write),
         openView,
       }
     },
@@ -432,6 +455,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
 
   const registerHeader = () => slots.register({
     name: 'conversation.header',
+    inject: () => ({ hooks: { webStartup: workspaceNavigation.webStartup ?? ABSENT_WEB_STARTUP } }),
     children: {
       'conversation.header.leading': { kind: 'single', scope: 'root' },
       'conversation.session.header': { kind: 'single', scope: 'session' },
@@ -499,8 +523,19 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       const shell = inputHub.shell(sessionId)
       const inputTriggers = inputHub.inputTriggers(sessionId)
       const bridge = hostPathBridge()
+      const files = ctx.get('remote.workspaceFiles') as ClientRemote['workspaceFiles'] | undefined
       return {
         keyboard: shell,
+        ...(files === undefined ? {} : {
+          listProjectDirectory: async (path, signal) => files.list(sessionId, path, signal),
+          addProjectImage: (image) => {
+            if (sessions.binding(sessionId) === undefined) return false
+            const draft = conversation.createProjectImageDraft(sessionId, image)
+            if (shell.addAttachments([draft.id])) return true
+            conversation.releaseDraftAttachment(draft.id)
+            return false
+          },
+        }),
         addFiles: (files, directories = new Set()) => {
           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')
           const { phase } = shell.snapshot

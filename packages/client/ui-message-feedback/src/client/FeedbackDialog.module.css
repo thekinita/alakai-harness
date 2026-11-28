@@ -1,21 +1,18 @@
-/* The card width leaves four categories on the first row and three on the
-   second. The doubled selector overrides the Modal card geometry. */
 .dialog.dialog {
-  gap: 38px;
+  gap: var(--gl-spacing-scale-5);
   width: min(488px, 100%);
-  border-radius: var(--dsw-radius-panel);
 }
 
 .categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: -14px;
+  gap: var(--gl-spacing-scale-3);
 }
 
 .chip {
-  height: 28px;
-  padding: 0 12px;
+  min-block-size: 28px;
+  max-inline-size: 100%;
+  padding: 4px 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-sm);
   background: transparent;
@@ -23,6 +20,7 @@
   font: inherit;
   font-size: 13px;
   line-height: 18px;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
@@ -64,7 +62,7 @@
   display: block;
   width: 100%;
   min-height: 116px;
-  max-height: 280px;
+  max-height: min(280px, 36dvh);
   box-sizing: border-box;
   margin-top: 18px;
   padding: 12px 14px;
@@ -76,6 +74,7 @@
   font-size: 14px;
   line-height: 22px;
   field-sizing: content;
+  overflow-wrap: anywhere;
   resize: none;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -90,12 +89,39 @@
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
 }
 
+.detail[aria-invalid='true'] {
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.failure {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gl-spacing-scale-3);
+  width: 100%;
+  min-width: 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.failure svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .submit {
   width: 100%;
-  height: 44px;
+  min-height: 44px;
   border-radius: var(--dsw-radius-lg);
   font-size: 14px;
   font-weight: 500;
+}
+
+@media (pointer: coarse) {
+  .detail {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

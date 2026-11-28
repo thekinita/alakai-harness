@@ -3,7 +3,7 @@
  * FeedbackDialog rendering: the modal shows the seven category chips, the
  * detail box, and the hint while a target is open; a chip toggles the
  * category through the injected verb; Submit routes to the controller and
- * stays enabled with an empty draft; a failure code renders a warning toast;
+ * stays enabled with an empty draft; a failure code renders an inline notice;
  * and the acknowledgement toast mounts from the toast sequence and retires
  * through dismissToast once its fade completes.
  */
@@ -14,7 +14,7 @@ import { makeTranslate } from '@alakai-harness/alakai-client-test-runtime'
 import { ru as commonRu } from '@alakai-harness/alakai-client-locale/src/locales/ru.ts'
 import { FEEDBACK_CATEGORIES } from '@alakai-harness/alakai-command-feedback'
 import { FeedbackDialog } from '../src/client/FeedbackDialog.tsx'
-import type { FeedbackDialogState } from '../src/client/dialog.ts'
+import { FeedbackDialogController, type FeedbackDialogState } from '../src/client/dialog.ts'
 import { en, ru } from '../src/client/locales.ts'
 
 afterEach(cleanup)
@@ -65,7 +65,7 @@ describe('FeedbackDialog', () => {
       FEEDBACK_CATEGORIES.map(category => ru[`category.${category}`]),
     )
     expect(ui.getByLabelText(ru['dialog.detail']).getAttribute('placeholder')).toBe(ru['dialog.hint'])
-    expect(ui.getByRole('button', { name: commonRu.submit }).hasAttribute('disabled')).toBe(false)
+    expect(ui.getByRole('button', { name: commonRu.submit }).getAttribute('aria-disabled')).toBe('false')
   })
 
   it('selects a chip, and clears it when the selected chip is clicked again', () => {
@@ -97,37 +97,79 @@ describe('FeedbackDialog', () => {
   it('disables Submit and the chips while a submission is in flight', () => {
     const ui = mount({ submitting: true })
 
-    expect(ui.getByRole('button', { name: commonRu.submitting }).hasAttribute('disabled')).toBe(true)
+    const submit = ui.getByRole('button', { name: commonRu.submitting })
+    expect(submit.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(submit)
+    expect(ui.submit).not.toHaveBeenCalled()
     const chips = ui.getByRole('group', { name: ru['dialog.categories'] }).querySelectorAll('button')
     expect([...chips].every(chip => chip.hasAttribute('disabled'))).toBe(true)
+    expect(ui.getByRole('textbox').hasAttribute('readonly')).toBe(true)
   })
 
-  it('renders submission failures as toasts outside the dialog', () => {
+  it('renders submission failures beside the draft and offers retry when no edit is required', () => {
     const conflict = mount({ failure: 'version-conflict' })
-    const conflictToast = conflict.getByRole('alert')
-    expect(conflictToast.textContent).toBe(ru['error.conflict'])
-    expect(conflict.getByRole('dialog').contains(conflictToast)).toBe(false)
+    const notice = conflict.getByRole('alert')
+    expect(notice.textContent).toBe(ru['error.conflict'])
+    expect(conflict.getByRole('dialog').contains(notice)).toBe(true)
+    fireEvent.click(conflict.getByRole('button', { name: commonRu.retry }))
+    expect(conflict.submit).toHaveBeenCalledOnce()
     cleanup()
 
-    const oversized = mount({ failure: 'note-too-large' })
-    expect(oversized.getByRole('alert').textContent).toBe(ru['error.noteTooLarge'])
+    const oversized = mount({ failure: 'note-too-large', text: 'too long' })
+    const textarea = oversized.getByRole('textbox', { name: ru['dialog.detail'] })
+    const validation = oversized.getByRole('alert')
+    expect(validation.textContent).toBe(ru['error.noteTooLarge'])
+    expect(oversized.getByDisplayValue('too long')).toBe(textarea)
+    expect(textarea.getAttribute('aria-invalid')).toBe('true')
+    expect(textarea.getAttribute('aria-describedby')).toBe(validation.id)
+    fireEvent.click(oversized.getByRole('button', { name: commonRu.submit }))
+    expect(oversized.submit).not.toHaveBeenCalled()
     cleanup()
 
     const other = mount({ failure: 'session-not-found' })
     expect(other.getByRole('alert').textContent).toBe(ru['error.generic'])
   })
 
-  it('retires a submission-failure toast after its extended hold', () => {
+  it('keeps the submission failure visible when the draft awaits correction or retry', () => {
     vi.useFakeTimers()
     try {
       const ui = mount({ failure: 'version-conflict' })
 
       act(() => { vi.advanceTimersByTime(7000) })
 
-      expect(ui.dismissFailure).toHaveBeenCalledTimes(1)
+      expect(ui.getByRole('alert').textContent).toBe(ru['error.conflict'])
+      expect(ui.dismissFailure).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('returns keyboard focus to the trigger after Escape closes the dialog', () => {
+    const controller = new FeedbackDialogController(() => Promise.resolve({ ok: true }))
+    const useDialog = (<T,>(select: (state: FeedbackDialogState) => T): T => useSyncExternalStore(
+      controller.state.subscribe, () => select(controller.state.getSnapshot()),
+    )) as never
+    const ui = render(<>
+      <button type="button" onClick={() => { controller.open({ kind: 'session' }) }}>Open</button>
+      <FeedbackDialog
+        useDialog={useDialog}
+        edit={() => {}}
+        submit={() => Promise.resolve()}
+        dismiss={() => { controller.dismiss() }}
+        dismissFailure={() => {}}
+        dismissToast={() => {}}
+        t={t}
+      />
+    </>)
+    const trigger = ui.getByRole('button', { name: 'Open' })
+    trigger.focus()
+    fireEvent.click(trigger)
+
+    expect(document.activeElement).toBe(ui.getByRole('button', { name: commonRu.close }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+    expect(ui.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('retires the toast when the entry unmounts, so a Session switch does not replay it', () => {

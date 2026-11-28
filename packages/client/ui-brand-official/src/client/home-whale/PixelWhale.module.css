@@ -5,7 +5,7 @@
 
 .canvas {
   --home-whale-code-ink: var(--dsw-alias-label-primary);
-  /* The host isolates stacking at the Conversation root, so -1 lands above its background and below its content. */
+  /* The Conversation root isolates stacking on the home, above the action surface and behind the content. */
   position: absolute;
   inset: 0;
   z-index: -1;

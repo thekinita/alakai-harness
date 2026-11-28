@@ -147,8 +147,9 @@ export function TabLayout(props: LayoutProps): ReactNode {
         return <TabHost key={tab.id} {...props} callbacks={tabCallbacks} tab={tab} pane={pane}
           column={panes.findIndex(candidate => candidate.id === pane.id)} floats={floats} focusRequest={focusRequest} offsets={offsets} />
       })}
-      {panes.filter(pane => pane.tabs.length === 0).map(pane => (
-        <div key={pane.id} className={css.emptyTabHost} data-dockkit-empty style={{ gridColumn: panes.indexOf(pane) * 2 + 1, gridRow: 1 }}>
+      {panes.map((pane, column) => pane.tabs.length === 0 && (
+        <div key={pane.id} className={css.emptyTabHost} data-dockkit-empty data-dockkit-column={column}
+          style={{ gridColumn: column * 2 + 1, gridRow: 1 }}>
           <TabPanel state={state} pane={pane} callbacks={callbacks} />
         </div>
       ))}

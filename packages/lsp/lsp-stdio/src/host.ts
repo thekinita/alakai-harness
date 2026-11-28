@@ -1,7 +1,7 @@
 /** Filesystem-seam source access for the generic stdio LSP provider. */
 
 import { Buffer } from 'node:buffer'
-import type { FileSystem, FsTarget } from '@alakai-harness/alakai-fs'
+import type { SessionFileReader, FsTarget } from '@alakai-harness/alakai-fs'
 import { throwIfAborted } from './abort.ts'
 
 /** A canonical workspace in the filesystem/subprocess execution world. */
@@ -30,7 +30,7 @@ export interface HostSource {
  * @returns stable identity plus process path and file URI.
  */
 export async function canonicalizeWorkspace(
-  fs: FileSystem,
+  fs: SessionFileReader,
   workspaceRoot: string,
   signal?: AbortSignal,
 ): Promise<HostWorkspace> {
@@ -70,7 +70,7 @@ export async function canonicalizeWorkspace(
  * @returns canonical file URI and current text.
  */
 export async function readHostSource(
-  fs: FileSystem,
+  fs: SessionFileReader,
   filePath: string,
   workspace: HostWorkspace,
   maxDocumentBytes: number,

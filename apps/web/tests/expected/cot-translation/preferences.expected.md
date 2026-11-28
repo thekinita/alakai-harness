@@ -1,44 +1,47 @@
-- button "返回 实验性插件": 实验性插件
-- button "卸载 思考过程机器翻译" [disabled]: 卸载
-- status
-- switch "启用 思考过程机器翻译" [checked]
-- heading "思考过程机器翻译" [level=3]
-- text: v{{version}} 实验性
+- button "Вернуться к Экспериментальные плагины": Экспериментальные плагины
+- heading "Машинный перевод рассуждений" [level=1]
+- text: v{{version}} Экспериментальный В комплекте с ALAKAI Включён в профиле
 - paragraph:
   - code: "@alakai-harness/alakai-experimental-cot-translation-bundle"
-- paragraph: 智能体输出时，把展开的“思考”行翻译成你选择的语言，点击“查看原文”可切换回原文。
-- region "详细介绍":
+- paragraph: Переводит развёрнутые строки «Подумайте» на выбранный вами язык по мере того, как агент их пишет, а «Посмотреть оригинал» возвращает исходный текст.
+- button "Удалить Машинный перевод рассуждений" [disabled]: Удалить
+- status
+- switch "Включить Машинный перевод рассуждений" [checked]
+- region "Подробности":
   - paragraph:
-    - img "展开的思考行从英文翻译成中文，并显示“查看原文”按钮"
-- paragraph: 展开的思考内容会发送给所选翻译服务，可能包含私有代码或对话细节。
-- paragraph: Bing 和 Google 翻译无需额外登录或 API key，但匿名接口可能拒绝或限制请求
-- text: 翻译服务
-- combobox "翻译服务":
-  - option "Bing" [selected]
-  - option "Google"
-- text: 目标语言
-- textbox "目标语言":
+    - img "An expanded Think row translated from Chinese into English, with a View original button"
+- paragraph: Развернутое обоснование отправляется в выбранную службу. Он может содержать личный код или детали разговора.
+- paragraph: Bing и Google не требуют входа в систему для перевода или ключа API. Их анонимные конечные точки могут отклонять или ограничивать запросы.
+- text: Услуги перевода
+- combobox "Услуги перевода":
+  - option "Бинг" [selected]
+  - option "Гугл"
+- text: Целевой язык
+- textbox "Целевой язык":
   - /placeholder: ""
   - text: auto
-- paragraph: auto 使用界面语言；也可填写语言代码，例如 zh、en、ja
-- button "保存" [disabled]
-- heading "包含的组件" [level=4]
-- text: 共 2 个 · 2 运行中
+- paragraph: автоматически следует языку пользовательского интерфейса; коды языков, такие как zh, en и ja, также работают.
+- button "Сохранить" [disabled]
+- paragraph
+- heading "Компоненты" [level=2]
+- text: 2 всего · 2 работает
 - list:
   - listitem:
-    - text: 翻译服务 提供机器翻译，并复用会话中已保存的翻译结果。
+    - text: Услуги перевода Переведите текст и повторно используйте переводы, сохраненные в сеансе.
     - code: translator
     - code: "@alakai-harness/alakai-experimental-translator"
-    - text: 运行中
-    - switch "启用组件 翻译服务" [checked]
+    - text: Бег
+    - switch "Включить компонент Услуги перевода" [checked]
   - listitem:
-    - text: 思考过程机器翻译 将展开的思考内容机器翻译为其他语言。
+    - text: Машинный перевод рассуждений Отображение развернутых рассуждений на другом языке с помощью машинного перевода.
     - code: cot-translation
     - code: "@alakai-harness/alakai-experimental-client-ui-cot-translation"
-    - text: 运行中
-    - switch "启用组件 思考过程机器翻译" [checked]
-- heading "来源信息" [level=4]
-- term: 代码来源
-- definition: 内置
-- term: 当前版本
+    - text: Бег
+    - switch "Включить компонент Машинный перевод рассуждений" [checked]
+- heading "Источник" [level=2]
+- term: Слой
+- definition: Установка ALAKAI
+- term: Источник кода
+- definition: Встроенный
+- term: Текущая версия
 - definition: {{version}}

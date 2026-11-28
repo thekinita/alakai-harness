@@ -110,3 +110,17 @@ export const workspaceProjectsDomainSpec = defineDomain({
   version: 1,
   tables: { projects: domainTable<WorkspaceId, WorkspaceProjectsRecord>(workspaceProjectsRecord) },
 })
+
+const bindingFields = { workspaceId, root: z.string(), identity: directoryIdentity }
+
+const sessionPlacement = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('workspace'), ...bindingFields }),
+  z.object({ kind: z.literal('project'), ...bindingFields, projectId: projectRegistration.shape.id }),
+])
+
+/** Session reservations survive separately from Workspace order and Session logs. */
+export const workspaceSessionScopesDomainSpec = defineDomain({
+  name: 'workspace_session_scopes',
+  version: 1,
+  tables: { bindings: domainTable<SessionId, z.infer<typeof sessionPlacement>>(sessionPlacement) },
+})

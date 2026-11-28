@@ -209,6 +209,44 @@ function wait(questions: PendingQuestion['questions'] = QUESTIONS, deadline?: nu
 const answerBatch = (answers: object[]) => ({ answers })
 
 describe('QuestionComposer', () => {
+  it('moves focus and the draft selection with radio keys without advancing or sending', () => {
+    const { carrier, answer } = wait()
+    render(<QuestionComposer matched={carrier} {...kit} />)
+
+    const first = screen.getByRole('radio', { name: 'Инженер-практик' })
+    const second = screen.getByRole('radio', { name: 'Исследовательский потенциал' })
+    expect(screen.getByRole('radiogroup', { name: 'Выберите тип кандидата' })).toBeTruthy()
+    expect(first.tabIndex).toBe(0)
+    expect(second.tabIndex).toBe(-1)
+    act(() => { first.focus() })
+
+    fireEvent.keyDown(first, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(second)
+    expect(second.getAttribute('aria-checked')).toBe('true')
+    expect(second.tabIndex).toBe(0)
+    expect(screen.getByText('1 / 3')).toBeTruthy()
+    fireEvent.keyDown(second, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(first)
+    expect(first.getAttribute('aria-checked')).toBe('true')
+    expect(answer).not.toHaveBeenCalled()
+
+    fireEvent.click(first)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Дополните требования' }))
+  })
+
+  it('keeps the touch keyboard closed when a text question appears', () => {
+    const { carrier } = wait([{ id: 'detail', question: 'Дополните требования' }])
+    const matchMedia = vi.fn().mockReturnValue({ matches: true })
+    vi.stubGlobal('matchMedia', matchMedia)
+    try {
+      render(<QuestionComposer matched={carrier} {...kit} />)
+      expect(matchMedia).toHaveBeenCalledWith('(pointer: coarse)')
+      expect(document.activeElement).not.toBe(screen.getByRole('textbox'))
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('a blocking request shows no wait status before or after the first edit, exactly as before timed questions', () => {
     // The blocking card never carried a countdown, so there is nothing for a
     // held or frozen label to describe; the header keeps only the question and its two controls.
@@ -569,12 +607,16 @@ describe('QuestionComposer', () => {
 
   it('surfaces cancellation failures and re-arms the controls', async () => {
     const { carrier, dismiss } = wait()
+    const response = Promise.withResolvers<void>()
     dismiss
-      .mockRejectedValueOnce(new Error('Первая отмена не удалась'))
+      .mockReturnValueOnce(response.promise)
       .mockRejectedValueOnce(new Error('Вторая отмена не удалась'))
     render(<QuestionComposer matched={carrier} {...kit} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Отклонить все вопросы' }))
+    expect(screen.getByRole('status').textContent).toBe(ru['status.cancelling'])
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Пропустить' }).disabled).toBe(true)
+    response.reject(new Error('Первая отмена не удалась'))
     expect(await screen.findByText('Первая отмена не удалась')).toBeTruthy()
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Пропустить' }).disabled).toBe(false)
 
@@ -611,6 +653,40 @@ describe('QuestionComposer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
     expect(await screen.findByText('Строковая ошибка')).toBeTruthy()
+  })
+
+  it('retains selected and written drafts on refusal and restores focus for another attempt', async () => {
+    const { carrier, answer } = wait([{
+      id: 'checks', question: 'Какие проверки выполнить?', multiSelect: true,
+      options: [{ label: 'Тесты' }, { label: 'Типы' }],
+    }])
+    const response = Promise.withResolvers<void>()
+    answer.mockReturnValueOnce(response.promise)
+    const view = render(<QuestionComposer matched={carrier} {...kit} />)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Тесты' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Проверить вручную' } })
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Отправить' })
+    act(() => { submit.focus() })
+    fireEvent.click(submit)
+    expect(screen.getByRole('button', { name: 'Отправка…' })).toBe(submit)
+    expect(submit.disabled).toBe(true)
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').disabled).toBe(true)
+
+    act(() => { submit.blur() })
+    response.reject(new Error('Ответ отклонён'))
+    expect((await screen.findByText('Ответ отклонён')).getAttribute('role')).toBe('status')
+    expect(submit.disabled).toBe(false)
+    expect(document.activeElement).toBe(submit)
+
+    view.unmount()
+    render(<QuestionComposer matched={carrier} {...kit} />)
+    expect(screen.getByRole('checkbox', { name: 'Тесты' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Проверить вручную')
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+    expect(answer).toHaveBeenNthCalledWith(2, answerBatch([{
+      id: 'checks', selected: ['Тесты'], custom: 'Проверить вручную',
+    }]))
   })
 
   it('renders chrome copy through the English dictionary', () => {
@@ -966,12 +1042,26 @@ describe('timed card', () => {
     expect(screen.queryByText('Невозможно отправить прямо сейчас; попробуйте еще раз через минуту.')).toBeNull()
   })
 
+  it('keeps a minimized question readable if the panel cannot close', async () => {
+    const carrier = new PendingQuestion(SID, TIMED, ToolCallId('ask-hide-failure'))
+    vi.spyOn(carrier, 'dismiss').mockRejectedValueOnce(new Error('Cannot withdraw the panel'))
+    render(<QuestionComposer matched={carrier} {...kit} />)
+
+    fireEvent.click(screen.getByLabelText(ru['nav.minimize']))
+    fireEvent.click(screen.getByLabelText(ru['nav.close']))
+
+    expect((await screen.findByText(ru['error.hide'])).getAttribute('role')).toBe('status')
+    expect(screen.getByLabelText(ru['nav.maximize'])).toBeTruthy()
+  })
+
   it('reports an unavailable channel instead of cancelling into the gap', () => {
     // A request the Host never named: closing it is the cancellation, so with
     // no channel to carry the rejection there is nothing to do but say so.
     const carrier = new PendingQuestion(SID, TIMED)
     render(<QuestionComposer matched={carrier} {...kit} />)
 
+    expect(screen.getByRole('status').textContent).toBe(ru['status.connecting'])
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').disabled).toBe(false)
     fireEvent.click(screen.getByLabelText('Отклонить все вопросы'))
 
     expect(screen.getByText('Невозможно отправить прямо сейчас; попробуйте еще раз через минуту.')).toBeTruthy()
@@ -1015,7 +1105,7 @@ function reviewCard(review: readonly AskUserQuestionAnswerItem[] = RECORDED) {
 }
 
 describe('review card', () => {
-  it('walks a settled call record with every answer surface frozen', () => {
+  it('walks a settled call record with read-only choices and selectable written answers', () => {
     const { carrier } = reviewCard()
     render(<QuestionComposer matched={carrier} {...kit} />)
 
@@ -1035,10 +1125,8 @@ describe('review card', () => {
     fireEvent.click(screen.getByLabelText('Следующий вопрос'))
 
     expect(screen.getByText('2 / 3')).toBeTruthy()
-    const optionless = screen.getByPlaceholderText<HTMLTextAreaElement>('Введите ответ')
-    expect(optionless.value).toBe('Уметь самостоятельно разбирать проблемы в проде')
-    expect(optionless.disabled).toBe(true)
-    expect(document.activeElement).not.toBe(optionless)
+    expect(screen.getByText('Уметь самостоятельно разбирать проблемы в проде')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
 
     fireEvent.click(screen.getByLabelText('Следующий вопрос'))
 
@@ -1046,6 +1134,22 @@ describe('review card', () => {
     expect(screen.getByText(ru['review.skipped'])).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'Системный дизайн' }).getAttribute('aria-checked')).toBe('false')
     expect(screen.queryByPlaceholderText('Введите ответ')).toBeNull()
+  })
+
+  it('opens a settled plan-review intent as a read-only answer', () => {
+    const carrier = new PendingQuestion(SID, [{
+      id: 'plan', question: 'Approve this plan?', detail: '# Deploy the update',
+      options: [{ label: 'Approve' }, { label: 'Keep planning' }],
+      intent: { kind: 'plan-review', approve: 'Approve' },
+    }], ToolCallId(REVIEWED_CALL), undefined, [{ id: 'plan', selected: ['Approve'] }])
+    render(<QuestionComposer matched={carrier} {...kit} />)
+
+    const choice = screen.getByRole<HTMLButtonElement>('radio', { name: 'Approve' })
+    expect(choice.disabled).toBe(true)
+    expect(choice.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(ru['review.status'])).toBeTruthy()
+    expect(screen.queryByRole('button', { name: ru['plan.approve'] })).toBeNull()
+    expect(screen.queryByRole('button', { name: ru['plan.discuss'] })).toBeNull()
   })
 
   it('shows recorded multi-select answers without restoring recommended defaults', () => {
@@ -1071,14 +1175,16 @@ describe('review card', () => {
   })
 
   it('reads the record back instead of a draft the live card left under the same key', () => {
-    kit.actions.replace(PendingQuestion.keyOf(SID, REVIEWED_CALL), {
+    const key = PendingQuestion.keyOf(SID, REVIEWED_CALL)
+    const saved = {
       index: 2,
       drafts: [
         { selected: [], custom: 'Неотправленный черновик', skipped: false },
         { selected: [], custom: '', skipped: false },
         { selected: ['Качество кода'], custom: '', skipped: false },
       ],
-    })
+    }
+    kit.actions.replace(key, saved)
     const { carrier } = reviewCard(RECORDED_CUSTOM)
     render(<QuestionComposer matched={carrier} {...kit} />)
 
@@ -1086,15 +1192,16 @@ describe('review card', () => {
     expect(screen.getByText('3 / 3')).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'Системный дизайн' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('checkbox', { name: 'Качество кода' }).getAttribute('aria-checked')).toBe('false')
-    const custom = screen.getByPlaceholderText<HTMLTextAreaElement>('Введите ответ')
-    expect(custom.value).toBe('Коммуникация')
-    expect(custom.disabled).toBe(true)
+    expect(screen.getByText('Коммуникация')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
 
     fireEvent.click(screen.getByLabelText('Предыдущий вопрос'))
     fireEvent.click(screen.getByLabelText('Предыдущий вопрос'))
 
     expect(screen.getByRole('radio', { name: 'Исследовательский потенциал' }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.queryByDisplayValue('Неотправленный черновик')).toBeNull()
+    expect(screen.queryByText('Неотправленный черновик')).toBeNull()
+    act(() => { carrier.close() })
+    expect(draftInstance.getSnapshot().progressByRequest[key]).toEqual(saved)
   })
 
   it('closing a read-only panel withdraws it and sends nothing', () => {

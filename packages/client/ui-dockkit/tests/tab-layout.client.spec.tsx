@@ -259,11 +259,11 @@ it('does not require a docked strip when a selected tab becomes floating in the 
   expect(h.node(`[data-dockkit-content="${second}"]`).hasAttribute('data-dockkit-float')).toBe(true)
 })
 
-it('renders an empty pane and rejects unsupported docked trees', () => {
+it('renders an empty pane in the first docked column and rejects unsupported docked trees', () => {
   const controller = new DockController()
   controller.setExpanded(true)
   const h = mounted(controller)
-  expect(h.node('[data-dockkit-empty]')).toBeDefined()
+  expect(h.node('[data-dockkit-empty]').dataset.dockkitColumn).toBe('0')
   controller.openContent({ kind: 'file', contentId: 'file:a', title: 'A' })
   controller.splitPane()
   const state = controller.getSnapshot().state

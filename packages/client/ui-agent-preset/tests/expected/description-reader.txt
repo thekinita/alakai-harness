@@ -1,0 +1,5 @@
+{
+  "title": "My detailed workflow",
+  "text": "Detailed custom workflow.\nA long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/A long path /workspace/",
+  "close": "Close"
+}

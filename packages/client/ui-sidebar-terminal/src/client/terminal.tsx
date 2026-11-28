@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
-import { Button, IconPlusOutlineRegular } from '@alakai-harness/alakai-client-ui-primitives'
+import { Button, IconPlusOutlineRegular, PluginArtworkTerminal, StateDot } from '@alakai-harness/alakai-client-ui-primitives'
 import type { TerminalViewState, TerminalView } from '@alakai-harness/alakai-api-terminal-controller/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alakai-client-ui-slots'
 import type { ThemeSnapshot } from '@alakai-harness/alakai-client-ui-theme/client'
@@ -29,16 +29,13 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t }: Ter
   useEffect(() => model.mount(), [model])
   if (state === undefined) return null
   const newTerminal = <Button variant="primary" size={state.issue === 'missingTerminal' ? 'md' : 'sm'}
-    icon={<span className={css.actionIcon} aria-hidden="true"><IconPlusOutlineRegular /></span>}
+    icon={<IconPlusOutlineRegular />}
     onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }}>
     {t('new')}
   </Button>
   if (state.issue === 'missingTerminal') return <section className={css.root} data-sidebar-terminal>
     <div className={css.empty}>
-      <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <rect x="3" y="5" width="22" height="19" rx="3" fill="#17191d" />
-        <path d="m8 10 4 4-4 4M15 18h5" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <span aria-hidden="true"><PluginArtworkTerminal size={40} /></span>
       <p className={css.emptyMessage} role="alert">{t('missingTerminal')}</p>
       {newTerminal}
     </div>
@@ -53,9 +50,11 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t }: Ter
   const ended = state.info?.state === 'exited' || state.phase === 'closed'
   const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected')
   const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable
+  const pending = state.phase === 'idle' || state.phase === 'loading' || state.phase === 'creating' || state.phase === 'connecting'
   return (
     <section className={css.root} data-sidebar-terminal>
-      {(status !== undefined || retry || readOnly) && <div className={css.status} role="status">
+      {(status !== undefined || retry || readOnly) && <div className={css.status} role="status" data-attention={readOnly || state.phase === 'disconnected' || undefined}>
+        {pending && <StateDot state="ongoing" />}
         {status}
         {readOnly && <>{t('readonly')} <Button variant="outline" size="sm" onClick={() => { model.connect() }}>{t('control')}</Button></>}
         {retry && (state.info === undefined

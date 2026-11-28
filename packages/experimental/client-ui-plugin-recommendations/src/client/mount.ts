@@ -32,7 +32,7 @@ export async function mountRecommendations(ctx: Context, contribution: TypertRem
 
 function registerBody(ctx: Context): void {
   const services: PluginCardServices = {
-    // Catalog text by plugin name for this plugin lifetime: a revisited card renders it before its own lookup returns.
+    // Revisited cards reuse text while fetching their own selection state.
     catalog: createSnapshotStore<Readonly<Record<string, CatalogDetails>>>({}),
     describe: async (sessionId, callId) => {
       const result = await ctx.remote.pluginRecommendations.describe(sessionId, callId)
@@ -44,6 +44,6 @@ function registerBody(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('pluginRecommendations', { en, ru }), 'plugin-recommendations: locale')
   ctx.effect(() => ctx.actionCards.register({
     action: 'enable_official_plugin', locale: 'pluginRecommendations',
-    Body: props => createElement(PluginCardBody, { ...props, ...services }),
+    Body: props => createElement(PluginCardBody, { ...props, ...services, key: JSON.stringify([props.sessionId, props.proposal.callId]) }),
   }), 'plugin-recommendations: card body')
 }

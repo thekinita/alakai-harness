@@ -9,7 +9,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@alakai-harness/alak
 import type { AgentPresetSectionState } from './section-store.ts'
 import { isBuiltInPreset, presetDisplayText } from './locales.ts'
 import { requiresCodingTools } from './settings-store.ts'
-import { PresetGuideDialog, presetGuide, trapPresetReaderTab, type PresetGuidePage } from './PresetGuideDialog.tsx'
+import { PresetGuideDialog, presetGuide, type PresetGuidePage } from './PresetGuideDialog.tsx'
 import css from './AgentPresetSection.module.css'
 
 /** Settings actions and their shared controller state. */
@@ -71,6 +71,7 @@ export function AgentPresetSection({
     content: NonNullable<ReturnType<typeof presetGuide>>
     page: PresetGuidePage
   } | null>(null)
+  const [description, setDescription] = useState<{ name: string; text: string } | null>(null)
   const viewTrigger = useRef<HTMLButtonElement | null>(null)
   const closeViewOnUnmount = useRef(closeView)
   useEffect(() => { void load() }, [load])
@@ -82,7 +83,9 @@ export function AgentPresetSection({
   const viewedTitle = viewed === null ? '' : viewedRow === undefined ? viewed.title : presetDisplayText(viewedRow, t).name
   // Creator mode authors presets in conversation; it needs the flow to land a
   // session in and the self-referential preset on the roster.
-  const creator = startCreatorDraft !== undefined && state.rows.some(row => row.id === 'cordis') ? startCreatorDraft : undefined
+  const creator = startCreatorDraft !== undefined && state.rows.some(row => row.id === 'cordis' && row.broken === undefined)
+    ? startCreatorDraft : undefined
+  const visibleRows = state.rows.filter(row => developerTools || !requiresCodingTools(row))
   /* The custom group is where a preset of one's own appears, so its entry
      stays on screen even while the group is empty. */
   const creatorButton = creator === undefined
@@ -91,20 +94,23 @@ export function AgentPresetSection({
       <button
         type="button"
         className={css.creatorButton}
-        disabled={state.saving}
-        onClick={() => { creator(); closeSettings() }}
+        disabled={state.saving || state.status !== 'ready'}
+        onClick={() => { closeSettings(); creator() }}
       >
         <IconPlusOutlineRegular size={14} />
         {t('creatorDraft')}
       </button>
     )
-  return <section className={css.section}>
+  return <section className={css.section} aria-busy={state.saving || state.status === 'idle' || state.status === 'loading'}>
     <h2 className={css.title}>{t('nav')}</h2>
     <p className={css.intro}>{t('sectionIntro')}</p>
     {state.error === null ? null : <p className={css.error} role="alert">{state.error}</p>}
+    {state.status === 'error' && <Button variant="outline" className={css.retry} disabled={state.saving}
+      onClick={() => { void load() }}>{t('retryRoster')}</Button>}
+    {(state.status === 'idle' || state.status === 'loading') && <p className={css.status} role="status">{t('rosterLoading')}</p>}
+    {state.status === 'ready' && visibleRows.length === 0 && <p className={css.status} role="status">{t('rosterEmpty')}</p>}
     {([true, false] as const).map((builtIn) => {
-      const rows = state.rows.filter(row => isBuiltInPreset(row) === builtIn
-        && (developerTools || !requiresCodingTools(row)))
+      const rows = visibleRows.filter(row => isBuiltInPreset(row) === builtIn)
       const entry = builtIn ? null : creatorButton
       if (rows.length === 0 && entry === null) return null
       return <section key={String(builtIn)} className={css.group}>
@@ -112,6 +118,7 @@ export function AgentPresetSection({
         {rows.length === 0 ? null : <ul className={css.cards}>
           {rows.map((row) => {
             const display = presetDisplayText(row, t)
+            const descriptionText = display.description
             const help = presetGuide(row.id, builtIn ? 'system' : 'user')
             const selectionAction = row.broken !== undefined ? t('brokenBadge')
               : t(row.isDefault ? 'inUse' : 'setDefault')
@@ -145,9 +152,12 @@ export function AgentPresetSection({
                   <Button variant="ghost" className={css.helpButton} aria-label={`${t('howToUse')}: ${display.name}`}
                     onClick={() => { setGuide({ content: help, page: 'usage' }) }}>{t('howToUse')}</Button>
                 </div>}
-                {/* Reading the declaration is the one thing this page offers
-                  beyond choosing: a broken preset's YAML is also where its
-                  diagnostic points, so the viewer stays available for it. */}
+                {descriptionText === undefined ? null : <Button variant="ghost" className={css.helpButton}
+                  aria-label={`${t('readDescription')}: ${display.name}`}
+                  onClick={() => { setDescription({ name: display.name, text: descriptionText }) }}>
+                  {t('readDescription')}
+                </Button>}
+                {/* A broken preset's declaration remains readable for its diagnostics. */}
                 <button type="button" className={css.iconButton} data-tip={t('view')} aria-label={`${t('view')}: ${display.name}`}
                   onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>
                   <IconBrowseOutlineRegular />
@@ -160,17 +170,27 @@ export function AgentPresetSection({
       </section>
     })}
     {guide === null ? null : <PresetGuideDialog guide={guide.content} initialPage={guide.page} t={t} onClose={() => { setGuide(null) }} />}
+    <Modal open={description !== null} onClose={() => { setDescription(null) }} closeLabel={t('close')}
+      title={description?.name ?? ''} className={css.dialog as string}
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        event.stopPropagation()
+        setDescription(null)
+      }}>
+      <p className={css.fullDescription}>{description?.text}</p>
+    </Modal>
     <Modal open={viewed !== null} onClose={closeViewer} closeLabel={t('close')}
       onKeyDownCapture={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
           closeViewer()
-        } else trapPresetReaderTab(event)
+        }
       }}
       title={viewed === null ? '' : `${t('view')} · ${viewedTitle}`} className={css.dialog as string}
-      footer={<Button variant="outline" autoFocus onClick={closeViewer}>{t('close')}</Button>}>
-      {viewed === null ? null : <pre className={css.viewerCode}>{viewed.content}</pre>}
+      footer={<Button variant="outline" data-modal-autofocus onClick={closeViewer}>{t('close')}</Button>}>
+      {viewed === null ? null : <pre className={`${css.viewerCode} scrollable`}>{viewed.content}</pre>}
     </Modal>
   </section>
 }

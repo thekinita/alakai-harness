@@ -22,6 +22,7 @@ import { RU_BROWSER_LOCALE, connectFreshWorkspaceRu, saveFailureShot } from './s
 
 /** Points the shipped shared Agent default at this scenario's own route. */
 const OVERLAY = fileURLToPath(new URL('./default-model.overlay.yml', import.meta.url))
+const BOOKMARK_PICKER = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 
 /** The route this scenario starts on, patched over the shipped default. */
 const START_ROUTE = 'origin-gateway'
@@ -56,7 +57,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
   }
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    scaffold = await launchWebScaffold({ extraOverlayPath: [OVERLAY, BOOKMARK_PICKER] })
     // Two routes so the picker has somewhere to start and somewhere to go.
     // Declared through the settings seam rather than the Models page: this
     // scenario is about the composer, and the declaring flow is covered by
@@ -93,7 +94,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
   })
 
   it('exposes inline model labels with exact routes throughout the composer picker', async () => {
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
+    const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     const label = '[data-provider-id][data-model-id]'
     const readLabels = (surface: Locator) => surface.locator(label).evaluateAll(nodes => nodes.map(node => ({
       provider: node.getAttribute('data-provider-id'), model: node.getAttribute('data-model-id'),
@@ -110,7 +111,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       const cell = page.getByRole('menuitem', { name: /^Модель/ })
       expect(await readLabels(cell)).toEqual([current])
       await cell.click()
-      const menu = page.getByRole('menu', { name: 'Модель', exact: true })
+      const menu = page.getByRole('group', { name: 'Модель и рассуждения', exact: true })
       await compareOrRefreshGolden(
         fileURLToPath(new URL('./expected/default-model/model-labels.expected.md', import.meta.url)),
         JSON.stringify(await readLabels(menu), null, 2),
@@ -177,9 +178,22 @@ describe('web e2e: the composer model switch is the default for later sessions',
         await captureStableAria(page, '[aria-label="Опции /model"]', scaffold.workspaceCwd),
         webSnapshotMode(),
       )
+      await search.hover()
       await search.fill('no-model-matches')
       await page.getByText('Нет подходящих моделей.', { exact: true }).waitFor()
       await search.fill('')
+      const selectedModel = page.getByRole('option', { selected: true })
+      const selectedLabel = await selectedModel.innerText()
+      await search.dispatchEvent('compositionstart', { bubbles: true, data: '候補' })
+      try {
+        await search.dispatchEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })
+        expect(await selectedModel.innerText()).toBe(selectedLabel)
+      } finally {
+        await search.dispatchEvent('compositionend', { bubbles: true, data: '候補' })
+      }
+      await search.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })
+      expect(await search.isVisible()).toBe(true)
+      await search.dispatchEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true })
       const borders = await search.evaluate((input) => {
         const body = input.ownerDocument.body
         const previousTheme = body.getAttribute('data-ds-dark-theme')
@@ -195,7 +209,12 @@ describe('web e2e: the composer model switch is the default for later sessions',
       })
       expect(borders).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'])
     } finally {
-      await search.press('Escape')
+      if (await search.isVisible()) {
+        await search.dispatchEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true })
+        await search.press('Escape')
+        await expect.poll(() => search.count()).toBe(0)
+        expect(await composer.evaluate(input => input.ownerDocument.activeElement === input)).toBe(true)
+      }
       await composer.fill('')
     }
   })
@@ -205,7 +224,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     { device: 'Android Chrome', userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/119.0.0.0 Mobile Safari/537.36', automatic: false },
     { device: 'iPhone Chrome', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 CriOS/139.0.0.0 Mobile/15E148 Safari/604.1', automatic: false },
     { device: 'narrow desktop', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15', automatic: true },
-  ])('respects $device composer sizing and search focus when opening /model', async ({ userAgent, automatic }) => {
+  ])('respects $device composer sizing and search focus when opening /model', async ({ device, userAgent, automatic }) => {
     const context = await browser.newContext({
       userAgent, viewport: { width: 390, height: 844 }, locale: RU_BROWSER_LOCALE, hasTouch: !automatic,
     })
@@ -213,7 +232,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       const devicePage = await context.newPage()
       const consoleWatch = watchConsole(devicePage)
       await devicePage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await devicePage.getByRole('textbox', { name: 'Выберите рабочее пространство' }).click()
+      await connectFreshWorkspaceRu(devicePage, scaffold.workspaceCwd, `popup-${device}`)
       const composer = devicePage.locator('[data-composer-input][contenteditable="true"]').first()
       await composer.waitFor()
       expect(await composer.evaluate(element => getComputedStyle(element).fontSize)).toBe(automatic ? '14px' : '16px')
@@ -239,7 +258,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
   it.each([
     { device: 'iPhone', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1', platform: 'iPhone' },
     { device: 'desktop-mode iPad', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15', platform: 'MacIntel' },
-  ])('retains model menu keyboard focus on $device', async ({ userAgent, platform }) => {
+  ])('retains model menu keyboard focus on $device', async ({ device, userAgent, platform }) => {
     const context = await browser.newContext({
       userAgent, viewport: { width: 390, height: 844 }, locale: RU_BROWSER_LOCALE, hasTouch: true,
     })
@@ -251,8 +270,8 @@ describe('web e2e: the composer model switch is the default for later sessions',
       const devicePage = await context.newPage()
       const consoleWatch = watchConsole(devicePage)
       await devicePage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await devicePage.getByRole('textbox', { name: 'Выберите рабочее пространство' }).click()
-      const trigger = devicePage.getByRole('button', { name: /^Выберите модели/ })
+      await connectFreshWorkspaceRu(devicePage, scaffold.workspaceCwd, `model-menu-${device}`)
+      const trigger = devicePage.getByRole('button', { name: /^Выберите модель/ })
       const observations: string[] = []
       const observeFocus = async (action: string): Promise<void> => {
         const focused = await devicePage.evaluate(() => {

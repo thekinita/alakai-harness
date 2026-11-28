@@ -46,12 +46,12 @@ function StartedPresentRow({ block, inspect, t }: Exclude<PresentRowProps, { pha
   const output = settled ? block.content.map(item => item.type === 'text' ? item.text : JSON.stringify(item)).join('\n') : ''
   const details = output || (settled && block.error ? `${block.error.name}: ${block.error.code}` : '')
   const [expanded, setExpanded] = useState(false)
-  return <div data-tool="present" data-state={state}>
+  return <div className={css.root} data-tool="present" data-state={state} aria-busy={!settled}>
     <DisclosureRow title={t('row.title')}
       icon={<IconDeliverDocRegular size={14} />}
       open={expanded && details !== ''} expandable={details !== ''} expandOnRowClick keepContentWhenOpen
       onToggle={() => { setExpanded(value => !value) }}
-      collapsedContent={<span className={css.summary}><span>{t(`row.${state}`)}</span><span className={css.paths}>{fileNames(args)}</span></span>}>
+      collapsedContent={<span className={css.summary}><span className={css.state}>{t(`row.${state}`)}</span><span className={css.paths} title={fileNames(args)}>{fileNames(args)}</span></span>}>
       <pre className={css.output}>{details}</pre>
       {inspect && <button type="button" className={css.inspect} onClick={inspect}>{t('row.inspect')}</button>}
     </DisclosureRow>

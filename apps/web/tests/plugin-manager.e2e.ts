@@ -18,7 +18,7 @@ import {
 } from './scaffold.ts'
 import {
   RU_BROWSER_LOCALE, connectFreshWorkspaceRu, experimentalBundleDescription, openSettings, PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot,
-} from './support.ts'
+ openPluginManager } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/plugin-manager', import.meta.url))
 const MANAGER_EXPECTED = join(SNAPSHOT_DIR, 'manager.expected.md')
@@ -56,35 +56,38 @@ describe('web e2e: plugin manager', () => {
     await scaffold?.close()
   })
 
-  /** Close any open settings dialog, so the sidebar and the main column are clickable. */
+  /** Leave Settings before navigating to Plugin Manager. */
   async function closeSettings() {
-    if (await page.getByRole('dialog', { name: 'Настройки' }).count() > 0) {
-      await page.keyboard.press('Escape')
-      await expect.poll(() => page.getByRole('dialog', { name: 'Настройки' }).count(), { timeout: 5_000 }).toBe(0)
-    }
+    const settings = page.getByRole('region', { name: /^(Settings|Настройки)$/ })
+    if (!await settings.isVisible()) return
+    await settings.getByRole('button', { name: /^(Back to chat|Вернуться в чат)$/ }).click()
+    await settings.waitFor({ state: 'hidden' })
   }
 
-  /** Change the UI language through Settings and close the dialog. */
+  /** Change the UI language and restore Plugins when it was the active page. */
   async function setLanguage(language: 'en' | 'ru'): Promise<void> {
     if (await page.locator('html').getAttribute('lang') === language) return
-    const settings = language === 'en' ? 'Настройки' : 'Settings'
+    const plugins = page.locator('[data-plugin-panel]')
+    const returnToPlugins = await plugins.isVisible()
+    const settings = page.getByRole('region', { name: language === 'en' ? 'Настройки' : 'Settings', exact: true })
     const source = language === 'en' ? 'Русский' : 'English'
     const target = language === 'en' ? 'English' : 'Русский'
-    if (await page.getByRole('dialog', { name: settings }).count() === 0) {
-      await openSettings(page, language === 'en' ? 'ru' : 'en')
-    }
-    await page.getByRole('dialog', { name: settings }).getByRole('button', { name: source }).click()
+    if (!await settings.isVisible()) await openSettings(page, language === 'en' ? 'ru' : 'en')
+    await settings.getByRole('button', { name: language === 'en' ? 'Общие' : 'General', exact: true }).click()
+    await settings.getByRole('button', { name: source, exact: true }).click()
     await page.getByRole('menuitem', { name: target }).click()
-    const dialog = page.getByRole('dialog', { name: language === 'en' ? 'Settings' : 'Настройки' })
-    await dialog.waitFor()
-    await page.keyboard.press('Escape')
-    await expect.poll(() => dialog.count()).toBe(0)
+    await page.getByRole('region', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).waitFor()
+    await closeSettings()
+    if (returnToPlugins) {
+      await openPluginManager(page, language)
+      await plugins.waitFor()
+    }
   }
 
-  /** Select the sidebar's Plugins entry and wait for the management page in the main column. */
+  /** Open Plugins from the header and wait for the main management page. */
   async function openPluginsPanel() {
     await closeSettings()
-    await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+    await openPluginManager(page, 'ru')
     const panel = page.locator('[data-plugin-panel]')
     await panel.waitFor({ timeout: 10_000 })
     for (let depth = 0; depth < 2; depth += 1) {
@@ -123,7 +126,7 @@ describe('web e2e: plugin manager', () => {
           const consoleWatch = watchConsole(probe)
           await probe.goto(headerScaffold.authenticatedUrl, { waitUntil: 'load' })
           const title = language === 'en' ? 'Plugins' : 'Плагины'
-          await probe.getByRole('button', { name: title, exact: true }).click()
+          await openPluginManager(probe, language)
           const panel = probe.locator('[data-plugin-panel]')
           const header = panel.locator('[data-plugin-bar] > header')
           await header.getByRole('heading', { name: title, exact: true }).waitFor()
@@ -260,7 +263,7 @@ describe('web e2e: plugin manager', () => {
     try {
       const probe = await context.newPage()
       await probe.goto(compactScaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('button', { name: 'Plugins', exact: true }).click()
+      await openPluginManager(probe, 'en')
       const panel = probe.locator('[data-plugin-panel]')
       const bar = panel.locator('[data-plugin-bar]')
       const body = panel.locator('[data-plugin-body]')
@@ -431,7 +434,7 @@ describe('web e2e: plugin manager', () => {
         const consoleWatch = watchConsole(probe)
         await probe.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
         await probe.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-        await probe.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+        await openPluginManager(probe, 'ru')
         await expect.poll(() => spy.mock.calls.length, { timeout: 10_000 }).toBeGreaterThan(0)
         const panel = probe.locator('[data-plugin-panel]')
         const skeleton = panel.locator('[data-plugin-loading]')
@@ -550,7 +553,7 @@ describe('web e2e: plugin manager', () => {
       onTestFailed(() => saveFailureShot(probe, 'web-e2e-plugin-manager-refresh'))
       await probe.clock.install()
       await probe.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(probe, 'ru')
       const panel = probe.locator('[data-plugin-panel]')
       const refresh = panel.getByRole('button', { name: 'Обновить', exact: true })
       const add = panel.getByRole('button', { name: 'Добавить плагин', exact: true })
@@ -687,7 +690,7 @@ describe('web e2e: plugin manager', () => {
       onTestFailed(() => saveFailureShot(probe, 'web-e2e-touch-tooltips'))
       await probe.clock.install()
       await probe.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(probe, 'ru')
       const panel = probe.locator('[data-plugin-panel]')
       const refresh = panel.getByRole('button', { name: 'Обновить', exact: true })
       const info = panel.getByRole('button', { name: 'О плагинах', exact: true })
@@ -739,7 +742,7 @@ describe('web e2e: plugin manager', () => {
       await probe.mouse.move(0, 843)
       // Tab moved focus to the icon-only Add plugin button, whose focus tooltip stays; the hovered ones leave.
       expect(await probe.getByRole('tooltip').filter({ hasText: 'Обновить' }).count()).toBe(0)
-      expect(await probe.getByRole('tooltip').filter({ hasText: '在这里配置官方插件' }).count()).toBe(0)
+      expect(await probe.getByRole('tooltip').filter({ hasText: 'Настройте официальные плагины' }).count()).toBe(0)
       await input.detach()
       await probe.clock.resume()
       await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'touch-tooltips.expected.md'),
@@ -760,21 +763,21 @@ describe('web e2e: plugin manager', () => {
     await panel.getByText(/cannot resolve profile bundle/).waitFor({ timeout: 10_000 })
     expect((await scaffold.ctx.pluginManager.listBundles()).find(row => row.name === '@fixture/missing-bundle'))
       .toMatchObject({ enabled: true, installed: false, removable: true, error: { code: 'operation-error' }, rows: [] })
-    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'missing-bundle.expected.md'),
-      await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-        replacements: [
-          [join(scaffold.harnessHome, 'profiles', 'scaffold').replaceAll('\\', '\\\\'), '{{home}}/profiles/scaffold'],
-          [join(scaffold.harnessHome, 'profiles', 'scaffold'), '{{home}}/profiles/scaffold'],
-          [scaffold.harnessHome.replaceAll('\\', '\\\\'), '{{home}}'],
-          [scaffold.harnessHome, '{{home}}'],
-        ],
-      }), MODE)
+    const snapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
+      replacements: [
+        [join(scaffold.harnessHome, 'profiles', 'scaffold').replaceAll('\\', '\\\\'), '{{home}}/profiles/scaffold'],
+        [join(scaffold.harnessHome, 'profiles', 'scaffold'), '{{home}}/profiles/scaffold'],
+        [scaffold.harnessHome.replaceAll('\\', '\\\\'), '{{home}}'],
+        [scaffold.harnessHome, '{{home}}'],
+      ],
+    })
     await toggle.click()
     await expect.poll(async () => (JSON.parse(await homeFile('profiles', 'scaffold', 'package.json')) as {
       alakai: { profile: { bundles: string[] } }
     }).alakai.profile.bundles, { timeout: 10_000 }).toEqual(SCAFFOLD_BUNDLES)
     await expect.poll(() => panel.getByText(/cannot resolve profile bundle/).count(), { timeout: 10_000 }).toBe(0)
     expect((await scaffold.ctx.pluginManager.listBundles()).some(row => row.name === '@fixture/missing-bundle')).toBe(false)
+    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'missing-bundle.expected.md'), snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
@@ -790,7 +793,7 @@ describe('web e2e: plugin manager', () => {
       throw new Error('Plugin information button, icon, and subtitle must be visible')
     }
     expect(infoBounds.width).toBe(20)
-    expect(infoBounds.height).toBe(20)
+    expect(infoBounds.height).toBe(28)
     expect(iconBounds.width).toBe(11)
     expect(iconBounds.height).toBe(11)
     expect(infoBounds.x - subtitleBounds.x - subtitleBounds.width).toBeCloseTo(4)
@@ -830,13 +833,13 @@ describe('web e2e: plugin manager', () => {
       const style = getComputedStyle(element, '::after')
       return {
         radius: style.borderRadius,
-        cardRadius: style.getPropertyValue('--dsw-radius-xl').trim(),
+        groupRadius: style.getPropertyValue('--dsw-radius-lg').trim(),
         outlineStyle: style.outlineStyle,
         outlineWidth: Number.parseFloat(style.outlineWidth),
       }
     })
     expect(focusRing.radius).toBe(hoverRadius)
-    expect(focusRing.radius).toBe(focusRing.cardRadius)
+    expect(focusRing.radius).toBe(`${focusRing.groupRadius} ${focusRing.groupRadius} 0px 0px`)
     expect(focusRing.outlineStyle).toBe('solid')
     expect(focusRing.outlineWidth).toBeGreaterThan(0)
     // Profile bundles stay in Installed; configuration pages and offered bundles have their own groups.
@@ -941,7 +944,7 @@ describe('web e2e: plugin manager', () => {
   it('uses the unchecked Pajamas thumb in both themes without dimming the control', async () => {
     for (const [theme, label] of [['light', 'Светлая'], ['dark', 'Тёмная']] as const) {
       await openSettings(page, 'ru')
-      const settings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+      const settings = page.getByRole('region', { name: 'Настройки', exact: true })
       await settings.getByRole('button', { name: 'Общие', exact: true }).click()
       await settings.getByRole('button', { name: label, exact: true }).click()
       await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(theme === 'dark')
@@ -968,7 +971,7 @@ describe('web e2e: plugin manager', () => {
     }
     // Leave the shared page in the default theme for the tests after this one.
     await openSettings(page, 'ru')
-    const settings = page.getByRole('dialog', { name: 'Настройки', exact: true })
+    const settings = page.getByRole('region', { name: 'Настройки', exact: true })
     await settings.getByRole('button', { name: 'Общие', exact: true }).click()
     await settings.getByRole('button', { name: 'Светлая', exact: true }).click()
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
@@ -1243,7 +1246,7 @@ describe('web e2e: plugin manager', () => {
       onTestFailed(() => saveFailureShot(probe, 'web-e2e-plugin-manager-ime-enter'))
       await probe.clock.install()
       await probe.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(probe, 'ru')
       const panel = probe.locator('[data-plugin-panel]')
       await panel.getByRole('button', { name: 'Посмотреть @fixture/bundle', exact: true }).waitFor({ timeout: 20_000 })
       const trace: string[] = ['Synthetic browser KeyboardEvents, not an OS input-method test.']
@@ -1481,7 +1484,7 @@ describe('web e2e: plugin manager', () => {
       onTestFailed(() => saveFailureShot(probe, 'web-e2e-plugin-manager-liveshare-visibility'))
       const consoleWatch = watchConsole(probe)
       await probe.goto(visibilityScaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(probe, 'ru')
       const panel = probe.locator('[data-plugin-panel]')
       await panel.getByRole('heading', { name: 'Плагины', exact: true }).waitFor({ timeout: 20_000 })
       const liveShare = '@alakai-harness/alakai-experimental-liveshare'
@@ -1566,7 +1569,7 @@ describe('web e2e: startup-applied plugin management', () => {
       const tripwire = watchConsole(page)
       onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-live'))
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      await page.getByRole('navigation', { name: 'Глобальные панели' }).getByRole('button', { name: 'Плагины', exact: true }).click()
+      await openPluginManager(page, 'ru')
       const panel = page.locator('[data-plugin-panel]')
       const toggle = panel.getByRole('switch', { name: 'Включить @fixture/bundle' })
       await toggle.waitFor({ timeout: 20_000 })

@@ -16,7 +16,7 @@ const useResource = (() => ({ status: 'none' as const, value: undefined, failure
 const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({ activePanelId: null })
 
 const catalog = { options: [], defaultPreset: 'read-only', defaultOptions: ['read-only', 'workspace-write', 'danger-full-access'].map(value => ({ value, name: value })) }
-const directory = { store: createSnapshotStore({ value: catalog }), load: () => Promise.resolve(catalog) }
+const directory = { store: createSnapshotStore({ value: catalog, status: 'ready' as const }), load: () => Promise.resolve(catalog) }
 
 /** Controller over a real mirror derived from the same scripted context. */
 function derivedController(remote: { settings: object }) {
@@ -94,16 +94,18 @@ describe('PermissionRow', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText(ru['preset.readOnly.description'])).not.toBeNull()
+    expect(screen.queryByText('EXP')).toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => { expect(button.getAttribute('aria-expanded')).toBe('false') })
     fireEvent.click(button)
     fireEvent.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Только чтение' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Только чтение/ }))
     expect(mutate).not.toHaveBeenCalled()
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Запись в рабочей области/ }))
     await screen.findByRole('button', { name: 'Запись в рабочей области' })
     expect(mutate).toHaveBeenCalledOnce()
   })
@@ -117,13 +119,14 @@ describe('PermissionRow', () => {
       },
     })
     mount(controller)
-    fireEvent.click(await screen.findByRole('button', { name: 'Только чтение' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Только чтение/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Полный доступ/ }))
     expect(mutate).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
     expect(screen.queryByRole('dialog', { name: 'Включить полный доступ?' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Только чтение' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Полный доступ' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Только чтение' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Только чтение/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Полный доступ/ }))
     const dialog = screen.getByRole('dialog', { name: 'Включить полный доступ?' })
     const enable = screen.getByRole('button', { name: 'Включить полный доступ' })
     expect((enable as HTMLButtonElement).disabled).toBe(true)
@@ -151,7 +154,7 @@ describe('PermissionRow', () => {
       },
     })
     mount(readonly)
-    expect((await screen.findByRole('button', { name: 'Только чтение' })).hasAttribute('disabled')).toBe(true)
+    expect((await screen.findByRole('button', { name: /^Только чтение/ })).hasAttribute('disabled')).toBe(true)
   })
 
   it('shows loading and a contained write error', async () => {
@@ -175,7 +178,9 @@ describe('PermissionRow', () => {
     describe.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only')] }))
     const button = await screen.findByRole('button', { name: 'Только чтение' })
     fireEvent.click(button)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Запись в рабочей области' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('changed elsewhere')
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Запись в рабочей области/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe(ru.failed)
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.textContent).toBe('Только чтение')
   })
 })

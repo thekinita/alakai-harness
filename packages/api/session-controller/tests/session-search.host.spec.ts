@@ -4,13 +4,17 @@
  * behavior.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@alakai-harness/alakai-agent'
 import { createUserMessage } from '@alakai-harness/alakai-llm'
 import SessionStore, { SESSION_FORMAT_VERSION, SessionSeq } from '@alakai-harness/alakai-session'
 import type { SessionHeader, SessionId } from '@alakai-harness/alakai-session'
 import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
+import RemoteAccessService from '@alakai-harness/alakai-api-remote-access'
+import { titleProjectionDefinition } from '@alakai-harness/alakai-session-title'
+import type { WorkspaceId } from '@alakai-harness/alakai-workspace/types'
+import type { RemoteAccessResource } from '@alakai-harness/alakai-typert-protocol'
 import {
   SessionQueryEngine,
   SessionQueryError,
@@ -19,6 +23,7 @@ import {
 } from '@alakai-harness/alakai-session-query'
 import { createSessionTestRemote, testSessionPersistence, TEST_IMAGE_LIMITS } from './test-remote.ts'
 import { ApiSessionList } from '../src/list.ts'
+import type { WorkspaceSessionSearchRequest } from '../src/types.ts'
 
 const sid = (value: string): SessionId => value as SessionId
 const defaults = { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: '/tmp' }
@@ -92,6 +97,422 @@ function installSearchQuery(
 ): void {
   new SearchSessionQuery(ctx, searchSessions)
 }
+
+const workspaceId = 'workspace-search-fixture' as WorkspaceId
+
+async function workspaceSearchFixture() {
+  const ctx = await baseContext()
+  onTestFinished(() => ctx.fiber.dispose())
+  ctx.provide('attachments', { imageLimits: TEST_IMAGE_LIMITS } as never)
+  await ctx.sessionProjections.register(titleProjectionDefinition)
+  new RemoteAccessService(ctx)
+  const state = {
+    members: [] as SessionId[],
+    archived: [] as SessionId[],
+    pinned: [] as SessionId[],
+    denied: new Set<SessionId>(),
+    exists: true,
+    workspaceAllowed: true,
+  }
+  // Synthetic ownership and grants isolate Host search orchestration from filesystem placement.
+  ctx.provide('workspaceRegistry', {
+    get: (id: WorkspaceId) => id === workspaceId && state.exists ? { sessionIds: state.members } : undefined,
+    get archivedSessionIds() { return state.archived },
+    get pinnedSessionIds() { return state.pinned },
+  } as never)
+  const allows = vi.fn((resource: RemoteAccessResource) => resource.kind === 'workspace'
+    ? state.workspaceAllowed
+    : resource.kind === 'session' && !state.denied.has(resource.id))
+  const list = new ApiSessionList(ctx, 8)
+  await list.initialize()
+  const add = (id: string, title = '', time = 100, member = true): SessionSearchHit => {
+    const meta = { ...header(id), createdAt: time }
+    const session = ctx.sessions.create(meta.id, { meta })
+    if (title !== '') session.append('session/title', { title, messageSeqs: [], source: { kind: 'user' } })
+    if (member) state.members.push(session.id)
+    return { ...hit(id), header: meta }
+  }
+  const search = (options: Partial<WorkspaceSessionSearchRequest> = {}, signal = new AbortController().signal) =>
+    list.searchWorkspace({ workspaceId, query: 'needle', limit: 20, ...options }, signal,
+      allows)
+  return { ctx, state, add, search }
+}
+
+function scopedHitIds(providerRequest: SessionSearchRequest): readonly SessionId[] {
+  const scope = providerRequest.sessionFilters?.find(filter => filter.kind === 'id')
+  if (scope?.kind !== 'id') throw new Error('workspace content search must carry authoritative Session IDs')
+  return scope.values
+}
+
+describe('session.searchWorkspace', () => {
+  it('applies membership and caller grants before provider ranking and limit', async () => {
+    const fixture = await workspaceSearchFixture()
+    const foreign = Array.from({ length: 25 }, (_, index) => fixture.add(`foreign-${index}`, '', 1000 + index, false))
+    const denied = Array.from({ length: 25 }, (_, index) => fixture.add(`denied-${index}`, '', 900 + index))
+    for (const item of denied) fixture.state.denied.add(item.header.id)
+    const selected = fixture.add('selected', 'Current Workspace', 200)
+    const all = [...foreign, ...denied, selected]
+    expect(fixture.ctx.remoteAccess.allows({ kind: 'session', id: denied[0]!.header.id })).toBe(true)
+    const provider = vi.fn((providerRequest: SessionSearchRequest) => {
+      const allowed = new Set(scopedHitIds(providerRequest))
+      return Promise.resolve({ items: all.filter(item => allowed.has(item.header.id)).slice(0, providerRequest.limit) })
+    })
+    installSearchQuery(fixture.ctx, provider)
+
+    await expect(fixture.search()).resolves.toEqual({
+      status: 'complete',
+      items: [{ sessionId: 'selected', title: 'Current Workspace', updatedAt: 200, pinned: false, archived: false, snippet: 'match 0' }],
+      hasMore: false,
+    })
+    expect(provider).toHaveBeenCalledOnce()
+    expect(provider.mock.calls[0]?.[0]).toMatchObject({
+      query: 'needle',
+      sessionFilters: [{ kind: 'id', values: ['selected'] }],
+      eventFilters: [{ kind: 'type', values: ['user/message', 'assistant/message'] }, { kind: 'surface', values: ['current'] }],
+      limit: 20,
+    })
+  })
+
+  it('ranks title and ID matches before content, deduplicates, and bounds snippets by Unicode code points', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('substring', 'A needle discussion', 800)
+    fixture.add('prefix', 'Needle plans', 700)
+    const exact = fixture.add('exact', 'NEEDLE', 100)
+    fixture.add('needle-id', 'An ID match', 600)
+    const tieZ = fixture.add('z-content', 'Recent', 900)
+    const tieA = fixture.add('a-content', 'Recent too', 900)
+    fixture.state.pinned.push(exact.header.id)
+    const bounded = `${'я'.repeat(239)}😀`
+    installSearchQuery(fixture.ctx, () => Promise.resolve({ items: [
+      tieZ, tieA, { ...exact, bestMatch: { ...exact.bestMatch, snippet: `${bounded}discard` } }, exact,
+      { ...hit('not-a-member'), bestMatch: { ...hit('not-a-member').bestMatch, snippet: 'private' } },
+    ] }))
+
+    const value = await fixture.search()
+    expect(value.status).toBe('complete')
+    expect(value.items.map(item => item.sessionId)).toEqual(['exact', 'prefix', 'needle-id', 'substring', 'a-content', 'z-content'])
+    expect(value.items[0]).toMatchObject({ pinned: true, snippet: bounded })
+    expect(value).toHaveProperty('hasMore', false)
+  })
+
+  it('consumes a full provider batch before choosing recent content and scoped lookahead', async () => {
+    const fixture = await workspaceSearchFixture()
+    const oldest = fixture.add('oldest', '', 100)
+    const newest = fixture.add('newest', '', 300)
+    const middle = fixture.add('middle', '', 200)
+    const provider = vi.fn()
+      .mockResolvedValueOnce({ items: [oldest], nextCursor: 'next' })
+      .mockResolvedValueOnce({ items: [middle, newest] })
+    installSearchQuery(fixture.ctx, provider)
+
+    const value = await fixture.search({ limit: 1 })
+    expect(value).toMatchObject({ status: 'complete', items: [{ sessionId: 'newest' }], hasMore: true })
+    expect(value.items).toHaveLength(1)
+    expect(provider).toHaveBeenCalledTimes(2)
+    expect(provider.mock.calls[1]?.[0]).toHaveProperty('cursor', 'next')
+  })
+
+  it('batches by recent authorized IDs and stops after a settled lookahead', async () => {
+    const fixture = await workspaceSearchFixture()
+    const all = Array.from({ length: 45 }, (_, index) => fixture.add(`member-${index}`, '', index + 100))
+    const provider = vi.fn((providerRequest: SessionSearchRequest) => {
+      const ids = new Set(scopedHitIds(providerRequest))
+      expect(ids.size).toBeLessThanOrEqual(20)
+      return Promise.resolve({ items: all.filter(item => ids.has(item.header.id)) })
+    })
+    installSearchQuery(fixture.ctx, provider)
+
+    const value = await fixture.search()
+    expect(value.items).toHaveLength(20)
+    expect(value.items.map(item => item.sessionId)).toEqual(all.slice(25).reverse().map(item => item.header.id))
+    expect(value).toHaveProperty('hasMore', true)
+    expect(provider).toHaveBeenCalledTimes(2)
+    expect(scopedHitIds(provider.mock.calls[0]![0])).toEqual(all.slice(25).reverse().map(item => item.header.id))
+  })
+
+  it.each([
+    [{}, ['active']],
+    [{ includeArchived: true }, ['active', 'archived']],
+    [{ archivedOnly: true }, ['archived']],
+  ] as const)('applies archive eligibility before content search for %j', async (options, expected) => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('active', 'needle', 200)
+    const archived = fixture.add('archived', 'needle', 100)
+    fixture.state.archived.push(archived.header.id)
+    const provider = vi.fn((_request: SessionSearchRequest) => Promise.resolve({ items: [] }))
+    installSearchQuery(fixture.ctx, provider)
+
+    const value = await fixture.search(options)
+    expect(value.items.map(item => item.sessionId)).toEqual(expected)
+    expect(scopedHitIds(provider.mock.calls[0]![0])).toEqual(expected)
+    expect(value.items.find(item => item.sessionId === archived.header.id)?.archived).toBe(expected.some(id => id === 'archived') ? true : undefined)
+  })
+
+  it('validates query and Host result bounds before reading the corpus', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('member')
+    const provider = vi.fn()
+    installSearchQuery(fixture.ctx, provider)
+    const listing = vi.spyOn(fixture.ctx.sessionQuery, 'listSessions')
+
+    for (const limit of [0, -1, 21, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(fixture.search({ limit })).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    }
+    for (const query of ['', '   ', 'contains\0nul', 'x'.repeat(501)]) {
+      await expect(fixture.search({ query })).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    }
+    expect(listing).not.toHaveBeenCalled()
+    expect(provider).not.toHaveBeenCalled()
+  })
+
+  it('rejects unknown or denied Workspaces without a global content request', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('member')
+    const provider = vi.fn()
+    installSearchQuery(fixture.ctx, provider)
+    const listing = vi.spyOn(fixture.ctx.sessionQuery, 'listSessions')
+
+    await expect(fixture.search({ workspaceId: 'unknown' as WorkspaceId })).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    fixture.state.workspaceAllowed = false
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'remote-access/denied' })
+    expect(listing).not.toHaveBeenCalled()
+    expect(provider).not.toHaveBeenCalled()
+  })
+
+  it('returns complete empty results for an empty confirmed Workspace without searching content', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('foreign', 'needle', 100, false)
+    const provider = vi.fn()
+    installSearchQuery(fixture.ctx, provider)
+
+    await expect(fixture.search()).resolves.toEqual({ status: 'complete', items: [], hasMore: false })
+    expect(provider).not.toHaveBeenCalled()
+  })
+
+  it('reports no matches only after successful scoped content completion', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('member', 'A different subject')
+    const provider = vi.fn(() => Promise.resolve({ items: [] }))
+    installSearchQuery(fixture.ctx, provider)
+
+    await expect(fixture.search()).resolves.toEqual({ status: 'complete', items: [], hasMore: false })
+    expect(provider).toHaveBeenCalledOnce()
+  })
+
+  it('ignores mismatched, non-message, shadowed, and out-of-scope provider hits', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('member')
+    const invalid = (bestMatch: Partial<SessionSearchHit['bestMatch']>): SessionSearchHit => ({
+      ...item, bestMatch: { ...item.bestMatch, ...bestMatch },
+    })
+    installSearchQuery(fixture.ctx, () => Promise.resolve({ items: [
+      invalid({ sessionId: sid('different') }),
+      invalid({ type: 'turn/start' }),
+      invalid({ surface: 'shadowed' }),
+      hit('foreign'),
+      item,
+    ] }))
+
+    await expect(fixture.search({ limit: 1 })).resolves.toMatchObject({
+      status: 'complete', items: [{ sessionId: 'member', snippet: 'match 0' }], hasMore: false,
+    })
+  })
+
+  it.each(['SESSION_QUERY_SEARCH_DISABLED', 'SESSION_QUERY_INDEX_FAILED'] as const)(
+    'retains metadata with unknown hasMore after %s', async (code) => {
+      const fixture = await workspaceSearchFixture()
+      fixture.add('metadata', 'Needle in the title')
+      fixture.add('content-only')
+      installSearchQuery(fixture.ctx, () => Promise.reject(new SessionQueryError('sensitive provider detail', code)))
+
+      const value = await fixture.search()
+      expect(value).toEqual({
+        status: 'partial',
+        items: [{ sessionId: 'metadata', title: 'Needle in the title', updatedAt: 100, pinned: false, archived: false }],
+        error: 'content-unavailable',
+      })
+      expect(value).not.toHaveProperty('hasMore')
+    },
+  )
+
+  it('keeps content unavailability distinct from missing authoritative visibility', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('metadata', 'needle')
+
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'gateway/internal' })
+  })
+
+  it.each(['repeated-cursor', 'oversized-page', 'work-budget'] as const)(
+    'returns metadata as partial when the provider violates %s', async (failure) => {
+      const fixture = await workspaceSearchFixture()
+      const item = fixture.add('metadata', 'needle')
+      let calls = 0
+      const provider = vi.fn(() => {
+        calls++
+        return Promise.resolve(failure === 'oversized-page'
+          ? { items: Array.from({ length: 21 }, () => item) }
+          : { items: [item], nextCursor: failure === 'repeated-cursor' ? 'repeated' : `cursor-${calls}` })
+      })
+      installSearchQuery(fixture.ctx, provider)
+
+      await expect(fixture.search()).resolves.toMatchObject({ status: 'partial', error: 'content-unavailable', items: [{ sessionId: 'metadata' }] })
+      expect(calls).toBe(failure === 'repeated-cursor' ? 2 : failure === 'oversized-page' ? 1 : 100)
+    },
+  )
+
+  it('adapts provider limits and restarts stale cursors without retaining obsolete snippets', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('content')
+    const provider = vi.fn()
+      .mockRejectedValueOnce(new SessionQueryError('maximum ten', 'SESSION_QUERY_INVALID_LIMIT'))
+      .mockResolvedValueOnce({ items: [{ ...item, bestMatch: { ...item.bestMatch, snippet: 'obsolete' } }], nextCursor: 'stale' })
+      .mockRejectedValueOnce(new SessionQueryError('changed index', 'SESSION_QUERY_STALE_CURSOR'))
+      .mockResolvedValueOnce({ items: [{ ...item, bestMatch: { ...item.bestMatch, snippet: 'current' } }] })
+    installSearchQuery(fixture.ctx, provider)
+
+    await expect(fixture.search()).resolves.toMatchObject({ status: 'complete', items: [{ sessionId: 'content', snippet: 'current' }], hasMore: false })
+    expect(provider.mock.calls.map(call => call[0].limit)).toEqual([20, 10, 10, 10])
+    expect(provider.mock.calls[3]?.[0]).not.toHaveProperty('cursor')
+  })
+
+  it('passes cancellation to provider work and discards a late completed page', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('content')
+    const controller = new AbortController()
+    const reason = new DOMException('fixture closed', 'AbortError')
+    const provider = vi.fn((_request: SessionSearchRequest, exec?: { signal?: AbortSignal }) => {
+      expect(exec?.signal).toBe(controller.signal)
+      controller.abort(reason)
+      return Promise.resolve({ items: [item] })
+    })
+    installSearchQuery(fixture.ctx, provider)
+
+    await expect(fixture.search({}, controller.signal)).rejects.toBe(reason)
+    expect(provider).toHaveBeenCalledOnce()
+  })
+
+  it('maps query cancellation without publishing partial metadata', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('metadata', 'needle')
+    installSearchQuery(fixture.ctx, () => Promise.reject(new SessionQueryError('cancelled', 'SESSION_QUERY_ABORTED')))
+
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  })
+
+  it('rejects a pre-aborted request before reading visibility or content', async () => {
+    const fixture = await workspaceSearchFixture()
+    fixture.add('member')
+    const provider = vi.fn()
+    installSearchQuery(fixture.ctx, provider)
+    const listing = vi.spyOn(fixture.ctx.sessionQuery, 'listSessions')
+    const controller = new AbortController()
+    const reason = new DOMException('closed', 'AbortError')
+    controller.abort(reason)
+
+    await expect(fixture.search({}, controller.signal)).rejects.toBe(reason)
+    expect(listing).not.toHaveBeenCalled()
+    expect(provider).not.toHaveBeenCalled()
+  })
+
+  it.each(['membership', 'session-access', 'workspace-access'] as const)(
+    'rejects a late result after %s changes', async (change) => {
+      const fixture = await workspaceSearchFixture()
+      const item = fixture.add('private')
+      const provider = vi.fn(() => {
+        if (change === 'membership') fixture.state.members.length = 0
+        else if (change === 'session-access') fixture.state.denied.add(item.header.id)
+        else fixture.state.workspaceAllowed = false
+        return Promise.resolve({ items: [item], nextCursor: 'next' })
+      })
+      installSearchQuery(fixture.ctx, provider)
+
+      await expect(fixture.search()).rejects.toMatchObject({
+        code: change === 'workspace-access' ? 'remote-access/denied' : 'gateway/cancelled',
+      })
+      expect(provider).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('rechecks existence after the final provider page', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('removed')
+    installSearchQuery(fixture.ctx, () => Promise.resolve({ items: [item] }))
+    const original = fixture.ctx.sessionQuery.listSessions.bind(fixture.ctx.sessionQuery)
+    vi.spyOn(fixture.ctx.sessionQuery, 'listSessions')
+      .mockImplementationOnce(original)
+      .mockResolvedValueOnce([])
+
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  })
+
+  it('starts no final visibility read after Workspace access is revoked on the last content page', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('private')
+    installSearchQuery(fixture.ctx, () => {
+      fixture.state.workspaceAllowed = false
+      return Promise.resolve({ items: [item] })
+    })
+    const listing = vi.spyOn(fixture.ctx.sessionQuery, 'listSessions')
+
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'remote-access/denied' })
+    expect(listing).toHaveBeenCalledOnce()
+  })
+
+  it('rejects a final title change instead of returning a stale ranking', async () => {
+    const fixture = await workspaceSearchFixture()
+    const item = fixture.add('metadata', 'needle')
+    installSearchQuery(fixture.ctx, () => {
+      fixture.ctx.sessions.get(item.header.id)!.append('session/title', {
+        title: 'A different title', messageSeqs: [], source: { kind: 'user' },
+      })
+      return Promise.resolve({ items: [] })
+    })
+
+    await expect(fixture.search()).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  })
+
+  it.each(['SESSION_QUERY_ABORTED', 'SESSION_QUERY_PERSISTENCE_FAILED'] as const)(
+    'keeps visibility failure %s distinct from content partial results', async (code) => {
+      const fixture = await workspaceSearchFixture()
+      fixture.add('metadata', 'needle')
+      const provider = vi.fn()
+      installSearchQuery(fixture.ctx, provider)
+      vi.spyOn(fixture.ctx.sessionQuery, 'listSessions').mockRejectedValueOnce(new SessionQueryError('listing unavailable', code))
+
+      await expect(fixture.search()).rejects.toMatchObject({ code: code === 'SESSION_QUERY_ABORTED' ? 'gateway/cancelled' : 'gateway/internal' })
+      expect(provider).not.toHaveBeenCalled()
+    },
+  )
+
+  it('reads cached cold titles without opening logs or activating found Sessions', async () => {
+    const fixture = await workspaceSearchFixture()
+    const cold = header('cold')
+    fixture.state.members.push(cold.id)
+    const stat = vi.fn()
+    const inspect = vi.fn()
+    fixture.ctx.provide('sessionPersistence', testSessionPersistence(fixture.ctx, {
+      list: () => Promise.resolve([cold]), stat, inspect,
+    }) as never)
+    fixture.ctx.provide('sessionProjectionCache', {
+      cachedSnapshot: () => ({ asOfSeq: 3, values: { title: 'Needle from the cache', sessionListMetadata: { blank: false, lastPromptAt: 300 } } }),
+    } as never)
+    installSearchQuery(fixture.ctx, () => Promise.resolve({ items: [] }))
+    const observe = vi.spyOn(fixture.ctx.sessionQuery, 'observeSession')
+    await vi.waitFor(async () => {
+      expect((await fixture.ctx.sessionQuery.listSessions()).map(record => record.header.id)).toContain(cold.id)
+    })
+
+    await expect(fixture.search()).resolves.toEqual({
+      status: 'complete',
+      items: [{ sessionId: 'cold', title: 'Needle from the cache', updatedAt: 300, archived: false, pinned: false }],
+      hasMore: false,
+    })
+    expect(stat).not.toHaveBeenCalled()
+    expect(inspect).not.toHaveBeenCalled()
+    expect(observe).not.toHaveBeenCalled()
+    expect(fixture.ctx.sessions.get(cold.id)).toBeUndefined()
+  })
+})
 
 describe('session.search', () => {
   it('rejects search when the query service is absent', async () => {

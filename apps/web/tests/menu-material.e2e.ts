@@ -125,7 +125,7 @@ it('shares menu transparency and blur across palettes and follows native menu bo
       await expect.poll(() => backing.count()).toBe(0)
       await account.click()
       await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
-      const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+      const settings = page.getByRole('region', { name: 'Settings', exact: true })
       await settings.waitFor()
       const mask = await settings.locator('..').locator(':scope > [aria-hidden="true"]').evaluate((node) => {
         const style = getComputedStyle(node)

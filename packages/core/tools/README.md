@@ -70,6 +70,8 @@ The unified schema DSL supports `string`, `number`, `integer`, `boolean`, `null`
 
 `get(name, scope, toolSet)`, `definitions(scope, toolSet)`, and `schemas(scope, toolSet)` inspect an admitted set; omitting `toolSet` inspects registered definitions without evaluating conditions. `executable(name, scope, toolSet)` is the execution lookup: it applies the set, and without one it excludes conditional registrations. Executor descriptions and sections receive the same selection as `AssembleContext.toolSet`. A presentation transform cannot add or remove callable tools.
 
+Trusted Session setup can bind a verified executor and an explicit list of currently visible definitions with `bindSessionTools(executor, definitions, authority)`. Admission pins the live registrations, including in descendant scopes. A Workspace authority is revalidated before policy, before dispatch, and after the body settles. Revoking it cancels running tools and discards their unsettled output. The caller must verify the executor and capability implementations before binding them.
+
 ### Select an executor
 
 Mount one executor in the deployment, preset, or Agent scope. The nearest scope selects the provider; duplicate providers in one scope fail. Native exposes visible capabilities directly; PTC exposes `run_code` and a generated SDK. Executor registration and disposal do not emit `tools/change`; prompt assemblies and batches resolve the current executor when they run.

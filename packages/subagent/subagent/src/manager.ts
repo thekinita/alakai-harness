@@ -841,14 +841,11 @@ export class SubagentManager {
           )
         }
       }
-      const handle = create === undefined
-        ? await this.ownerCtx.agents.resume({
-          resumeSessionId: childId,
-          agentOptions: inputs.agentOptions,
-          signal: inputs.signal,
-          setup,
+      const handle = await (async () => {
+        if (create === undefined) return await this.ownerCtx.agents.resume({
+          resumeSessionId: childId, agentOptions: inputs.agentOptions, signal: inputs.signal, setup,
         })
-        : await this.ownerCtx.agents.create({
+        const options = {
           sessionId: childId,
           meta: create.meta,
           ...(create.seed === undefined ? {} : { seed: create.seed }),
@@ -856,7 +853,12 @@ export class SubagentManager {
           agentOptions: inputs.agentOptions,
           signal: inputs.signal,
           setup,
-        })
+        }
+        const agents = this.ownerCtx.agents
+        return await (agents.isStrictSession(create.parent.session)
+          ? agents.createStrictChild(create.parent, options)
+          : agents.create(options))
+      })()
 
       resource = {
         kind: 'local',

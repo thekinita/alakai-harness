@@ -47,6 +47,8 @@ export interface WorkspaceSource {
 export interface IWorkspaces {
   /** Host-authoritative Workspace rows, order, archive set, and follow lifecycle. */
   readonly list: WorkspaceSource
+  /** Request a fresh registry baseline after a failed subscription. */
+  retryList?: (() => void) | undefined
   /**
    * Register an existing path as a Workspace.
    * @param input - Host create payload.
@@ -121,8 +123,9 @@ export class WorkspaceController extends Service implements IWorkspaces {
   /**
    * @param ctx - Client root Context.
    * @param model - Remote-backed Workspace state model.
+   * @param retryList - restart the owned follow subscription after a failure.
    */
-  constructor(ctx: Context, private readonly model: ClientWorkspaceModel) {
+  constructor(ctx: Context, private readonly model: ClientWorkspaceModel, readonly retryList?: () => void) {
     super(ctx, 'workspaces')
     this.list = model
   }

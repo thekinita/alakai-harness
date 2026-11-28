@@ -39,20 +39,32 @@ export function ProviderAuthorization({ scope, provider, authorization, operatio
   const [notice, setNotice] = useState<Extract<AuthorizationUpdate, { kind: 'notice' }>['notice']>()
   const [question, setQuestion] = useState<Question>()
   const [answer, setAnswer] = useState('')
-  const active = useRef<{ controller: AbortController; send: (sequence: number, value: string) => void }>()
-  useEffect(() => () => { active.current?.controller.abort() }, [])
+  const dismiss = useRef<HTMLButtonElement>(null)
+  const prompt = useRef<HTMLFormElement>(null)
+  const active = useRef<{ controller: AbortController; send: (sequence: number, value: string) => void; dispose: () => void }>()
+  useEffect(() => () => {
+    active.current?.controller.abort()
+    active.current?.dispose()
+  }, [])
 
   const close = (): void => {
     active.current?.controller.abort()
+    active.current?.dispose()
+    active.current = undefined
     setAnswer('')
     setQuestion(undefined)
     setOpen(false)
+  }
+
+  const focusAfterPrompt = (): void => {
+    if (prompt.current?.contains(prompt.current.ownerDocument.activeElement)) dismiss.current?.focus()
   }
 
   const start = async (): Promise<void> => {
     const method = authorization.methods.find(candidate => candidate.id === 'oauth')
     if (method === undefined || active.current !== undefined) return
     const controller = new AbortController()
+    dismiss.current?.focus()
     setOpen(true)
     setPhase('waiting')
     setNotice(undefined)
@@ -63,8 +75,8 @@ export function ProviderAuthorization({ scope, provider, authorization, operatio
     try {
       const channel = operations.authorize(scope, provider, method.id, controller.signal)
       stream = channel
-      active.current = { controller, send: (sequence, value) => { channel.send({ sequence, value }) } }
-      for await (const update of stream) {
+      active.current = { controller, send: (sequence, value) => { channel.send({ sequence, value }) }, dispose: () => { channel.dispose() } }
+      updates: for await (const update of stream) {
         if (controller.signal.aborted) break
         switch (update.kind) {
           case 'notice':
@@ -75,34 +87,38 @@ export function ProviderAuthorization({ scope, provider, authorization, operatio
             setQuestion(update)
             break
           case 'withdrawn':
+            if (prompt.current?.dataset['sequence'] === String(update.sequence)) focusAfterPrompt()
             setQuestion(current => current?.sequence === update.sequence ? undefined : current)
             setAnswer('')
             break
           case 'settled':
+            focusAfterPrompt()
             settled = true
             setQuestion(undefined)
             setAnswer('')
             if (update.status === 'authorized') setPhase('succeeded')
             else setOpen(false)
-            break
+            break updates
           case 'failed':
+            focusAfterPrompt()
             settled = true
             setQuestion(undefined)
             setAnswer('')
             setPhase('failed')
-            break
+            break updates
           default:
             assertNever(update)
         }
       }
       if (!settled && !controller.signal.aborted) {
+        focusAfterPrompt()
         setQuestion(undefined)
         setAnswer('')
         setPhase('failed')
       }
     } catch {
       // Transport and provider diagnostics never reflect typed codes or secret replies into the dialog.
-      if (!controller.signal.aborted) { setQuestion(undefined); setAnswer(''); setPhase('failed') }
+      if (!controller.signal.aborted) { focusAfterPrompt(); setQuestion(undefined); setAnswer(''); setPhase('failed') }
     } finally {
       stream?.dispose()
       if (active.current?.controller === controller) active.current = undefined
@@ -113,10 +129,10 @@ export function ProviderAuthorization({ scope, provider, authorization, operatio
   const url = notice?.url !== undefined && /^https?:\/\//i.test(notice.url) ? notice.url : undefined
   const label = provider === 'openai-codex' ? t('signInChatGPT') : t('providerSignIn')
   return <>
-    {authorization.configured ? null : <button type="button" className={styles['secondaryButton']} aria-haspopup="dialog"
-      onClick={() => { void start() }}>{label}</button>}
+    {authorization.configured ? null : <Button variant="outline" size="sm" aria-haspopup="dialog"
+      disabled={authorization.inFlight && !open} onClick={() => { void start() }}>{label}</Button>}
     <Modal open={open} title={label} closeLabel={t('close')} onClose={close} footer={<div className={styles['authorizationFooter']}>
-      <Button variant="outline" onClick={close}>{phase === 'waiting' ? t('cancel') : t('close')}</Button>
+      <Button ref={dismiss} variant="outline" onClick={close}>{phase === 'waiting' ? t('cancel') : t('close')}</Button>
       {phase === 'failed' ? <Button variant="primary" onClick={() => { void start() }}>{t('retry')}</Button>
         : phase === 'waiting' && question !== undefined
           ? <Button variant="primary" type="submit" form={formId} disabled={answer.length === 0}>{t('authorizationContinue')}</Button>
@@ -129,9 +145,10 @@ export function ProviderAuthorization({ scope, provider, authorization, operatio
           {url === undefined
             ? question === undefined ? <StateDot state="ongoing" /> : null
             : <p><a href={url} target="_blank" rel="noopener noreferrer">{t('authorizationOpenBrowser')}</a></p>}
-          {notice?.code === undefined ? null : <p><code>{notice.code}</code></p>}
-          {question === undefined ? null : <form id={formId} className={styles['authorizationForm']} onSubmit={(event) => {
+          {notice?.code === undefined ? null : <p className={styles['authorizationCode']}><code>{notice.code}</code></p>}
+          {question === undefined ? null : <form ref={prompt} id={formId} data-sequence={question.sequence} className={styles['authorizationForm']} onSubmit={(event) => {
             event.preventDefault()
+            dismiss.current?.focus()
             try {
               if (active.current === undefined) throw new Error('Authorization stream ended')
               active.current.send(question.sequence, answer)

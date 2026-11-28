@@ -49,6 +49,11 @@
   color: var(--dsw-alias-label-quaternary);
 }
 
+.seat:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
 .seatIcon {
   flex: none;
   color: var(--dsw-alias-label-primary);
@@ -134,6 +139,8 @@
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .itemDesc {
@@ -141,4 +148,5 @@
   line-height: 16px;
   color: var(--dsw-alias-label-caption);
   white-space: normal;
+  overflow-wrap: anywhere;
 }

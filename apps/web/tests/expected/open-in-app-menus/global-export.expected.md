@@ -1,5 +1,7 @@
-- dialog "Exporting Session":
-  - heading "Exporting Session" [level=2]
+- dialog "Exporting session":
+  - heading "Exporting session" [level=2]
   - button "Close"
-  - paragraph: "Session: open-app-menu-foreground Preparing a ZIP containing the selected Session, its sub-Sessions, and attachments."
+  - paragraph: "Session: open-app-menu-foreground"
+  - status: Preparing a ZIP containing the selected Session, its sub-Sessions, and attachments.
+  - button "Cancel download"
   - button "Close"

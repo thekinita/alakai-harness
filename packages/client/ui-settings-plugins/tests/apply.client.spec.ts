@@ -19,7 +19,7 @@ async function bench() {
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('ru')
   ctx.provide('locale', locale)
-  return { ctx, slots: ctx.get('slots') as SlotRegistry }
+  return { ctx, locale, slots: ctx.get('slots') as SlotRegistry }
 }
 
 /** The Settings shell's section slot, as its owner declares it. */
@@ -54,23 +54,42 @@ describe('ui-settings-plugins apply', () => {
   })
 
   it('injects a live tab projection ordered by the contributions', async () => {
-    const { ctx, slots } = await bench()
+    const { ctx, locale, slots } = await bench()
     declareRoot(slots)
     await ctx.plugin({ inject: [...inject], apply }).await()
 
     const section = slots.entries('settings.section')[0]!
-    const sectionFace = (section.inject as () => Pick<PluginsSettingsSectionInjected, 'hooks'>)()
+    const injectSection = (): PluginsSettingsSectionInjected => {
+      const props = section.inject?.()
+      if (props?.hooks === undefined) throw new Error('Plugins section did not publish its tabs hook')
+      return { hooks: props.hooks as PluginsSettingsSectionInjected['hooks'] }
+    }
+    const sectionFace = injectSection()
+    expect(injectSection().hooks.tabs).toBe(sectionFace.hooks.tabs)
     const initialTabs = sectionFace.hooks.tabs.getSnapshot()
     expect(initialTabs).toEqual([])
     expect(sectionFace.hooks.tabs.getSnapshot()).toBe(initialTabs)
 
-    const unsubscribe = sectionFace.hooks.tabs.subscribe(vi.fn())
+    const changed = vi.fn()
+    const unsubscribe = sectionFace.hooks.tabs.subscribe(changed)
     slots.register({ name: 'settings.plugins.tab', id: 'plain' } as never, () => null)
-    slots.register({ name: 'settings.plugins.tab', id: 'first', order: -1 } as never, () => null)
+    slots.register({ name: 'settings.plugins.tab', id: 'first', label: 'Fallback', priority: 5 } as never, () => null)
+    const removePreferred = slots.register({
+      name: 'settings.plugins.tab', id: 'first', order: -1, label: () => ctx.locale.bind('settings.plugins')('nav'),
+    } as never, () => null)
     // Tabs follow their contribution's order, whatever order they registered in.
     expect(sectionFace.hooks.tabs.getSnapshot()).toEqual([
-      { id: 'first', order: -1, label: '' },
+      { id: 'first', order: -1, label: 'Встроенные плагины' },
       { id: 'plain', order: 0, label: '' },
+    ])
+    await vi.waitFor(() => { expect(changed).toHaveBeenCalled() })
+    locale.setLocale('en')
+    expect(sectionFace.hooks.tabs.getSnapshot()[0]?.label).toBe('Built-in plugins')
+
+    removePreferred()
+    expect(sectionFace.hooks.tabs.getSnapshot()).toEqual([
+      { id: 'plain', order: 0, label: '' },
+      { id: 'first', order: 0, label: 'Fallback' },
     ])
     unsubscribe()
   })

@@ -30,6 +30,9 @@
       "path": "../sandbox-windows-acl"
     },
     {
+      "path": "../../subprocess/win32-process"
+    },
+    {
       "path": "../../core/session"
     }
   ]

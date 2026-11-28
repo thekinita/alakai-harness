@@ -25,7 +25,7 @@ async function expectOnboardingSettled(page: Page): Promise<Locator> {
   await page.waitForSelector('#root', { timeout: 30_000 })
   await page.getByRole('textbox', { name: 'Выберите рабочее пространство' }).waitFor({ timeout: 30_000 })
   await openSettings(page, 'ru')
-  const dialog = page.getByRole('dialog', { name: 'Настройки' })
+  const dialog = page.getByRole('region', { name: 'Настройки' })
   await dialog.getByRole('button', { name: '模型', exact: true }).click()
   await dialog.getByRole('button', { name: 'Добавить поставщика моделей', exact: true }).waitFor({ timeout: 15_000 })
   expect(await page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.ru.title }).count()).toBe(0)

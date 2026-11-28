@@ -5,6 +5,7 @@
  * @module @alakai-harness/alakai-sandbox
  */
 
+import type { Readable } from 'node:stream'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { HarnessError } from '@alakai-harness/alakai-llm'
 import type { SessionId } from '@alakai-harness/alakai-session'
@@ -159,6 +160,51 @@ export class SandboxUnsupportedPolicyError extends HarnessError {
   }
 }
 
+/** Explicit policy for a native Windows workload prepared by a trusted Host capability. */
+export interface WindowsProcessContainerRequest {
+  readonly argv: readonly [string, ...string[]]
+  /** Check the plain Session tree and keep placement validation active for model-supplied commands. */
+  readonly checkSessionProcessScope?: boolean
+  /** Live Session placement that supplies cwd and owns cancellation. */
+  readonly authority: {
+    readonly root: string
+    readonly signal: AbortSignal
+    /**
+     * Revalidate the placement while the workload is under the provider's ownership.
+     * @param signal - combination of call cancellation and authority revocation.
+     * @returns after confirming that placement remains current.
+     */
+    verify(signal: AbortSignal): Promise<void>
+  }
+  readonly readonlyPaths: readonly string[]
+  readonly writablePaths: readonly string[]
+  readonly deniedPaths: readonly string[]
+  readonly enumeratePaths: readonly string[]
+  readonly environment: Readonly<Record<string, string>>
+  readonly timeoutMs: number
+  readonly maxOutputBytes: number
+  /** Optional Host-owned stdin and output consumer for a retained native workload. */
+  readonly io?: {
+    readonly input: Readable
+    /** Keep blocking Windows pipe reads off the Host's filesystem worker pool. */
+    readonly isolateNativePipes?: true
+    /**
+     * Consume one bounded native output chunk. A throw stops the workload.
+     * @param stream - source pipe.
+     * @param bytes - bytes read from that pipe.
+     */
+    onOutput(stream: 'stdout' | 'stderr', bytes: Uint8Array): void
+  }
+}
+
+/** Native exit status and output after cleanup. Output is empty when delivered through `io`. */
+export interface WindowsProcessContainerResult {
+  readonly stdout: Uint8Array
+  readonly stderr: Uint8Array
+  readonly exitCode: number
+  readonly timedOut: boolean
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     sandbox: SandboxProvider
@@ -190,6 +236,22 @@ export abstract class SandboxProvider extends Service {
    *   the selected backend achieves for it.
    */
   abstract confine(argv: readonly string[], policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv>
+
+  /**
+   * Run a native Windows ProcessContainer with an explicit, Host-owned policy.
+   * This capability does not issue or verify a Session's authority for the caller.
+   * @param request - validated workload and policy chosen by the trusted caller.
+   * @param signal - cancellation, including while starting or draining the process.
+   * @returns bounded output after process settlement.
+   * @throws when this provider cannot enforce native containment.
+   */
+  async runWindowsProcessContainer(
+    request: WindowsProcessContainerRequest, signal: AbortSignal,
+  ): Promise<WindowsProcessContainerResult> {
+    void request
+    signal.throwIfAborted()
+    throw new SandboxUnsupportedPolicyError('Native Windows ProcessContainer is unavailable.')
+  }
 }
 
 export default SandboxProvider

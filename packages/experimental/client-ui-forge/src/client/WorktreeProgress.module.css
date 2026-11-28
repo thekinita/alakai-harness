@@ -15,8 +15,6 @@
 }
 
 .card {
-  position: relative;
-  isolation: isolate;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -24,36 +22,25 @@
   width: 100%;
   max-width: calc(var(--alakai-composer-card-max-width) - 4 * var(--alakai-composer-dock-inset));
   margin: 0 auto;
-  padding: 10px 8px 6px 12px;
-  border: 0;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  padding: var(--gl-spacing-scale-3) var(--gl-spacing-scale-4);
+  border: 1px solid var(--gl-border-color-section);
   border-radius: var(--dsw-radius-md);
-  box-shadow: var(--dsw-elevation-panel);
-  color: var(--dsw-alias-label-primary);
+  background: var(--gl-background-color-section);
+  color: var(--gl-text-color-default);
   font-size: 13px;
   line-height: 20px;
-  /* Elevated surface, as the menu background below makes it: the failure text
-     scrolls once it reaches its height cap, so the thumb takes the l2 pair.
-     Declared on the card, whose custom properties inherit down to the box that
-     scrolls (see ui-theme styles/scrollbar.css for the rebinding contract). */
-  --alakai-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --alakai-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
-.card::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--dsw-specific-menu);
-  backdrop-filter: var(--dsw-menu-backdrop-filter);
-  content: '';
-  pointer-events: none;
+.dock:is([data-forge-creation='failed'], [data-forge-creation='stopped']) .card,
+.dock[data-forge-missing]:not([data-forge-restoration]) .card {
+  border-color: var(--gl-alert-warning-border-color);
+  background: var(--gl-alert-warning-background-color);
 }
 
 .header {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
   padding-right: 4px;
@@ -61,28 +48,32 @@
 
 .glyph {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
+}
+
+.glyph,
+.warning {
+  margin-block-start: 3px;
 }
 
 .warning {
   flex: none;
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--gl-status-warning-text-color);
 }
 
 .title {
-  flex: none;
+  color: var(--gl-text-color-heading);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .branch,
 .code {
   min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font-family: var(--ds-font-family-code);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .steps {
@@ -99,15 +90,16 @@
   align-items: center;
   gap: 8px;
   min-height: 24px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
 }
 
 .step[data-state='running'] {
-  color: var(--dsw-alias-label-primary);
+  color: var(--gl-status-info-text-color);
+  font-weight: 500;
 }
 
 .step[data-state='failed'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 .step svg {
@@ -115,11 +107,11 @@
 }
 
 .done {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--gl-status-success-text-color);
 }
 
 .failed {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--gl-status-danger-text-color);
 }
 
 /* An empty ring for a step that has not started, the size of the step glyphs. */
@@ -128,7 +120,7 @@
   box-sizing: border-box;
   width: 14px;
   height: 14px;
-  border: 1.5px solid var(--dsw-alias-label-dimmed);
+  border: 1.5px solid var(--gl-border-color-strong);
   border-radius: 50%;
   corner-shape: round;
 }
@@ -138,13 +130,13 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 12px;
   margin: 2px 0 0 22px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   line-height: 18px;
 }
 
 .details dt {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
 }
 
 .details dd {
@@ -160,6 +152,7 @@
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -175,21 +168,21 @@
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--gl-text-color-subtle);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
 .disclosure:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-secondary);
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
   .disclosure:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-secondary);
+    background: var(--gl-button-default-tertiary-background-color-hover);
+    color: var(--gl-text-color-subtle);
   }
 }
 
@@ -215,12 +208,19 @@
 .note,
 .error {
   margin: 0 0 0 22px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--gl-text-color-subtle);
   font-size: 12px;
   line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
-  overflow-wrap: anywhere;
+  color: var(--gl-status-danger-text-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .chevronOpen {
+    transition: none;
+  }
 }

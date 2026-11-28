@@ -1,12 +1,12 @@
-- dialog "Settings":
-  - text: Settings
-  - navigation:
+- region "Settings":
+  - heading "Settings" [level=1]
+  - navigation "Settings":
     - button "General"
     - button "Models"
     - button "Built-in plugins"
     - button "Agent presets"
   - button "Open configuration file"
-  - button "Close"
+  - button "Back to chat"
   - text: Permission Choose the default permission mode for new sessions
   - button "Workspace Write"
   - text: Language

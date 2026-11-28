@@ -31,10 +31,12 @@ import { LocalFileSystem } from '@alakai-harness/alakai-fs-local'
 import type { Config as LocalConfig } from '@alakai-harness/alakai-fs-local'
 import { FsError } from '@alakai-harness/alakai-fs'
 import type { FsDeleteOutcome, FsMoveOutcome, FsEditOutcome, FsEditRequest, FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@alakai-harness/alakai-fs'
+import type { SessionFileReader, SessionReadAuthority } from '@alakai-harness/alakai-fs'
 import { writableRoots } from '@alakai-harness/alakai-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@alakai-harness/alakai-sandbox'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import { isPathUnder } from './containment.ts'
+import { WindowsSessionReader } from './windows-session-reader.ts'
 
 /**
  * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
@@ -64,6 +66,10 @@ export class SandboxedFileSystem extends LocalFileSystem {
   /** The deployment default mode — the capability fact the tool layer reads to advertise escalation. */
   override get sandboxMode(): SandboxMode {
     return this.defaultMode
+  }
+
+  protected override createSessionReader(authority: SessionReadAuthority): SessionFileReader {
+    return new WindowsSessionReader(this, authority, this.defaultMode, this.config.diffBasisMaxBytes)
   }
 
   /**

@@ -143,13 +143,36 @@ describe('MenuView', () => {
     expect(screen.getByRole('status', { name: 'Загрузка…' })).toBeTruthy()
   })
 
-  it('renders retained items instead of skeletons while a refinement is pending', () => {
-    mount(openState({
-      groups: [{ source: 'command', status: 'pending', items: [{ name: 'goal' }] }],
+  it('shows retained options as unavailable until the refinement settles', () => {
+    const { menu, onPick } = mount(openState({
+      groups: [{ source: 'reference', status: 'pending', items: [{ name: 'folder/', drill: true }] }],
       highlight: null,
     }))
-    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['goal'])
+    const retained = screen.getByRole('option', { name: /folder\// })
+    expect(retained.getAttribute('aria-disabled')).toBe('true')
     expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.mouseDown(retained)
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Просмотреть папку' }))
+    expect(onPick).not.toHaveBeenCalled()
+
+    act(() => { menu.set(openState()) })
+    const ready = screen.getByRole('option', { name: /goal/ })
+    expect(ready.hasAttribute('aria-disabled')).toBe(false)
+    fireEvent.mouseDown(ready)
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('command', 0)
+  })
+
+  it('ignores a row whose index already belongs to a different candidate', () => {
+    const { menu, onPick } = mount(openState())
+    const previous = screen.getByRole('option', { name: 'plan' })
+    act(() => {
+      menu.set(openState({
+        groups: [{ source: 'command', status: 'ready', items: [{ name: 'goal' }, { name: 'reset' }] }],
+      }))
+      expect(previous.textContent).toBe('plan')
+      fireEvent.mouseDown(previous)
+    })
+    expect(onPick).not.toHaveBeenCalled()
   })
 
   it('titles each group with the localized source name, raw name for unknown sources, none for empty ready groups', () => {
@@ -205,6 +228,9 @@ describe('MenuView', () => {
     const chevrons = screen.getAllByRole('button', { name: 'Просмотреть папку' })
     expect(chevrons).toHaveLength(1)
     // The chevron drills; the row body still settles the pick untouched.
+    fireEvent.mouseDown(chevrons[0]!, { button: 2 })
+    fireEvent.mouseDown(screen.getAllByRole('option')[0]!, { button: 1 })
+    expect(onPick).not.toHaveBeenCalled()
     fireEvent.mouseDown(chevrons[0]!)
     expect(onPick).toHaveBeenCalledWith('reference', 0, 'drill')
     fireEvent.mouseDown(screen.getAllByRole('option')[0]!)

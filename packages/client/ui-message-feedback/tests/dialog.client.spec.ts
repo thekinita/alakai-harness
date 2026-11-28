@@ -101,7 +101,7 @@ describe('FeedbackDialogController', () => {
     })
   })
 
-  it('retires the failure toast without closing its draft', async () => {
+  it('clears the failure without closing its draft', async () => {
     const { controller } = bench(() => Promise.resolve({ ok: false, error: { code: 'version-conflict', message: 'changed' } }))
     controller.open(MESSAGE_TARGET)
     await controller.submitDraft()
@@ -109,6 +109,42 @@ describe('FeedbackDialogController', () => {
     controller.dismissFailure()
     expect(controller.state.getSnapshot().failure).toBeNull()
     expect(controller.state.getSnapshot().target).toEqual(MESSAGE_TARGET)
+  })
+
+  it('keeps the category and entered comment when a save fails and retries the same draft', async () => {
+    const { controller, submit } = bench()
+    submit.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/internal', message: 'failed' } })
+    controller.open(MESSAGE_TARGET)
+    controller.edit({ text: '  a retained comment  ', category: 'task-result' })
+
+    await controller.submitDraft()
+
+    expect(controller.state.getSnapshot()).toMatchObject({
+      text: '  a retained comment  ', category: 'task-result', failure: 'gateway/internal', target: MESSAGE_TARGET,
+    })
+    await controller.submitDraft()
+
+    expect(submit.mock.calls).toEqual([
+      [MESSAGE_TARGET, { text: 'a retained comment', category: 'task-result' }],
+      [MESSAGE_TARGET, { text: 'a retained comment', category: 'task-result' }],
+    ])
+    expect(controller.state.getSnapshot()).toMatchObject({ target: null, toast: 1 })
+  })
+
+  it('clears length validation only after the comment changes', async () => {
+    const { controller, submit } = bench()
+    submit.mockResolvedValueOnce({ ok: false, error: { code: 'note-too-large', message: 'too long' } })
+    controller.open(MESSAGE_TARGET)
+    controller.edit({ text: 'too long' })
+    await controller.submitDraft()
+
+    controller.edit({ category: 'task-result' })
+    expect(controller.state.getSnapshot().failure).toBe('note-too-large')
+    controller.edit({ text: 'shorter' })
+    expect(controller.state.getSnapshot().failure).toBeNull()
+    await controller.submitDraft()
+
+    expect(submit).toHaveBeenLastCalledWith(MESSAGE_TARGET, { text: 'shorter', category: 'task-result' })
   })
 
   it('freezes the draft and refuses a second submit while one is in flight', async () => {
@@ -192,5 +228,23 @@ describe('FeedbackDialogController', () => {
     expect(controller.state.getSnapshot()).toEqual({
       target: null, category: null, text: '', submitting: false, failure: null, toast: 0,
     })
+  })
+
+  it('dropping a pending dialog during teardown prevents late acknowledgement or reopening', async () => {
+    let release = (): void => {}
+    const gate = new Promise<MessageFeedbackActionResult>((resolve) => { release = () => { resolve({ ok: true }) } })
+    const { controller } = bench(() => gate)
+    controller.open(MESSAGE_TARGET)
+    controller.edit({ text: 'pending feedback' })
+    const pending = controller.submitDraft()
+
+    controller.dispose()
+    const closed = controller.state.getSnapshot()
+    release()
+    await pending
+    controller.open(MESSAGE_TARGET)
+
+    expect(controller.state.getSnapshot()).toBe(closed)
+    expect(closed).toMatchObject({ target: null, text: '', submitting: false, toast: 0 })
   })
 })

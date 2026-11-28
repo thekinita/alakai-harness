@@ -25,6 +25,8 @@ kind: "package-reference"
 
 Queries use the Session's current working directory as their workspace root. Changing directory affects subsequent queries without changing an already running server's root.
 
+The strict Windows Web Host can [admit the same tool for TypeScript](../../bundle/web-app/README.md) using the verified Session directory as its fixed workspace root.
+
 An agent uses `lsp` when textual matches are ambiguous or before a change that needs precise definitions, implementations, or references; the tool's prompt guidance tells it to prefer `search`/`read` for ordinary navigation.
 
 ### The tool

@@ -41,7 +41,7 @@ Access: both directory flows are registered only while the current Peer may call
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-Both slot registrations install as one transactional effect through nested `ctx.slots.inject()` calls, because either declaring entry may activate later or replace its declaration. The occupant arms once per rising `open` edge, so re-renders never launch a second chooser; settlements ride a ref so the answer reaches the owner's latest handlers. An unmount (HMR replacing the occupant) discards the settlement wholesale: the wire carries no per-request abort, so the native chooser survives until answered and its answer lands nowhere. The node half is an empty `apply` that keeps the plugin on the host roster.
+Both slot registrations install as one transactional effect through nested `ctx.slots.inject()` calls, because either declaring entry may activate later or replace its declaration. The occupant arms once per rising `open` edge, so re-renders never launch a second chooser; settlements reach the owner's latest handlers only while their request remains current. Closing or unmounting the flow discards pending outcomes, including answers that arrive after a later request opens. The wire carries no per-request abort, so a withdrawn chooser survives until answered. The node half is an empty `apply` that keeps the plugin on the host roster.
 
 </details>
 

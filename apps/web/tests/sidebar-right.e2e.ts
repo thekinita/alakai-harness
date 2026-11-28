@@ -33,7 +33,8 @@ const SAMPLE_NAME = 'notes.txt'
 const SAMPLE_TEXT = 'produced by the seeded turn\nsecond line\n'
 
 /** Where this batch's accepted product forms are archived. */
-const SHOT_DIR = fileURLToPath(new URL('../../../.artifacts/screenshots/0907-sidebar-rules', import.meta.url))
+const SHOT_DIR = process.env.ALAKAI_PAJAMAS_CAPTURE_DIR
+  ?? fileURLToPath(new URL('../../../.artifacts/screenshots/0907-sidebar-rules', import.meta.url))
 
 /** Archive one accepted product form; the batch receipt cites these by name. */
 async function shot(page: Page, name: string): Promise<void> {
@@ -292,6 +293,16 @@ describe('web e2e: shipped right Sidebar', () => {
   })
 
   describe('with a settled session', () => {
+    async function openSettledSession(target: Page): Promise<Locator> {
+      const workspace = await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'workspace'))
+      if (workspace === undefined) throw new Error('recorded Workspace missing')
+      const group = target.locator(`[data-row-key="workspace:${workspace.id}"]`)
+      if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
+      const settled = target.getByRole('treeitem', { name: /Show the right sidebar\./u }).first()
+      await settled.click()
+      return settled
+    }
+
     beforeAll(async () => {
       await connectFreshWorkspace(page, scaffold.workspaceCwd)
       // A settled session is what keys the surface; seed one turn through the
@@ -351,6 +362,11 @@ describe('web e2e: shipped right Sidebar', () => {
       agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
       await scaffold.ctx.sessions.flush(agent.session)
       await page.getByText('Ready.').waitFor({ timeout: 10_000 })
+      await page.evaluate(sessionId => {
+        const url = new URL(location.href)
+        url.searchParams.set('session', sessionId)
+        history.replaceState(history.state, '', url)
+      }, agent.session.id)
     }, 120_000)
 
     it('CONTROL: the old fileReferences namespace answers over the same wire', async () => {
@@ -510,6 +526,7 @@ describe('web e2e: shipped right Sidebar', () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right-mode'))
       const frame = page.locator('[class*="frame"]').first()
       const column = page.locator('[data-rightbar-col]')
+      await ensureExpanded(page, column)
       const panel = column.locator('[data-sidebar-right-panel]')
       const conversation = page.locator('[class*="centerCol"]').first()
       const squeezed = await width(conversation)
@@ -965,8 +982,7 @@ describe('web e2e: shipped right Sidebar', () => {
       onTestFailed(() => saveFailureShot(fx, 'web-e2e-sidebar-right-sessions'))
       try {
         await fx.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        const settled = fx.getByRole('treeitem', { name: /Show the right sidebar\./u }).first()
-        await settled.click()
+        const settled = await openSettledSession(fx)
         await expect.poll(async () => await settled.getAttribute('aria-selected')).toBe('true')
         const frame = fx.locator('[class*="frame"]').first()
         const column = fx.locator('[data-rightbar-col]')
@@ -1002,6 +1018,13 @@ describe('web e2e: shipped right Sidebar', () => {
         expect(await column.locator('[data-sidebar-right-open]').count()).toBe(1)
         expect(await wrap.getAttribute('aria-pressed')).toBe('true')
         expect(await column.locator('pre').first().innerText()).toContain('produced by the seeded turn')
+        const sessionId = await fx.locator('[data-conversation-session]').getAttribute('data-conversation-session')
+        if (sessionId === null) throw new Error('recorded Session is not selected')
+        await fx.evaluate(id => {
+          const url = new URL(location.href)
+          url.searchParams.set('session', id)
+          history.replaceState(history.state, '', url)
+        }, sessionId)
         let warningStart = fxTripwire.warnings.length
         await fx.reload({ waitUntil: 'load' })
         acknowledgeReloadConnectionLoss(fxTripwire, warningStart)
@@ -1383,10 +1406,7 @@ describe('web e2e: shipped right Sidebar', () => {
       try {
         await ruPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
         await ruPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-        // A fresh page opens the workspace on a blank session's hero, which has
-        // no session header and so no expand button. The settled session is the
-        // second row of the tree; pick it the way a user would.
-        await ruPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
+        await openSettledSession(ruPage)
         const column = ruPage.locator('[data-rightbar-col]')
         await expandOf(ruPage).waitFor({ timeout: 20_000 })
         await expandOf(ruPage).click()

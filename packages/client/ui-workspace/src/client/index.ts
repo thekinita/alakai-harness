@@ -57,6 +57,9 @@ import { SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
+import { SessionWorkspaceScope, WorkspaceScopePicker, type WorkspaceScopePickerInjected } from './WorkspaceScopePicker.tsx'
+import { WorkspaceSelector, type WorkspaceSelectorInjected } from './WorkspaceSelector.tsx'
+import { installWorkspaceSearch } from './workspace-search.ts'
 import { en, ru, type WorkspaceKey } from './locales.ts'
 
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts'
@@ -101,7 +104,7 @@ const NS = 'workspace'
  * declaration through `slots.inject()` instead of assuming order.
  */
 export const inject = ['contextMenus',
-  'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
+  'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'remote.workspace', 'layout', 'shortcuts', 'remoteAccess',
 ]
 
 /**
@@ -113,10 +116,11 @@ export const inject = ['contextMenus',
 export function apply(ctx: Context): void {
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
+  const web = ctx.get('webLaunch') !== undefined
   // One viewing-store instance, created here as ui-layout does for its layout
   // store: the browser declares the handle, and the UiWorkspace service writes
   // view order through the same instance the renderer hands the browser.
-  const viewHandle = createWorkspaceViewStore()
+  const viewHandle = createWorkspaceViewStore(web)
   const viewInstance = viewHandle.create()
   const viewStore: typeof viewHandle = { ...viewHandle, create: () => viewInstance }
   const rowToast = createSnapshotStore<RowToastState | null>(null)
@@ -124,6 +128,10 @@ export function apply(ctx: Context): void {
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
   const uiWorkspace = new UiWorkspaceService(
     ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify,
+    async workspaceId => {
+      const result = await ctx.remote.workspace.inspectScope({ kind: 'workspace', workspaceId })
+      return result.ok && ctx.remoteAccess.source('workspace', workspaceId, 'workspace/inspectScope').getSnapshot()
+    },
   )
   ctx.slots.provideRoot({
     hooks: { workspaces: workspaces.list },
@@ -135,6 +143,9 @@ export function apply(ctx: Context): void {
   })
   ctx.effect(() => ctx.locale.register(NS, { en, ru }), 'ui-workspace: dictionaries')
   const shortcutControls = createWorkspaceShortcutControls()
+  if (web) ctx.inject(['uiSearch', 'connection', 'remote.session'], (scope) => {
+    scope.effect(() => installWorkspaceSearch(scope, uiWorkspace, viewInstance), 'ui-workspace: chat search')
+  })
 
   const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {
     const result = await sessions.search(query, signal)
@@ -154,8 +165,31 @@ export function apply(ctx: Context): void {
     subscribe: listener => ctx.on('connection/reset', listener),
   }
   const pickerFlowSource = flowSource('conversation.hero.workspace.directoryFlow')
+  const mayInspectWorkspace = (id: WorkspaceId): boolean =>
+    ctx.remoteAccess.source('workspace', id, 'workspace/inspectScope').getSnapshot()
+  const mayInspectWorkspaces = (): boolean => {
+    let hasGlobalGrant = false
+    ctx.remoteAccess.whenAccess('workspace/inspectScope', () => {
+      hasGlobalGrant = true
+      return () => {}
+    })()
+    return hasGlobalGrant || workspaces.list.getSnapshot().items.some(workspace => mayInspectWorkspace(workspace.workspaceId))
+  }
   const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {
-    uiWorkspace.openSession(sessionId)
+    if (!web) {
+      uiWorkspace.openSession(sessionId)
+      return
+    }
+    const workspaceId = uiWorkspace.webStartup.getSnapshot().workspaceId
+    let opening: Promise<boolean | undefined>
+    if (mayInspectWorkspaces()) {
+      if (workspaceId === undefined) return
+      opening = uiWorkspace.openWorkspaceMember(workspaceId, sessionId)
+    } else {
+      opening = uiWorkspace.openGrantedSession(sessionId, () => !mayInspectWorkspaces())
+    }
+    const failed = () => { notify({ kind: 'navigationFailed', message: ctx.locale.bind(NS)('session.openFailed') }) }
+    void opening.then((opened) => { if (opened === false) failed() }, failed)
   }
   // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.
   const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))
@@ -213,7 +247,8 @@ export function apply(ctx: Context): void {
     unarchiveSession,
   })
   installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,
-    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) })
+    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) },
+    web ? () => { ctx.get('uiSearch')?.show() } : undefined)
   const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({
     hooks: { archiveRequest },
     settleSessionArchive: () => { archiveRequest.set(null) },
@@ -292,6 +327,9 @@ export function apply(ctx: Context): void {
     // Explicit group actions keep their target; unscoped New Session inherits
     // the current Session Workspace before the recent-Workspace fallback.
     startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },
+    selectWorkspace: workspaceId => uiWorkspace.selectWorkspace(workspaceId),
+    mayInspectWorkspace,
+    mayReadSession: id => ctx.get('uiSession')?.canAccess(id, 'session/follow') === true,
     open: openSession,
     searchSessions,
     searchResultLimit: sessions.searchResultLimit,
@@ -309,19 +347,43 @@ export function apply(ctx: Context): void {
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
     hooks: { workspaceActionRequest, contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,
+      workspaceContext: uiWorkspace.webStartup,
+      accessRevision: ctx.remoteAccess.changes,
       workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
   })
   const pickerInjected = (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
+    retryWorkspaces: workspaces.retryList,
     hooks: { directoryFlow: pickerFlowSource },
   })
+  if (web) ctx.slots.inject('sidebar.workspace.selector', () => ctx.slots.register({
+    name: 'sidebar.workspace.selector', locale: NS,
+    children: { 'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' } },
+    inject: (): WorkspaceSelectorInjected => ({
+      ...pickerInjected(),
+      mayInspectWorkspace,
+      selectWorkspace: (workspaceId, signal) => uiWorkspace.selectWorkspace(workspaceId, signal),
+      retryWorkspaces: () => {
+        if (workspaces.list.getSnapshot().state === 'error') workspaces.retryList?.()
+        else uiWorkspace.retryWorkspaceSelection()
+      },
+      add: shortcutControls.add,
+      dismissAdd: shortcutControls.closeAdd,
+      directoryBusy: shortcutControls.directoryBusy,
+      canRecoverHistory: id => uiWorkspace.canRecoverHistory(id),
+      recoverHistory: (id, signal) => uiWorkspace.recoverHistory(id, signal),
+      requestWorkspaceAction,
+      hooks: { directoryFlow: browserFlowSource, workspaceContext: uiWorkspace.webStartup, addRequested: shortcutControls.state,
+        accessRevision: ctx.remoteAccess.changes },
+    }),
+  }, WorkspaceSelector))
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
   ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
     {
       name: 'sidebar.workspaces',
       children: {
-        'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+        ...(web ? {} : { 'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' } }),
         'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
         'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
         'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
@@ -369,6 +431,26 @@ export function apply(ctx: Context): void {
     },
     WorkspacePicker,
   ))
+  if (web) {
+    const scopeInjected: WorkspaceScopePickerInjected = {
+      listProjects: async workspaceId => {
+        const result = await ctx.remote.workspace.listProjects({ workspaceId })
+        if (!result.ok) throw new Error(result.error.code)
+        return result.value.projects
+      },
+      inspect: async request => {
+        const result = await ctx.remote.workspace.inspectScope(request)
+        return result.ok && ctx.remoteAccess.source('workspace', request.workspaceId, 'workspace/inspectScope').getSnapshot()
+          ? result.value : undefined
+      },
+    }
+    ctx.slots.inject('conversation.hero.scope', () => ctx.slots.register({
+      name: 'conversation.hero.scope', locale: NS, inject: () => scopeInjected,
+    }, WorkspaceScopePicker))
+    ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+      name: 'conversation.session.header.actions', id: 'workspace.fixed-scope', locale: NS, order: -20,
+    }, SessionWorkspaceScope))
+  }
 }
 
 /**

@@ -117,6 +117,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   environment(agent: Agent, signal: AbortSignal): TerminalEnvironment {
+    this.requireTerminalCaller('environment', agent)
     signal.throwIfAborted()
     const { workingDirectory } = this.execution(agent)
     return { cwd: workingDirectory.get(agent.session),
@@ -132,6 +133,11 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   shells(agent: Agent, signal: AbortSignal): Promise<TerminalShell[]> {
+    this.requireTerminalCaller('shells', agent)
+    return this.installedShells(agent, signal)
+  }
+
+  private installedShells(agent: Agent, signal: AbortSignal): Promise<TerminalShell[]> {
     signal.throwIfAborted()
     return discoverShells(this.execution(agent).subprocess, this.config.shell, this.config.shellCandidates, signal)
   }
@@ -143,6 +149,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   list(sessionId: SessionId): WebTerminalInfo[] {
+    this.requireTerminalCaller('list')
     const owner = this.owners.get(sessionId)
     if (owner === undefined) return []
     return [...owner.terminals.values(), ...owner.allocations.values()].map(terminal => terminal.info)
@@ -157,6 +164,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   async create(agent: Agent, request: TerminalCreateRequest, signal: AbortSignal): Promise<WebTerminalInfo> {
+    this.requireTerminalCaller('create', agent)
     this.lifetime.signal.throwIfAborted()
     if (!/^[\w-]{1,128}$/u.test(request.id)) throw new Error('Invalid terminal identity')
     this.dimensions(request.cols, request.rows)
@@ -197,6 +205,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote({ mode: 'stream' })
   retain(sessionId: SessionId, id: WebTerminalId, signal: AbortSignal): AsyncIterable<TerminalRetentionFrame> {
+    this.requireTerminalCaller('retain', this.ctx.get('agents')?.get(sessionId))
     const owner = this.owners.get(sessionId)
     const terminal = owner?.terminals.get(id)
     if (terminal === undefined || owner?.closedIds.has(id) === true || owner?.lifetime.signal.aborted === true) {
@@ -214,6 +223,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote({ mode: 'stream' })
   attach(agent: Agent, id: WebTerminalId, signal: AbortSignal): RemoteStream<TerminalFrame, TerminalInput> {
+    this.requireTerminalCaller('attach', agent)
     const invocation = this.ctx.invocation
     if (invocation === undefined) throw new Error('Terminal attachment requires a Remote invocation')
     return this.terminal(agent, id).attach(invocation.uplink<TerminalInput>(), this.config, signal, invocation.uplinkWindow)
@@ -227,6 +237,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   rename(agent: Agent, id: WebTerminalId, title: string): void {
+    this.requireTerminalCaller('rename', agent)
     if (title.trim().length === 0 || title.length > 120) throw new Error('Terminal title must contain 1–120 characters')
     this.terminal(agent, id).rename(title.trim())
   }
@@ -239,6 +250,7 @@ export class TerminalController extends TypertRemoteService {
    */
   @Remote
   async close(agent: Agent, id: WebTerminalId): Promise<void> {
+    this.requireTerminalCaller('close', agent)
     const owner = this.owner(agent)
     owner.closedIds.add(id)
     // create publishes the allocation before this wait settles; close owns it even if create then rejects.
@@ -253,6 +265,15 @@ export class TerminalController extends TypertRemoteService {
       await allocation.cleanup.close()
       owner.allocations.delete(id)
     }
+  }
+
+  private requireTerminalCaller(method: string, agent?: Agent): void {
+    const agents = this.ctx.get('agents')
+    if (agents?.requiresStrictExecution(agent) !== true) return
+    const call = this.ctx.invocation
+    if (call?.request.namespace === 'terminal' && call.request.method === method && call.peer.principal.kind === 'owner'
+      && agents.currentInitiator() === undefined) return
+    throw new RemoteError('terminal/unavailable', 'The user terminal requires an authenticated owner request.', {})
   }
 
   private owner(agent: Agent): OwnedSession {
@@ -315,7 +336,7 @@ export class TerminalController extends TypertRemoteService {
     const cwd = await workingDirectory.ensure(agent, signal)
     const shell = request.shellPath === undefined
       ? await resolveShell(subprocess, this.config.shell, signal)
-      : (await this.shells(agent, signal)).find(candidate => candidate.path === request.shellPath)
+      : (await this.installedShells(agent, signal)).find(candidate => candidate.path === request.shellPath)
     if (shell === undefined) throw new Error('Selected shell is not available in this execution environment')
     const handle = await subprocess.spawnTerminal({
       argv: [shell.path, ...shell.args], cwd, cols: request.cols, rows: request.rows,

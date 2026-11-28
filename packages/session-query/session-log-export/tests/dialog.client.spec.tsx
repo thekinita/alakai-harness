@@ -24,8 +24,10 @@ function bench(
 ) {
   onTestFinished(async () => { releasePending(); await controller.dispose() })
   const dismiss = vi.fn((sessionId: SessionId) => { controller.dismiss(sessionId) })
+  const cancel = vi.fn((sessionId: SessionId) => { controller.cancel(sessionId) })
+  const retry = vi.fn((sessionId: SessionId) => { void controller.download(sessionId) })
   const props: SessionLogDownloadDialogProps = {
-    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, t: makeTranslate(en),
+    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, cancel, retry, t: makeTranslate(en),
   }
   const view = render(<SessionLogDownloadDialog {...props} />)
   return { controller, dismiss, props, view }
@@ -45,7 +47,9 @@ describe('SessionLogDownloadDialog', () => {
     await act(() => b.controller.download(SID))
     const dialog = b.view.getByRole('dialog', { name: 'Session export failed' })
     expect(dialog.textContent).toContain(`Session: ${SID}`)
-    expect(dialog.textContent).toContain('transport failed')
+    expect(dialog.textContent).toContain(en['dialog.commandFailed'])
+    expect(dialog.textContent).not.toContain('transport failed')
+    expect(b.view.getByRole('alert').textContent).toBe(en['dialog.commandFailed'])
     fireEvent.click(b.view.getAllByRole('button', { name: 'Close' })[0]!)
     expect(b.dismiss).toHaveBeenCalledWith(SID)
     expect(b.view.queryByRole('dialog')).toBeNull()
@@ -66,7 +70,7 @@ describe('SessionLogDownloadDialog', () => {
     expect(b.view.getAllByRole('dialog')).toHaveLength(1)
     expect(b.view.getByRole('dialog').textContent).toContain(SID)
     await act(async () => { second.resolve(new Response('zip')); await other })
-    expect(b.view.getByRole('dialog', { name: 'Exporting Session' }).textContent).toContain(SID)
+    expect(b.view.getByRole('dialog', { name: 'Exporting session' }).textContent).toContain(SID)
     close(b.view)
     expect(b.view.getByRole('dialog', { name: 'Session download started' }).textContent).toContain(OTHER)
     await act(async () => { first.resolve(new Response('zip')); await a })
@@ -100,7 +104,7 @@ describe('SessionLogDownloadDialog', () => {
     await act(() => b.controller.download(OTHER))
     close(b.view)
     expect(b.view.getByRole('dialog', { name: 'Session export failed' }).textContent).toContain(OTHER)
-    expect(b.view.getByRole('dialog').textContent).toContain('offline')
+    expect(b.view.getByRole('dialog').textContent).toContain(en['dialog.commandFailed'])
   })
 
   it('does not reopen a dismissed in-flight operation for repeated requests or failure', async () => {
@@ -126,9 +130,33 @@ describe('SessionLogDownloadDialog', () => {
         [SID]: { order: 0, open: true, status: 'error', error: '' },
       } })
     })
-    expect(b.view.getByRole('dialog').textContent).toContain('Could not start the Session export.')
+    expect(b.view.getByRole('dialog').textContent).toContain(en['dialog.commandFailed'])
     b.view.rerender(<SessionLogDownloadDialog {...b.props} t={makeTranslate(ru)} />)
-    expect(b.view.getByRole('dialog').textContent).toContain(`Session：${SID}`)
+    expect(b.view.getByRole('dialog').textContent).toContain(`Сеанс: ${SID}`)
     expect(b.view.getByRole('dialog').textContent).toContain(ru['dialog.commandFailed'])
+  })
+
+  it('shows a busy preparation state and cancels only through the explicit download action', async () => {
+    const gate = Promise.withResolvers<Response>()
+    const save = vi.fn()
+    const b = bench(new SessionLogDownloadController(() => gate.promise, save), () => { gate.resolve(new Response('zip')) })
+    let pending!: Promise<void>
+    act(() => { pending = b.controller.download(SID) })
+    expect(b.view.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(b.view.getByRole('status').querySelector('[data-state="ongoing"]')).not.toBeNull()
+    fireEvent.click(b.view.getByRole('button', { name: 'Cancel download' }))
+    expect(b.view.queryByRole('dialog')).toBeNull()
+    await act(async () => { gate.resolve(new Response('zip')); await pending })
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('retries the failed captured Session and removes cancellation after the browser starts', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response('', { status: 500 })).mockResolvedValueOnce(new Response('zip'))
+    const b = bench(new SessionLogDownloadController(fetcher, vi.fn()))
+    await act(() => b.controller.download(SID))
+    await act(async () => { fireEvent.click(b.view.getByRole('button', { name: 'Try again' })) })
+    expect(b.view.getByRole('dialog', { name: 'Session download started' }).textContent).toContain(SID)
+    expect(b.view.queryByRole('button', { name: 'Cancel download' })).toBeNull()
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 })

@@ -267,8 +267,9 @@
 
 .turnErrorRow {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: 10px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
   align-items: start;
   padding: 2px 0;
   font-size: var(--alakai-content-font-size-secondary, 13px);
@@ -287,7 +288,7 @@
 .turnErrorTitle {
   margin-right: 6px;
   color: var(--dsw-alias-state-error-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .turnErrorMessage {
@@ -295,6 +296,9 @@
 }
 
 .turnErrorCode {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-markdown-code-block-small);
 }
@@ -302,7 +306,7 @@
 .maxTokensTitle {
   margin-right: 6px;
   color: var(--dsw-alias-state-warn-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .attachmentRow {

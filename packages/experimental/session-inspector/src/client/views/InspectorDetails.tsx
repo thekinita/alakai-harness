@@ -1,6 +1,7 @@
 /** Locally resizable raw-data panel; pointer capture owns the drag lifetime. */
 
-import { useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { Button } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import css from './inspector.module.css'
 
@@ -9,6 +10,12 @@ export type InspectorDetailsProps = PropsLocale<'session-inspector'> & {
   readonly text: string
   readonly failed?: boolean
   readonly children?: ReactNode
+  /** Full type and identity for the inspected row, including any truncated table text. */
+  readonly label?: string | undefined
+  /** Receives the Close control for keyboard entry from the table. */
+  readonly closeButton?: Ref<HTMLButtonElement>
+  /** Receives the stable scroll area for focus during object navigation. */
+  readonly content?: Ref<HTMLDivElement>
   readonly close: () => void
 }
 
@@ -26,8 +33,9 @@ function clampPercent(value: number): number { return Math.max(15, Math.min(80, 
  * @param props - Complete raw text, localized labels, and close callback.
  * @returns Detail text with a pointer- and keyboard-operated horizontal separator.
  */
-export function InspectorDetails({ text, failed, children, close, t }: InspectorDetailsProps) {
+export function InspectorDetails({ text, failed, children, label, closeButton, content, close, t }: InspectorDetailsProps) {
   const id = useId()
+  const headingId = `${id}-title`
   const panel = useRef<HTMLDivElement>(null)
   const drag = useRef<DetailDrag | null>(null)
   const [percent, setPercent] = useState(40)
@@ -41,7 +49,13 @@ export function InspectorDetails({ text, failed, children, close, t }: Inspector
     drag.current = null
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
   }
-  return <div ref={panel} id={id} className={css.details} style={{ flexBasis: `${percent}%` }}>
+  return <div ref={panel} id={id} role="region" aria-labelledby={headingId} className={css.details} style={{ flexBasis: `${percent}%` }}
+    onKeyDown={(event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }}>
     <div role="separator" tabIndex={0} aria-orientation="horizontal" aria-controls={id}
       aria-label={t('table.resizeDetails')} aria-valuemin={15} aria-valuemax={80} aria-valuenow={Math.round(percent)}
       className={css.detailsResize}
@@ -68,8 +82,12 @@ export function InspectorDetails({ text, failed, children, close, t }: Inspector
         }
         event.preventDefault()
       }} />
-    <div className={css.toolbar}><span>{t('table.raw')}</span><button type="button" onClick={close}>{t('table.close')}</button></div>
-    {children === undefined ? <pre role={failed ? 'alert' : undefined}>{text}</pre>
-      : <div className={css.objectDetails}>{children}</div>}
+    <div className={css.detailsToolbar}><span id={headingId}>{t('table.raw')}</span>
+      <Button ref={closeButton} size="sm" onClick={close}>{t('table.close')}</Button>
+    </div>
+    <div ref={content} tabIndex={0} className={css.objectDetails}>
+      {label !== undefined && <p className={css.detailLabel}>{label}</p>}
+      {children === undefined ? <pre role={failed ? 'alert' : undefined}>{text}</pre> : children}
+    </div>
   </div>
 }

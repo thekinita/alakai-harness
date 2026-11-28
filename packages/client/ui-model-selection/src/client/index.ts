@@ -156,6 +156,7 @@ export function apply(ctx: ClientContext): void {
             throw new Error('this provider\'s catalog failed to load — pick a model from a loaded group')
           }
           const result = await directory.select(selection)
+          if (result === undefined) return
           if (!result.ok) {
             if (result.error.code === 'session/writer-held') throw new Error(t('error.sessionInUse'))
             throw result.error

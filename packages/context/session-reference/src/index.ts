@@ -127,7 +127,7 @@ export class SessionReferenceResolver extends TypertRemoteService {
     }
     ctx.on('agent/pre-step', async ({ agent, signal, modelSelection }, next): Promise<PreStepDecision> => {
       const decision = await next()
-      if (decision.kind === 'reject') return decision
+      if (decision.kind === 'reject' || ctx.get('agents')?.isStrictSession(agent.session) === true) return decision
       return {
         ...decision,
         messages: await this.prepareDirectMessages(agent, decision.messages, modelSelection, signal),
@@ -317,6 +317,7 @@ export class SessionReferenceResolver extends TypertRemoteService {
     const acceptedContent = structuredClone(content)
     const inputs = normalizeReferences(agent.id, references, this.config.maxReferences)
     if (inputs.length === 0) return { content: acceptedContent }
+    this.ctx.get('agents')?.assertExecutionAvailable()
     assertNotCancelled(signal)
     const maxReferenceBytes = await this.referenceBudget(route, signal)
     assertNotCancelled(signal)

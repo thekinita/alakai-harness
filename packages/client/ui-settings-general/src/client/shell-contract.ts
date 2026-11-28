@@ -43,6 +43,9 @@ export type SettingsRootInjected = {
   openDesktopUpdate: () => void
   /** Request a fresh logical generation and physical WebSocket immediately. */
   reconnect: () => void
+  /** Open Settings or return to the conversation. */
+  navigateSettings: () => void
+  navigateChat: () => void
   hooks: {
     /** Effective command presentation, shared with the reference. */
     shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
@@ -60,7 +63,7 @@ export type SettingsRootInjected = {
 /**
  * Full component props of the settings shell root: the sidebar owner share
  * (wide/rail state) plus the declared render shares and the injected face
- * (hooks compartment bound to useSections). The declared store shares modal
+ * (hooks compartment bound to useSections). The declared store shares page
  * visibility and section selection with application commands.
  */
 export type SettingsRootComponentProps =
@@ -68,13 +71,16 @@ export type SettingsRootComponentProps =
   & PropsRenderSlots<
     | 'settings.launcher'
     | 'settings.trigger'
-    | 'settings.header'
-    | 'settings.action'
     | 'settings.close'
-    | 'settings.section'
-    | 'settings.section.icon'
     | 'settings.onboarding'
   >
+  & InjectFace<SettingsRootInjected>
+  & PropsLocale<'settings'>
+  & PropsStore<ReturnType<typeof createSettingsShellStore>>
+
+/** Settings page contributions and persistent section selection. */
+export type SettingsPageProps = PropsRuntime<'main'>
+  & PropsRenderSlots<'settings.header' | 'settings.action' | 'settings.section' | 'settings.section.icon'>
   & InjectFace<SettingsRootInjected>
   & PropsLocale<'settings'>
   & PropsStore<ReturnType<typeof createSettingsShellStore>>

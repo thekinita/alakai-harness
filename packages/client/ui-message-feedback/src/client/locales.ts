@@ -27,10 +27,11 @@ export const en = {
   'category.security-privacy-permission': 'Security, privacy, and permissions',
   'category.other': 'Other',
   'toast.recorded': 'Thanks for your feedback',
-  'error.conflict': 'This feedback changed elsewhere; the latest state is shown',
+  'error.conflict': 'Feedback changed elsewhere. Review the current rating.',
   'error.load': 'Could not load feedback',
   'error.generic': 'Could not save feedback',
-  'error.noteTooLarge': 'The description is too long; shorten it and submit again',
+  'error.retract': 'Could not remove the rating',
+  'error.noteTooLarge': 'The description is too long. Shorten it and submit again.',
 }
 
 /** Russian dictionary, checked against the English keys. */
@@ -51,8 +52,9 @@ export const ru = {
   'category.security-privacy-permission': 'Безопасность, конфиденциальность и разрешения',
   'category.other': 'Другое',
   'toast.recorded': 'Спасибо за ваш отзыв',
-  'error.conflict': 'Этот отзыв изменился в другом месте; отображается последнее состояние',
-  'error.load': 'Не удалось загрузить отзыв.',
+  'error.conflict': 'Отзыв изменился в другом месте. Проверьте текущую оценку.',
+  'error.load': 'Не удалось загрузить отзывы',
   'error.generic': 'Не удалось сохранить отзыв',
-  'error.noteTooLarge': 'Описание слишком длинное; сократите его и отправьте снова',
+  'error.retract': 'Не удалось удалить оценку',
+  'error.noteTooLarge': 'Описание слишком длинное. Сократите его и отправьте снова.',
 } satisfies Record<keyof typeof en, string>

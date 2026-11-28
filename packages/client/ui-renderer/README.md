@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`alakai-client-ui-renderer` mounts the assembled alakai web client GUI: after the complete client plugin roster settles, the boot kernel calls `ctx.uiRenderer.mount(container)`, which hydrates the framework-free boot page and switches to the full React application before the next paint. Business plugins stay plain React components that receive session and workspace data through typed props and never wire subscriptions themselves — the renderer binds the runtime's bare observable sources into selector hooks at the slot outlets. The web shell and the boot kernel are its only direct consumers, so a composition needs it exactly when it wants a React-rendered GUI.
+`alakai-client-ui-renderer` mounts the assembled Alakaʻi Web client after the boot kernel accepts the client plugin roster. It commits the React frame before withdrawing the framework-free page. Business plugins receive Session and Workspace data through typed props; the renderer binds observable sources into selector hooks at the slot outlets.
 
 ## Table of Contents
 
@@ -27,7 +27,9 @@ This package is infrastructure: the web shell and the boot kernel are its only d
 
 ### What mounting does
 
-`mount(container)` installs the slot renderer, hydrates the existing boot DOM when present, renders the assembled application into the container before the next paint, and returns a disposer that unmounts the React root. The renderer performs the sole context-level `renderSlot('root')` call; the registered root occupant owns product layout and document metadata.
+`mount(container)` commits the assembled application and emits `ui-renderer/mounted`. If an existing boot page is present, mounting keeps it available until the root Slot produces a frame. A failed or empty root leaves that page available for recovery. The returned disposer unmounts React and restores the boot page for a replacement renderer. The renderer performs the sole context-level `renderSlot('root')` call; the registered root occupant owns product layout and document metadata.
+
+The served Web carrier provides `ctx.webLaunch` with the requested Session identifier and a cancellable `afterPaint` scheduler. Workspace navigation checks the identifier against the catalogs and access before opening history.
 
 ### For business plugins
 
@@ -45,7 +47,7 @@ The package realizes one boundary: the object layer (runtime, React-free) owns b
 
 ### Activation and mount
 
-The plugin activates after `slots`, `sessions`, and `layout`; it installs `createSlotRenderer()` and reflects the `uiRenderer` service. `mountApp` looks for the boot kernel's `[data-alakai-boot]` element: when present it hydrates through `BootHandoff` (a one-frame pass-through that preserves the loading DOM), otherwise it creates a fresh root and flushes the render synchronously.
+The plugin installs `createSlotRenderer()` and provides `uiRenderer`. If the mount point contains the kernel's `[data-alakai-boot]` element, React commits into a sibling that adds no layout box. The renderer checks the root Slot before removing the boot element. Without a boot element it renders directly into the supplied container.
 
 ### Slot bindings
 

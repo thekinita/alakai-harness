@@ -98,8 +98,8 @@ export interface ProviderEditorProps {
   submitLabelKey?: keyof typeof en
   /** Override the in-flight commit action copy. */
   submitBusyLabelKey?: keyof typeof en
-  /** Close the editor; `changed` reports whether an Apply committed. */
-  onClose: (changed: boolean) => void
+  /** Close the editor with the full Apply result and any separately committed settings. */
+  onClose: (changed: boolean, settingsApplied?: true) => void
   /** Called on a credential form submission before the save starts. */
   onSubmitCredential?: () => void
   /**
@@ -185,6 +185,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
   const { onBusyChange } = props
   useEffect(() => { onBusyChange?.(busy || listBusy) }, [busy, listBusy, onBusyChange])
   const [failure, setFailure] = useState<string | undefined>(undefined)
+  const [settingsApplied, setSettingsApplied] = useState(false)
   // A settings success advances both retry baselines immediately. Keeping the
   // derived fields in the draft prevents a pushed namespace refresh from
   // turning them into deletions when the following credential write is retried.
@@ -298,16 +299,19 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       : materializesNativeProfile
         ? [{ op: 'set', path: [...settingsPath], value: {} }]
         : pathOps(settingsPath, committedOriginal, next)
+    let applied = settingsApplied
     if (ops.length > 0) {
       const written = await operations.writeSettings(ns, ops, expectedRevision)
       if (written.kind !== 'written') return written.kind === 'conflict' ? t('conflict') : written.message
       setCommittedOriginal(schema.getPath(written.view.user, settingsPath))
       setExpectedRevision(written.view.revision)
       setDraft(next)
+      setSettingsApplied(true)
+      applied = true
     }
     if (keyValue.length > 0) {
       const stored = await operations.storeCredential(keyRef, keyValue)
-      if (stored !== undefined) return stored
+      if (stored !== undefined) return applied ? `${t('settingsAppliedWithoutCredential')} ${stored}` : stored
     }
     setKeyDraft('')
     return undefined
@@ -557,7 +561,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       {layout === 'unknown'
         ? <p className={styles['advancedHint']}>{`${t('advancedHint')} (${namespace.ns})`}</p>
         : curatedFields(layout)}
-      {failure !== undefined ? <p className={styles['error']}>{failure}</p> : null}
+      {failure !== undefined ? <p className={styles['error']} role="alert">{failure}</p> : null}
       {props.credentialOnly === true || modelFailure === undefined
         ? null
         : (
@@ -575,7 +579,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
         submitLabelKey={props.submitLabelKey ?? 'apply'}
         submitBusyLabelKey={props.submitBusyLabelKey ?? 'applying'}
         {...props.cancelLabelKey === undefined ? {} : { cancelLabelKey: props.cancelLabelKey }}
-        onCancel={() => { props.onClose(false) }}
+        onCancel={() => {
+          if (settingsApplied) props.onClose(false, true)
+          else props.onClose(false)
+        }}
         onSubmit={() => { props.onSubmitCredential?.(); void apply() }}
       />
     </div>

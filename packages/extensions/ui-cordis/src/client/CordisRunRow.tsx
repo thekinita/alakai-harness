@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import {
-  IconCodeOutlineRegular, IconInspectOutlineRegular,
+  IconCodeOutlineRegular, IconInspectOutlineRegular, Tooltip,
 } from '@alakai-harness/alakai-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRenderSlots } from '@alakai-harness/alakai-client-ui-slots'
 import type { ToolCallViewProps } from '@alakai-harness/alakai-client-ui-tool/client'
@@ -20,12 +20,14 @@ export type CordisRunRowProps = ToolCallViewProps
   & PropsRenderSlots<'tool.view.cordis'>
   & PropsLocale<'cordis'>
 
-type RunReading = CordisVisibleStatus | 'awaiting-approval' | 'failed' | 'removed' | 'superseded'
+type RunReading = CordisVisibleStatus | 'awaiting-approval' | 'starting' | 'interrupted' | 'failed' | 'removed' | 'superseded'
 
 const READING_LABELS = {
   idle: 'status.idle',
   'awaiting-approval': 'status.awaitingApproval',
   failed: 'status.failed',
+  starting: 'status.starting',
+  interrupted: 'status.interrupted',
   'client-pending': 'status.clientPending',
   running: 'status.running',
   removed: 'status.removed',
@@ -78,13 +80,19 @@ function StartedCordisRunRow({
     ? 'removed'
     : superseded
       ? 'superseded'
-      : awaitingApproval
-        ? 'awaiting-approval'
-        : attempt?.status === 'failed'
-          ? 'failed'
-          : row !== undefined && card.packageId !== null
-            ? cordisVisibleStatus(row, card.packageId, loaded)
-            : 'idle'
+      : card.state === 'error'
+        ? 'failed'
+        : card.state === 'stopped'
+          ? 'interrupted'
+          : awaitingApproval
+            ? 'awaiting-approval'
+            : card.state === 'running'
+              ? 'starting'
+              : attempt?.status === 'failed'
+                ? 'failed'
+                : row !== undefined && card.packageId !== null
+                  ? cordisVisibleStatus(row, card.packageId, loaded)
+                  : 'idle'
   const status = t(READING_LABELS[reading])
   const summary = card.errorSummary
     ?? (card.pluginId === null ? callId : `${card.pluginId}${card.packageId === null ? '' : ` · ${card.packageId}`}`)
@@ -106,9 +114,11 @@ function StartedCordisRunRow({
         <span className={card.errorSummary === null ? css.summary : css.error}>{summary}</span>
         <span className={css.status}>{status}</span>
         {inspect !== undefined && (
-          <button type="button" className={css.inspect} aria-label={t('action.inspect')} onClick={inspect}>
-            <IconInspectOutlineRegular />
-          </button>
+          <Tooltip label={t('action.inspect')}>
+            <button type="button" className={css.inspect} aria-label={t('action.inspect')} onClick={inspect}>
+              <IconInspectOutlineRegular />
+            </button>
+          </Tooltip>
         )}
       </div>
       {reading === 'removed' && <div className={css.message}>{t('run.removed')}</div>}

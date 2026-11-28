@@ -1,6 +1,7 @@
-import type { ContextMenuTriggerProps } from '@alakai-harness/alakai-client-ui-context-menu/client'
 /** File identity, Sidebar preview, and contributed native actions for one delivery. */
+import { useId } from 'react'
 import type { ReactNode } from 'react'
+import type { ContextMenuTriggerProps } from '@alakai-harness/alakai-client-ui-context-menu/client'
 import { resolveWorkspacePath } from '@alakai-harness/alakai-util-workspace-path'
 import { FileTypeIcon, fileExtension } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
@@ -11,7 +12,7 @@ import type { NS } from './locales.ts'
 import css from './Deliverables.module.css'
 
 function cardDescription(description: string | undefined, fallback: string): string {
-  const trimmed = description?.replace(/\s*(?:\([^()]*\)|（[^（）]*）)\s*$/u, '').trim()
+  const trimmed = description?.trim()
   return trimmed === undefined || trimmed === '' ? fallback : trimmed
 }
 
@@ -29,6 +30,7 @@ export function PresentedFileCard({ file, cwd, phase, host, onPreview, contextMe
   contextMenuProps: ContextMenuTriggerProps
   actions: ReactNode
 } & PropsLocale<typeof NS>) {
+  const descriptionId = useId()
   const reveal = host?.fileManager ?? 'directory'
   const name = basename(file.path)
   const metadata = fileExtension(name).toUpperCase() || t('presented.file')
@@ -36,20 +38,17 @@ export function PresentedFileCard({ file, cwd, phase, host, onPreview, contextMe
     ? cardDescription(file.description, metadata)
     : t(reveal === 'directory' && phase === 'revealing' ? 'presented.directoryOpening'
       : reveal === 'directory' && phase === 'revealError' ? 'presented.directoryError' : `presented.${phase}`)
-  return <div className={css.file} data-presented-file>
+  return <div className={css.file} data-presented-file aria-busy={phase === 'opening' || phase === 'revealing'}>
     <button type="button" className={css.cardPreview} title={resolveWorkspacePath(cwd, file.path)}
-      aria-label={t('presented.previewCard', { name: file.path })} onClick={onPreview}
+      aria-label={t('presented.previewCard', { name: file.path })} aria-describedby={descriptionId} onClick={onPreview}
       {...contextMenuProps} />
     <span className={css.fileIcon}><FileTypeIcon path={file.path} size={20} /></span>
     <div className={css.fileBody}>
       <div className={css.details}>
         <span className={css.fileName}>{name}</span>
-        <span className={css.description} data-presented-description role={phase === undefined ? undefined : 'status'}
+        <span id={descriptionId} className={css.description} data-presented-description role={phase === undefined ? undefined : 'status'}
           data-error={phase === 'error' || phase === 'revealError' || phase === 'nativeUnavailable' ? true : undefined}>
-          <span className={css.secondaryText}>
-            {status}
-          </span>
-          <span className={css.previewHint}>{t('presented.preview')}</span>
+          {status}
         </span>
       </div>
       <div className={css.actions}>{actions}</div>
