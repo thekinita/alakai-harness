@@ -415,6 +415,13 @@ bindSessionReader(owner: object, authority: SessionReadAuthority): void
 sessionReader(owner: object): SessionFileReader | undefined
 
 /**
+ * Select a provider-managed writer for an authenticated editor using the same Session authority as the Agent.
+ * @param owner - exact live Session Agent identity.
+ * @returns The managed writer, or undefined when editor writes are unsupported.
+ */
+managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined
+
+/**
  * Observe one file or a directory's direct entries in this provider's execution world.
  * @param target - resolved file or directory, including an absent path to observe for creation.
  * @param changed - invalidation callback; errors can be reported during or after initialization.

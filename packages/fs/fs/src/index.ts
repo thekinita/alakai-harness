@@ -154,6 +154,16 @@ export abstract class FileSystem extends Service {
   }
 
   /**
+   * Select a provider-managed writer for an authenticated editor using the same Session authority as the Agent.
+   * @param owner - exact live Session Agent identity.
+   * @returns The managed writer, or undefined when editor writes are unsupported.
+   */
+  managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined {
+    void owner
+    return undefined
+  }
+
+  /**
    * Construct the provider's isolated reader.
    * @param authority - trusted filesystem authority for this Session.
    * @returns a reader that cannot outlive or exceed the authority.

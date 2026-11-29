@@ -34,6 +34,16 @@ export interface WorkspaceFileStat {
   readonly bytes?: number
 }
 
+/** A text save by an authenticated editor against a live managed Session. */
+export interface WorkspaceFileSaveRequest {
+  /** Absolute path or path relative to the verified Session root. */
+  readonly path: string
+  /** UTF-8 text to publish. */
+  readonly content: string
+  /** The editor's explicit observation of the destination. */
+  readonly expected: { readonly kind: 'absent' } | { readonly kind: 'present'; readonly version: string }
+}
+
 /**
  * The line window one `read` returns. Lines are 1-based and end at `\n`; a
  * final `\n` terminates the last line rather than starting an empty one.
@@ -154,6 +164,10 @@ declare module '@alakai-harness/alakai-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The live Agent has no verified Session filesystem. */
     'workspace-file/isolation-unavailable': Record<string, never>
+    /** This principal cannot save through the managed provider. */
+    'workspace-file/save-unavailable': Record<string, never>
+    /** The write guard no longer matches the file. */
+    'workspace-file/save-conflict': Record<string, never>
     /** The filesystem provider cannot initialize a watch for this target. */
     'workspace-file/watch-unsupported': { readonly path: string }
     /** No entry exists at that path inside the workspace. */

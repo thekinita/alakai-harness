@@ -322,6 +322,8 @@ export interface LaunchOptions {
    * ordering.
    */
   extraOverlayPath?: string | readonly string[]
+  /** Expose the optional patch tool in the Standard preset for scenarios without a replay. */
+  enableApplyPatch?: boolean
   /**
    * Additional package manifests whose dependency closures supply experimental
    * profile layers named by {@link extraOverlayPath}.
@@ -678,8 +680,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...composedRows.some(row => row.id === 'directory-picker-browse') ? [] : [
       { id: 'directory-picker', disabled: true },
       { insert: [
-      { id: 'directory-picker-browse', name: '@alakai-harness/alakai-host-directory-picker-browse' },
-      { id: 'ui-directory-picker-browse', name: '@alakai-harness/alakai-client-ui-directory-picker-browse' },
+        { id: 'directory-picker-browse', name: '@alakai-harness/alakai-host-directory-picker-browse' },
+        { id: 'ui-directory-picker-browse', name: '@alakai-harness/alakai-client-ui-directory-picker-browse' },
       ] },
     ],
     // Ordinary scenarios exclude host-dependent application discovery. The
@@ -713,7 +715,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   ]
 
   // Recorded standard sessions pin the optional patch tool in their request headers.
-  if (options.replayFixture !== undefined || options.compareReplaySession === true) {
+  if (options.replayFixture !== undefined || options.compareReplaySession === true || options.enableApplyPatch === true) {
     const config = composedRows.find(row => row.id === 'preset-standard')!.config as PresetDefinition
     overlayPatches.push({
       id: 'preset-standard',

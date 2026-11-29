@@ -379,7 +379,7 @@ export interface Config {
 ## `@alakai-harness/alakai-api-workspace-files`
 
 - `inject`: `fs` · `sandboxPolicy` · `sessions` · `typert`
-- `source`: [`packages/api/workspace-files/src/index.ts:73`](../packages/api/workspace-files/src/index.ts)
+- `source`: [`packages/api/workspace-files/src/index.ts:74`](../packages/api/workspace-files/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps on one page or one listing. */
@@ -1616,16 +1616,16 @@ export interface Config {
 
 - `inject`: `sandboxPolicy`
 - `refs`: [`LocalConfig`](#alakai-harnessalakai-fs-local)
-- `source`: [`packages/fs/fs-sandbox/src/index.ts:48`](../packages/fs/fs-sandbox/src/index.ts)
+- `source`: [`packages/fs/fs-sandbox/src/index.ts:47`](../packages/fs/fs-sandbox/src/index.ts)
 
 ```ts config-catalog
 /**
- * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
- * and `diffBasisMaxBytes` overwrite-presentation bound). The sandbox default
- * (mode + `workspace-write` fallback root) is NOT here — `ctx.sandboxPolicy`
- * resolves each calling session for every enforcing capability.
+ * Filesystem settings. The sandbox policy service owns per-Session permission modes.
  */
-export type Config = LocalConfig
+export interface Config extends LocalConfig {
+  /** Private Linux backing directory owned exclusively by this provider's dedicated account. */
+  linuxManagedRoot?: string | null
+}
 ```
 <!-- END GENERATED config-catalog:@alakai-harness/alakai-fs-sandbox -->
 

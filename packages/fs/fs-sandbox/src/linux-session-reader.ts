@@ -1,4 +1,5 @@
-/** Descriptor-verified filesystem reads for one Linux Session. */
+/** Descriptor-verified filesystem operations for one Linux Session. */
+import { randomUUID } from 'node:crypto'
 import { constants, fstatSync, type BigIntStats } from 'node:fs'
 import { open, readdir, type FileHandle } from 'node:fs/promises'
 import { posix } from 'node:path'
@@ -6,9 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { FsError, FsTargetKey, FsVersion } from '@alakai-harness/alakai-fs'
 import type {
-  FsDirEntry, FsInfo, FsTarget, FsWriteIntent, FsWriteOutcome, SessionFileReader, SessionReadAuthority,
+  FsDeleteOutcome, FsDirEntry, FsEditOutcome, FsEditRequest, FsInfo, FsMoveOutcome, FsTarget, FsWriteIntent, FsWriteOutcome,
+  SessionFileReader, SessionReadAuthority,
 } from '@alakai-harness/alakai-fs'
+import { applyLiteralEdit, decodeEditBasis, patchFileText, restoreLineEndings } from '@alakai-harness/alakai-fs-local'
 import type { SandboxExecutionPolicy, SandboxMode } from '@alakai-harness/alakai-sandbox'
+import type { LinuxManagedWorkspace } from './linux-managed-workspace.ts'
 import { LinuxPathAccess, linuxScopeDenied } from './linux-path-access.ts'
 import type { LinuxPath } from './linux-path-access.ts'
 
@@ -43,13 +47,31 @@ function wholeLimit(): FsError {
   return new FsError('The Linux Session file exceeds the read limit.', 'FS_TOO_LARGE')
 }
 
-function unsupported(): Promise<never> {
-  return Promise.reject(new FsError('The verified Linux Session filesystem cannot modify existing files.', 'FS_SANDBOX_DENIED'))
-}
-
 interface WatchSample {
   readonly directory: string
   readonly version: string | undefined
+}
+
+interface ManagedEntry {
+  readonly path: string
+  readonly parent: LinuxPath
+  readonly parentIdentity: string
+  readonly name: string
+  readonly info: BigIntStats | undefined
+}
+
+type EditBasis = ReturnType<typeof decodeEditBasis>
+
+function requireObservedFile(info: BigIntStats | undefined, expected?: { version: FsVersion }): BigIntStats {
+  if (info === undefined || (expected !== undefined && expected.version !== versionOf(info))) throw stale()
+  return info
+}
+
+function checkWriteIntent(info: BigIntStats | undefined, expected?: FsWriteIntent): void {
+  if (expected?.kind === 'replaceIfVersion') requireObservedFile(info, expected)
+  if (expected?.kind === 'createIfAbsent' && info !== undefined) {
+    throw new FsError('The new Session file needs an unused destination.', 'FS_NOT_OBSERVED')
+  }
 }
 
 async function readWindow(file: FileHandle, offset: number, length: number, signal: AbortSignal): Promise<Buffer> {
@@ -72,12 +94,21 @@ export class LinuxSessionReader implements SessionFileReader {
   private readonly identity: NonNullable<SessionReadAuthority['rootIdentity']>
   private readonly targets = new WeakMap<FsTarget, string>()
 
-  constructor(private readonly authority: SessionReadAuthority, private readonly defaultMode: SandboxMode = 'read-only') {
+  constructor(
+    private readonly authority: SessionReadAuthority,
+    private readonly defaultMode: SandboxMode = 'read-only',
+    private readonly managed?: LinuxManagedWorkspace,
+    private readonly diffBasisMaxBytes = TEXT_LIMIT,
+  ) {
     if (authority.rootIdentity === undefined || authority.readPinnedText !== undefined
       || !posix.isAbsolute(authority.root) || authority.root === '/' || posix.normalize(authority.root) !== authority.root
       || authority.root.endsWith('/') || !authority.root.isWellFormed() || authority.root.includes('\0')) throw linuxScopeDenied()
     this.identity = { ...authority.rootIdentity }
     this.paths = LinuxPathAccess.prepare()
+    if (managed !== undefined) {
+      using root = managed.sessionRoot(authority.root)
+      this.checkRoot(root)
+    }
   }
 
   /**
@@ -192,17 +223,25 @@ export class LinuxSessionReader implements SessionFileReader {
   }
 
   /**
-   * Create a new file directly in the verified root using unnamed staging and exclusive publication.
-   * @param target - Owned target with a previously unused basename in the Session root.
+   * Publish text in the managed workspace, or exclusively create an unused direct child in an ordinary root.
+   * @param target - Reader-owned destination.
    * @param content - UTF-8 file contents, up to the Session text limit.
-   * @param expected - Optional creation intent. Replacement requires a different transaction guarantee.
+   * @param expected - Optional revision or create-if-absent guard.
    * @param signal - Cancellation before publication.
    * @param policy - Session permission policy for the call.
-   * @returns The created file's revision and diff basis.
+   * @returns The committed revision and diff basis.
    */
   async writeText(
     target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, policy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
+    if (this.managed !== undefined) {
+      return this.managedMutation([target], signal, policy, async (managed, [entry], active) => {
+        checkWriteIntent(entry.info, expected)
+        const before = Buffer.byteLength(content, 'utf8') < this.diffBasisMaxBytes ? await this.diffBasis(entry, active) : null
+        const version = await this.publishManagedText(managed, entry, content, entry.info?.mode, [entry], active, version => version)
+        return { operation: entry.info === undefined ? 'create' : 'update', version, before, after: this.normalize(content) }
+      })
+    }
     const path = this.processPath(target)
     if (posix.dirname(path) !== this.authority.root || (policy?.mode ?? this.defaultMode) === 'read-only'
       || expected?.kind === 'replaceIfVersion') throw linuxScopeDenied()
@@ -231,10 +270,190 @@ export class LinuxSessionReader implements SessionFileReader {
     }
   }
 
-  readonly editText = unsupported
-  readonly patchText = unsupported
-  readonly deleteFile = unsupported
-  readonly moveFile = unsupported
+  editText(
+    target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion }, signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsEditOutcome> {
+    return this.editManaged(target, expected, signal, sandboxPolicy,
+      before => applyLiteralEdit(before, edit.oldString, edit.newString, edit.replaceAll, target.displayPath).content)
+  }
+
+  patchText(
+    target: FsTarget, hunks: Parameters<SessionFileReader['patchText']>[1], expected?: { version: FsVersion },
+    signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsEditOutcome> {
+    return this.editManaged(target, expected, signal, sandboxPolicy, before => patchFileText(target.displayPath, before, hunks))
+  }
+
+  deleteFile(
+    target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsDeleteOutcome> {
+    return this.managedMutation([target], signal, sandboxPolicy, async (managed, [entry], active) => {
+      requireObservedFile(entry.info, expected)
+      const before = await this.diffBasis(entry, active)
+      await this.managedCommit(managed, [entry], active, () => { this.paths.removeFile(entry.parent, entry.name) })
+      return { before }
+    })
+  }
+
+  moveFile(
+    source: FsTarget, destination: FsTarget, options: Parameters<SessionFileReader['moveFile']>[2],
+    signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsMoveOutcome> {
+    return this.managedMutation([source, destination], signal, sandboxPolicy, async (managed, [from, to], active) => {
+      if (from.path === to.path) throw new FsError('The Session move requires distinct entries.', 'FS_SAME_TARGET')
+      const sourceInfo = requireObservedFile(from.info, options.expectedSource)
+      checkWriteIntent(to.info, options.expectedDestination)
+      const original = await this.editBasis(from, sourceInfo, active)
+      const after = options.hunks === undefined ? original.content : patchFileText(from.path, original.content, options.hunks)
+      const content = restoreLineEndings(after, original.lineEndings)
+      const before = Buffer.byteLength(content, 'utf8') < this.diffBasisMaxBytes ? await this.diffBasis(to, active) : null
+      const sourceBefore = Buffer.byteLength(original.content, 'utf8') < this.diffBasisMaxBytes ? original.content : null
+      return this.publishManagedText(managed, to, content, sourceInfo.mode, [from, to], active, (version) => {
+        const result = { sourceBefore, destination: { operation: to.info === undefined ? 'create' as const : 'update' as const,
+          version, before, after } }
+        try {
+          this.paths.removeFile(from.parent, from.name)
+          return { ...result, sourceDeleted: true }
+        } catch (error: unknown) {
+          if (!(error instanceof FsError)) throw error
+          return { ...result, sourceDeleted: false, sourceFailure: { code: error.code, message: error.message } }
+        }
+      })
+    })
+  }
+
+  private editManaged(
+    target: FsTarget, expected: { version: FsVersion } | undefined, signal: AbortSignal | undefined,
+    policy: SandboxExecutionPolicy | undefined, edit: (before: string) => string,
+  ): Promise<FsEditOutcome> {
+    return this.managedMutation([target], signal, policy, async (managed, [entry], active) => {
+      const info = requireObservedFile(entry.info, expected)
+      const original = await this.editBasis(entry, info, active)
+      const after = edit(original.content)
+      const version = await this.publishManagedText(managed, entry, restoreLineEndings(after, original.lineEndings),
+        info.mode, [entry], active, version => version)
+      return { before: original.content, after, version }
+    })
+  }
+
+  private async managedMutation<T, const Entries extends readonly FsTarget[]>(
+    targets: Entries, signal: AbortSignal | undefined, policy: SandboxExecutionPolicy | undefined,
+    operation: (managed: LinuxManagedWorkspace, entries: { [K in keyof Entries]: ManagedEntry }, active: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    const managed = this.managed
+    if (managed === undefined || (policy?.mode ?? this.defaultMode) === 'read-only') throw linuxScopeDenied()
+    const paths = targets.map(target => this.processPath(target))
+    return managed.mutate(this.active(signal), async (active) => {
+      await this.verify(active)
+      using root = managed.sessionRoot(this.authority.root)
+      this.checkRoot(root)
+      const descriptors: LinuxPath[] = []
+      try {
+        const entries = paths.map(path => this.openManagedEntry(managed, root, path, descriptors))
+        return await operation(managed, entries as { [K in keyof Entries]: ManagedEntry }, active)
+      } finally {
+        for (const descriptor of descriptors) descriptor[Symbol.dispose]()
+      }
+    })
+  }
+
+  private openManagedEntry(managed: LinuxManagedWorkspace, root: LinuxPath, path: string, descriptors: LinuxPath[]): ManagedEntry {
+    const relative = posix.relative(this.authority.root, path)
+    if (relative === '') throw linuxScopeDenied()
+    const parent = managed.directory(root, posix.dirname(relative))
+    descriptors.push(parent)
+    const name = posix.basename(relative)
+    using selected = this.paths.entry(parent, name)
+    const info = selected?.stat()
+    if (info !== undefined) {
+      if (!info.isFile()) throw new FsError('The Session target is not a regular file.', 'FS_NOT_REGULAR_FILE')
+      if (!permitted(info)) throw linuxScopeDenied()
+      managed.verifyEntry(info)
+    }
+    return { path, parent, parentIdentity: identityOf(parent.stat()), name, info }
+  }
+
+  private async managedCommit<T>(
+    managed: LinuxManagedWorkspace, entries: readonly ManagedEntry[], signal: AbortSignal, commit: () => T,
+  ): Promise<T> {
+    await this.verify(signal)
+    using root = managed.sessionRoot(this.authority.root)
+    this.checkRoot(root)
+    const descriptors: LinuxPath[] = []
+    try {
+      for (const entry of entries) {
+        const current = this.openManagedEntry(managed, root, entry.path, descriptors)
+        if (current.parentIdentity !== entry.parentIdentity
+          || this.observedVersion(current.info) !== this.observedVersion(entry.info)) throw stale()
+      }
+      signal.throwIfAborted()
+      return commit()
+    } finally {
+      for (const descriptor of descriptors) descriptor[Symbol.dispose]()
+    }
+  }
+
+  private observedVersion(info: BigIntStats | undefined): FsVersion | undefined {
+    return info === undefined ? undefined : versionOf(info)
+  }
+
+  private normalize(content: string): string { return content.replace(/\r\n/gu, '\n') }
+
+  private async editBasis(entry: ManagedEntry, info: BigIntStats, signal: AbortSignal): Promise<EditBasis> {
+    if (info.size > BigInt(TEXT_LIMIT)) throw wholeLimit()
+    using selected = this.paths.entry(entry.parent, entry.name)
+    if (selected === undefined || versionOf(selected.stat()) !== versionOf(info)) throw stale()
+    await using file = await open(selected.handlePath, constants.O_RDONLY | constants.O_NONBLOCK)
+    const bytes = await readWindow(file, 0, Number(info.size), signal)
+    if (BigInt(bytes.length) !== info.size || versionOf(await file.stat({ bigint: true })) !== versionOf(info)) throw stale()
+    return decodeEditBasis(bytes, entry.path)
+  }
+
+  private async diffBasis(entry: ManagedEntry, signal: AbortSignal): Promise<string | null> {
+    if (entry.info === undefined || entry.info.size >= BigInt(this.diffBasisMaxBytes)) return null
+    try {
+      return (await this.editBasis(entry, entry.info, signal)).content
+    } catch (error: unknown) {
+      if (error instanceof FsError && (error.code === 'FS_NOT_TEXT' || error.code === 'FS_TOO_LARGE')) return null
+      throw error
+    }
+  }
+
+  private async publishManagedText<T>(
+    managed: LinuxManagedWorkspace, entry: ManagedEntry, content: string, mode: bigint | undefined,
+    entries: readonly ManagedEntry[], signal: AbortSignal, finish: (version: FsVersion) => T,
+  ): Promise<T> {
+    if (Buffer.byteLength(content, 'utf8') > TEXT_LIMIT) throw wholeLimit()
+    using staging = managed.staging()
+    await using file = await open(staging.handlePath, O_TMPFILE | constants.O_RDWR, 0o600).catch((cause: unknown) => {
+      throw linuxScopeDenied(cause)
+    })
+    await file.writeFile(content, { encoding: 'utf8', signal })
+    if (mode !== undefined) await file.chmod(Number(mode & 0o755n))
+    await file.sync()
+    return await this.managedCommit(managed, entries, signal, () => {
+      if (entry.info === undefined) {
+        if (!this.paths.publishNewFile(file.fd, entry.parent, entry.name)) throw stale()
+      } else {
+        const name = randomUUID()
+        if (!this.paths.publishNewFile(file.fd, staging, name)) throw stale()
+        try {
+          this.paths.replaceFile(staging, name, entry.parent, entry.name)
+        } catch (error: unknown) {
+          try {
+            this.paths.removeFile(staging, name)
+          } catch (cleanup: unknown) {
+            throw new FsError('The managed Session could not clean its private staging file.', 'FS_IO_ERROR',
+              { cause: new AggregateError([error, cleanup]) })
+          }
+          throw error
+        }
+      }
+      const version = versionOf(fstatSync(file.fd, { bigint: true }))
+      return finish(version)
+    })
+  }
 
   private async pollWatch(
     previous: WatchSample, sample: () => Promise<WatchSample>, changed: (error?: Error) => void,
@@ -326,14 +545,14 @@ export class LinuxSessionReader implements SessionFileReader {
     const active = this.active(signal)
     const path = posix.relative(this.authority.root, this.processPath(target)) || '.'
     await this.verify(active)
-    using root = this.paths.root(this.authority.root)
+    using root = this.managed?.sessionRoot(this.authority.root) ?? this.paths.root(this.authority.root)
     this.checkRoot(root)
     using entry = this.paths.entry(root, path)
     const info = entry?.stat()
     if (info !== undefined && !permitted(info)) throw linuxScopeDenied()
     const result = entry === undefined || info === undefined ? undefined : await operation(entry, info, active)
     await this.verify(active)
-    using currentRoot = this.paths.root(this.authority.root)
+    using currentRoot = this.managed?.sessionRoot(this.authority.root) ?? this.paths.root(this.authority.root)
     this.checkRoot(currentRoot)
     using current = this.paths.entry(currentRoot, path)
     if (current === undefined) {

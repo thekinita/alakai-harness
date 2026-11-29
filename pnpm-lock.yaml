@@ -12149,6 +12149,9 @@ importers:
       '@alakai-harness/alakai-win32-process':
         specifier: workspace:*
         version: link:../../subprocess/win32-process
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       koffi:
         specifier: 3.3.8
         version: 3.3.8

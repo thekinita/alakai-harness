@@ -1,5 +1,5 @@
 /** Linux descriptor-relative lookup for the verified Session reader. */
-import { closeSync, fstatSync, statfsSync, type BigIntStats } from 'node:fs'
+import { closeSync, constants as fsConstants, fstatSync, openSync, statfsSync, type BigIntStats } from 'node:fs'
 import { endianness } from 'node:os'
 import { constants } from 'node:os'
 import { createLazyRequire } from '@alakai-harness/alakai-lazy-require'
@@ -48,6 +48,9 @@ export class LinuxPathAccess {
   private readonly libc = this.koffi.load(null)
   private readonly syscall = this.libc.func('syscall', 'long', ['long', '...'])
   private readonly linkat = this.libc.func('int linkat(int from, const char *source, int to, const char *name, int flags)')
+  private readonly flock = this.libc.func('int flock(int fd, int operation)')
+  private readonly renameat = this.libc.func('int renameat(int sourceFd, const char *source, int destFd, const char *dest)')
+  private readonly unlinkat = this.libc.func('int unlinkat(int fd, const char *name, int flags)')
 
   /**
    * Probe the Linux syscall and procfs before accepting a Session reader.
@@ -99,6 +102,46 @@ export class LinuxPathAccess {
     const errno = this.koffi.errno()
     if (errno === constants.errno.EEXIST) return false
     throw linuxScopeDenied(new Error(`linkat failed with errno ${errno}`))
+  }
+
+  /**
+   * Acquire the exclusive provider lock on the exact backing directory inode.
+   * @param directory - checked backing directory.
+   * @returns An owned descriptor holding the lock until disposal.
+   */
+  lockDirectory(directory: LinuxPath): LinuxPath {
+    const fd = openSync(directory.handlePath, fsConstants.O_DIRECTORY | fsConstants.O_RDONLY)
+    const exclusiveWithoutWaiting = 2 | 4 // LOCK_EX | LOCK_NB
+    if (this.flock(fd, exclusiveWithoutWaiting) === 0) return new LinuxPath(fd)
+    const errno = this.koffi.errno()
+    closeSync(fd)
+    throw linuxScopeDenied(new Error(`The backing directory lock failed with errno ${errno}.`))
+  }
+
+  /**
+   * Publish over an existing entry while the managed provider holds its mutation slot.
+   * @param source - held staging directory.
+   * @param name - basename of the staged file.
+   * @param destination - held directory containing the existing entry.
+   * @param replacement - checked basename to replace.
+   */
+  replaceFile(source: LinuxPath, name: string, destination: LinuxPath, replacement: string): void {
+    if (this.renameat(source.fd, name, destination.fd, replacement) !== 0) {
+      throw new FsError('The managed Linux filesystem could not publish the file.', 'FS_IO_ERROR',
+        { cause: new Error(`renameat failed with errno ${this.koffi.errno()}`) })
+    }
+  }
+
+  /**
+   * Unlink a regular entry selected within the active managed mutation.
+   * @param parent - held directory containing the file.
+   * @param name - checked basename to unlink.
+   */
+  removeFile(parent: LinuxPath, name: string): void {
+    if (this.unlinkat(parent.fd, name, 0) !== 0) {
+      throw new FsError('The managed Linux filesystem could not remove the file.', 'FS_IO_ERROR',
+        { cause: new Error(`unlinkat failed with errno ${this.koffi.errno()}`) })
+    }
   }
 
   private open(directory: number, path: string, resolution: number): LinuxPath | undefined {

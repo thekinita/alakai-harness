@@ -45,7 +45,7 @@ Load the shared policy service, then this backend, then the tools; the read-befo
 - name: '@alakai-harness/alakai-tool-fs'
 ```
 
-The backend's config is unchanged from the local backend's (`cwd` resolution default and `diffBasisMaxBytes` overwrite bound); the [configuration catalog](../../../docs/config-catalog.md#alakai-harnessalakai-fs-sandbox) is the exhaustive source.
+The backend uses the local backend's `cwd` resolution default and `diffBasisMaxBytes` overwrite bound. Linux can also configure `linuxManagedRoot`. See the [configuration catalog](../../../docs/config-catalog.md#alakai-harnessalakai-fs-sandbox).
 
 ### How the fence behaves
 
@@ -59,7 +59,15 @@ Reads, listings, metadata, and read-only watches work exactly as with `fs-local`
 
 A Host can bind `SandboxedFileSystem` to the exact Session owner with a verified root identity and a revocation signal. The Linux reader requires `openat2` and procfs. It verifies the opened root descriptor before looking up entries. The kernel limits lookups to that descriptor and refuses symlinks and mount crossings. The reader accepts directories and regular files with one link. It revalidates the Session grant and target before returning data or metadata. Text reads and text iterators validate and buffer up to 32 MiB before returning content. Byte reads retain the caller's size or range bound.
 
-The Linux reader observes scoped files and directories by polling verified metadata every 250 ms. It sends an invalidation when the target changes, and ends the watch when its directory identity or Session grant is lost. When the Session policy permits writes, the reader can create an unused name directly under the verified root. It stages the bytes in an unnamed file and publishes the completed file exclusively. Creation requires `O_TMPFILE` support on the Session filesystem. Replacement, deletion, moves, and creation under nested directories require further enforcement. A production Linux Strict activation also requires process enforcement.
+The Linux reader observes scoped files and directories by polling verified metadata every 250 ms. It sends an invalidation when the target changes, and ends the watch when its directory identity or Session grant is lost. On an ordinary verified root, the reader can only create an unused direct child under a write-enabled Session policy. It stages the bytes in an unnamed file and publishes the completed file exclusively. Creation requires `O_TMPFILE` support on the Session filesystem.
+
+### Managed Linux storage
+
+`linuxManagedRoot` selects an existing private backing directory with mode `0700`. Run the Host as its dedicated non-root owner and give other applications separate operating-system accounts. Provision projects beneath this directory through the trusted storage owner. All Agent, process, and editor writes must go through the provider. Keep the backing tree out of ordinary shell and editor environments. Enabling the filesystem setting alone cannot activate Linux Strict.
+
+The provider holds an exclusive kernel lock on the backing directory and serializes mutations across all bound Sessions, including overlapping Workspace and Project grants. A bound Session must be strictly beneath the backing root and outside its private staging directory. Versioned replacement, patch, deletion, and both paths of a move are checked under the same lock. Each operation pins the parent directories and revalidates the grant, parent identities and target versions before publication. Revocation before publication leaves the selected files untouched. A move reports a committed destination and retained source if source removal fails.
+
+The unscoped filesystem denies ordinary writes and native desktop opening for managed paths. For owner saves and their revision guard, see [Workspace file service](../../api/workspace-files/README.md#save-text). A Linux Strict process provider must mediate writes through the same storage owner before admitting executable workloads.
 
 -----
 

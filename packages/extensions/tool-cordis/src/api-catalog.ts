@@ -1600,6 +1600,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the bound reader, if an authority has been installed.',
       },
       {
+        signature: 'managedSessionWriter(owner: object): Pick<SessionFileReader, \'resolve\' | \'stat\' | \'writeText\'> | undefined',
+        description: 'Select a provider-managed writer for an authenticated editor using the same Session authority as the Agent.',
+        parameters: [{ name: 'owner', description: 'exact live Session Agent identity.' }],
+        returns: 'The managed writer, or undefined when editor writes are unsupported.',
+      },
+      {
         signature: 'watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>',
         description: 'Observe one file or a directory\'s direct entries in this provider\'s execution world.',
         parameters: [{ name: 'target', description: 'resolved file or directory, including an absent path to observe for creation.' }, { name: 'changed', description: 'invalidation callback; errors can be reported during or after initialization.' }, { name: 'signal', description: 'cancels watcher initialization; the caller closes an initialized watcher.' }],
@@ -4838,6 +4844,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the file\'s absolute path, current version, and byte size.',
       },
       {
+        signature: '@Remote async save(workspaceFileScope: WorkspaceFileScope, request: WorkspaceFileSaveRequest, signal: AbortSignal): Promise<WorkspaceFileStat>',
+        description: 'Save text through the same managed writer used by the live Agent\'s file tools.',
+        parameters: [{ name: 'workspaceFileScope', description: 'authenticated lookup of the exact Session identity.' }, { name: 'request', description: 'text, target path, and observed destination version or absence.' }, { name: 'signal', description: 'cancellation until publication.' }],
+        returns: 'The committed file path and revision.',
+      },
+      {
         signature: '@Remote async list(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceDirectoryListing>',
         description: 'List the direct children of one directory inside the Session\'s workspace.',
         parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'path', description: 'workspace path, absolute or relative to the workspace root.' }, { name: 'signal', description: 'caller cancellation.' }],
@@ -6716,7 +6728,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'FileSystem',
-    declaration: 'export abstract class FileSystem extends Service {\n    constructor(ctx: Context);\n    bindSessionReader(owner: object, authority: SessionReadAuthority): void;\n    sessionReader(owner: object): SessionFileReader | undefined;\n    watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>;\n    get sandboxMode(): SandboxMode | undefined;\n    abstract resolve(path: string, opts?: {\n        cwd?: string;\n        signal?: AbortSignal;\n    }): Promise<FsTarget>;\n    abstract processPath(target: FsTarget): string;\n    processPathFromHostPath(hostPath: string): string | undefined;\n    abstract fileUrl(target: FsTarget): string;\n    abstract contains(parent: FsTarget, child: FsTarget): boolean;\n    abstract stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>;\n    abstract lstat(path: string, opts?: {\n        cwd?: string;\n    }, signal?: AbortSignal): Promise<FsPathInfo | undefined>;\n    abstract readText(target: FsTarget, signal?: AbortSignal): Promise<string>;\n    abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>>;\n    abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>;\n    abstract readByteRange(target: FsTarget, range: {\n        offset: number;\n        length: number;\n    }, signal?: AbortSignal): Promise<Uint8Array>;\n    abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>;\n    abstract  /* …truncated — full shape in source */',
+    declaration: 'export abstract class FileSystem extends Service {\n    constructor(ctx: Context);\n    bindSessionReader(owner: object, authority: SessionReadAuthority): void;\n    sessionReader(owner: object): SessionFileReader | undefined;\n    managedSessionWriter(owner: object): Pick<SessionFileReader, \'resolve\' | \'stat\' | \'writeText\'> | undefined;\n    watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>;\n    get sandboxMode(): SandboxMode | undefined;\n    abstract resolve(path: string, opts?: {\n        cwd?: string;\n        signal?: AbortSignal;\n    }): Promise<FsTarget>;\n    abstract processPath(target: FsTarget): string;\n    processPathFromHostPath(hostPath: string): string | undefined;\n    abstract fileUrl(target: FsTarget): string;\n    abstract contains(parent: FsTarget, child: FsTarget): boolean;\n    abstract stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>;\n    abstract lstat(path: string, opts?: {\n        cwd?: string;\n    }, signal?: AbortSignal): Promise<FsPathInfo | undefined>;\n    abstract readText(target: FsTarget, signal?: AbortSignal): Promise<string>;\n    abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>>;\n    abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>;\n    abstract readByteRange(target: FsTarget, range: {\n        offset: number;\n        length: number;\n    }, signal?: AbortSignal): Promise /* …truncated — full shape in source */',
   },
   {
     name: 'FileUploadReceiptId',
@@ -10593,6 +10605,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceFileRange',
     declaration: 'export interface WorkspaceFileRange {\n    readonly offset?: number;\n    readonly limit?: number;\n}',
+  },
+  {
+    name: 'WorkspaceFileSaveRequest',
+    declaration: 'export interface WorkspaceFileSaveRequest {\n    readonly path: string;\n    readonly content: string;\n    readonly expected: {\n        readonly kind: \'absent\';\n    } | {\n        readonly kind: \'present\';\n        readonly version: string;\n    };\n}',
   },
   {
     name: 'WorkspaceFileScope',

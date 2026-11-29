@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Use this package to preview files readable through a Session's filesystem from the web client. It reads UTF-8 text by page, reads bounded byte windows or complete files, resolves related files from a base file's directory, and reports file metadata. Follow changes to a file or a directory's direct entries. File reads and watches may target paths outside the workspace; directory listing and watches remain workspace-scoped. The service exposes no mutation operation.
+Use this package to preview files readable through a Session's filesystem from the web client. It reads UTF-8 text by page, reads bounded byte windows or complete files, resolves related files from a base file's directory, and reports file metadata. Follow changes to a file or a directory's direct entries. File reads and watches follow the selected filesystem's read authority. Authenticated owner editors can save text through a live managed Session.
 
 ## Table of Contents
 
@@ -34,6 +34,7 @@ Mount the package beside `alakai-fs`, `alakai-sandbox-policy`, the Session store
 | `readBytes(path, { range?, baseFile? })` | `WorkspaceFileBytes` = stat + `{ offset, data, eof }` | Complete file or bounded byte range as `Uint8Array`; optionally resolve from another file's directory |
 | `list(path)` | `WorkspaceDirectoryListing { path, entries, truncated }` | Direct children of one directory |
 | `changes(path)` | stream of `WorkspaceFileWatchFrame` | Subscription readiness, then invalidations of one file or a directory's direct entries |
+| `save({ path, content, expected })` | `WorkspaceFileStat` | Guarded UTF-8 save for the owner of a live managed Session |
 
 ### Addressing and paths
 
@@ -44,6 +45,12 @@ Strict Hosts list directories only through a live verified Session reader. If th
 ### Pages
 
 `read` returns one line window, never the whole file. `range.offset` is the 1-based first line and defaults to 1; `range.limit` is the largest number of lines on the page and defaults to `maxLines`, which it may not exceed — a larger limit, or an offset or limit that is not a positive integer, is a `gateway/bad-request`. Lines end at `\n`, and a final `\n` terminates the last line rather than starting an empty one, so a two-line file has two lines. The page's `text` joins its lines with `\n` and carries no terminator after the last; `eof` is true when the page includes the file's last line, and an offset past the end returns an empty page with `eof` true. Every page also carries the file's `version` from the stat that preceded it, so a consumer can tell a fresh page from a stale one, and `bytes`, the complete file's size when the backend reports it. The service reads the file only up to the first character past the page, so a very large file costs one page of memory per request.
+
+### Save text
+
+Call `remote.workspaceFiles.save(sessionId, { path, content, expected }, signal)` from an authenticated owner editor. A save to a new path uses `{ kind: 'absent' }`. For an existing file pass `{ kind: 'present', version }` with the opaque version returned by the file read. On `workspace-file/save-conflict`, reopen the file before retrying.
+
+The Host requires the exact live Session's managed writer and permission policy. An Agent-initiated request or unavailable writer returns `workspace-file/save-unavailable`. Text is bounded by `maxFileBytes` and the provider's write limit. The provider serializes editor saves with the Agent's file tool writes. See [managed Linux storage](../../fs/fs-sandbox/README.md#managed-linux-storage).
 
 ### Binary reads
 

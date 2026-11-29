@@ -8,7 +8,7 @@
  * relative paths, with the sandbox policy root as its no-cwd fallback, not a
  * read-containment restriction. Directory listings and change observations
  * remain workspace-scoped. File-kind checks and configured read caps apply to
- * every preview; this service exposes no mutations.
+ * every preview. Authenticated editors can also save text through a live managed Session.
  *
  * A page is cut from `streamText`, which decodes and rejects non-UTF-8 as it
  * goes, so the file is read only up to the first character past the page and
@@ -23,8 +23,8 @@ import { posix, win32 } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@alakai-harness/alakai-agent'
-import type {} from '@alakai-harness/alakai-fs'
-import type { FsDirEntry, FsInfo, FsPathInfo, FsTarget, SessionFileReader } from '@alakai-harness/alakai-fs'
+import { FsError } from '@alakai-harness/alakai-fs'
+import type { FsDirEntry, FsInfo, FsPathInfo, FsTarget, FsWriteIntent, SessionFileReader } from '@alakai-harness/alakai-fs'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import type {} from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-session-persistence'
@@ -38,6 +38,7 @@ import type {
   WorkspaceDirectoryListing,
   WorkspaceFileBytes,
   WorkspaceFileRange,
+  WorkspaceFileSaveRequest,
   WorkspaceFileStat,
   WorkspaceFileText,
   WorkspaceFileWatchFrame,
@@ -327,6 +328,55 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /**
+   * Save text through the same managed writer used by the live Agent's file tools.
+   * @param workspaceFileScope - authenticated lookup of the exact Session identity.
+   * @param request - text, target path, and observed destination version or absence.
+   * @param signal - cancellation until publication.
+   * @returns The committed file path and revision.
+   */
+  @Remote
+  async save(workspaceFileScope: WorkspaceFileScope, request: WorkspaceFileSaveRequest, signal: AbortSignal): Promise<WorkspaceFileStat> {
+    const call = this.ctx.invocation
+    const agents = this.ctx.get('agents')
+    const unavailable = (): RemoteError<'workspace-file/save-unavailable'> =>
+      new RemoteError('workspace-file/save-unavailable', 'Saving requires an authenticated editor and a live managed Session.', {})
+    const conflict = (cause?: unknown): RemoteError<'workspace-file/save-conflict'> =>
+      new RemoteError('workspace-file/save-conflict', 'The file changed. Reopen it before saving again.', {}, { cause })
+    if (call?.request.namespace !== 'workspaceFiles' || call.request.method !== 'save' || call.peer.principal.kind !== 'owner'
+      || agents?.currentInitiator() !== undefined) throw unavailable()
+    const agent = agents?.get(workspaceFileScope.sessionId)
+    if (agent === undefined) throw unavailable()
+    const writer = this.ctx.fs.managedSessionWriter(agent)
+    if (writer === undefined) throw unavailable()
+    if (request.path.length === 0 || !request.content.isWellFormed() || request.content.includes(NUL)) {
+      throw new RemoteError('gateway/bad-request', 'A path and well-formed text are required.', {})
+    }
+    const bytes = Buffer.byteLength(request.content, 'utf8')
+    if (bytes > this.config.maxFileBytes) {
+      throw new RemoteError('workspace-file/too-large', 'The text exceeds the workspace file size limit.',
+        { path: request.path, limit: this.config.maxFileBytes })
+    }
+    const policy = this.ctx.sandboxPolicy.resolve({ session: agent.session })
+    try {
+      const target = await writer.resolve(request.path, { signal })
+      let expected: FsWriteIntent = { kind: 'createIfAbsent' }
+      if (request.expected.kind === 'present') {
+        const current = await writer.stat(target, signal)
+        if (current === undefined || current.version !== request.expected.version) throw conflict()
+        expected = { kind: 'replaceIfVersion', version: current.version }
+      }
+      const result = await writer.writeText(target, request.content, expected, signal, policy)
+      return { absolutePath: target.displayPath, version: result.version, bytes }
+    } catch (error: unknown) {
+      if (error instanceof FsError && (error.code === 'FS_NOT_OBSERVED' || error.code === 'FS_STALE_VERSION')) {
+        throw conflict(error)
+      }
+      if (error instanceof FsError && error.code === 'FS_SANDBOX_DENIED') throw unavailable()
+      throw error
+    }
+  }
+
+  /**
    * List the direct children of one directory inside the Session's workspace.
    * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
    * @param path - workspace path, absolute or relative to the workspace root.
@@ -393,7 +443,9 @@ export class WorkspaceFiles extends TypertRemoteService {
     return this.feed.follow(workspaceFileScope.workspaceRoot, path, signal, this.filesystem(workspaceFileScope))
   }
 
-  private async relativePath(fs: SessionFileReader, scope: WorkspaceFileScope, baseFile: string, path: string, signal: AbortSignal): Promise<string> {
+  private async relativePath(
+    fs: SessionFileReader, scope: WorkspaceFileScope, baseFile: string, path: string, signal: AbortSignal,
+  ): Promise<string> {
     const relative = path.replace(/\\/g, '/')
     if (relative.length === 0 || relative.startsWith('/') || /^[a-z][a-z\d+.-]*:/iu.test(relative) || relative.includes(NUL)) {
       throw new RemoteError('gateway/bad-request', 'path must be relative when baseFile is provided', {})
@@ -452,7 +504,9 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /** Resolve an inspected path and refuse it unless the workspace contains it. */
-  private async confine(fs: SessionFileReader, root: FsTarget, workspaceRoot: string, path: string, signal: AbortSignal): Promise<FsTarget> {
+  private async confine(
+    fs: SessionFileReader, root: FsTarget, workspaceRoot: string, path: string, signal: AbortSignal,
+  ): Promise<FsTarget> {
     const target = await fs.resolve(path, { cwd: workspaceRoot, signal })
     if (!fs.contains(root, target)) {
       throw new RemoteError('workspace-file/outside-workspace', `"${path}" is outside the workspace`, { path })
@@ -495,7 +549,9 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /** Stream the file as text and cut the page, classifying the backend's non-text refusal. */
-  private async cutPage(fs: SessionFileReader, target: FsTarget, offset: number, limit: number, signal: AbortSignal, path: string): Promise<Page> {
+  private async cutPage(
+    fs: SessionFileReader, target: FsTarget, offset: number, limit: number, signal: AbortSignal, path: string,
+  ): Promise<Page> {
     try {
       return await cutPage(await fs.streamText(target, signal), offset, limit, this.config.maxBytes, path)
     } catch (error: unknown) {

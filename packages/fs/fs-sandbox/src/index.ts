@@ -27,6 +27,7 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
 import { LocalFileSystem } from '@alakai-harness/alakai-fs-local'
 import type { Config as LocalConfig } from '@alakai-harness/alakai-fs-local'
 import { FsError } from '@alakai-harness/alakai-fs'
@@ -36,16 +37,17 @@ import { writableRoots } from '@alakai-harness/alakai-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@alakai-harness/alakai-sandbox'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import { isPathUnder } from './containment.ts'
+import { LinuxManagedWorkspace } from './linux-managed-workspace.ts'
 import { LinuxSessionReader } from './linux-session-reader.ts'
 import { WindowsSessionReader } from './windows-session-reader.ts'
 
 /**
- * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
- * and `diffBasisMaxBytes` overwrite-presentation bound). The sandbox default
- * (mode + `workspace-write` fallback root) is NOT here — `ctx.sandboxPolicy`
- * resolves each calling session for every enforcing capability.
+ * Filesystem settings. The sandbox policy service owns per-Session permission modes.
  */
-export type Config = LocalConfig
+export interface Config extends LocalConfig {
+  /** Private Linux backing directory owned exclusively by this provider's dedicated account. */
+  linuxManagedRoot?: string | null
+}
 
 /**
  * Sandbox-enforcing filesystem backend. Registers as `ctx.fs` (loading it
@@ -57,11 +59,21 @@ export type Config = LocalConfig
  */
 export class SandboxedFileSystem extends LocalFileSystem {
   static inject = ['sandboxPolicy']
+  static override Config: z<Config> = z.intersect([
+    LocalFileSystem.Config,
+    z.object({ linuxManagedRoot: z.union([z.string(), z.const(null)]).default(null) }),
+  ])
 
   private readonly defaultMode: SandboxMode
+  private readonly managed: LinuxManagedWorkspace | undefined
   constructor(ctx: Context, config: Config) {
     super(ctx, config)
     this.defaultMode = ctx.sandboxPolicy.defaultMode
+    if (config.linuxManagedRoot != null) {
+      const managed = new LinuxManagedWorkspace(config.linuxManagedRoot)
+      this.managed = managed
+      ctx.effect(() => () => managed.close(), 'fs-sandbox.linuxManagedRoot')
+    }
   }
 
   /** The deployment default mode — the capability fact the tool layer reads to advertise escalation. */
@@ -69,8 +81,18 @@ export class SandboxedFileSystem extends LocalFileSystem {
     return this.defaultMode
   }
 
+  override managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined {
+    return this.managed === undefined ? undefined : this.sessionReader(owner)
+  }
+
+  override processPathFromHostPath(hostPath: string): string | undefined {
+    return this.managed?.contains(hostPath) === true ? undefined : super.processPathFromHostPath(hostPath)
+  }
+
   protected override createSessionReader(authority: SessionReadAuthority): SessionFileReader {
-    if (process.platform === 'linux') return new LinuxSessionReader(authority, this.defaultMode)
+    if (process.platform === 'linux') {
+      return new LinuxSessionReader(authority, this.defaultMode, this.managed, this.config.diffBasisMaxBytes)
+    }
     return new WindowsSessionReader(this, authority, this.defaultMode, this.config.diffBasisMaxBytes)
   }
 
@@ -164,7 +186,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
   private async checkedTarget(target: FsTarget, sandboxPolicy?: SandboxExecutionPolicy): Promise<FsTarget> {
     const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     const { mode } = policy
-    if (mode === 'danger-full-access') return target
+    if (mode === 'danger-full-access' && this.managed === undefined) return target
     if (mode === 'read-only') {
       throw new FsError(`cannot write "${target.displayPath}": file access denied under read-only mode`, 'FS_SANDBOX_DENIED')
     }
@@ -172,6 +194,10 @@ export class SandboxedFileSystem extends LocalFileSystem {
     // symlink ancestor swapped since the tool resolved this target), and the
     // mutation delegates with THIS fresh target — never the stale one.
     const fresh = await this.resolve(target.displayPath)
+    if (this.managed?.contains(fresh.targetKey) === true || this.managed?.contains(target.targetKey) === true) {
+      throw new FsError('Managed Linux Workspace writes require a verified Session reader.', 'FS_SANDBOX_DENIED')
+    }
+    if (mode === 'danger-full-access') return fresh
     let contained = false
     for (const root of writableRoots(policy)) {
       if (await isPathUnder(fresh.targetKey, root)) {

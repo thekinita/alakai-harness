@@ -1,4 +1,4 @@
-import { link, mkdir, mkdtemp, open, readFile, rename, rm, stat, symlink, truncate, unlink, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, symlink, truncate, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -8,6 +8,7 @@ import SandboxPolicyService from '@alakai-harness/alakai-sandbox-policy'
 import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { SandboxedFileSystem } from '../src/index.ts'
+import { LinuxManagedWorkspace } from '../src/linux-managed-workspace.ts'
 import { LinuxPath, LinuxPathAccess } from '../src/linux-path-access.ts'
 
 vi.mock('node:fs/promises', async (original) => {
@@ -17,7 +18,7 @@ vi.mock('node:fs/promises', async (original) => {
 
 const linux = it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch))
 
-async function fixture() {
+async function fixture(managed = false) {
   const scratch = await mkdtemp(join(tmpdir(), 'alakai-linux-session-reader-'))
   onTestFinished(() => rm(scratch, { recursive: true, force: true }))
   const root = join(scratch, 'project-a')
@@ -33,20 +34,122 @@ async function fixture() {
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: scratch })
-  await ctx.plugin(SandboxedFileSystem, { cwd: scratch })
-  const owner = {}
-  const lifetime = new AbortController()
-  const verify = vi.fn(async (signal: AbortSignal) => signal.throwIfAborted())
-  ctx.fs.bindSessionReader(owner, {
-    root,
-    rootIdentity: { device: String(info.dev), inode: String(BigInt.asUintN(64, info.ino)), birthtimeNs: String(info.birthtimeNs) },
-    signal: lifetime.signal,
-    verify,
-  })
-  const reader = ctx.fs.sessionReader(owner)
-  if (reader === undefined) throw new Error('Expected an isolated Session reader')
-  return { ctx, root, other, inside, exterior, lifetime, reader, verify }
+  await ctx.plugin(SandboxedFileSystem, { cwd: scratch, ...managed ? { linuxManagedRoot: scratch } : {} })
+  function bindReader() {
+    const owner = {}
+    const lifetime = new AbortController()
+    const verify = vi.fn(async (signal: AbortSignal) => signal.throwIfAborted())
+    ctx.fs.bindSessionReader(owner, {
+      root,
+      rootIdentity: { device: String(info.dev), inode: String(BigInt.asUintN(64, info.ino)), birthtimeNs: String(info.birthtimeNs) },
+      signal: lifetime.signal,
+      verify,
+    })
+    const reader = ctx.fs.sessionReader(owner)
+    if (reader === undefined) throw new Error('Expected an isolated Session reader')
+    return { lifetime, reader, verify }
+  }
+  return { ctx, scratch, root, other, inside, exterior, bindReader, ...bindReader() }
 }
+
+const managedLinux = it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch) && process.geteuid?.() !== 0)
+
+managedLinux('serializes scoped writers, checks both move guards, and refuses raw writes to managed storage', async () => {
+  const { ctx, scratch, root, inside, exterior, reader, bindReader } = await fixture(true)
+  const editor = bindReader().reader
+  const source = await reader.resolve('sample.txt')
+  const editorTarget = await editor.resolve('sample.txt')
+  const initial = await reader.stat(source)
+  if (initial === undefined) throw new Error('Expected an initial file revision')
+  const updates = await Promise.allSettled([
+    editor.editText(editorTarget, { oldString: 'пример', newString: 'editor', replaceAll: false }, { version: initial.version }),
+    reader.editText(source, { oldString: 'пример', newString: 'agent', replaceAll: false }, { version: initial.version }),
+  ])
+  expect(updates[0]).toMatchObject({ status: 'fulfilled', value: { before: 'пример\n', after: 'editor\n' } })
+  expect(updates[1]).toMatchObject({ status: 'rejected', reason: { code: 'FS_STALE_VERSION' } })
+  expect(() => new LinuxManagedWorkspace(scratch)).toThrow(expect.objectContaining({ code: 'FS_SANDBOX_DENIED' }))
+  await expect(ctx.fs.writeText(await ctx.fs.resolve(inside), 'raw write')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  expect(ctx.fs.processPathFromHostPath(inside)).toBeUndefined()
+  await expect(reader.deleteFile(source, undefined, undefined, { mode: 'read-only', workspaceRoot: root }))
+    .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await expect(readFile(inside, 'utf8')).resolves.toBe('editor\n')
+
+  const protectedVersion = await reader.stat(source)
+  if (protectedVersion === undefined) throw new Error('Expected an updated source revision')
+  await mkdir(join(root, 'nested'))
+  const destination = await reader.resolve('nested/target.txt')
+  const created = await reader.writeText(destination, 'destination\r\n', { kind: 'createIfAbsent' })
+  await expect(reader.moveFile(source, destination, {
+    expectedSource: { version: initial.version },
+    expectedDestination: { kind: 'replaceIfVersion', version: created.version },
+  })).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(reader.moveFile(source, destination, {
+    expectedSource: { version: protectedVersion.version },
+    expectedDestination: { kind: 'replaceIfVersion', version: initial.version },
+  })).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(reader.readText(source)).resolves.toBe('editor\n')
+  await expect(reader.readText(destination)).resolves.toBe('destination\r\n')
+
+  await symlink(exterior, join(root, 'alias.txt'))
+  await link(exterior, join(root, 'hard.txt'))
+  for (const name of ['alias.txt', 'hard.txt']) {
+    const alias = await reader.resolve(name)
+    await expect(reader.moveFile(source, alias, {})).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    await expect(reader.moveFile(alias, destination, {})).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  }
+  await expect(readFile(exterior, 'utf8')).resolves.toBe('sibling-secret')
+  await expect(reader.moveFile(source, destination, {
+    expectedSource: { version: protectedVersion.version },
+    expectedDestination: { kind: 'replaceIfVersion', version: created.version },
+  })).resolves.toMatchObject({ sourceDeleted: true, sourceBefore: 'editor\n',
+    destination: { operation: 'update', before: 'destination\n', after: 'editor\n' } })
+  await expect(reader.stat(source)).resolves.toBeUndefined()
+  const moved = await reader.stat(destination)
+  if (moved === undefined) throw new Error('Expected the committed destination revision')
+  await expect(reader.deleteFile(destination, { version: created.version })).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(reader.deleteFile(destination, { version: moved.version })).resolves.toEqual({ before: 'editor\n' })
+  await expect(reader.stat(destination)).resolves.toBeUndefined()
+})
+
+managedLinux('refuses untrusted metadata and discards an unpublished write when the Session is revoked', async () => {
+  const { root, scratch, inside, reader, verify, lifetime } = await fixture(true)
+  const target = await reader.resolve('sample.txt')
+  const before = await reader.stat(target)
+  if (before === undefined) throw new Error('Expected the initial file revision')
+  await chmod(root, 0o777)
+  await expect(reader.deleteFile(target)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await chmod(root, 0o755)
+
+  const denied = new Error('membership withdrawn')
+  verify.mockImplementationOnce(async () => {}).mockImplementationOnce(async () => {
+    lifetime.abort(denied)
+  })
+  await expect(reader.writeText(target, 'should stay unpublished', { kind: 'replaceIfVersion', version: before.version }))
+    .rejects.toBe(denied)
+  await expect(readFile(inside, 'utf8')).resolves.toBe('пример\n')
+  await expect(readdir(join(scratch, '.alakai-mutation-staging'))).resolves.toEqual([])
+})
+
+managedLinux('leaves the moved directory and its replacement untouched when the parent changes before publication', async () => {
+  const { root, scratch, reader, verify } = await fixture(true)
+  const nested = join(root, 'nested')
+  const displaced = join(root, 'displaced')
+  await mkdir(nested)
+  await writeFile(join(nested, 'target.txt'), 'original')
+  const target = await reader.resolve('nested/target.txt')
+  const before = await reader.stat(target)
+  if (before === undefined) throw new Error('Expected the original file revision')
+  verify.mockImplementationOnce(async () => {}).mockImplementationOnce(async () => {
+    await rename(nested, displaced)
+    await mkdir(nested)
+    await writeFile(join(nested, 'target.txt'), 'replacement')
+  })
+  await expect(reader.writeText(target, 'should stay unpublished', { kind: 'replaceIfVersion', version: before.version }))
+    .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  await expect(readFile(join(displaced, 'target.txt'), 'utf8')).resolves.toBe('original')
+  await expect(readFile(join(nested, 'target.txt'), 'utf8')).resolves.toBe('replacement')
+  await expect(readdir(join(scratch, '.alakai-mutation-staging'))).resolves.toEqual([])
+})
 
 linux('reads and lists verified entries and excludes the sibling, links, and forged targets', async () => {
   const { ctx, root, inside, exterior, reader, verify } = await fixture()

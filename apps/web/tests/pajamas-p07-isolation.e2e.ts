@@ -389,6 +389,93 @@ it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch)
   }, 120_000,
 )
 
+it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch) && process.geteuid?.() !== 0)(
+  'edits, moves and removes managed Linux files through tools loaded by the built Web Host', async () => {
+    const backing = await mkdtemp(join(tmpdir(), 'alakai-managed-web-'))
+    const setup = await mkdtemp(join(tmpdir(), 'alakai-managed-setup-'))
+    onTestFinished(async () => {
+      await Promise.all([rm(backing, { recursive: true, force: true }), rm(setup, { recursive: true, force: true })])
+    })
+    const extraOverlayPath = join(setup, 'managed.yml')
+    await writeFile(extraOverlayPath, JSON.stringify([{ id: 'fs-sandbox', config: { linuxManagedRoot: backing } }]))
+    const workspacePath = join(backing, 'workspace')
+    const projectPath = join(workspacePath, 'project')
+    const neighbor = join(workspacePath, 'neighbor')
+    await mkdir(join(projectPath, 'nested'), { recursive: true })
+    await mkdir(neighbor)
+    await writeFile(join(projectPath, 'original.txt'), 'START\r\n')
+    await writeFile(join(neighbor, 'untouched.txt'), 'outside\n')
+
+    const app = await launchWebScaffold({ extraOverlayPath, enableApplyPatch: true })
+    onTestFinished(() => app.close())
+    const { ctx } = app
+    const workspace = await ctx.workspaceRegistry.create(workspacePath)
+    const { project } = await ctx.workspaceRegistry.addProject(workspace.id, projectPath)
+    const { sessionId } = await ctx.sessionController.create({
+      placement: { kind: 'project', workspaceId: workspace.id, projectId: project.id },
+    })
+    const agent = ctx.agents.get(sessionId)
+    if (agent === undefined) throw new Error('The placed Agent did not publish')
+    const lifetime = new AbortController()
+    onTestFinished(() => { lifetime.abort() })
+    const authority = await ctx.agents.prepareSessionWorkspaceAuthority(sessionId, lifetime.signal)
+    ctx.fs.bindSessionReader(agent, authority)
+    const call = async (name: string, args: Record<string, string>) => {
+      const batch = await ctx.tools.execute({
+        agent, signal: lifetime.signal,
+        calls: [{ type: 'tool-call', id: ToolCallId(randomUUID()), name, arguments: JSON.stringify(args) }],
+      })
+      return batch.results[0]?.result
+    }
+    const patch = (body: string) => call('apply_patch', { input: `*** Begin Patch\n${body}\n*** End Patch` })
+    const source = join(projectPath, 'original.txt')
+    const destination = join(projectPath, 'nested', 'renamed.txt')
+
+    const signal = lifetime.signal
+    const scope = { sessionId, workspaceRoot: projectPath }
+    const { version } = await ctx.workspaceFiles.stat(scope, 'original.txt', signal)
+    const request = { path: 'original.txt', content: 'EDITOR\r\n', expected: { kind: 'present' as const, version } }
+    await expect(ctx.workspaceFiles.save(scope, request, signal)).rejects.toMatchObject({ code: 'workspace-file/save-unavailable' })
+    const browser = await chromium.launch()
+    onTestFinished(() => browser.close())
+    const page = await newEnglishPage(browser)
+    await page.goto(app.authenticatedUrl)
+    const editorRequest = (credentials: RequestCredentials) => page.evaluate(async ({ args, rpcId, credentials }) => {
+      const response = await fetch('/api/workspaceFiles/save', {
+        method: 'POST', credentials, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'client-request', rpcId, method: 'workspaceFiles/save', payload: { args } }),
+      })
+      return { status: response.status, payload: response.ok ? await response.json() : undefined }
+    }, { args: { workspaceFileScopeId: sessionId, request }, rpcId: randomUUID(), credentials })
+    expect(await editorRequest('omit')).toMatchObject({ status: 401 })
+    expect(await editorRequest('same-origin')).toMatchObject({ payload: { result: { ok: true, value: { absolutePath: source } } } })
+    expect(await editorRequest('same-origin')).toMatchObject({
+      payload: { result: { ok: false, error: { code: 'workspace-file/save-conflict' } } },
+    })
+    await expect(readFile(source, 'utf8')).resolves.toBe('EDITOR\r\n')
+    expect(await call('read', { file_path: 'original.txt' })).toMatchObject({ isError: false })
+    expect(await call('edit', { file_path: 'original.txt', old_string: 'EDITOR', new_string: 'EDITED' })).toMatchObject({ isError: false })
+    await expect(readFile(source, 'utf8')).resolves.toBe('EDITED\r\n')
+    const moved = await patch('*** Update File: original.txt\n*** Move to: nested/renamed.txt\n@@\n-EDITED\n+MOVED')
+    expect(moved?.error).toBeUndefined()
+    expect(moved).toMatchObject({
+      isError: false, value: { phase: 'commit', cancelled: false, operations: [{ kind: 'move', status: 'completed' }] },
+    })
+    await expect(readFile(source, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(destination, 'utf8')).resolves.toBe('MOVED\r\n')
+    expect(await patch('*** Update File: nested/renamed.txt\n*** Move to: ../neighbor/untouched.txt\n@@\n-MOVED\n+changed'))
+      .toMatchObject({ isError: true })
+    await expect(readFile(join(neighbor, 'untouched.txt'), 'utf8')).resolves.toBe('outside\n')
+    await expect(readFile(destination, 'utf8')).resolves.toBe('MOVED\r\n')
+    expect(await patch('*** Delete File: nested/renamed.txt')).toMatchObject({
+      isError: false, value: { phase: 'commit', cancelled: false, operations: [{ kind: 'delete', status: 'completed' }] },
+    })
+    await expect(readFile(destination, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+    await workspace.detachSession(sessionId)
+    expect(authority.signal.reason).toMatchObject({ reason: 'not-attached' })
+  }, 120_000,
+)
+
 const mxcNode = process.env.ALAKAI_MXC_TEST_NODE
 const mxcReadPaths = process.env.ALAKAI_MXC_TEST_READ_PATHS
 const mxcVolumes = process.env.ALAKAI_MXC_TEST_DENIED_VOLUMES

@@ -464,6 +464,15 @@ Host Remote file reads and workspace directory observations over the composed fi
 @Remote async stat(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceFileStat>
 
 /**
+ * Save text through the same managed writer used by the live Agent's file tools.
+ * @param workspaceFileScope - authenticated lookup of the exact Session identity.
+ * @param request - text, target path, and observed destination version or absence.
+ * @param signal - cancellation until publication.
+ * @returns The committed file path and revision.
+ */
+@Remote async save(workspaceFileScope: WorkspaceFileScope, request: WorkspaceFileSaveRequest, signal: AbortSignal): Promise<WorkspaceFileStat>
+
+/**
  * List the direct children of one directory inside the Session's workspace.
  * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
  * @param path - workspace path, absolute or relative to the workspace root.

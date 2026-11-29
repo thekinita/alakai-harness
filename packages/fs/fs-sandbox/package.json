@@ -46,6 +46,7 @@
   "dependencies": {
     "@alakai-harness/alakai-lazy-require": "workspace:*",
     "@alakai-harness/alakai-win32-process": "workspace:*",
+    "@deepseek-ai/schemastery": "workspace:~",
     "koffi": "3.3.8"
   }
 }

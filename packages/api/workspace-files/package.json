@@ -59,6 +59,7 @@
     "zod": "4.4.3"
   },
   "peerDependencies": {
+    "@alakai-harness/alakai-fs": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
