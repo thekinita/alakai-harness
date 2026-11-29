@@ -33,10 +33,10 @@ async function paint(target: Locator) {
   })
 }
 
-async function expectSilent(target: Locator): Promise<void> {
+async function expectSilent(target: Locator, modality: 'pointer' | 'keyboard' = 'pointer'): Promise<void> {
   const state = await paint(target)
   expect(state.active).toBe(true)
-  expect(state.modality).toBe('pointer')
+  expect(state.modality).toBe(modality)
   expect(state.focusColor).toMatch(/^rgb/)
   expect(state.outlineStyle === 'none' || state.outline === 'rgba(0, 0, 0, 0)').toBe(true)
   expect(state.shadow).not.toContain(state.focusColor)
@@ -54,6 +54,15 @@ async function expectFocusRing(target: Locator, kind: 'outline' | 'shadow'): Pro
         : state.outline === state.focusColor && state.outlineStyle === 'solid' && Number.parseFloat(state.outlineWidth) > 0,
     }
   }).toEqual({ active: true, visible: true, modality: 'keyboard', painted: true })
+}
+
+async function expectMenuFocus(row: Locator): Promise<void> {
+  await expect.poll(async () => (await paint(row)).active).toBe(true)
+  const state = await paint(row)
+  expect(state.focusVisible).toBe(true)
+  expect(state.modality).toBe('keyboard')
+  expect(state.background).toBe(state.menuHover)
+  expect(state.background).not.toBe('rgba(0, 0, 0, 0)')
 }
 
 /**
@@ -106,47 +115,48 @@ it.each(['light', 'dark'] as const)('assembled app (%s): pointer keys stay silen
   const trigger = page.getByRole('button', { name: /^Access mode, current:/ })
   expect((await paint(trigger)).focusColor).toBe(theme === 'dark' ? 'rgb(122, 170, 255)' : 'rgb(65, 118, 230)')
 
+  const menu = page.getByRole('menu')
+  const rows = menu.getByRole('menuitem')
   await trigger.click()
-  await page.getByRole('menu').waitFor()
-  await expectSilent(trigger)
+  await menu.waitFor()
+  const first = rows.first()
+  await expect.poll(async () => (await paint(first)).active).toBe(true)
+  await expectSilent(first)
   await page.keyboard.press('Shift')
-  await expectSilent(trigger)
+  await expectSilent(first)
   await page.keyboard.press('Escape')
-  await page.getByRole('menu').waitFor({ state: 'hidden' })
-  await expectSilent(trigger)
+  await menu.waitFor({ state: 'hidden' })
+  await expectSilent(trigger, 'keyboard')
 
   for (const key of ['Home', 'End']) {
     await trigger.click()
     await page.keyboard.press('Escape')
-    await expectSilent(trigger)
+    await menu.waitFor({ state: 'hidden' })
+    await expectSilent(trigger, 'keyboard')
     await page.keyboard.press(key)
-    await expectFocusRing(trigger, 'shadow')
+    await expectFocusRing(trigger, 'outline')
   }
 
   await trigger.click()
   await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden' })
   await page.keyboard.press('Shift+Tab')
   expect(await trigger.evaluate(element => element === document.activeElement)).toBe(false)
   await page.keyboard.press('Tab')
-  await expectFocusRing(trigger, 'shadow')
+  await expectFocusRing(trigger, 'outline')
   for (const key of ['Enter', 'Space']) {
     await page.keyboard.press(key)
-    await page.getByRole('menu').waitFor()
-    await expectFocusRing(trigger, 'shadow')
-    const menu = page.getByRole('menu')
+    await menu.waitFor()
+    await expectMenuFocus(first)
     for (const [navigation, index] of [['End', -1], ['Home', 0]] as const) {
       await page.keyboard.press(navigation)
-      const row = menu.getByRole('menuitem').nth(index)
-      const state = await paint(row)
-      expect(state.active).toBe(true)
-      expect(state.focusVisible).toBe(true)
-      expect(state.modality).toBe('keyboard')
-      // Menu rows intentionally use the hover fill instead of a second outline.
-      expect(state.background).toBe(state.menuHover)
-      expect(state.background).not.toBe('rgba(0, 0, 0, 0)')
+      await expectMenuFocus(rows.nth(index))
     }
     await page.keyboard.press('Escape')
-    await expectFocusRing(trigger, 'shadow')
+    await menu.waitFor({ state: 'hidden' })
+    await expectSilent(trigger, 'keyboard')
+    await page.keyboard.press('Home')
+    await expectFocusRing(trigger, 'outline')
   }
   expect(consoleWatch.warnings).toEqual([])
   expect(consoleWatch.pageErrors).toEqual([])
@@ -174,6 +184,8 @@ it.each(['light', 'dark'] as const)('assembled app (%s): the sidebar toggle keep
     })
   }
 
+  const expandedWidth = await toggle.evaluate(element => element.getBoundingClientRect().width)
+  expect(expandedWidth).toBeGreaterThan(36)
   await toggle.click()
   await rail.waitFor()
   // The rail only replaces the frozen wide layout once the collapse settles.
@@ -185,7 +197,7 @@ it.each(['light', 'dark'] as const)('assembled app (%s): the sidebar toggle keep
 
   await rail.click()
   await toggle.waitFor()
-  await settle(toggle, 28)
+  await settle(toggle, expandedWidth)
   await expectSilent(toggle)
   await page.keyboard.press('Home')
   await expectFocusRing(toggle, 'outline')
@@ -393,14 +405,12 @@ describe('source-compiled supplementary focus paint', () => {
     await expectSilent(trigger)
     await page.keyboard.press(key)
     const first = page.getByRole('menuitem', { name: 'First item' })
-    await expect.poll(async () => (await paint(first)).active).toBe(true)
-    const state = await paint(first)
-    expect(state.modality).toBe('keyboard')
-    expect(state.focusVisible).toBe(true)
-    expect(state.background).toBe(state.menuHover)
-    expect(state.background).not.toBe('rgba(0, 0, 0, 0)')
+    await expectMenuFocus(first)
     await page.keyboard.press('Escape')
-    await expectFocusRing(trigger, 'shadow')
+    await page.getByRole('menu').waitFor({ state: 'hidden' })
+    await expectSilent(trigger, 'keyboard')
+    await page.keyboard.press('Home')
+    await expectFocusRing(trigger, 'outline')
   })
 
   it('negative control: blanket shadow suppression destroys input and card paint and misses descendants', async () => {
