@@ -26,7 +26,7 @@ import type { RemoteResult } from '@alakai-harness/alakai-typert-protocol'
 import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria,
   compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, recordFixture, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
   connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
@@ -96,12 +96,18 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-round-trip'))
     if (MODE !== 'record') {
       // Drift guard: the committed fixture must carry exactly the drive prompt.
-      expect(fixtureUserPrompts(await readFile(FIXTURE, 'utf8'))).toEqual([PROMPT])
+      expect(fixtureUserPrompts(await readFile(await selectedSessionFixture(FIXTURE), 'utf8'))).toEqual([PROMPT])
     }
     const beforeReload = await page.evaluate(() => localStorage.getItem('alakai.sessions.current'))
     expect(beforeReload).not.toBeNull()
+    const storedSessions = (await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()
     await page.reload({ waitUntil: 'load' })
-    await page.locator('[data-composer-input]').first().waitFor({ timeout: 15_000 })
+    await page.locator('h1[lang="haw"]').waitFor({ timeout: 15_000 })
+    const startDraft = page.getByRole('button', { name: 'Start a draft', exact: true })
+    await startDraft.waitFor({ timeout: 15_000 })
+    expect((await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()).toEqual(storedSessions)
+    await startDraft.click()
+    await page.locator('[data-composer-input][contenteditable="true"]').waitFor({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Standard mode', exact: true }).waitFor({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Select model, current DeepSeek-V4-Flash' }).waitFor({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => localStorage.getItem('alakai.sessions.current'))).toBe(beforeReload)
