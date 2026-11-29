@@ -8,7 +8,7 @@ Provider source: [`packages/fs/fs/src/types.ts`](../../packages/fs/fs/src/types.
 
 ## Target identity and metadata (provider contract)
 
-A `SessionReadAuthority` supplies the Session root, a verification function and a revocation signal. `SessionFileReader` owns targets for that authority and exposes metadata, reads, directory enumeration, observation and guarded creation. The Windows implementation holds plain-entry leases during file access. The read-only Linux implementation also requires the recorded root identity and uses `openat2` to resolve paths under the verified directory descriptor.
+A `SessionReadAuthority` supplies the Session root, a verification function and a revocation signal. `SessionFileReader` owns targets for that authority and exposes metadata, reads, directory enumeration, observation and guarded creation. The Windows implementation holds plain-entry leases during file access. The Linux implementation requires the recorded root identity and uses `openat2` to resolve paths under the verified directory descriptor. It also supports verified observation and exclusive creation of new files directly under that root.
 
 Every operation resolves a user-supplied path to an opaque backend target first. Consumers may display `displayPath`, but must not parse `targetKey` (a branded opaque id) or assume it is a local absolute path.
 

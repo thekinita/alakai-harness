@@ -258,7 +258,15 @@ it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch)
     const authority = await ctx.agents.prepareSessionWorkspaceAuthority(sessionId, lifetime.signal)
     ctx.fs.bindSessionReader(owner, authority)
     const exterior = join(workspace.path, 'outside.txt')
+    const sibling = join(workspace.path, 'project-b')
+    await mkdir(sibling)
+    const externalDirectory = await mkdtemp(join(tmpdir(), 'alakai-linux-scope-outside-'))
+    onTestFinished(() => rm(externalDirectory, { recursive: true, force: true }))
+    const siblingFile = join(sibling, 'outside.txt')
+    const externalFile = join(externalDirectory, 'outside.txt')
     await writeFile(exterior, 'synthetic outer text')
+    await writeFile(siblingFile, 'synthetic sibling text')
+    await writeFile(externalFile, 'synthetic external text')
     await writeFile(join(projectRoot, 'inside.txt'), 'synthetic project text')
     await link(exterior, join(projectRoot, 'alias.txt'))
 
@@ -269,12 +277,45 @@ it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch)
     expect(Buffer.from(bytes.data)).toEqual(Buffer.from('synthetic project text'))
     const directory = await ctx.workspaceFiles.list(request, '.', signal)
     expect(directory.entries.map(entry => entry.name)).toEqual(['inside.txt'])
-    for (const name of [exterior, 'alias.txt']) {
+    for (const name of [exterior, siblingFile, externalFile, 'alias.txt']) {
       await expect(ctx.workspaceFiles.read(request, name, {}, signal)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
     }
-    await workspace.detachSession(sessionId)
-    expect(authority.signal.aborted).toBe(true)
-    await expect(ctx.workspaceFiles.read(request, 'inside.txt', {}, signal)).rejects.toMatchObject({ reason: 'not-attached' })
+    await expect(ctx.workspaceFiles.readBytes(request, '../project-b/outside.txt', { baseFile: 'inside.txt' }, signal))
+      .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    await expect(ctx.workspaceFiles.readBytes(request, 'alias.txt', {}, signal)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    const call = async (name: string, args: Record<string, string>) => {
+      const batch = await ctx.tools.execute({
+        agent: owner,
+        signal,
+        calls: [{ type: 'tool-call', id: ToolCallId(randomUUID()), name, arguments: JSON.stringify(args) }],
+      })
+      return batch.results[0]?.result
+    }
+    expect(await call('glob', { pattern: '*.txt' })).toMatchObject({ value: { paths: ['inside.txt'] } })
+    expect(await call('grep', { pattern: 'synthetic' })).toMatchObject({
+      value: { matches: [{ path: 'inside.txt', lineNumber: 1, line: 'synthetic project text' }] },
+    })
+    expect(await call('grep', { pattern: 'synthetic', path: siblingFile })).toMatchObject({ isError: true })
+
+    const stopWatching = new AbortController()
+    const watchSignal = AbortSignal.any([stopWatching.signal, AbortSignal.timeout(10_000)])
+    const changes = ctx.workspaceFiles.changes(request, 'created.txt', watchSignal)[Symbol.asyncIterator]()
+    try {
+      await expect(changes.next()).resolves.toMatchObject({ value: { kind: 'ready' }, done: false })
+      const created = 'scoped file created by the tool'
+      expect(await call('write', { file_path: 'created.txt', content: created })).toMatchObject({ isError: false })
+      const info = await ctx.workspaceFiles.stat(request, 'created.txt', signal)
+      await expect(changes.next()).resolves.toMatchObject({ value: { kind: 'change', change: { version: info.version } }, done: false })
+      await expect(readFile(join(projectRoot, 'created.txt'), 'utf8')).resolves.toBe(created)
+      const refused = expect(changes.next()).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+      await workspace.detachSession(sessionId)
+      await refused
+      expect(authority.signal.aborted).toBe(true)
+      await expect(ctx.workspaceFiles.read(request, 'inside.txt', {}, signal)).rejects.toMatchObject({ reason: 'not-attached' })
+    } finally {
+      stopWatching.abort()
+      await changes.return?.()
+    }
   }, 120_000,
 )
 

@@ -70,7 +70,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
   }
 
   protected override createSessionReader(authority: SessionReadAuthority): SessionFileReader {
-    if (process.platform === 'linux') return new LinuxSessionReader(authority)
+    if (process.platform === 'linux') return new LinuxSessionReader(authority, this.defaultMode)
     return new WindowsSessionReader(this, authority, this.defaultMode, this.config.diffBasisMaxBytes)
   }
 

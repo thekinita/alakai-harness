@@ -8,6 +8,7 @@ import { FsError } from '@alakai-harness/alakai-fs'
 const requireKoffi = createLazyRequire<typeof import('koffi')['default']>('koffi', import.meta.url)
 const OPENAT2 = 437 // Linux x86-64 and AArch64 syscall tables.
 const AT_FDCWD = -100
+const AT_SYMLINK_FOLLOW = 0x400
 const O_PATH = 0x200000
 const O_CLOEXEC = 0x80000
 const NO_XDEV = 0x01
@@ -45,9 +46,8 @@ export class LinuxPath implements Disposable {
 export class LinuxPathAccess {
   private readonly koffi = requireKoffi()
   private readonly libc = this.koffi.load(null)
-  private readonly syscall = this.libc.func('syscall', 'long', ['long', 'int', 'str', 'void *', 'size_t']) as (
-    number: number, directory: number, path: string, how: Buffer, size: number,
-  ) => number
+  private readonly syscall = this.libc.func('syscall', 'long', ['long', '...'])
+  private readonly linkat = this.libc.func('int linkat(int from, const char *source, int to, const char *name, int flags)')
 
   /**
    * Probe the Linux syscall and procfs before accepting a Session reader.
@@ -87,12 +87,26 @@ export class LinuxPathAccess {
     return this.open(root.fd, path, NO_MAGICLINKS | NO_SYMLINKS | NO_XDEV | BENEATH)
   }
 
+  /**
+   * Publish a previously unnamed regular file into the held root, only if the name is unused.
+   * @param fd - Owned descriptor of the fully written O_TMPFILE object.
+   * @param root - Verified Session root whose directory entry is being created.
+   * @param name - Single new filename under the root.
+   * @returns Whether this call created the directory entry.
+   */
+  publishNewFile(fd: number, root: LinuxPath, name: string): boolean {
+    if (this.linkat(AT_FDCWD, `/proc/self/fd/${fd}`, root.fd, name, AT_SYMLINK_FOLLOW) === 0) return true
+    const errno = this.koffi.errno()
+    if (errno === constants.errno.EEXIST) return false
+    throw linuxScopeDenied(new Error(`linkat failed with errno ${errno}`))
+  }
+
   private open(directory: number, path: string, resolution: number): LinuxPath | undefined {
     // struct open_how has three little-endian __u64 fields: flags, mode, resolve.
     const how = Buffer.alloc(24)
     how.writeUInt32LE(O_PATH | O_CLOEXEC, 0)
     how.writeUInt32LE(resolution, 16)
-    const descriptor = this.syscall(OPENAT2, directory, path, how, how.length)
+    const descriptor = Number(this.syscall(OPENAT2, 'int', directory, 'str', path, 'void *', how, 'size_t', how.length))
     if (descriptor >= 0) return new LinuxPath(descriptor)
     const errno = this.koffi.errno()
     if (errno === constants.errno.ENOENT) return undefined

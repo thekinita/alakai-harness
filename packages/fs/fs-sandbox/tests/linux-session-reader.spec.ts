@@ -212,15 +212,179 @@ linux('rejects file changes at payload reopen and after a partial read', async (
   await expect(reader.readByteRange(target, { offset: 0, length: 2 })).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
 })
 
-linux('keeps writes and watches unavailable even under wider ordinary permission', async () => {
+linux('refuses unsupported mutations and leaves occupied root names untouched', async () => {
   const { inside, reader } = await fixture()
   const target = await reader.resolve('sample.txt')
   const destination = await reader.resolve('new.txt')
   const denied = { code: 'FS_SANDBOX_DENIED' }
-  await expect(reader.watch(target, () => {}, new AbortController().signal)).rejects.toMatchObject(denied)
-  await expect(reader.writeText(target, 'changed')).rejects.toMatchObject(denied)
+  const original = await reader.stat(target)
+  if (original === undefined) throw new Error('Fixture file disappeared')
+  await expect(reader.writeText(target, 'changed', { kind: 'replaceIfVersion', version: original.version }))
+    .rejects.toMatchObject(denied)
+  await expect(reader.writeText(target, 'changed')).rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
   await expect(reader.deleteFile(target)).rejects.toMatchObject(denied)
   await expect(reader.moveFile(target, destination, {})).rejects.toMatchObject(denied)
   expect(await readFile(inside, 'utf8')).toBe('пример\n')
   await expect(reader.stat(destination)).resolves.toBeUndefined()
+})
+
+linux('publishes exactly one root creation and honors the Session permission mode', async () => {
+  const { root, reader, exterior } = await fixture()
+  const target = await reader.resolve('new.txt')
+  const nested = join(root, 'nested')
+  await mkdir(nested)
+  const signal = new AbortController().signal
+  await expect(reader.writeText(target, 'read only', undefined, signal, { mode: 'read-only', workspaceRoot: root }))
+    .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await expect(reader.writeText(await reader.resolve('nested/new.txt'), 'nested outside this operation'))
+    .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await expect(reader.resolve(exterior)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  const outcomes = await Promise.allSettled(['first', 'second'].map(content => reader.writeText(target, content, { kind: 'createIfAbsent' })))
+  const created = outcomes.find(outcome => outcome.status === 'fulfilled')
+  const refused = outcomes.find(outcome => outcome.status === 'rejected')
+  expect(created?.value).toMatchObject({ operation: 'create', before: null })
+  expect(refused?.reason).toMatchObject({ code: 'FS_NOT_OBSERVED' })
+  await expect(reader.readText(target)).resolves.toBe(created?.value.after)
+  await expect(reader.stat(target)).resolves.toMatchObject({ version: created?.value.version })
+  const info = await stat(join(root, 'new.txt'))
+  expect(info.nlink).toBe(1)
+  expect(info.mode & 0o777).toBe(0o600)
+})
+
+linux('leaves staging unnamed when the grant or root changes before publication', async () => {
+  const { root, other, reader, verify, lifetime } = await fixture()
+  const target = await reader.resolve('new.txt')
+  const held = other + '-earlier'
+  verify.mockImplementationOnce(async signal => signal.throwIfAborted()).mockImplementationOnce(async () => {
+    await rename(root, held)
+    await rename(other, root)
+  })
+  await expect(reader.writeText(target, 'staged bytes')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await expect(stat(join(held, 'new.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
+  await expect(stat(join(root, 'new.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
+  await rename(root, other)
+  await rename(held, root)
+  const reason = new Error('Workspace grant revoked before publication')
+  verify.mockImplementationOnce(async signal => signal.throwIfAborted()).mockImplementationOnce(async () => lifetime.abort(reason))
+  await expect(reader.writeText(target, 'staged bytes')).rejects.toBe(reason)
+  await expect(stat(join(root, 'new.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+linux('refuses unsupported publication and oversized staging without creating a directory entry', async () => {
+  const { root, reader } = await fixture()
+  const target = await reader.resolve('new.txt')
+  await expect(reader.writeText(target, 'x'.repeat(32 * 1024 * 1024 + 1))).rejects.toMatchObject({ code: 'FS_TOO_LARGE' })
+  const failure = Object.assign(new Error('Unnamed files are unavailable'), { code: 'EOPNOTSUPP' })
+  vi.mocked(open).mockRejectedValueOnce(failure)
+  await expect(reader.writeText(target, 'cannot stage')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED', cause: failure })
+  const paths = LinuxPathAccess.prepare()
+  using directory = paths.root(root)
+  expect(() => paths.publishNewFile(-1, directory, 'new.txt')).toThrow(expect.objectContaining({ code: 'FS_SANDBOX_DENIED' }))
+  await expect(reader.stat(target)).resolves.toBeUndefined()
+})
+
+linux('reports updates and stops a file watch when the verified parent is replaced', async () => {
+  const { root, reader } = await fixture()
+  const folder = join(root, 'nested')
+  const watched = join(folder, 'watch.txt')
+  await mkdir(folder)
+  const target = await reader.resolve('nested/watch.txt')
+  const created = Promise.withResolvers<Error | undefined>()
+  const refused = Promise.withResolvers<Error | undefined>()
+  const callback = vi.fn<(error?: Error) => void>().mockImplementationOnce(created.resolve).mockImplementationOnce(refused.resolve)
+  const stop = await reader.watch(target, callback, new AbortController().signal)
+  onTestFinished(stop)
+  await writeFile(watched, 'created inside the project')
+  await expect(created.promise).resolves.toBeUndefined()
+  await rename(folder, join(root, 'old'))
+  await mkdir(folder)
+  await writeFile(watched, 'contents of replacement parent')
+  await expect(refused.promise).resolves.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await stop()
+  expect(callback.mock.calls).toEqual([[], [expect.objectContaining({ code: 'FS_SANDBOX_DENIED' })]])
+})
+
+linux('observes direct file edits under a watched directory and ends on authority revocation', async () => {
+  const { root, inside, lifetime, reader } = await fixture()
+  const target = await reader.resolve(root)
+  const changed = Promise.withResolvers<Error | undefined>()
+  const revoked = Promise.withResolvers<Error | undefined>()
+  const callback = vi.fn<(error?: Error) => void>().mockImplementationOnce(changed.resolve).mockImplementationOnce(revoked.resolve)
+  const stop = await reader.watch(target, callback, new AbortController().signal)
+  onTestFinished(stop)
+  await writeFile(inside, 'longer bytes within the watched directory')
+  await expect(changed.promise).resolves.toBeUndefined()
+  lifetime.abort(new Error('Workspace grant withdrawn'))
+  await expect(revoked.promise).resolves.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  await stop()
+  expect(callback).toHaveBeenCalledTimes(2)
+})
+
+linux('drains a canceled watch and surfaces a callback failure to the owner', async () => {
+  const { inside, reader } = await fixture()
+  const target = await reader.resolve('sample.txt')
+  const signal = new AbortController()
+  const changed = vi.fn()
+  const stop = await reader.watch(target, changed, signal.signal)
+  onTestFinished(stop)
+  signal.abort()
+  await stop()
+  expect(changed).not.toHaveBeenCalled()
+
+  const entered = Promise.withResolvers<undefined>()
+  const failure = new Error('Workspace change callback failed')
+  const stopFailed = await reader.watch(target, () => {
+    entered.resolve(undefined)
+    throw failure
+  }, new AbortController().signal)
+  onTestFinished(() => stopFailed().catch(() => undefined))
+  await writeFile(inside, 'new content')
+  await entered.promise
+  await expect(stopFailed()).rejects.toBe(failure)
+})
+
+linux('refuses watches through a hard link or an unavailable parent directory', async () => {
+  const { root, reader, exterior } = await fixture()
+  await link(exterior, join(root, 'outside-link'))
+  const signal = new AbortController().signal
+  const callback = vi.fn()
+  for (const path of ['outside-link', 'missing-folder/leaf']) {
+    await expect(reader.watch(await reader.resolve(path), callback, signal)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  }
+  expect(callback).not.toHaveBeenCalled()
+})
+
+linux('keeps an unchanged watch quiet and refuses a later directory or hard link at the watched name', async () => {
+  const { root, exterior, reader, verify } = await fixture()
+  for (const [name, reseat] of [
+    ['future-directory', (path: string) => mkdir(path)],
+    ['future-hard-link', (path: string) => link(exterior, path)],
+  ] as const) {
+    const target = await reader.resolve(name)
+    const refused = Promise.withResolvers<Error | undefined>()
+    const callback = vi.fn<(error?: Error) => void>(refused.resolve)
+    const stop = await reader.watch(target, callback, new AbortController().signal)
+    onTestFinished(stop)
+    verify.mockClear()
+    await vi.waitFor(() => expect(verify.mock.calls.length).toBeGreaterThanOrEqual(2))
+    expect(callback).not.toHaveBeenCalled()
+    await reseat(join(root, name))
+    await expect(refused.promise).resolves.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    await stop()
+    expect(callback).toHaveBeenCalledOnce()
+  }
+})
+
+linux('refuses watch startup when its parent becomes a regular file after the first observation', async () => {
+  const { root, reader, verify } = await fixture()
+  const parent = join(root, 'changing-parent')
+  await mkdir(parent)
+  const target = await reader.resolve('changing-parent/leaf.txt')
+  verify.mockImplementationOnce(async signal => signal.throwIfAborted())
+    .mockImplementationOnce(async signal => signal.throwIfAborted())
+    .mockImplementationOnce(async () => {
+      await rm(parent, { recursive: true })
+      await writeFile(parent, 'regular file instead of the once-verified directory')
+    })
+  await expect(reader.watch(target, () => {}, new AbortController().signal)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
 })
