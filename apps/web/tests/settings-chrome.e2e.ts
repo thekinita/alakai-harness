@@ -320,19 +320,24 @@ describe('web e2e: Settings page and General preferences', () => {
     expect(Math.round(optionsBox!.width)).toBe(390)
     expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
-    // Tapping a cell swaps the page, and a General row keeps its label and
-    // control on one line rather than stacking.
+    // Tapping a cell swaps the page. The description and control fit in the phone layout.
     await cells.nth(1).click()
     await expect.poll(() => cells.nth(1).getAttribute('aria-current')).toBe('page')
-    await dialog.getByText('Разрешение', { exact: true }).waitFor({ state: 'hidden' })
+    const permission = dialog.getByText('Разрешения по умолчанию', { exact: true })
+    await permission.waitFor({ state: 'hidden' })
     await cells.first().click()
-    await dialog.getByText('Разрешение', { exact: true }).waitFor()
-    const permissionRow = dialog.getByText('Разрешение', { exact: true }).locator('..')
-    const permissionBox = await permissionRow.boundingBox()
-    const controlBox = await dialog.getByRole('button', { name: 'Запись в рабочей области' }).boundingBox()
+    await permission.waitFor()
+    const permissionControl = dialog.getByRole('button', { name: 'Запись в рабочей области' })
+    const descriptionId = await permissionControl.getAttribute('aria-describedby')
+    expect(descriptionId).not.toBeNull()
+    const description = dialog.locator(`[id="${descriptionId}"]`)
+    const descriptionBox = await description.boundingBox()
+    const controlBox = await permissionControl.boundingBox()
     expect(controlBox).not.toBeNull()
-    expect(permissionBox).not.toBeNull()
-    expect(controlBox!.y).toBeLessThan(permissionBox!.y + permissionBox!.height)
+    expect(descriptionBox).not.toBeNull()
+    expect(controlBox!.y).toBeGreaterThanOrEqual(descriptionBox!.y + descriptionBox!.height)
+    expect(controlBox!.x).toBeGreaterThanOrEqual(0)
+    expect(controlBox!.x + controlBox!.width).toBeLessThanOrEqual(390)
 
     // The Appearance cubes share one row instead of wrapping to two.
     const cubes = dialog.getByRole('button', { name: /Светлая|Тёмная|Система/ })

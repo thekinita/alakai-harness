@@ -26,7 +26,7 @@ async function expectOnboardingSettled(page: Page): Promise<Locator> {
   await page.getByRole('textbox', { name: 'Выберите рабочее пространство' }).waitFor({ timeout: 30_000 })
   await openSettings(page, 'ru')
   const dialog = page.getByRole('region', { name: 'Настройки' })
-  await dialog.getByRole('button', { name: '模型', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Модели', exact: true }).click()
   await dialog.getByRole('button', { name: 'Добавить поставщика моделей', exact: true }).waitFor({ timeout: 15_000 })
   expect(await page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.ru.title }).count()).toBe(0)
   return dialog
@@ -87,7 +87,7 @@ describe.skipIf(MODE === 'record')('web e2e: trusted remote host preferences', (
     await page.emulateMedia({ colorScheme: 'light' })
     await dialog.getByRole('button', { name: 'Добавить поставщика моделей', exact: true }).click()
     await dialog.getByLabel('Поставщик', { exact: true }).selectOption('minimax-cn')
-    await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Применить', exact: true }).click()
     await dialog.getByText('Сохранено minimax-cn.', { exact: true }).waitFor({ timeout: 15_000 })
     await expect.poll(() => readFile(settingsPath, 'utf8'), { timeout: 10_000 })
       .toContain('minimax-cn: {}')
