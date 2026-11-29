@@ -63,8 +63,8 @@
 }
 
 .separator:focus-visible {
-  background: var(--gl-focus-ring-outer-color);
-  outline: 2px solid var(--gl-focus-ring-outer-color);
+  background: var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
 }
 
@@ -173,7 +173,7 @@
 }
 
 .path:focus-visible {
-  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -247,7 +247,7 @@
 }
 
 .tool:focus-visible {
-  outline: 2px solid var(--gl-focus-ring-outer-color);
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 

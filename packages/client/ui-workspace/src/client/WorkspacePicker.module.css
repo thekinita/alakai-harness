@@ -149,7 +149,7 @@
   gap: 8px;
   min-block-size: 36px;
   border: 0;
-  border-radius: var(--alakai-radius-control, 6px);
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -180,15 +180,20 @@
   justify-content: center;
 }
 
-.selectorTrigger:hover,
-.selectorTrigger[aria-expanded='true'],
-.selectorAdd:hover:enabled {
+.selectorTrigger[aria-expanded='true'] {
   background: var(--alakai-color-neutral-hover, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+@media (hover: hover) {
+  .selectorTrigger:hover,
+  .selectorAdd:hover:enabled {
+    background: var(--alakai-color-neutral-hover, color-mix(in srgb, currentColor 10%, transparent));
+  }
 }
 
 .selectorTrigger:focus-visible,
 .selectorAdd:focus-visible {
-  outline: 2px solid var(--alakai-color-focus, currentColor);
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
 }
 

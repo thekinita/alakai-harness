@@ -109,7 +109,7 @@ const CHROME_ROWS: readonly ChromeRow[] = [
   },
   {
     file: PLUGIN_MANAGER,
-    selector: '.detailTop',
+    selector: '.crumbRow',
     markup: 'client/ui-plugin-manager/src/client/PluginManagerPage.tsx',
   },
   {

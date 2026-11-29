@@ -5,6 +5,6 @@
 .root[data-state='error'] .state { color: var(--gl-text-color-danger); }
 .output { margin: var(--gl-spacing-scale-3) 0; padding: var(--gl-spacing-scale-4); border-radius: var(--dsw-radius-lg); background: var(--gl-background-color-subtle); color: var(--gl-text-color-default); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--ds-font-family-code); font-size: var(--gl-font-size-sm); line-height: var(--gl-line-height-20); }
 .inspect { align-self: flex-start; min-height: 28px; border: none; border-radius: var(--dsw-radius-sm); padding: var(--gl-spacing-scale-2) var(--gl-spacing-scale-3); background: transparent; color: var(--gl-text-color-link); font: inherit; font-size: var(--gl-font-size-sm); line-height: var(--gl-line-height-20); cursor: pointer; }
-.inspect:focus-visible { outline: 2px solid var(--gl-focus-ring-outer-color); outline-offset: 2px; }
+.inspect:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 @media (hover: hover) { .inspect:hover { background: var(--gl-button-default-tertiary-background-color-hover); } }
 @media (pointer: coarse) { .inspect { min-height: 44px; } }

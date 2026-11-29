@@ -25,7 +25,7 @@
 }
 .tool[aria-pressed='true'] .compareIcon { transform: rotate(90deg); }
 .tool[aria-pressed='true'] { background: var(--gl-action-selected-background-color-default); color: var(--gl-action-selected-foreground-color-default); }
-.tool:focus-visible, .selectorButton:focus-visible { outline: 2px solid var(--gl-focus-ring-outer-color); outline-offset: 2px; }
+.tool:focus-visible, .selectorButton:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 .tool:disabled { cursor: progress; }
 .tool[data-error] { color: var(--gl-text-color-danger); }
 @media (pointer: coarse) { .tool { width: 44px; height: 44px; } .selectorButton { min-height: 44px; height: auto; } }
