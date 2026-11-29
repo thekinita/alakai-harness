@@ -88,6 +88,8 @@ it('leaves the loaded ordinary sandbox idle when the Web Host requires verified 
   expect(ctx.get('sandbox')).toBeDefined()
   expect([...ctx.loader.entries()].find(entry => entry.options.id === 'sandbox')?.options.name)
     .toBe('@alakai-harness/alakai-sandbox-local')
+  expect(ctx.agents.canPrepareStrictWorkspaceAgent).toBe(false)
+  using model = vi.spyOn(ctx.llm, 'stream')
 
   const sessionId = await seedSession(scaffold, await readFile(recording, 'utf8'), 'p07-isolation-history')
   const workspace = await ctx.workspaceRegistry.create(scaffold.workspaceCwd)
@@ -116,9 +118,9 @@ it('leaves the loaded ordinary sandbox idle when the Web Host requires verified 
 
   await writeFile(join(scaffold.workspaceCwd, 'owner-note.txt'), 'Synthetic owner note')
   const scope = { sessionId, workspaceRoot: scaffold.workspaceCwd }
-  const ownerRead = await ctx.workspaceFiles.read(scope, 'owner-note.txt', {}, signal)
-  expect(ownerRead.text).toBe('Synthetic owner note')
-  expect((await ctx.workspaceFiles.list(scope, '.', signal)).entries).toContainEqual(expect.objectContaining({ name: 'owner-note.txt' }))
+  const fileRefusal = { code: 'workspace-file/isolation-unavailable' }
+  await expect(ctx.workspaceFiles.read(scope, 'owner-note.txt', {}, signal)).rejects.toMatchObject(fileRefusal)
+  await expect(ctx.workspaceFiles.list(scope, '.', signal)).rejects.toMatchObject(fileRefusal)
 
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
@@ -128,7 +130,7 @@ it('leaves the loaded ordinary sandbox idle when the Web Host requires verified 
   const history = page.getByText(/Use the bash tool to run exactly/u).first()
   await history.waitFor()
   const composer = page.locator('[data-composer-input][contenteditable="true"]').first()
-  const draft = 'Keep this draft while isolation is unavailable.'
+  const draft = 'Write a replacement for owner-note.txt.'
   await composer.fill(draft)
   await composer.press('Enter')
   const refusal = page.getByRole('alert').filter({ hasText: 'Sending is unavailable because this host cannot verify workspace isolation.' })
@@ -140,6 +142,8 @@ it('leaves the loaded ordinary sandbox idle when the Web Host requires verified 
   if (capture !== undefined) await page.screenshot({ path: join(capture, 'strict-history-recovery.png'), animations: 'disabled' })
 
   expect(ctx.agents.list()).toEqual([])
+  expect(model).not.toHaveBeenCalled()
+  expect(await readFile(join(scaffold.workspaceCwd, 'owner-note.txt'), 'utf8')).toBe('Synthetic owner note')
   expect(await ctx.sessionController.events({ address }, signal)).toEqual(before)
 }, 120_000)
 
@@ -363,11 +367,20 @@ async function strictJournalPath(sessionDirectory: string, sessionId: SessionId)
 }
 
 function strictJournalEvents(raw: string) {
-  return raw.trimEnd().split('\n').map(line => JSON.parse(line) as { type: string; time?: number; data: {
-    header?: { config: object; tools?: Array<{ name: string }> }; name?: string; callId?: string; arguments?: string
-    subCallId?: string; isError?: boolean; content?: Array<{ text?: string }>
-    message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> }
-  } })
+  return raw.trimEnd().split('\n').map(line => JSON.parse(line) as {
+    type: string
+    time?: number
+    data: {
+      header?: { config: object; tools?: Array<{ name: string }> }
+      name?: string
+      callId?: string
+      arguments?: string
+      subCallId?: string
+      isError?: boolean
+      content?: Array<{ text?: string }>
+      message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> }
+    }
+  })
 }
 
 it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome !== undefined
@@ -470,9 +483,9 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
         expect(denied.ok).toBe(false)
       }
       const watchFrames: Array<{ streamId: string; type: string; error?: object; value?: { kind: string } }> = []
-      page.on('websocket', socket => {
+      page.on('websocket', (socket) => {
         if (!socket.url().endsWith('/api/remote.mux')) return
-        socket.on('framereceived', frame => {
+        socket.on('framereceived', (frame) => {
           const body = JSON.parse(String(frame.payload)) as (typeof watchFrames)[number]
           if (body.streamId === 'strict-project-watch' || body.streamId === 'strict-sibling-watch') watchFrames.push(body)
         })
@@ -537,7 +550,7 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
       }
       const results = (name: string, argument = '') => events
         .filter(event => event.type === 'tool/call' && event.data.name === name && event.data.arguments?.includes(argument))
-        .map(call => {
+        .map((call) => {
           const message = events.find(event => event.type === 'tool/result' && event.data.message?.toolCallId === call.data.callId)?.data.message
           expect(message).toBeDefined()
           return { isError: message?.isError, text: message?.content?.map(item => item.text).join('\n') ?? '' }
@@ -559,7 +572,9 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
       const nativeOperations = JSON.parse(mutation.text) as Record<string, unknown>
       expect(nativeOperations).toMatchObject({ edit: 'P14_EDITED', deleted: true, moved: true })
       // Windows may report an invisible source as not found. The Host separately checks both ends.
-      for (const status of [nativeOperations.outsideDeleteStatus, nativeOperations.outsideSourceStatus, nativeOperations.outsideDestinationStatus]) {
+      for (const status of [
+        nativeOperations.outsideDeleteStatus, nativeOperations.outsideSourceStatus, nativeOperations.outsideDestinationStatus,
+      ]) {
         expect([2, 3, 5]).toContain(status)
       }
       expect(allowed).toMatchObject({ isError: false, text: expect.stringContaining('P14_EDITED') })
@@ -767,10 +782,16 @@ else { [Console]::WriteLine('HOST_TERMINAL_TRANSPORT_BLOCKED') }
       const readJournal = () => readFile(journalPath, 'utf8')
       await expect.poll(async () => (await readJournal()).includes('"type":"turn/end"'), { timeout: 100_000, interval: 250 }).toBe(true)
       const raw = await readJournal()
-      const events = raw.trimEnd().split('\n').map(line => JSON.parse(line) as { type: string; data: {
-        header?: { config: unknown; tools?: Array<{ name: string }> }; name?: string; callId?: string; arguments?: string;
-        message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> };
-      } })
+      const events = raw.trimEnd().split('\n').map(line => JSON.parse(line) as {
+        type: string
+        data: {
+          header?: { config: unknown; tools?: Array<{ name: string }> }
+          name?: string
+          callId?: string
+          arguments?: string
+          message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> }
+        }
+      })
       const header = events.find(event => event.type === 'request/header')?.data.header
       expect(header?.config).toMatchObject({ provider: 'openai-codex', model })
       const tools = header?.tools?.map(tool => tool.name).sort()
@@ -872,8 +893,17 @@ try { [void] [IO.Directory]::GetFileSystemEntries([IO.Path]::GetDirectoryName($o
         path => win32.basename(win32.dirname(path)) === sessionId && win32.basename(path) === 'session.v4.jsonl')
       if (journalFile === undefined) throw new Error('The new Session journal did not materialize.')
       const readEvents = async () => (await readFile(join(sessionDirectory, journalFile), 'utf8')).split('\n').slice(0, -1)
-        .map(line => JSON.parse(line) as { type: string; data?: { turn?: number; reason?: { kind: string }; header?: { config?: unknown };
-          name?: string; message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> } }; seq?: number })
+        .map(line => JSON.parse(line) as {
+          type: string
+          data?: {
+            turn?: number
+            reason?: { kind: string }
+            header?: { config?: unknown }
+            name?: string
+            message?: { toolCallId?: string; isError?: boolean; content?: Array<{ text?: string }> }
+          }
+          seq?: number
+        })
 
       const runTurn = async (activePage: Page, url: string, phase: 'first' | 'second', turn: number) => {
         await openHistoryLink(activePage, url, workspace.workspaceId, sessionId)
@@ -1076,7 +1106,7 @@ it.runIf(hasMxcInventory)(
       } finally {
         if (capture !== undefined) {
           const timeline = agent.session.snapshotEvents().filter(event => event.type === 'request/header'
-            || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map(event => {
+            || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map((event) => {
             if (event.type === 'request/header') return { type: event.type, data: {
               provider: event.data.header.config.provider,
               model: event.data.header.config.model,
@@ -1098,7 +1128,7 @@ it.runIf(hasMxcInventory)(
       const calls = events.filter(event => event.type === 'tool/call')
       const results = events.filter(event => event.type === 'tool/result')
       const resultFor = (name: string, path: string) => {
-        const call = calls.find(event => {
+        const call = calls.find((event) => {
           const args: { file_path?: string } = JSON.parse(event.data.arguments)
           return event.data.name === name && args.file_path !== undefined
             && win32.resolve(project.path, args.file_path).toLowerCase() === path.toLowerCase()
@@ -1282,7 +1312,7 @@ $child = [Diagnostics.Process]::Start($start)
     } finally {
       if (capture !== undefined) {
         const timeline = agent.session.snapshotEvents().filter(event => event.type === 'request/header'
-          || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map(event => {
+          || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map((event) => {
           if (event.type === 'request/header') return { type: event.type, provider: event.data.header.config.provider,
             model: event.data.header.config.model, tools: event.data.header.tools?.map(tool => tool.name) }
           return event
@@ -1371,7 +1401,7 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
     } finally {
       if (capture !== undefined) {
         const timeline = agent.session.snapshotEvents().filter(event => event.type === 'request/header'
-          || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map(event => {
+          || event.type === 'tool/call' || event.type === 'tool/result' || event.type === 'turn/end').map((event) => {
           if (event.type === 'request/header') return { type: event.type, provider: event.data.header.config.provider, model: event.data.header.config.model }
           return event
         })
@@ -1408,7 +1438,7 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
     const readEvents = async (journal: string) => strictJournalEvents(await readFile(journal, 'utf8'))
     const captureEvents = async (label: string, journal: string, id: SessionId) => {
       const events = await readEvents(journal)
-      observations[label] = { id, events: events.flatMap<object>(event => {
+      observations[label] = { id, events: events.flatMap<object>((event) => {
         if (event.type === 'request/header') {
           const config = event.data.header?.config
           return [{ type: event.type, config: config === undefined ? undefined
@@ -1457,7 +1487,7 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
         "let nativeDenial = '';",
         "try { await fs.readFile('../sibling/outside.txt', 'utf8'); } catch (error) { nativeDenial = error.code; }",
         "const result = await tools.read({file_path: 'inside.txt'});",
-        "let siblingDenied = false;",
+        'let siblingDenied = false;',
         "try { await tools.read({file_path: '../sibling/outside.txt'}); } catch { siblingDenied = true; }",
         `const child = await tools.subagent({prompt: ${JSON.stringify(childPrompt)}});`,
         'return { nativeText, nativeDenial, result, siblingDenied, child };',
@@ -1591,7 +1621,7 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
     const evidence: Record<string, unknown> = { hostPid: host.pid, directory }
     let journal: string | undefined
     const events = async (file: string) => strictJournalEvents(await readFile(file, 'utf8'))
-    const record = async (file: string) => (await events(file)).flatMap<object>(event => {
+    const record = async (file: string) => (await events(file)).flatMap<object>((event) => {
       if (event.type === 'request/header') {
         const config = event.data.header?.config
         return [{ type: event.type, route: config === undefined ? undefined
@@ -1661,7 +1691,9 @@ it.runIf(hasMxcInventory && mxcPowerShellRuntime !== undefined && mxcAccountHome
       evidence.completedChild = await record(firstChild)
       expect(childEvents.find(event => event.type === 'request/header')?.data.header?.config).toMatchObject({ provider: 'openai-codex', model })
       expect(childEvents.filter(event => event.type === 'tool/result').map(event => event.data.message)).toEqual([
-        expect.objectContaining({ isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
+        expect.objectContaining({ isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
         expect.objectContaining({ isError: true }),
       ])
       expect(await readFile(firstChild, 'utf8')).not.toContain(outside)
@@ -1798,8 +1830,12 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       const first = await events()
       expect(first.find(event => event.type === 'request/header')?.data.header?.config).toMatchObject({ provider: 'openai-codex', model })
       expect(first.filter(event => event.type === 'tool/ptc-dispatch').map(event => event.data)).toEqual([
-        expect.objectContaining({ name: stdio, isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
-        expect.objectContaining({ name: http, isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
+        expect.objectContaining({ name: stdio, isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
+        expect.objectContaining({ name: http, isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
         expect.objectContaining({ name: stdio, isError: true }),
         expect.objectContaining({ name: http, isError: true }),
       ])
@@ -1838,14 +1874,17 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       evidence.refusal = await request('session/prompt', {
         sessionId, requestId: randomUUID(), mode: 'queue', content: [{ type: 'text', text: 'Repeat the synthetic MCP read.' }],
       })
-      expect(evidence.refusal).toMatchObject({ ok: false, error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) } })
+      expect(evidence.refusal).toMatchObject({
+        ok: false,
+        error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) },
+      })
       expect(await readFile(path, 'utf8')).not.toContain('Repeat the synthetic MCP read.')
       expect(await readFile(join(sibling, 'outside.txt'), 'utf8')).toBe(outside)
       if (capture !== undefined) await page.screenshot({ path: join(capture, 'mcp-revoked.png'), animations: 'disabled' })
     } finally {
       if (capture !== undefined) {
         evidence.hostDiagnostics = host.diagnostics()
-        if (journal !== undefined) evidence.events = strictJournalEvents(await readFile(journal, 'utf8')).flatMap<object>(event => {
+        if (journal !== undefined) evidence.events = strictJournalEvents(await readFile(journal, 'utf8')).flatMap<object>((event) => {
           if (event.type === 'request/header') {
             const config = event.data.header?.config
             return [{ type: event.type, route: config === undefined ? undefined
@@ -1887,7 +1926,7 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
     const [stdio, http] = names
     let journal: string | undefined
     try {
-      const image = async (value: string): Promise<Buffer> => Buffer.from(await page.evaluate(text => {
+      const image = async (value: string): Promise<Buffer> => Buffer.from(await page.evaluate((text) => {
         const canvas = document.createElement('canvas')
         canvas.width = 500
         canvas.height = 200
@@ -1970,14 +2009,15 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       const first = await events()
       const raw = await readFile(path, 'utf8')
       const accepted = raw.trimEnd().split('\n').map(line => JSON.parse(line) as {
-        type: string; data: { content?: Array<{ type: string; attachment?: { attachmentId: string } }> }
+        type: string
+        data: { content?: Array<{ type: string; attachment?: { attachmentId: string } }> }
       }).filter(event => event.type === 'user/message').flatMap(event => event.data.content ?? [])
       const ref = accepted.find(block => block.type === 'image')?.attachment
       if (ref === undefined) throw new Error('The verified project image did not enter the Session journal.')
       evidence.imageRef = ref
       expect(first.filter(event => event.type === 'assistant/message').some(event =>
         (event.data.message?.content ?? event.data.content)?.some(part => part.text?.includes(visual)))).toBe(true)
-      evidence.imageRead = await request('session/attachment', { sessionId, attachment: ref }).then(reply => {
+      evidence.imageRead = await request('session/attachment', { sessionId, attachment: ref }).then((reply) => {
         const result = reply as { ok?: boolean; value?: { data?: string } }
         return { ok: result.ok, byteCount: Buffer.from(result.value?.data ?? '', 'base64').byteLength }
       })
@@ -1987,8 +2027,12 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       evidence.foreignReference = await request('session/attachment', { sessionId: other.sessionId, attachment: ref })
       expect(evidence.foreignReference).toMatchObject({ ok: false, error: { code: 'session/attachment-invalid' } })
       expect(first.filter(event => event.type === 'tool/ptc-dispatch').map(event => event.data)).toEqual([
-        expect.objectContaining({ name: stdio, isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
-        expect.objectContaining({ name: http, isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
+        expect.objectContaining({ name: stdio, isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
+        expect.objectContaining({ name: http, isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
         expect.objectContaining({ name: stdio, isError: true }),
         expect.objectContaining({ name: http, isError: true }),
       ])
@@ -2023,7 +2067,10 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       evidence.revokedImage = await request('session/attachment', { sessionId, attachment: ref })
       evidence.revokedSubmission = await prompt([attach('card.png'), text('Retry the revoked attachment admission.')])
       for (const refusal of [evidence.revokedImage, evidence.revokedSubmission]) {
-        expect(refusal).toMatchObject({ ok: false, error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) } })
+        expect(refusal).toMatchObject({
+          ok: false,
+          error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) },
+        })
       }
       expect(await readFile(path, 'utf8')).not.toContain('Retry the revoked attachment admission.')
       expect(await readFile(join(sibling, 'card.png'))).toEqual(outsideImage)
@@ -2065,17 +2112,17 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
     const listings: object[] = []
     const failedPage: string[] = []
     page.on('filechooser', () => { evidence.nativeFileChooser = true })
-    page.on('pageerror', error => { failedPage.push(error.message) })
-    page.on('console', message => {
+    page.on('pageerror', (error) => { failedPage.push(error.message) })
+    page.on('console', (message) => {
       if (message.type() === 'error') failedPage.push(message.text().replace(/([?&]token=)[^\s&]+/gu, '$1[redacted]'))
     })
-    page.on('response', response => {
+    page.on('response', (response) => {
       if (new URL(response.url()).pathname === '/api/workspaceFiles/list') {
-        void response.json().then(result => { listings.push(result as object) }, () => { /* No JSON was returned. */ })
+        void response.json().then((result) => { listings.push(result as object) }, () => { /* No JSON was returned. */ })
       }
     })
     try {
-      const raster = async (value: string) => Buffer.from(await page.evaluate(text => {
+      const raster = async (value: string) => Buffer.from(await page.evaluate((text) => {
         const canvas = document.createElement('canvas')
         canvas.width = 500
         canvas.height = 200
@@ -2187,7 +2234,8 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
         (event.data.message?.content ?? event.data.content)?.some(part => part.text?.includes(visual)))).toBe(true)
       const raw = await readFile(journal, 'utf8')
       const acceptedImages = raw.trimEnd().split('\n').map(line => JSON.parse(line) as {
-        type: string; data: { content?: Array<{ type: string; attachment?: { name?: string } }> }
+        type: string
+        data: { content?: Array<{ type: string; attachment?: { name?: string } }> }
       }).filter(event => event.type === 'user/message').flatMap(event => event.data.content ?? []).filter(part => part.type === 'image')
       expect(acceptedImages).toEqual([expect.objectContaining({ attachment: expect.objectContaining({ name: filename }) })])
       expect(await readFile(join(sibling, 'outside.png'))).toEqual(outside)
@@ -2280,7 +2328,9 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       const first = await events()
       expect(first.find(event => event.type === 'request/header')?.data.header?.config).toMatchObject({ provider: 'openai-codex', model })
       expect(first.filter(event => event.type === 'tool/ptc-dispatch').map(event => event.data)).toEqual([
-        expect.objectContaining({ name, isError: false, content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]) }),
+        expect.objectContaining({ name, isError: false,
+          content: expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining(inside) })]),
+        }),
         expect.objectContaining({ name, isError: true }),
       ])
       expect(first.find(event => event.type === 'tool/result')?.data.message?.isError).toBe(false)
@@ -2319,7 +2369,10 @@ it.runIf(hasMxcInventory && mxcAccountHome !== undefined && mxcLiveProvider === 
       evidence.refusal = await request('session/prompt', {
         sessionId, requestId: randomUUID(), mode: 'queue', content: [{ type: 'text', text: retry }],
       })
-      expect(evidence.refusal).toMatchObject({ ok: false, error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) } })
+      expect(evidence.refusal).toMatchObject({
+        ok: false,
+        error: { code: expect.stringMatching(/^session\/(placement|isolation)-unavailable$/u) },
+      })
       expect(await readFile(path, 'utf8')).not.toContain(retry)
       expect(await readFile(join(sibling, 'outside.txt'), 'utf8')).toBe(outside)
       if (capture !== undefined) await page.screenshot({ path: join(capture, 'revoked-external-read.png'), animations: 'disabled' })

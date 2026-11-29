@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import type {} from '@alakai-harness/alakai-agent-default-model'
 import { launchWebScaffold } from './scaffold.ts'
-import { revealNavigationDrawer } from './support.ts'
+import { revealNavigationDrawer, seedNewSessionShortcut } from './support.ts'
 
 it('confirms a registered project before opening its draft and leaves existing placement fixed', async () => {
   const scaffold = await launchWebScaffold({
@@ -29,6 +29,7 @@ it('confirms a registered project before opening its draft and leaves existing p
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 960 }, colorScheme: 'light' })
+  await seedNewSessionShortcut(page)
   await page.goto(scaffold.authenticatedUrl)
   await revealNavigationDrawer(page, 'en')
   await page.locator('[data-workspace-selector]').getByRole('button', { name: /Choose workspace/ }).click()
@@ -45,16 +46,16 @@ it('confirms a registered project before opening its draft and leaves existing p
     await page.getByRole('menuitem', { name, exact: true }).click()
   }
 
-  const responseHeld = Promise.withResolvers<void>()
-  const release = Promise.withResolvers<void>()
-  const responseDelivered = Promise.withResolvers<void>()
-  await page.route('**/api/workspace/inspectScope', async route => {
+  const responseHeld = Promise.withResolvers<undefined>()
+  const release = Promise.withResolvers<undefined>()
+  const responseDelivered = Promise.withResolvers<undefined>()
+  await page.route('**/api/workspace/inspectScope', async (route) => {
     try {
       const response = await route.fetch()
-      responseHeld.resolve()
+      responseHeld.resolve(undefined)
       await release.promise
       await route.fulfill({ response })
-      responseDelivered.resolve()
+      responseDelivered.resolve(undefined)
     } catch (error) {
       responseHeld.reject(error)
       responseDelivered.reject(error)
@@ -69,11 +70,11 @@ it('confirms a registered project before opening its draft and leaves existing p
     await start.waitFor()
     await choose('Project alpha')
     await expect.poll(() => scope.getAttribute('title')).toBe(target)
-    release.resolve()
+    release.resolve(undefined)
     await responseDelivered.promise
     expect(await scope.getAttribute('title')).toBe(target)
   } finally {
-    release.resolve()
+    release.resolve(undefined)
   }
   await rename(withheld, `${withheld}-unavailable`)
   await choose('Project beta')
@@ -99,7 +100,7 @@ it('confirms a registered project before opening its draft and leaves existing p
   const placement = await scaffold.ctx.workspaceRegistry.verifySessionPlacement(sessionId)
   expect(placement).toMatchObject({ kind: 'project', workspaceId: workspace.id, projectId: project.id, root: target })
 
-  await page.keyboard.press('Control+Alt+n')
+  await page.keyboard.press('ControlOrMeta+Shift+Period')
   await scope.waitFor()
   expect(await scope.getAttribute('title')).toBe(root)
   expect(workspace.sessionIds).toEqual([sessionId])
@@ -112,7 +113,7 @@ it('confirms a registered project before opening its draft and leaves existing p
   const restoredPhrase = await heading.textContent()
 
   const attemptedPrompts: string[] = []
-  page.on('request', request => {
+  page.on('request', (request) => {
     const path = new URL(request.url()).pathname
     if (path === '/api/session/prompt') attemptedPrompts.push(path)
   })

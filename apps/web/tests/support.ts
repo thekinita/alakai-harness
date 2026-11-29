@@ -161,6 +161,21 @@ export async function newEnglishPage(browser: Browser, height = 1000): Promise<P
 }
 
 /**
+ * Give a fresh browser profile a saved New Session shortcut for cross-platform flows.
+ * @param page - page that has yet to navigate to the Host.
+ */
+export async function seedNewSessionShortcut(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const binding = { code: 'Period', modifiers: ['primary', 'shift'] }
+    const commands = { 'session.new': binding }
+    localStorage.setItem('alakai.keybindings.v1', JSON.stringify({
+      schemaVersion: 1,
+      profiles: { 'web:linux': commands, 'web:macos': commands, 'web:windows': commands },
+    }))
+  })
+}
+
+/**
  * Scroll a locator whose rendered element can be replaced during layout.
  * @param target - locator resolved again when its previous element detached.
  */

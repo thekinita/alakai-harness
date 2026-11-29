@@ -24,7 +24,7 @@ it('preserves a pending header contribution and restores focus when access or th
       const contributions = header.locator('[data-p06-contribution]')
       const bookmark = contributions.first()
       const focused = (target: typeof avatar) => target.evaluate(element => element === document.activeElement)
-      const setAccess = (access: boolean) => page.evaluate(detail => {
+      const setAccess = (access: boolean) => page.evaluate((detail) => {
         document.dispatchEvent(new CustomEvent('p06-contribution-access', { detail }))
       }, access)
       await bookmark.waitFor()
@@ -128,6 +128,8 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       const header = page.locator('[data-shell-header]')
       const account = header.getByRole('button', { name: 'Account menu' })
       await account.waitFor()
+      const contributions = header.locator('[data-p06-contribution]')
+      await contributions.first().waitFor()
       if (process.platform === 'win32' || process.platform === 'linux') {
         const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
         const path = join(workspace.path, 'p06-registered-project')
@@ -145,7 +147,6 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
         })
       }
       await inspectFrame(page, 1280, 800)
-      const contributions = header.locator('[data-p06-contribution]')
       expect(await contributions.allTextContents()).toEqual(['Bookmarks 0', 'Activity 0'])
       await account.click()
       const accountDetails = header.getByRole('menuitem', { name: 'Test account' })

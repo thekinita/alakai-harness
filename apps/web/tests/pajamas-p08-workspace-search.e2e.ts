@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { JobOutcome } from '@alakai-harness/alakai-jobs'
 import { SessionId } from '@alakai-harness/alakai-session/types'
 import { launchWebScaffold, readPersistedEvents, seedSession, type WebScaffold, watchConsole } from './scaffold.ts'
-import { newEnglishPage, revealNavigationDrawer, RU_BROWSER_LOCALE } from './support.ts'
+import { newEnglishPage, revealNavigationDrawer, RU_BROWSER_LOCALE, seedNewSessionShortcut } from './support.ts'
 
 const evidence = process.env.ALAKAI_P09_CAPTURE_DIR
   ?? fileURLToPath(new URL('../../../.ui-review/pajamas/p08/current/', import.meta.url))
@@ -22,6 +22,7 @@ describe('P08 built Web Workspace and search', () => {
     scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
+    await seedNewSessionShortcut(page)
   }, 180_000)
 
   afterAll(async () => {
@@ -32,7 +33,7 @@ describe('P08 built Web Workspace and search', () => {
   it('keeps Session data across confirmed selections and scopes real header results', async () => {
     const folders = ['Alpha P08', 'Beta P08']
     const fixture = await readFile(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url), 'utf8')
-    const workspaces = await Promise.all(folders.map(async title => {
+    const workspaces = await Promise.all(folders.map(async (title) => {
       const path = join(scaffold.workspaceCwd, title)
       await mkdir(path)
       return scaffold.ctx.workspaceRegistry.create(path, title)
@@ -50,7 +51,7 @@ describe('P08 built Web Workspace and search', () => {
     }
     const tripwire = watchConsole(page)
     const createCalls: string[] = []
-    page.on('request', request => {
+    page.on('request', (request) => {
       if (new URL(request.url()).pathname.endsWith('/api/session/create')) createCalls.push(request.method())
     })
     const history = async () => (await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()
@@ -79,7 +80,7 @@ describe('P08 built Web Workspace and search', () => {
     await page.getByRole('button', { name: 'New session', exact: true }).last().click()
     await expect.poll(() => headline.textContent()).not.toBe(initial)
     const afterButton = await headline.textContent()
-    await page.keyboard.press('Control+Alt+n')
+    await page.keyboard.press('ControlOrMeta+Shift+Period')
     await expect.poll(() => headline.textContent()).not.toBe(afterButton)
 
     await find('candidate')
@@ -162,17 +163,17 @@ describe('P08 built Web Workspace and search', () => {
     const headline = page.locator('h1[lang="haw"]')
     const phrase = await headline.textContent()
     const endpoint = '**/api/workspace/inspectScope'
-    const held = Promise.withResolvers<void>()
-    const release = Promise.withResolvers<void>()
-    const delivered = Promise.withResolvers<void>()
+    const held = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const delivered = Promise.withResolvers<undefined>()
     void delivered.promise.catch(() => {})
-    await page.route(endpoint, async route => {
+    await page.route(endpoint, async (route) => {
       try {
         const response = await route.fetch()
-        held.resolve()
+        held.resolve(undefined)
         await release.promise
         await route.fulfill({ response })
-        delivered.resolve()
+        delivered.resolve(undefined)
       } catch (error: unknown) {
         held.reject(error)
         delivered.reject(error)
@@ -186,11 +187,11 @@ describe('P08 built Web Workspace and search', () => {
       expect(await headline.textContent()).toBe(phrase)
       await choose('Alternate Workspace')
       await trigger.getByText('Alternate Workspace', { exact: true }).waitFor()
-      release.resolve()
+      release.resolve(undefined)
       await delivered.promise
       await trigger.getByText('Alternate Workspace', { exact: true }).waitFor()
     } finally {
-      release.resolve()
+      release.resolve(undefined)
     }
     await choose('Keep P08')
     await trigger.getByText('Keep P08', { exact: true }).waitFor()

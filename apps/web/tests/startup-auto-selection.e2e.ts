@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
   acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, revealNavigationDrawer, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, revealNavigationDrawer, saveFailureShot, seedNewSessionShortcut } from './support.ts'
 
 /**
  * The conversation root's own phase attribute. `div` disambiguates it from the
@@ -161,7 +161,7 @@ describe('web e2e: startup auto-selection', () => {
     const unavailable = page.getByRole('alert').filter({ hasText: 'This chat link is unavailable in the current workspace.' })
     await unavailable.waitFor()
 
-    await page.evaluate(workspaceId => {
+    await page.evaluate((workspaceId) => {
       localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
     }, workspace.id)
     await page.goto(link.href)
@@ -197,6 +197,7 @@ describe('web e2e: startup auto-selection', () => {
   it('keeps the Hawaiian Hero and workspace controls readable through draft and preference changes', async () => {
     const scene = await newEnglishPage(browser)
     try {
+      await seedNewSessionShortcut(scene)
       const path = join(scaffold.workspaceCwd, 'hero-layout')
       const title = 'Workspace for the long Hawaiian heading and the full directory label at the narrow Web viewport'
       await mkdir(path)
@@ -213,7 +214,7 @@ describe('web e2e: startup auto-selection', () => {
       await expect.poll(() => chooser.getAttribute('title')).toBe(path)
       const heading = scene.locator('h1[lang="haw"]')
       await heading.waitFor()
-      await scene.keyboard.press('Control+Alt+n')
+      await scene.keyboard.press('ControlOrMeta+Shift+Period')
       await expect.poll(() => heading.textContent()).toBe('Pehea au e kōkua ai iā ʻoe i kēia lā?')
       const phrase = await heading.textContent()
       expect(await heading.count()).toBe(1)
@@ -238,7 +239,7 @@ describe('web e2e: startup auto-selection', () => {
       await scene.setViewportSize({ width: 390, height: 844 })
       await expect.poll(() => scene.locator('html').getAttribute('lang')).toBe('ru')
       await expect.poll(() => scene.locator('body').getAttribute('data-ds-dark-theme')).not.toBeNull()
-      await expect.poll(() => heading.evaluate(node => {
+      await expect.poll(() => heading.evaluate((node) => {
         const phrase = document.createRange()
         phrase.selectNodeContents(node)
         return Array.from(phrase.getClientRects()).every(({ left, top, width, height }) =>
