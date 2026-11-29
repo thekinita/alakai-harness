@@ -4,7 +4,6 @@ import { createServer } from 'node:http'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import type { NodeIncomingMessageLike } from '@modelcontextprotocol/node'
 import { createMcpHandler } from '@modelcontextprotocol/server'
-import { Agent, Dispatcher1Wrapper } from 'undici'
 import type { SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import type { SessionFileReader } from '@alakai-harness/alakai-fs'
 import { createStrictMcpServer } from './strict-mcp-server.ts'
@@ -21,7 +20,10 @@ export async function openStrictMcpHttp(authority: SessionWorkspaceAuthority, re
   close(): Promise<void>
 }> {
   await authority.verify(signal)
-  const { toNodeHandler } = await import('@modelcontextprotocol/node')
+  const [{ toNodeHandler }, { Agent, Dispatcher1Wrapper }] = await Promise.all([
+    import('@modelcontextprotocol/node'),
+    import('undici'),
+  ])
   signal.throwIfAborted()
   const stopRequests = new AbortController()
   const active = AbortSignal.any([signal, stopRequests.signal])

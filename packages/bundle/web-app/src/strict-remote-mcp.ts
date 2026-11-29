@@ -1,10 +1,8 @@
 /** A pinned Streamable HTTP MCP mirror for one verified Windows Session root. */
 import { X509Certificate } from 'node:crypto'
 import { win32 } from 'node:path'
-import { checkServerIdentity } from 'node:tls'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import { Agent as HttpAgent, Dispatcher1Wrapper } from 'undici'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent, SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
 import type { SessionFileReader } from '@alakai-harness/alakai-fs'
@@ -53,6 +51,11 @@ async function readMirror(
   mirror: RemoteMirror, authority: SessionWorkspaceAuthority, path: string, callSignal: AbortSignal,
   limits: { timeoutMs: number; maxReadBytes: number },
 ): Promise<string> {
+  const [{ checkServerIdentity }, { Agent: HttpAgent, Dispatcher1Wrapper }] = await Promise.all([
+    import('node:tls'),
+    import('undici'),
+  ])
+  callSignal.throwIfAborted()
   const dispatcher = new HttpAgent({
     connect: {
       ca: mirror.certificate.toString(),
