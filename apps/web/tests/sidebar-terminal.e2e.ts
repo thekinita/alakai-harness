@@ -105,6 +105,11 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
     agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
     await scaffold.ctx.sessions.flush(agent.session)
     await page.getByText('Ready for terminal input.').waitFor()
+    await page.evaluate((sessionId) => {
+      const link = new URL(location.href)
+      link.searchParams.set('session', sessionId)
+      history.replaceState(history.state, '', link)
+    }, agent.id)
     await mkdir(shots, { recursive: true })
   }, 180_000)
 
