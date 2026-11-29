@@ -2,7 +2,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import { toNodeHandler, type NodeIncomingMessageLike } from '@modelcontextprotocol/node'
+import type { NodeIncomingMessageLike } from '@modelcontextprotocol/node'
 import { createMcpHandler } from '@modelcontextprotocol/server'
 import { Agent, Dispatcher1Wrapper } from 'undici'
 import type { SessionWorkspaceAuthority } from '@alakai-harness/alakai-agent'
@@ -21,6 +21,8 @@ export async function openStrictMcpHttp(authority: SessionWorkspaceAuthority, re
   close(): Promise<void>
 }> {
   await authority.verify(signal)
+  const { toNodeHandler } = await import('@modelcontextprotocol/node')
+  signal.throwIfAborted()
   const stopRequests = new AbortController()
   const active = AbortSignal.any([signal, stopRequests.signal])
   const expected = Buffer.from(`Bearer ${randomBytes(32).toString('base64url')}`)
@@ -70,7 +72,7 @@ export async function openStrictMcpHttp(authority: SessionWorkspaceAuthority, re
     signal.removeEventListener('abort', stop)
     stopRequests.abort()
     const sockets = new Promise<void>((resolve, reject) => {
-      server.close(error => { if (error === undefined) resolve(); else reject(error) })
+      server.close((error) => { if (error === undefined) resolve(); else reject(error) })
       server.closeAllConnections()
     })
     const results = await Promise.allSettled([sockets, handler.close(), dispatcher.destroy(), ...pending])
