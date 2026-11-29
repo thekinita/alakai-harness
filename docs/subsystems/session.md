@@ -23,6 +23,8 @@ interface UserMessage extends MessageBase {
  * compact raw streams so persistence stores one durable settlement per attempt.
  */
 interface SessionEventMap {
+  /** Immutable execution mode selected before this Session's first Agent is published. */
+  'session/execution-mode': { mode: SessionExecutionMode }
   /**
    * Opens turn `turn` before the loop claims queued input or runs pre-step.
    * Rejection, empty input, cancellation, or failure may close it with no
