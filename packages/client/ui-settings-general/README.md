@@ -20,7 +20,7 @@ Use this package to give the alakai web client a Settings page, connection-recov
 
 -----
 
-Settings opens as a main page from the header account menu or the Settings shortcut. Its section navigation and content remain available alongside the global shell. On narrow screens, section navigation scrolls horizontally. Visited sections and their unsaved drafts remain mounted when switching sections or moving to another main page. Settings writes require the existing save actions. When Settings closes with focus inside the page, it restores focus to its opener if that control is still available. Escape closes the focused nested dialog.
+Settings opens as a main page from the header account menu or the Settings shortcut. Its section navigation and content remain available alongside the global shell. On narrow screens, section navigation scrolls horizontally. Both scrolling areas use the theme's elevated scrollbar colors. Visited sections and their unsaved drafts remain mounted when switching sections or moving to another main page. Settings writes require the existing save actions. When Settings closes with focus inside the page, it restores focus to its opener if that control is still available. Escape closes the focused nested dialog.
 
 ## Use this package
 

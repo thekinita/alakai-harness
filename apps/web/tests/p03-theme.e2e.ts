@@ -62,6 +62,25 @@ it('renders Web theme and font settings in both languages and viewport sizes', a
             expect(Math.abs(bounds.right - bounds.width)).toBeLessThanOrEqual(1)
             expect(Math.abs(bounds.bottom - bounds.height)).toBeLessThanOrEqual(1)
             expect(bounds.documentWidth).toBeLessThanOrEqual(width)
+            if (width === 390) {
+              const navigation = dialog.getByRole('navigation', { name: labels[locale].dialog }).locator(':scope > div')
+              const scrollbar = await navigation.evaluate((node) => {
+                const tone = document.createElement('canvas').getContext('2d')!
+                tone.fillStyle = getComputedStyle(node).getPropertyValue('--dsw-alias-scrollbar-bg-l2')
+                const elevated = tone.fillStyle
+                tone.fillStyle = 'transparent'
+                tone.fillStyle = getComputedStyle(node, '::-webkit-scrollbar-thumb').backgroundColor
+                return {
+                  elevated, thumb: tone.fillStyle, overflows: node.scrollWidth > node.clientWidth,
+                  height: getComputedStyle(node, '::-webkit-scrollbar').height,
+                  standardWidth: getComputedStyle(node).scrollbarWidth,
+                }
+              })
+              expect(scrollbar).toMatchObject({
+                thumb: scrollbar.elevated, overflows: true, height: '5px', standardWidth: 'auto',
+              })
+              expect(scrollbar.thumb).not.toBe('rgba(0, 0, 0, 0)')
+            }
             if (captureDir !== undefined && captureDir !== '') {
               await page.screenshot({ path: join(captureDir, `p03-${locale}-${width}-${theme}.png`), animations: 'disabled' })
               await back.click()
