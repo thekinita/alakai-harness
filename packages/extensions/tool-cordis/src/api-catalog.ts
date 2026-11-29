@@ -4927,6 +4927,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{SessionPlacementError} When a reserved Session is not durably accounted.'],
       },
       {
+        signature: 'watchSessionPlacement(sessionId: SessionId, lifetime: AbortSignal): AbortSignal',
+        description: 'End a live grant when its committed Workspace membership is removed. Filesystem identity still requires physical checks at the operation boundary.',
+        parameters: [{ name: 'sessionId', description: 'Session with an attached placement.' }, { name: 'lifetime', description: 'Lifetime of the grant owner.' }],
+        returns: 'A signal that also ends when the Workspace registry is unloaded.',
+      },
+      {
         signature: 'async verifySessionPlacement(sessionId: SessionId): Promise<VerifiedWorkspaceScope | undefined>',
         description: 'Revalidate the immutable placement against its current registration and directory identity.',
         parameters: [{ name: 'sessionId', description: 'Session whose placement is required.' }],
@@ -9026,7 +9032,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionReadAuthority',
-    declaration: 'export interface SessionReadAuthority {\n    readonly root: string;\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n    readonly readPinnedText?: (path: string, signal: AbortSignal) => Promise<string>;\n}',
+    declaration: 'export interface SessionReadAuthority {\n    readonly root: string;\n    readonly rootIdentity?: {\n        readonly device: string;\n        readonly inode: string;\n        readonly birthtimeNs: string;\n    };\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n    readonly readPinnedText?: (path: string, signal: AbortSignal) => Promise<string>;\n}',
   },
   {
     name: 'SessionRecord',
@@ -9230,7 +9236,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionWorkspaceAuthority',
-    declaration: 'export interface SessionWorkspaceAuthority {\n    readonly root: string;\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n}',
+    declaration: 'export interface SessionWorkspaceAuthority {\n    readonly root: string;\n    readonly rootIdentity?: VerifiedWorkspaceScope[\'identity\'];\n    readonly signal: AbortSignal;\n    verify(signal: AbortSignal): Promise<void>;\n}',
   },
   {
     name: 'SessionWorkspacePathApplication',

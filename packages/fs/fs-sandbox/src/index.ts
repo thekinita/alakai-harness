@@ -36,6 +36,7 @@ import { writableRoots } from '@alakai-harness/alakai-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@alakai-harness/alakai-sandbox'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import { isPathUnder } from './containment.ts'
+import { LinuxSessionReader } from './linux-session-reader.ts'
 import { WindowsSessionReader } from './windows-session-reader.ts'
 
 /**
@@ -69,6 +70,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
   }
 
   protected override createSessionReader(authority: SessionReadAuthority): SessionFileReader {
+    if (process.platform === 'linux') return new LinuxSessionReader(authority)
     return new WindowsSessionReader(this, authority, this.defaultMode, this.config.diffBasisMaxBytes)
   }
 

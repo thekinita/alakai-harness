@@ -239,6 +239,45 @@ it.skipIf(!['win32', 'linux', 'darwin'].includes(process.platform))(
   }, 120_000,
 )
 
+it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch))(
+  'uses the verified Linux Session reader in the built Web Host', async () => {
+    const scaffold = await launchWebScaffold({})
+    onTestFinished(() => scaffold.close())
+    const { ctx } = scaffold
+    const workspace = await ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+    const projectRoot = join(workspace.path, 'project')
+    await mkdir(projectRoot)
+    const { project } = await ctx.workspaceRegistry.addProject(workspace.id, projectRoot)
+    const { sessionId } = await ctx.sessionController.create({
+      placement: { kind: 'project', workspaceId: workspace.id, projectId: project.id },
+    })
+    const owner = ctx.agents.get(sessionId)
+    if (owner === undefined) throw new Error('The placed Agent did not publish')
+    const lifetime = new AbortController()
+    onTestFinished(() => { lifetime.abort() })
+    const authority = await ctx.agents.prepareSessionWorkspaceAuthority(sessionId, lifetime.signal)
+    ctx.fs.bindSessionReader(owner, authority)
+    const exterior = join(workspace.path, 'outside.txt')
+    await writeFile(exterior, 'synthetic outer text')
+    await writeFile(join(projectRoot, 'inside.txt'), 'synthetic project text')
+    await link(exterior, join(projectRoot, 'alias.txt'))
+
+    const request = { sessionId, workspaceRoot: projectRoot }
+    const signal = new AbortController().signal
+    await expect(ctx.workspaceFiles.read(request, 'inside.txt', {}, signal)).resolves.toMatchObject({ text: 'synthetic project text' })
+    const bytes = await ctx.workspaceFiles.readBytes(request, 'inside.txt', {}, signal)
+    expect(Buffer.from(bytes.data)).toEqual(Buffer.from('synthetic project text'))
+    const directory = await ctx.workspaceFiles.list(request, '.', signal)
+    expect(directory.entries.map(entry => entry.name)).toEqual(['inside.txt'])
+    for (const name of [exterior, 'alias.txt']) {
+      await expect(ctx.workspaceFiles.read(request, name, {}, signal)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    }
+    await workspace.detachSession(sessionId)
+    expect(authority.signal.aborted).toBe(true)
+    await expect(ctx.workspaceFiles.read(request, 'inside.txt', {}, signal)).rejects.toMatchObject({ reason: 'not-attached' })
+  }, 120_000,
+)
+
 const mxcNode = process.env.ALAKAI_MXC_TEST_NODE
 const mxcReadPaths = process.env.ALAKAI_MXC_TEST_READ_PATHS
 const mxcVolumes = process.env.ALAKAI_MXC_TEST_DENIED_VOLUMES

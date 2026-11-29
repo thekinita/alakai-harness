@@ -55,6 +55,12 @@ The effective mode comes from the calling session's override or escalation grant
 
 Reads, listings, metadata, and read-only watches work exactly as with `fs-local`; the mutation fence does not restrict observation. A denied mutation returns an `FS_SANDBOX_DENIED` error carrying the effective mode; through the tools the model sees `[sandbox: file access denied under <mode> mode]` plus the one-approved-wider retry hint, identical to bash's denials. A session with an approved escalation may retry the same operation at a strictly wider mode for that one call.
 
+### Verified Session reads on Linux
+
+A Host can bind `SandboxedFileSystem` to the exact Session owner with a verified root identity and a revocation signal. The Linux reader requires `openat2` and procfs. It verifies the opened root descriptor before looking up entries. The kernel limits lookups to that descriptor and refuses symlinks and mount crossings. The reader accepts directories and regular files with one link. It revalidates the Session grant and target before returning data or metadata. Text reads and text iterators validate and buffer up to 32 MiB before returning content. Byte reads retain the caller's size or range bound.
+
+The scoped Linux reader refuses watches and mutations, including requests with a wider permission policy. A production Linux Strict activation still requires verified filesystem and process enforcement.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -75,6 +81,8 @@ The fence is a policy check in trusted code over a model-controlled path — not
 |---|---|
 | [`src/index.ts`](src/index.ts) | `SandboxedFileSystem`: mode fence on `writeText`/`editText`/`patchText`/`deleteFile`/`moveFile`, `sandboxMode` fact |
 | [`src/containment.ts`](src/containment.ts) | Ancestor containment check with lexical fast path and identity-based fallback |
+| [`src/linux-session-reader.ts`](src/linux-session-reader.ts) | Read-only Session operations, physical root and file checks, and revocation |
+| [`src/linux-path-access.ts`](src/linux-path-access.ts) | Descriptor-relative Linux lookup using `openat2` |
 
 ### How a mutation is fenced
 

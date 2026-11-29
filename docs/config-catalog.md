@@ -54,7 +54,7 @@ export type Config = z.infer<typeof Config>
 ## `@alakai-harness/alakai-agent`
 
 - `inject`: `sessionProjections`
-- `source`: [`packages/core/agent/src/index.ts:46`](../packages/core/agent/src/index.ts)
+- `source`: [`packages/core/agent/src/index.ts:47`](../packages/core/agent/src/index.ts)
 
 ```ts config-catalog
 /** Deployment policy for Agent activation. */
@@ -1616,7 +1616,7 @@ export interface Config {
 
 - `inject`: `sandboxPolicy`
 - `refs`: [`LocalConfig`](#alakai-harnessalakai-fs-local)
-- `source`: [`packages/fs/fs-sandbox/src/index.ts:47`](../packages/fs/fs-sandbox/src/index.ts)
+- `source`: [`packages/fs/fs-sandbox/src/index.ts:48`](../packages/fs/fs-sandbox/src/index.ts)
 
 ```ts config-catalog
 /**

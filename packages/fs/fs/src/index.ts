@@ -52,6 +52,8 @@ export type {
 /** Verified Session placement and the lifetime of its current access. */
 export interface SessionReadAuthority {
   readonly root: string
+  /** Physical identity recorded for the Session root. Required by the Linux reader. */
+  readonly rootIdentity?: { readonly device: string; readonly inode: string; readonly birthtimeNs: string }
   readonly signal: AbortSignal
   /**
    * Verify current membership and physical directory identity.

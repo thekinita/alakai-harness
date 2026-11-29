@@ -44,6 +44,8 @@
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
-    "@alakai-harness/alakai-win32-process": "workspace:*"
+    "@alakai-harness/alakai-lazy-require": "workspace:*",
+    "@alakai-harness/alakai-win32-process": "workspace:*",
+    "koffi": "3.1.1"
   }
 }

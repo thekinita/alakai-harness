@@ -60,6 +60,8 @@ export class WorkspaceIsolationUnavailableError extends Error {
 /** Lifetime of a live, physically verified Workspace or Project placement. */
 export interface SessionWorkspaceAuthority {
   readonly root: string
+  /** Verified identity for providers that match an opened root descriptor. */
+  readonly rootIdentity?: VerifiedWorkspaceScope['identity']
   readonly signal: AbortSignal
   /**
    * Revalidate placement and revoke this authority if membership or identity has been lost.
@@ -109,6 +111,7 @@ export interface StrictWorkspaceHistory {
 }
 
 interface PreparedWorkspaceAuthority extends SessionWorkspaceAuthority {
+  readonly rootIdentity: VerifiedWorkspaceScope['identity']
   readonly placementKey: string
 }
 
@@ -590,6 +593,7 @@ export class AgentRegistry extends Service {
     const placementKey = workspacePlacementKey(scope)
     return Object.freeze({
       root: scope.root,
+      rootIdentity: Object.freeze({ ...scope.identity }),
       placementKey,
       signal,
       verify: async (operationSignal: AbortSignal): Promise<void> => {

@@ -12143,9 +12143,15 @@ importers:
 
   packages/fs/fs-sandbox:
     dependencies:
+      '@alakai-harness/alakai-lazy-require':
+        specifier: workspace:*
+        version: link:../../util/lazy-require
       '@alakai-harness/alakai-win32-process':
         specifier: workspace:*
         version: link:../../subprocess/win32-process
+      koffi:
+        specifier: 3.1.1
+        version: 3.1.1
     devDependencies:
       '@alakai-harness/alakai-fs':
         specifier: workspace:*
