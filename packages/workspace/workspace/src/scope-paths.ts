@@ -85,14 +85,16 @@ async function inspectDirectory(path: string): Promise<ObservedDirectory> {
   }
   const canonical = await realpath(path)
   if (directSpelling(canonical) !== directSpelling(path)) throw new WorkspaceScopeError('alias')
-  if (noFollow.dev < 0n || noFollow.ino <= 0n || noFollow.birthtimeNs <= 0n) {
+  // Node exposes Linux's unsigned inode through a signed 64-bit BigInt field.
+  const inode = process.platform === 'linux' ? BigInt.asUintN(64, noFollow.ino) : noFollow.ino
+  if (noFollow.dev < 0n || inode <= 0n || noFollow.birthtimeNs <= 0n) {
     throw new WorkspaceScopeError('identity-unavailable')
   }
   return {
     path: canonical,
     identity: {
       device: noFollow.dev.toString(),
-      inode: noFollow.ino.toString(),
+      inode: inode.toString(),
       birthtimeNs: noFollow.birthtimeNs.toString(),
     },
   }

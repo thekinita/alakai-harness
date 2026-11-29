@@ -62,7 +62,7 @@ ctx.workspaceRegistry.list() // Shows the Workspace, newest first.
 
 A Workspace root remains a selectable working directory. A project is a registered child directory within that Workspace. Call `addProject` with the parent ID and selected path. A repeat registration of the same directory returns the existing project. `resolveScope` uses the stored parent and project identities to verify the directory again and returns a Host-local observation. A consumer that acts on the filesystem must establish identity through its own operation.
 
-The first successful scope verification establishes the baseline physical identity for an existing Workspace. A later missing, replaced, or inaccessible directory produces a typed refusal. The [Workspace controller](../../api/workspace-controller/README.md#registered-projects) exposes authorized registration, listing, and a display projection for browsers.
+The first successful scope verification establishes the baseline physical identity for an existing Workspace. On Linux the identity preserves all 64 bits of the unsigned inode. A later missing, replaced, or inaccessible directory produces a typed refusal. The [Workspace controller](../../api/workspace-controller/README.md#registered-projects) exposes authorized registration, listing, and a display projection for browsers.
 
 <a id="first-use-workspace"></a>
 ### First-use Workspace

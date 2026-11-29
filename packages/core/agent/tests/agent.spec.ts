@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { unsupportedModel } from '@alakai-harness/alakai-agent-loop-testkit'
 import SessionProjectionRegistry from '@alakai-harness/alakai-session-projection'
 import { describe, expect, expectTypeOf, it, onTestFinished } from 'vitest'
@@ -49,7 +50,7 @@ describe('AgentRegistry', () => {
     onTestFinished(() => ctx.fiber.dispose())
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
-    const root = 'C:\\strict-project'
+    const root = resolve('strict-project')
     const workspaceId = brandString<WorkspaceId>('mixed-workspace')
     ctx.provide('workspaceSessionPlacements', {
       supportsSessionPlacement: true,
@@ -119,7 +120,7 @@ describe('AgentRegistry', () => {
     onTestFinished(() => ctx.fiber.dispose())
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry, { strictWorkspaceIsolation: true })
-    const root = 'C:\\strict-project'
+    const root = resolve('strict-project')
     const workspaceId = brandString<WorkspaceId>('test-workspace')
     let inode = '10'
     ctx.provide('workspaceSessionPlacements', {
