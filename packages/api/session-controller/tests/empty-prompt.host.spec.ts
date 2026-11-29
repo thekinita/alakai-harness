@@ -40,6 +40,7 @@ async function setup(mode: 'ordinary' | 'strict' = 'ordinary') {
       supportsSessionPlacement: true,
       sessionPlacementWorkspace: () => workspaceId,
       assertSessionPlacementAttached: () => {},
+      watchSessionPlacement: (_id: SessionId, lifetime: AbortSignal) => lifetime,
       verifySessionPlacement: async () => ({
         kind: 'workspace', workspaceId, root: '/workspace', identity: { device: '1', inode: '2', birthtimeNs: '1' },
       }),

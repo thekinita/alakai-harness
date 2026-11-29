@@ -220,6 +220,7 @@ describe('Explicit ordinary Session placement', () => {
       prepareSessionPlacement: prepare,
       sessionPlacementWorkspace: id => reservations.get(id)?.workspaceId,
       assertSessionPlacementAttached: assertAttached,
+      watchSessionPlacement: (_id, lifetime) => lifetime,
       verifySessionPlacement: async (id) => {
         assertAttached(id)
         return await Promise.resolve(reservations.get(id))

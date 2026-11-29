@@ -56,6 +56,7 @@ describe('AgentRegistry', () => {
       supportsSessionPlacement: true,
       sessionPlacementWorkspace: () => workspaceId,
       assertSessionPlacementAttached: () => {},
+      watchSessionPlacement: (_id: SessionId, lifetime: AbortSignal) => lifetime,
       verifySessionPlacement: async () => ({ kind: 'workspace', workspaceId, root, identity: { device: '1', inode: '2', birthtimeNs: '1' } }),
     })
     let checkpoint: 'session' | 'directory' | 'absent' = 'directory'
@@ -123,10 +124,12 @@ describe('AgentRegistry', () => {
     const root = resolve('strict-project')
     const workspaceId = brandString<WorkspaceId>('test-workspace')
     let inode = '10'
+    const membership = new AbortController()
     ctx.provide('workspaceSessionPlacements', {
       supportsSessionPlacement: true,
       sessionPlacementWorkspace: () => workspaceId,
       assertSessionPlacementAttached: () => {},
+      watchSessionPlacement: (_id: SessionId, lifetime: AbortSignal) => AbortSignal.any([lifetime, membership.signal]),
       verifySessionPlacement: async () => ({ kind: 'workspace', workspaceId, root, identity: { device: '1', inode, birthtimeNs: '1' } }),
     })
     const id = SessionId('verified-journal')
@@ -166,8 +169,14 @@ describe('AgentRegistry', () => {
     openEvents = [...events, session.append('turn/start', { turn: 2 })]
     await expect(ctx.agents.resume({ resumeSessionId: id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
     openEvents = events
-    inode = '11'
+    await expect(ctx.agents.resume({ resumeSessionId: id, setup: () => { inode = '11' } }))
+      .rejects.toThrow(WorkspaceIsolationUnavailableError)
     await expect(ctx.agents.resume({ resumeSessionId: id })).rejects.toThrow(WorkspaceIsolationUnavailableError)
+    const authority = ctx.agents.strictAuthority(agent)
+    const reason = new Error('Workspace membership was removed')
+    membership.abort(reason)
+    expect(authority.signal.reason).toBe(reason)
+    expect(() => ctx.agents.strictAuthority(agent)).toThrow(WorkspaceIsolationUnavailableError)
   })
 
   it('waits for its projection owner and reads turn positions without a loop', async () => {

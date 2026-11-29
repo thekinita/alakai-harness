@@ -166,9 +166,10 @@ export interface ArchiveSessionOptions {
 declare module '@deepseek-ai/cordis' {
   interface Context {
     workspaceRegistry: WorkspaceRegistry
-    /** Ordinary placement checks provided when the Workspace registry is mounted. */
+    /** Placement checks provided when the Workspace registry is mounted. */
     workspaceSessionPlacements: Pick<WorkspaceRegistry,
-      'supportsSessionPlacement' | 'sessionPlacementWorkspace' | 'assertSessionPlacementAttached' | 'verifySessionPlacement' | 'prepareSessionPlacement'>
+      'supportsSessionPlacement' | 'sessionPlacementWorkspace' | 'assertSessionPlacementAttached' | 'verifySessionPlacement'
+      | 'watchSessionPlacement' | 'prepareSessionPlacement'>
   }
 
   interface Events {
@@ -232,6 +233,7 @@ export class WorkspaceRegistry extends Service {
   private table?: KvTable<WorkspaceId, WorkspaceRecord>
   private projects?: WorkspaceProjects
   private sessionScopes?: KvTable<SessionId, VerifiedWorkspaceScope>
+  private readonly placementLifetime = new AbortController()
   private global?: DomainGlobal<WorkspaceDomainState>
   private state?: WorkspaceDomainState
   private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()
@@ -292,6 +294,7 @@ export class WorkspaceRegistry extends Service {
     this.validateStoredState(this.requireState())
     this.rebuildEntities()
     this.reportFilteredCandidates()
+    this.ctx.effect(() => () => { this.placementLifetime.abort() }, 'workspace.placementLifetime')
     this.ctx.provide('workspaceSessionPlacements', this)
   }
 
@@ -442,7 +445,9 @@ export class WorkspaceRegistry extends Service {
       options.signal?.throwIfAborted()
       const table = this.requireSessionScopes()
       if (table.get(sessionId) !== undefined || this.ctx.get('sessions')?.get(sessionId) !== undefined
-        || await this.ctx.sessionPersistence.stat(sessionId, options.signal === undefined ? undefined : { signal: options.signal }) !== undefined) {
+        || await this.ctx.sessionPersistence.stat(
+          sessionId, options.signal === undefined ? undefined : { signal: options.signal },
+        ) !== undefined) {
         throw new SessionPlacementError(sessionId, 'already-reserved')
       }
       const observed = await this.observeSessionScope(sessionId, request, options.expected)
@@ -483,6 +488,30 @@ export class WorkspaceRegistry extends Service {
     if (!this.requireTable().get(scope.workspaceId)?.sessionIds.includes(sessionId)) {
       throw new SessionPlacementError(sessionId, 'not-attached')
     }
+  }
+
+  /**
+   * End a live grant when its committed Workspace membership is removed.
+   * Filesystem identity still requires physical checks at the operation boundary.
+   * @param sessionId - Session with an attached placement.
+   * @param lifetime - Lifetime of the grant owner.
+   * @returns A signal that also ends when the Workspace registry is unloaded.
+   */
+  watchSessionPlacement(sessionId: SessionId, lifetime: AbortSignal): AbortSignal {
+    const workspaceId = this.sessionPlacementWorkspace(sessionId)
+    if (workspaceId === undefined) throw new SessionPlacementError(sessionId, 'not-attached')
+    this.assertSessionPlacementAttached(sessionId)
+    const revoked = new AbortController()
+    const signal = AbortSignal.any([lifetime, this.placementLifetime.signal, revoked.signal])
+    signal.throwIfAborted()
+    const stop = this.ctx.on('domain/changed', (change) => {
+      if (change.domain !== workspaceDomainSpec.name || change.table !== 'workspaces' || change.key !== workspaceId) return
+      if (!this.requireTable().get(workspaceId)?.sessionIds.includes(sessionId)) {
+        revoked.abort(new SessionPlacementError(sessionId, 'not-attached'))
+      }
+    })
+    signal.addEventListener('abort', () => { stop() }, { once: true })
+    return signal
   }
 
   /**

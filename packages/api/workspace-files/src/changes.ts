@@ -94,6 +94,7 @@ export class WorkspaceChangeFeed {
       for await (const [observed] of follower.read()) {
         if (observed.targetKey !== target.targetKey) continue
         const info = await stat()
+        if (follower.error !== undefined) throw follower.error
         if (aborted()) return
         const absolutePath = fs.processPath(target)
         yield {
@@ -143,6 +144,7 @@ class ChangeFollower {
   }
 
   fail(error: Error): void {
+    if (this.closed) return
     this.error = error
     this.controller.abort()
   }

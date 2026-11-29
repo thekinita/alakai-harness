@@ -119,7 +119,7 @@ interface Workspace {
 
 `WorkspaceRegistry` ([signatures](#ctxworkspaceregistry--workspaceregistry)) owns registration and resolution. `create(path, title?)` requires a fully qualified path, canonicalizes it, rejects a nonexistent path (the original `ENOENT`) or a non-directory, returns the existing entity unchanged when the canonical path is already owned, and otherwise creates a record with `title ?? defaultWorkspaceTitle(path)` prepended to the durable registry order (different canonical paths may share a display title, and a path with no final segment uses its root spelling). `get(id)` and the ordered `list()` are synchronous cache reads; `resolveByPath(path)` applies the same fully qualified realpath canon without creating. `delete(id)` removes only the registration, order entry, and session account — the directory, user files, live sessions, and persisted logs are never touched, so those sessions become Ungrouped ([reference](../../packages/workspace/workspace/README.md)); unknown ids return `false`. Create and delete persist a pending-mutation marker before their two writes (record + order) can diverge; startup resolves exactly the marked mutation — by deleting the marked table row, which completes an interrupted delete and rolls back an interrupted create (the registration is re-creatable, so rollback is the safe direction) — and an unmarked order/table mismatch fails loud as corruption.
 
-On Windows and Linux, the Session controller resolves Workspace and project placement before publishing the Agent. The Workspace registry persists the reservation and membership, and the Session header records the original cwd. The Session controller revalidates placement before reuse or resume and carries it into a fork. The [package README](../../packages/workspace/workspace/README.md) describes reservation failure and recovery. Without a directory identity verifier, ordinary Workspace requests use the legacy `attachSession` route. An explicit placement requires the verifier.
+On Windows, Linux, and macOS, the Session controller resolves Workspace and project placement before publishing the Agent. The Workspace registry persists the reservation and membership, and the Session header records the original cwd. The Session controller revalidates placement before reuse or resume and carries it into a fork. The [package README](../../packages/workspace/workspace/README.md) describes reservation failure and recovery. Without a directory identity verifier, ordinary Workspace requests use the legacy `attachSession` route. An explicit placement requires the verifier.
 
 On the first successful start, the registry groups legacy Sessions with valid canonical cwd values into per-directory Workspaces using persisted headers. It writes the initialized marker last so an interrupted bootstrap can resume. Legacy Sessions without a cwd stay Ungrouped.
 
@@ -127,7 +127,7 @@ On the first successful start, the registry groups legacy Sessions with valid ca
 
 `prepareSessionPlacement` returns a `PreparedSessionPlacement` for one new Session. Its `scope` is the immutable directory observation. `attach(signal)` adds the Session to the Workspace account and resolves after the membership write is durable. Cancellation applies before the write starts. If the write fails, the reservation remains unavailable for Agent activation.
 
-`ctx.workspaceSessionPlacements` exposes the same registry's support, membership, and verification methods to Session Agent resolution.
+`ctx.workspaceSessionPlacements` exposes support, membership, and verification to Session Agent resolution. A live Strict grant ends when the registry commits removal of that Session's membership or its Workspace registration. File and process providers still verify the physical directory at their operation boundaries.
 
 ## Default Workspace initialization
 
@@ -591,6 +591,15 @@ sessionPlacementWorkspace(sessionId: SessionId): WorkspaceId | undefined
  * @throws {SessionPlacementError} When a reserved Session is not durably accounted.
  */
 assertSessionPlacementAttached(sessionId: SessionId): void
+
+/**
+ * End a live grant when its committed Workspace membership is removed.
+ * Filesystem identity still requires physical checks at the operation boundary.
+ * @param sessionId - Session with an attached placement.
+ * @param lifetime - Lifetime of the grant owner.
+ * @returns A signal that also ends when the Workspace registry is unloaded.
+ */
+watchSessionPlacement(sessionId: SessionId, lifetime: AbortSignal): AbortSignal
 
 /**
  * Revalidate the immutable placement against its current registration and directory identity.

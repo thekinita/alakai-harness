@@ -170,7 +170,7 @@ Independent of live requests: the package never touches a request prefix, so it 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-Scope verification supports ordinary Windows drive paths and Linux directories with filesystem identities and mount information. Other Hosts refuse scope verification. The traditional Workspace list and Session accounting remain available on those Hosts.
+Scope verification supports ordinary Windows drive paths and Linux and macOS directories with filesystem identities. Linux checks mount information for nested bind mounts. The Linux and macOS readable-directory check compares an open directory handle with the observed identity. The traditional Workspace list and Session accounting remain available on Hosts without scope verification.
 
 - **Removal retains data** — removing a Workspace leaves its folders, files, and Session histories in place. Those Sessions become ungrouped.
 - **Missing paths retain recorded ownership, not verified symlink history** — a removed symlink and an incorrect but missing absolute cwd cannot be distinguished from existing records; both preserve an already-accounted id. No unaccounted session is assigned by this exception, and an account already removed from storage is not reconstructed.

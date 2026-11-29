@@ -313,6 +313,38 @@ describe('workspaceFiles.changes — backends and access', () => {
     await expect(stream.next()).resolves.toEqual({ done: true, value: undefined })
   })
 
+  it('reports revocation during an outstanding metadata read and discards the pending change', async () => {
+    const path = join(harness.workspace, 'revoked.txt')
+    await writeFile(path, 'old contents')
+    const service = harness.endpoint()
+    const current = await harness.ctx.fs.stat(await harness.ctx.fs.resolve(path))
+    const stream = open(service, path)
+    await ready(stream)
+    const entered = Promise.withResolvers<AbortSignal | undefined>()
+    const release = Promise.withResolvers<undefined>()
+    vi.spyOn(harness.ctx.fs, 'stat').mockImplementationOnce(async (_target, signal) => {
+      entered.resolve(signal)
+      await release.promise
+      return current
+    })
+    const failure = Object.assign(new Error('The Session filesystem access was revoked.'), { code: 'FS_SANDBOX_DENIED' })
+    const pending = stream.next()
+    const changed = watch.mock.calls[0]![1]
+    changed()
+    try {
+      const signal = await entered.promise
+      changed(failure)
+      expect(signal?.aborted).toBe(true)
+      expect(stream.controller.signal.aborted).toBe(false)
+      release.resolve(undefined)
+      await expect(pending).rejects.toBe(failure)
+      expect(unwatch).toHaveBeenCalledOnce()
+      await expect(stream.next()).resolves.toEqual({ done: true, value: undefined })
+    } finally {
+      release.resolve(undefined)
+    }
+  })
+
   it('reports failed watcher initialization without treating it as caller cancellation', async () => {
     const entered = Promise.withResolvers<(error?: Error) => void>()
     const release = Promise.withResolvers<undefined>()

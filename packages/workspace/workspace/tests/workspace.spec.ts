@@ -1,9 +1,9 @@
 import type { z } from 'zod'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { execFile } from 'node:child_process'
-import { chmod, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import filesystem, { chmod, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, join, relative } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { Context } from '@deepseek-ai/cordis'
 import Storage from '@alakai-harness/alakai-storage'
@@ -25,7 +25,7 @@ import WorkspaceRegistry, {
 import type { WorkspaceDomainState, WorkspaceRecord } from '../src/index.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath } from '../src/paths.ts'
 import * as workspacePaths from '../src/paths.ts'
-import { checkLinuxMounts, WorkspaceScopeError } from '../src/scope-paths.ts'
+import { checkLinuxMounts, supportsWorkspaceScopeInspection, verifyScopeDirectories, WorkspaceScopeError } from '../src/scope-paths.ts'
 
 const DOMAIN_VERSION = 2
 
@@ -1544,9 +1544,30 @@ describe('first-use Workspace preparation', () => {
   })
 })
 
-const supportsScopeInspection = process.platform === 'win32' || process.platform === 'linux'
+describe.skipIf(!supportsWorkspaceScopeInspection)('Workspace project registrations', () => {
+  it.skipIf(process.platform === 'win32')('refuses a directory handle opened during a temporary replacement', async () => {
+    const workspace = await makeDir('replaced-observation/workspace')
+    const replacement = await makeDir('replaced-observation/replacement')
+    const original = join(dirname(workspace), 'original')
+    const open = filesystem.open
+    using substitute = vi.spyOn(filesystem, 'open').mockImplementation(async (path, flags, mode) => {
+      if (path !== workspace) return open(path, flags, mode)
+      await rename(workspace, original)
+      try {
+        await rename(replacement, workspace)
+        try {
+          return await open(path, flags, mode)
+        } finally {
+          await rename(workspace, replacement)
+        }
+      } finally {
+        await rename(original, workspace)
+      }
+    })
+    await expect(verifyScopeDirectories(workspace, undefined)).rejects.toMatchObject({ reason: 'identity-changed' })
+    expect(substitute).toHaveBeenCalledOnce()
+  })
 
-describe.skipIf(!supportsScopeInspection)('Workspace project registrations', () => {
   it('commits a project binding before activation, keeps it across restart, and refuses a replacement root', async () => {
     const directory = await makeDir('placed-workspace')
     const root = await makeDir('placed-workspace/project')
@@ -1582,6 +1603,37 @@ describe.skipIf(!supportsScopeInspection)('Workspace project registrations', () 
     await rename(root, join(directory, 'former-project'))
     await mkdir(root)
     await expect(second.registry.verifySessionPlacement(id)).rejects.toMatchObject({ reason: 'identity-changed' })
+  })
+
+  it('revokes only the affected grants after Workspace membership commits', async () => {
+    const directory = await makeDir('live-membership')
+    const { ctx, registry, stat } = await harness({ sessionStore: true })
+    onTestFinished(() => ctx.fiber.dispose())
+    stat.mockResolvedValue(undefined)
+    const workspace = await registry.create(directory)
+    const request = { kind: 'workspace', workspaceId: workspace.id } as const
+    const first = SessionId('live-membership-first')
+    const second = SessionId('live-membership-second')
+    for (const id of [first, second]) {
+      const placement = await registry.prepareSessionPlacement(id, request)
+      ctx.sessions.create(id, { meta: { cwd: directory } })
+      await placement.attach()
+    }
+    const owner = new AbortController()
+    const firstGrant = registry.watchSessionPlacement(first, owner.signal)
+    const secondGrant = registry.watchSessionPlacement(second, owner.signal)
+    const released = new AbortController()
+    const releasedGrant = registry.watchSessionPlacement(second, released.signal)
+    released.abort(new Error('Scope owner released the grant'))
+    await workspace.detachSession(first)
+    expect(firstGrant.reason).toMatchObject({ reason: 'not-attached', sessionId: first })
+    expect(secondGrant.aborted).toBe(false)
+    expect(() => registry.watchSessionPlacement(first, owner.signal)).toThrow('not-attached')
+    expect(ctx.sessions.get(first)?.header.cwd).toBe(directory)
+    await registry.delete(workspace.id)
+    expect(secondGrant.reason).toMatchObject({ reason: 'not-attached', sessionId: second })
+    expect(releasedGrant.reason).toBe(released.signal.reason)
+    expect(ctx.sessions.get(second)?.header.cwd).toBe(directory)
   })
 
   it.each(['cancel', 'write'] as const)('keeps a stored Session unavailable when pending attach fails by %s', async (failure) => {
@@ -1827,7 +1879,7 @@ it('refuses a Linux same-device bind mount at or above a project within its Work
   expect(() => { checkLinuxMounts(data, workspace, `${workspace}/ordinary`) }).not.toThrow()
 })
 
-it.skipIf(supportsScopeInspection)('keeps ordinary Workspace registrations available without a scope verifier', async () => {
+it.skipIf(supportsWorkspaceScopeInspection)('keeps ordinary Workspace registrations available without a scope verifier', async () => {
   const directory = await makeDir('ordinary-workspace')
   const { ctx, registry } = await harness()
   onTestFinished(() => ctx.fiber.dispose())

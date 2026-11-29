@@ -147,7 +147,7 @@ it('leaves the loaded ordinary sandbox idle when the Web Host requires verified 
   expect(await ctx.sessionController.events({ address }, signal)).toEqual(before)
 }, 120_000)
 
-it.skipIf(process.platform !== 'win32' && process.platform !== 'linux')(
+it.skipIf(!['win32', 'linux', 'darwin'].includes(process.platform))(
   'persists ordinary Workspace and project placements through the real Host', async () => {
     const scaffold = await launchWebScaffold({})
     onTestFinished(() => scaffold.close())

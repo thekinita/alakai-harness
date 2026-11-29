@@ -18,6 +18,7 @@ import { SessionLogOffset } from '@alakai-harness/alakai-session'
 import type { Session, SessionEvent, SessionExecutionMode, SessionHeader, SessionId } from '@alakai-harness/alakai-session'
 import type { UserMessage } from '@alakai-harness/alakai-llm/types'
 import type { ProjectionHandle } from '@alakai-harness/alakai-session-projection'
+import type { VerifiedWorkspaceScope } from '@alakai-harness/alakai-workspace'
 import { installTurnArchiveAdmission } from './archive-admission.ts'
 import type { Agent, TurnBoundaryProjection } from './types.ts'
 import type { AgentOptions, SessionStartSource } from './runtime-types.ts'
@@ -109,6 +110,11 @@ export interface StrictWorkspaceHistory {
 
 interface PreparedWorkspaceAuthority extends SessionWorkspaceAuthority {
   readonly placementKey: string
+}
+
+function workspacePlacementKey(scope: VerifiedWorkspaceScope): string {
+  return JSON.stringify([scope.kind, scope.workspaceId, scope.kind === 'project' ? scope.projectId : null,
+    scope.root, scope.identity.device, scope.identity.inode, scope.identity.birthtimeNs])
 }
 
 function strictHistoryJson(value: unknown): string {
@@ -580,21 +586,18 @@ export class AgentRegistry extends Service {
     lifetime.throwIfAborted()
     if (scope === undefined || placements === undefined) throw new WorkspaceIsolationUnavailableError()
     const revoked = new AbortController()
-    const signal = AbortSignal.any([lifetime, revoked.signal])
+    const signal = placements.watchSessionPlacement(sessionId, AbortSignal.any([lifetime, revoked.signal]))
+    const placementKey = workspacePlacementKey(scope)
     return Object.freeze({
       root: scope.root,
-      placementKey: JSON.stringify([scope.kind, scope.workspaceId, scope.kind === 'project' ? scope.projectId : null,
-        scope.root, scope.identity.device, scope.identity.inode, scope.identity.birthtimeNs]),
+      placementKey,
       signal,
       verify: async (operationSignal: AbortSignal): Promise<void> => {
         signal.throwIfAborted()
         operationSignal.throwIfAborted()
         try {
           const current = await this.ctx.get('workspaceSessionPlacements')?.verifySessionPlacement(sessionId)
-          if (current === undefined || current.kind !== scope.kind || current.workspaceId !== scope.workspaceId
-            || current.root !== scope.root || current.identity.device !== scope.identity.device
-            || current.identity.inode !== scope.identity.inode || current.identity.birthtimeNs !== scope.identity.birthtimeNs
-            || (current.kind === 'project' && (scope.kind !== 'project' || current.projectId !== scope.projectId))) {
+          if (current === undefined || workspacePlacementKey(current) !== placementKey) {
             throw new WorkspaceIsolationUnavailableError()
           }
         } catch (error: unknown) {
@@ -856,13 +859,13 @@ export class AgentRegistry extends Service {
     const expected = await history.load(options.resumeSessionId)
     if (expected === undefined) throw new WorkspaceIsolationUnavailableError()
     signal.throwIfAborted()
-    const lifetime = new AbortController()
-    const authority = await this.prepareSessionWorkspaceAuthority(options.resumeSessionId,
-      AbortSignal.any([lifetime.signal, activation.signal]))
-    await authority.verify(signal)
-    const hash = strictHistoryHash(authority.placementKey, header)
+    const placement = await this.ctx.get('workspaceSessionPlacements')?.verifySessionPlacement(options.resumeSessionId)
+    signal.throwIfAborted()
+    if (placement === undefined || activation.signal.aborted) throw new WorkspaceIsolationUnavailableError()
+    const placementKey = workspacePlacementKey(placement)
+    const hash = strictHistoryHash(placementKey, header)
     hashStrictEvents(hash, events)
-    if (header.id !== options.resumeSessionId || header.cwd !== authority.root || header.isSeeded
+    if (header.id !== options.resumeSessionId || header.cwd !== placement.root || header.isSeeded
       || header.parentSession !== undefined || header.origin !== undefined || expected !== hash.digest('hex')) {
       throw new WorkspaceIsolationUnavailableError()
     }
@@ -870,8 +873,12 @@ export class AgentRegistry extends Service {
     return {
       strict: true,
       setup: async (agentCtx, agent, signal) => {
+        const lifetime = new AbortController()
         agentCtx.effect(() => () => { lifetime.abort() }, 'agents.strictWorkspaceAuthority()')
         const commit = await setup?.(agentCtx, agent, signal)
+        const authority = await this.prepareSessionWorkspaceAuthority(options.resumeSessionId,
+          AbortSignal.any([lifetime.signal, activation.signal]))
+        if (authority.placementKey !== placementKey) throw new WorkspaceIsolationUnavailableError()
         await authority.verify(signal ?? authority.signal)
         await activation.prepare(agent, authority)
         await authority.verify(signal ?? authority.signal)

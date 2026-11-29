@@ -5,8 +5,8 @@
  * @module
  */
 
-import { constants } from 'node:fs'
-import { access, lstat, opendir, readFile, realpath, stat } from 'node:fs/promises'
+import { constants, type BigIntStats } from 'node:fs'
+import fs, { access, lstat, opendir, readFile, realpath, stat } from 'node:fs/promises'
 import { join, normalize, parse, sep } from 'node:path'
 import { fullyQualifiedWorkspacePath } from './paths.ts'
 import type { WorkspaceDirectoryIdentity, WorkspaceScopeRefusal } from './types.ts'
@@ -36,7 +36,7 @@ interface ScopeObservation {
 const isWindows = process.platform === 'win32'
 
 /** Whether this Host has a supported directory identity implementation. */
-export const supportsWorkspaceScopeInspection = isWindows || process.platform === 'linux'
+export const supportsWorkspaceScopeInspection = isWindows || process.platform === 'linux' || process.platform === 'darwin'
 
 function scopePath(path: string): string {
   if (!fullyQualifiedWorkspacePath(path) || path.includes('\0')) {
@@ -70,6 +70,15 @@ export function sameDirectoryIdentity(left: WorkspaceDirectoryIdentity, right: W
   return left.device === right.device && left.inode === right.inode && left.birthtimeNs === right.birthtimeNs
 }
 
+function directoryIdentity(info: BigIntStats): WorkspaceDirectoryIdentity {
+  // Node exposes Linux's unsigned inode through a signed 64-bit BigInt field.
+  const inode = process.platform === 'linux' ? BigInt.asUintN(64, info.ino) : info.ino
+  if (info.dev < 0n || inode <= 0n || info.birthtimeNs <= 0n) {
+    throw new WorkspaceScopeError('identity-unavailable')
+  }
+  return { device: info.dev.toString(), inode: inode.toString(), birthtimeNs: info.birthtimeNs.toString() }
+}
+
 async function inspectDirectory(path: string): Promise<ObservedDirectory> {
   const noFollow = await lstat(path, { bigint: true })
   if (noFollow.isSymbolicLink()) throw new WorkspaceScopeError('alias')
@@ -85,19 +94,7 @@ async function inspectDirectory(path: string): Promise<ObservedDirectory> {
   }
   const canonical = await realpath(path)
   if (directSpelling(canonical) !== directSpelling(path)) throw new WorkspaceScopeError('alias')
-  // Node exposes Linux's unsigned inode through a signed 64-bit BigInt field.
-  const inode = process.platform === 'linux' ? BigInt.asUintN(64, noFollow.ino) : noFollow.ino
-  if (noFollow.dev < 0n || inode <= 0n || noFollow.birthtimeNs <= 0n) {
-    throw new WorkspaceScopeError('identity-unavailable')
-  }
-  return {
-    path: canonical,
-    identity: {
-      device: noFollow.dev.toString(),
-      inode: inode.toString(),
-      birthtimeNs: noFollow.birthtimeNs.toString(),
-    },
-  }
+  return { path: canonical, identity: directoryIdentity(noFollow) }
 }
 
 async function inspectChain(path: string, parent: ObservedDirectory | undefined): Promise<ObservedDirectory> {
@@ -161,9 +158,17 @@ async function inspectScope(workspacePath: string, projectPath: string | undefin
   return { workspace, root }
 }
 
-async function verifyReadable(path: string): Promise<void> {
-  if (!isWindows) await access(path, constants.R_OK | constants.X_OK)
-  const directory = await opendir(path, { bufferSize: 1 })
+async function verifyReadable(observation: ObservedDirectory): Promise<void> {
+  if (!isWindows) {
+    await access(observation.path, constants.R_OK | constants.X_OK)
+    await using directory = await fs.open(observation.path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW)
+    const actual = await directory.stat({ bigint: true })
+    if (!sameDirectoryIdentity(observation.identity, directoryIdentity(actual))) {
+      throw new WorkspaceScopeError('identity-changed')
+    }
+    return
+  }
+  const directory = await opendir(observation.path, { bufferSize: 1 })
   try {
     await directory.read()
   } finally {
@@ -190,8 +195,8 @@ export async function verifyScopeDirectories(
   const project = projectPath === undefined ? undefined : scopePath(projectPath)
   try {
     const before = await inspectScope(workspace, project)
-    await verifyReadable(before.workspace.path)
-    if (project !== undefined) await verifyReadable(before.root.path)
+    await verifyReadable(before.workspace)
+    if (project !== undefined) await verifyReadable(before.root)
     const after = await inspectScope(workspace, project)
     if (!sameObservation(before.workspace, after.workspace) || !sameObservation(before.root, after.root)) {
       throw new WorkspaceScopeError('identity-changed')

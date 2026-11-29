@@ -7,7 +7,7 @@ description: "Workspace Session creation on supported Hosts treats a supplied Se
 
 ## Change
 
-On Windows and Linux Hosts with the Workspace registry mounted, `session.create({ workspaceId, sessionId })` verifies the registered Workspace before activating the Session. The `sessionId` parameter selects an existing blank candidate. When no eligible blank exists, including when the supplied ID is unknown, the Host returns a new ID instead of creating the requested one. A missing, replaced, or unidentifiable directory can now cause `session/placement-unavailable`. Hosts without directory identity support retain the legacy `workspaceId` route.
+On Windows, Linux, and macOS Hosts with the Workspace registry mounted, `session.create({ workspaceId, sessionId })` verifies the registered Workspace before activating the Session. The `sessionId` parameter selects an existing blank candidate. When no eligible blank exists, including when the supplied ID is unknown, the Host returns a new ID instead of creating the requested one. A missing, replaced, or unidentifiable directory can now cause `session/placement-unavailable`. Hosts without directory identity support retain the legacy `workspaceId` route.
 
 The change records placement separately from Session journals. Existing journals are not rewritten or assigned a verified binding from their working directories. Verified placement grants no execution isolation.
 
