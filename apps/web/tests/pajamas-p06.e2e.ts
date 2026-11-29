@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 import { expect, it } from 'vitest'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
+import { selectWebFixtureWorkspace } from './support.ts'
 
 const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const fixture = fileURLToPath(new URL('./fixtures/plugins/fixture-pajamas-p06/package.json', import.meta.url))
@@ -112,16 +113,39 @@ async function inspectFrame(page: Page, width: number, height: number): Promise<
 
 const searchCalls = (page: Page) => page.locator('html').getAttribute('data-p06-search-calls')
 
-async function setContext(page: Page, context: { kind: string; workspaceId?: string }): Promise<void> {
-  await page.evaluate(detail => document.dispatchEvent(new CustomEvent('p06-search-context', { detail })), context)
+async function omitSearchGrant(page: Page, workspaceId: string): Promise<void> {
+  await page.routeWebSocket('**/api/remote.mux', (client) => {
+    const server = client.connectToServer()
+    let accessStream: string | undefined
+    client.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as { type: string; endpoint?: string; streamId: string }
+      if (frame.type === 'open' && frame.endpoint === 'remoteAccess/follow') accessStream = frame.streamId
+      server.send(message)
+    })
+    server.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as { type: string; streamId: string; value?: { type: string; owner?: boolean } }
+      if (frame.streamId === accessStream && frame.type === 'item' && frame.value?.type === 'baseline') {
+        client.send(JSON.stringify({ ...frame, value: { type: 'baseline', owner: false, grants: [
+          { resource: { kind: 'workspace', id: workspaceId }, actions: ['workspace/inspectScope', 'workspace/follow'] },
+        ] } }))
+      } else client.send(message)
+    })
+  })
 }
 
 it('keeps the active search and header entries across 767 and 768 CSS pixels', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: picker, extraInstallAnchors: [fixture] })
   try {
+    const rootA = join(scaffold.workspaceCwd, 'p06-a')
+    const rootB = join(scaffold.workspaceCwd, 'p06-b')
+    await mkdir(rootA)
+    await mkdir(rootB)
+    const workspaceA = await scaffold.ctx.workspaceRegistry.create(rootA, 'P06 Workspace A')
+    const workspaceB = await scaffold.ctx.workspaceRegistry.create(rootB, 'P06 Workspace B')
     const browser = await chromium.launch()
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-US', colorScheme: 'light' })
+      await page.addInitScript((workspaceId) => { sessionStorage.setItem('p06-workspace-a', workspaceId) }, workspaceA.id)
       const console = watchConsole(page)
       await page.goto(scaffold.authenticatedUrl)
       const fixtureId = await scaffold.ctx.loader.create({ name: '@fixture/pajamas-p06' })
@@ -131,19 +155,18 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       const contributions = header.locator('[data-p06-contribution]')
       await contributions.first().waitFor()
       if (process.platform === 'win32' || process.platform === 'linux') {
-        const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
-        const path = join(workspace.path, 'p06-registered-project')
+        const path = join(workspaceA.path, 'p06-registered-project')
         await mkdir(path)
         await page.evaluate(detail => document.dispatchEvent(new CustomEvent('p06-register-project', { detail })), {
-          workspaceId: workspace.id, path,
+          workspaceId: workspaceA.id, path,
         })
         await expect.poll(async () => {
           const value = await page.locator('html').getAttribute('data-p06-project')
           const project: unknown = value === null ? undefined : JSON.parse(value)
           return project
         }).toMatchObject({
-          added: { ok: true, value: { created: true, project: { workspaceId: workspace.id, path } } },
-          inspected: { ok: true, value: { kind: 'project', workspaceId: workspace.id, root: path } },
+          added: { ok: true, value: { created: true, project: { workspaceId: workspaceA.id, path } } },
+          inspected: { ok: true, value: { kind: 'project', workspaceId: workspaceA.id, root: path } },
         })
       }
       await inspectFrame(page, 1280, 800)
@@ -164,7 +187,8 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       await expect.poll(() => headerActions.evaluate(element => element === document.activeElement)).toBe(true)
       await headerActions.click()
       const menu = header.getByRole('menu', { name: 'Account menu' })
-      expect(await menu.getByRole('menuitem').allTextContents()).toEqual(['Bookmarks 1', 'Activity 0', 'Test account'])
+      expect((await menu.getByRole('menuitem').allTextContents()).slice(0, 3)).toEqual(['Bookmarks 1', 'Activity 0', 'Test account'])
+      expect(await menu.getByRole('menuitem', { name: 'Test account', exact: true }).count()).toBe(1)
       await page.keyboard.press('ArrowDown')
       await expect.poll(() => menu.getByRole('menuitem', { name: 'Activity 0' }).evaluate(element => element === document.activeElement)).toBe(true)
       await capture(page, 'header-menu-en-767-light.png')
@@ -173,7 +197,20 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
 
       const trigger = header.getByRole('button', { name: 'Search', exact: true })
       const input = page.locator('input[aria-label="Search"]')
+      await trigger.click()
+      await input.fill('unselected')
+      await input.press('Enter')
+      await page.getByText('Select a workspace to search', { exact: true }).waitFor()
+      expect(await page.locator('[data-search-result]').count()).toBe(0)
+      expect(await searchCalls(page)).toBeNull()
+      await input.press('Escape')
+      await selectWebFixtureWorkspace(page, 'P06 Workspace A')
       await page.setViewportSize({ width: 768, height: 800 })
+      await page.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
+      const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
+      const collapseSidebar = page.getByRole('button', { name: 'Collapse sidebar', exact: true })
+      if (await collapseSidebar.isVisible()) await collapseSidebar.click()
+      await openSidebar.waitFor()
       const inspectHeaderSpacing = async () => {
         await expect.poll(async () => {
           const searchBox = (await trigger.boundingBox())!
@@ -187,10 +224,10 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
         })).toBe(true)
       }
       await inspectHeaderSpacing()
-      await page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).waitFor()
+      await openSidebar.click()
+      await collapseSidebar.waitFor()
       await inspectHeaderSpacing()
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+      await collapseSidebar.click()
       await trigger.click()
       await page.locator('[data-search-surface="desktop"]').waitFor()
       await expect.poll(() => input.evaluate(element => element === document.activeElement)).toBe(true)
@@ -220,7 +257,8 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       }
       expect(await searchCalls(page)).toBe(completedCalls)
       await input.press('Enter')
-      await expect.poll(() => page.locator('html').getAttribute('data-p06-opened')).toBe(`fixture-a:${activeGroup}:${selectedId}`)
+      await expect.poll(() => page.locator('html').getAttribute('data-p06-opened'))
+        .toBe(`${workspaceA.id}:${activeGroup}:${selectedId}`)
 
       await trigger.click()
       const beforeObsolete = Number(await searchCalls(page))
@@ -228,10 +266,10 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       await expect.poll(async () => Number(await searchCalls(page))).toBe(beforeObsolete + 2)
       await page.getByText('Searching…', { exact: true }).first().waitFor()
       await capture(page, 'search-pending-en-768-light.png')
-      await setContext(page, { kind: 'confirmed', workspaceId: 'fixture-b' })
+      await page.evaluate(workspaceId => document.dispatchEvent(new CustomEvent('p06-select-workspace', { detail: workspaceId })), workspaceB.id)
       await documents.getByText('Documents B1', { exact: true }).waitFor()
       await page.evaluate(() => document.dispatchEvent(new Event('p06-release-stale')))
-      await expect.poll(() => page.locator('html').getAttribute('data-p06-search-aborted')).toBe('fixture-a')
+      await expect.poll(() => page.locator('html').getAttribute('data-p06-search-aborted')).toBe(workspaceA.id)
       expect(await documents.getByText('Documents A1', { exact: true }).count()).toBe(0)
       await input.fill('fault')
       await documents.getByText('Documents B1', { exact: true }).waitFor()
@@ -248,16 +286,14 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       await expect.poll(() => selected.textContent()).toContain('Documents B1')
       await input.fill('missing')
       await page.getByText('No results', { exact: true }).waitFor()
-      const afterPartial = await searchCalls(page)
-      for (const kind of ['denied', 'unselected']) {
-        await setContext(page, { kind })
-        await expect.poll(() => page.locator('[data-search-result]').count()).toBe(0)
-        expect(await searchCalls(page)).toBe(afterPartial)
-      }
       await input.press('Escape')
       await expect.poll(() => trigger.evaluate(element => element === document.activeElement)).toBe(true)
 
       const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', colorScheme: 'dark', hasTouch: true, isMobile: true })
+      await touch.addInitScript((workspaceId) => {
+        sessionStorage.setItem('p06-workspace-a', workspaceId)
+        localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
+      }, workspaceA.id)
       await touch.goto(scaffold.authenticatedUrl)
       const touchSearch = touch.locator('[data-shell-header]').getByRole('button', { name: 'Поиск', exact: true })
       await touchSearch.tap()
@@ -274,9 +310,32 @@ it('keeps the active search and header entries across 767 and 768 CSS pixels', a
       await localizedInput.press('Escape')
       await capture(touch, 'frame-ru-390-dark.png')
 
+      const denied = await browser.newPage({ locale: 'en-US' })
+      await denied.addInitScript((workspaceId) => {
+        sessionStorage.setItem('p06-workspace-a', workspaceId)
+        localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
+      }, workspaceA.id)
+      const deniedQueries: string[] = []
+      denied.on('request', (request) => {
+        if (new URL(request.url()).pathname === '/api/session/searchWorkspace') deniedQueries.push(request.url())
+      })
+      await omitSearchGrant(denied, workspaceA.id)
+      await denied.goto(scaffold.authenticatedUrl)
+      await denied.locator('[data-p06-contribution]').first().waitFor()
+      await denied.getByRole('button', { name: 'Search', exact: true }).click()
+      const deniedInput = denied.getByRole('combobox', { name: 'Search', exact: true })
+      await deniedInput.fill('denied')
+      await deniedInput.press('Enter')
+      await denied.getByText('Access denied', { exact: true }).waitFor()
+      expect(await denied.locator('[data-search-result]').count()).toBe(0)
+      expect(await searchCalls(denied)).toBeNull()
+      expect(deniedQueries).toEqual([])
+
       scaffold.ctx.loader.remove(fixtureId)
-      await account.waitFor({ state: 'hidden' })
       await expect.poll(() => contributions.count()).toBe(0)
+      await account.click()
+      expect(await accountDetails.count()).toBe(0)
+      await header.getByRole('menuitem', { name: 'Settings', exact: true }).waitFor()
       expect(console.pageErrors).toEqual([])
     } finally { await browser.close() }
   } finally { await scaffold.close() }
