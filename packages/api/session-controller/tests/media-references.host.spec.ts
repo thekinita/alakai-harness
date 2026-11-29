@@ -27,7 +27,7 @@ describe('SessionMediaReferences /api/file', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  async function mount(maxBytes = DEFAULT_LIMIT) {
+  async function mount(maxBytes = DEFAULT_LIMIT, sessionReader?: Parameters<typeof SessionMediaReferences.apply>[1]) {
     const ctx = new Context()
     contexts.push(ctx)
     let handler: ((request: Request) => Promise<Response>) | undefined
@@ -42,7 +42,7 @@ describe('SessionMediaReferences /api/file', () => {
     } as never)
     ctx.provide('attachments', { imageLimits: { maxImageBytes: maxBytes } } as never)
     await ctx.plugin(LocalFileSystem, { cwd: root }).await()
-    await ctx.plugin(SessionMediaReferences).await()
+    await ctx.plugin(SessionMediaReferences, sessionReader).await()
     const raw = (url: string, init?: RequestInit) => {
       if (handler === undefined) throw new Error('route not registered')
       return handler(new Request(url, init))
@@ -57,11 +57,45 @@ describe('SessionMediaReferences /api/file', () => {
       },
       url,
       raw,
+      ctx,
       fs: ctx.fs as LocalFileSystem,
       unregister,
       dispose: () => ctx.fiber.dispose(),
     }
   }
+
+  it('keeps the addressed Session through the redirect and does not cache scoped bytes', async () => {
+    const reader = vi.fn<NonNullable<Parameters<typeof SessionMediaReferences.apply>[1]>>()
+    const route = await mount(DEFAULT_LIMIT, reader)
+    reader.mockResolvedValue(route.fs)
+    const path = join(root, 'scoped.png')
+    await writeFile(path, PNG_BYTES)
+    const addressed = new URL(route.url(path))
+    addressed.searchParams.set('session', 'example / id')
+    const redirect = await route.raw(addressed.href)
+    expect(redirect.status).toBe(302)
+    const final = new URL(redirect.headers.get('location')!, addressed)
+    expect(final.searchParams.get('session')).toBe('example / id')
+    const result = await route.raw(final.href)
+    expect(result.headers.get('cache-control')).toBe('private, no-store')
+    expect(await responseBytes(result)).toEqual(PNG_BYTES)
+    expect(reader).toHaveBeenNthCalledWith(1, 'example / id', expect.any(AbortSignal))
+    expect(reader).toHaveBeenNthCalledWith(2, 'example / id', expect.any(AbortSignal))
+    reader.mockResolvedValue(undefined)
+    expect((await route.raw(final.href)).status).toBe(404)
+    reader.mockRejectedValue(new FsError('placement withdrawn', 'FS_SANDBOX_DENIED'))
+    expect((await route.raw(final.href)).status).toBe(403)
+  })
+
+  it('refuses an unaddressed file request when the Host requires Strict', async () => {
+    const route = await mount()
+    route.ctx.provide('agents', { requiresStrictExecution: () => true } as never)
+    const path = join(root, 'strict.png')
+    await writeFile(path, PNG_BYTES)
+    const resolve = vi.spyOn(route.fs, 'resolve')
+    expect((await route.raw(route.url(path))).status).toBe(403)
+    expect(resolve).not.toHaveBeenCalled()
+  })
 
   it('serves the inclusive image cap and refuses larger images for GET, HEAD and Range', async () => {
     const route = await mount(PNG_BYTES.length)

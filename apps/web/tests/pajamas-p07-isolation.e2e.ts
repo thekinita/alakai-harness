@@ -319,6 +319,76 @@ it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch)
   }, 120_000,
 )
 
+it.runIf(process.platform === 'linux' && ['x64', 'arm64'].includes(process.arch))(
+  'loads Markdown Preview images through the verified Linux Session reader', async () => {
+    const scaffold = await launchWebScaffold({})
+    onTestFinished(() => scaffold.close())
+    const { ctx } = scaffold
+    const workspace = await ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+    const projectRoot = join(workspace.path, 'project-a')
+    const sibling = join(workspace.path, 'project-b')
+    await mkdir(projectRoot)
+    await mkdir(sibling)
+    const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+    await writeFile(join(projectRoot, 'inside.png'), image)
+    await writeFile(join(sibling, 'outside.png'), image)
+    await link(join(sibling, 'outside.png'), join(projectRoot, 'alias.png'))
+    await writeFile(join(projectRoot, 'notes.md'), [
+      '# Scoped Markdown', '', '![Inside image](inside.png)', '',
+      '![Outside image](../project-b/outside.png)', '', '![Alias image](alias.png)', '',
+    ].join('\n'))
+
+    const { project } = await ctx.workspaceRegistry.addProject(workspace.id, projectRoot)
+    const { sessionId } = await ctx.sessionController.create({
+      placement: { kind: 'project', workspaceId: workspace.id, projectId: project.id },
+    })
+    const agent = ctx.agents.get(sessionId)
+    if (agent === undefined) throw new Error('The placed Agent did not publish')
+    const lifetime = new AbortController()
+    onTestFinished(() => { lifetime.abort() })
+    ctx.fs.bindSessionReader(agent, await ctx.agents.prepareSessionWorkspaceAuthority(sessionId, lifetime.signal))
+
+    const browser = await chromium.launch()
+    onTestFinished(() => browser.close())
+    const page = await newEnglishPage(browser)
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-linux-scoped-preview'))
+    await openHistoryLink(page, scaffold.authenticatedUrl, workspace.id, sessionId)
+    const sidebar = page.locator('[data-rightbar-col]')
+    await page.locator('[data-sidebar-right-expand]').click()
+    await sidebar.locator('[data-sidebar-right-guide-entry="files"]').click()
+    await sidebar.locator('[data-files-state="tree"]').waitFor()
+    const media = (name: string) => page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/api/file') && url.searchParams.get('path')?.endsWith(`/${name}`) === true
+        && response.status() !== 302
+    })
+    const responses = Promise.all([media('inside.png'), media('outside.png'), media('alias.png')])
+    await sidebar.locator('[data-files-entry="file"]').getByRole('button', { name: 'notes.md', exact: true }).click()
+    const preview = sidebar.locator('[data-document-markdown]')
+    await preview.getByRole('heading', { name: 'Scoped Markdown', exact: true }).waitFor()
+    const [allowed, denied, alias] = await responses
+    expect([allowed.status(), denied.status(), alias.status()]).toEqual([200, 403, 403])
+    for (const response of [allowed, denied, alias]) expect(new URL(response.url()).searchParams.get('session')).toBe(sessionId)
+    expect(await allowed.body()).toEqual(image)
+    expect(allowed.headers()['cache-control']).toBe('private, no-store')
+    expect(await denied.text()).toBe('FS_SANDBOX_DENIED')
+    expect(await alias.text()).toBe('FS_SANDBOX_DENIED')
+    await expect.poll(() => preview.getByRole('img', { name: 'Inside image' })
+      .evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(1)
+    await workspace.detachSession(sessionId)
+    const after = await page.request.get(allowed.url(), { maxRedirects: 0 })
+    expect(after.status()).toBe(403)
+
+    const cold = await seedSession(scaffold, await readFile(strictEditRecording, 'utf8'), 'strict-media-cold')
+    expect(ctx.agents.get(cold)).toBeUndefined()
+    const coldUrl = new URL(allowed.url())
+    coldUrl.searchParams.set('session', cold)
+    const coldResponse = await page.request.get(coldUrl.href, { maxRedirects: 0 })
+    expect(coldResponse.status()).toBe(403)
+    expect(await coldResponse.text()).toBe('FS_SANDBOX_DENIED')
+  }, 120_000,
+)
+
 const mxcNode = process.env.ALAKAI_MXC_TEST_NODE
 const mxcReadPaths = process.env.ALAKAI_MXC_TEST_READ_PATHS
 const mxcVolumes = process.env.ALAKAI_MXC_TEST_DENIED_VOLUMES

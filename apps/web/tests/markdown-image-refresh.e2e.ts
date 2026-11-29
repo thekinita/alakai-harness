@@ -9,9 +9,10 @@ import { createMessage, createUserMessage } from '@alakai-harness/alakai-llm'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME } from './support.ts'
+import { newEnglishPage, openWebFixtureChat, saveFailureShot, selectWebFixtureWorkspace, WEB_FIXTURE_TIME } from './support.ts'
 
 const ALT = 'Rewritten chart'
+const WORKSPACE = 'Image refresh workspace'
 const chart = (width: number, color: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="60"><rect width="100%" height="100%" fill="${color}"/></svg>`
 
@@ -57,10 +58,15 @@ describe('web e2e: rewritten Markdown image files', () => {
       ]),
     })
     await writeFile(join(scaffold.workspaceCwd, 'chart.svg'), chart(120, 'red'))
-    await seedSession(scaffold, chartFixture('First chart'), 'markdown-image-refresh-first', undefined,
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, WORKSPACE)
+    const first = await seedSession(scaffold, chartFixture('First chart'), 'markdown-image-refresh-first', undefined,
       { createdAt: WEB_FIXTURE_TIME - 120_000 })
-    await seedSession(scaffold, chartFixture('Second chart'), 'markdown-image-refresh-second', undefined,
+    const second = await seedSession(scaffold, chartFixture('Second chart'), 'markdown-image-refresh-second', undefined,
       { createdAt: WEB_FIXTURE_TIME - 60_000 })
+    await workspace.attachSession(first)
+    await workspace.attachSession(second)
+    await scaffold.ctx.sessionController.rename({ sessionId: first, title: 'First chart' })
+    await scaffold.ctx.sessionController.rename({ sessionId: second, title: 'Second chart' })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
@@ -76,14 +82,13 @@ describe('web e2e: rewritten Markdown image files', () => {
   it('loads the current file for an image mounted after the file changes', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-image-refresh'))
     const width = () => page.getByRole('img', { name: ALT }).evaluate(element => (element as HTMLImageElement).naturalWidth)
-    await page.getByRole('treeitem').first().click()
-    // Seeded sessions list newest first under the expanded workspace.
-    await page.getByRole('treeitem').nth(2).click()
+    await selectWebFixtureWorkspace(page, WORKSPACE)
+    await openWebFixtureChat(page, 'First chart')
     await page.getByText('First chart', { exact: true }).last().waitFor()
     await expect.poll(width, { timeout: 10_000 }).toBe(120)
 
     await writeFile(join(scaffold.workspaceCwd, 'chart.svg'), chart(240, 'blue'))
-    await page.getByRole('treeitem').nth(1).click()
+    await openWebFixtureChat(page, 'Second chart')
     await page.getByText('Second chart', { exact: true }).last().waitFor()
     await expect.poll(width, { timeout: 10_000 }).toBe(240)
     await page.getByRole('img', { name: ALT }).click({ button: 'right' })

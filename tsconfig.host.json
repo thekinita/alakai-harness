@@ -38,6 +38,7 @@
     "apps/web/tests/pajamas-p06.e2e.ts",
     "apps/web/tests/pajamas-p07.e2e.ts",
     "apps/web/tests/pajamas-p07-isolation.e2e.ts",
+    "apps/web/tests/alk104-projection-lifecycle.e2e.ts",
     "apps/web/tests/pajamas-p08-workspace-search.e2e.ts",
     "apps/web/tests/pajamas-p09-inventory.e2e.ts",
     "apps/web/tests/pajamas-p09-composer-scope.e2e.ts",

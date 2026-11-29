@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { MarkdownText, type MarkdownLabels, type MarkdownPathImages } from '@alakai-harness/alakai-client-ui-primitives'
 import type { PropsLocale } from '@alakai-harness/alakai-client-ui-slots'
 import type { DocumentPreviewProps } from '../document/contract.ts'
+import { hostFileOf } from '../rpc.ts'
 import { splitFrontmatter } from './frontmatter.ts'
 import type { FrontmatterFieldsProps } from './frontmatter-fields.tsx'
 import { markdownImageUrl } from './path-images.ts'
@@ -33,9 +34,10 @@ export type MarkdownBodyProps = DocumentPreviewProps & PropsLocale<'documentMark
  */
 export function MarkdownBody({ content, resourceAddress, useResource, t }: MarkdownBodyProps): ReactNode {
   const absolutePath = useResource<'file'>(resourceAddress).value?.absolutePath
+  const { sessionId } = hostFileOf(resourceAddress)
   const pathImages = useMemo<MarkdownPathImages>(() => ({
-    resolve: value => markdownImageUrl(document.baseURI, absolutePath, value),
-  }), [absolutePath])
+    resolve: value => markdownImageUrl(document.baseURI, absolutePath, value, sessionId),
+  }), [absolutePath, sessionId])
   const copyLabel = t('code.copy')
   const copiedLabel = t('code.copied')
   const footnotes = t('footnotes')

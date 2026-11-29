@@ -3,13 +3,13 @@
 import { hostname } from 'node:os'
 import { resolve } from 'node:path'
 import type { Agent } from '@alakai-harness/alakai-agent'
-import type {} from '@alakai-harness/alakai-fs'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { errorChain, ReasoningEffortId, type MessageSource } from '@alakai-harness/alakai-llm'
+import { FsError, type SessionFileReader } from '@alakai-harness/alakai-fs'
 import type {} from '@alakai-harness/alakai-client-file-upload'
 import { canOpenNativePath, nativeFileManager, nativeFileApplications, openNativeFileApplication, openNativeAssociatedPath, revealNativePath } from '@alakai-harness/alakai-native-command'
-import type { SessionId } from '@alakai-harness/alakai-session'
+import type { SessionExecutionMode, SessionId } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-session-projection-cache'
 import type { SessionObservation } from '@alakai-harness/alakai-session-query'
 import { Remote, RemoteError, TypertRemoteService, principalOf, type TypertResourceResolveInput } from '@alakai-harness/alakai-typert-protocol'
@@ -216,7 +216,7 @@ export class SessionController extends TypertRemoteService {
     await this.listState.initialize()
     ctx.fiber.assertActive()
     ctx.plugin(SessionFileReferences)
-    ctx.plugin(SessionMediaReferences)
+    ctx.plugin(SessionMediaReferences, (sessionId, signal) => this.mediaReader(sessionId, signal))
     ctx.plugin(SessionSkillCatalog)
     // An archived Session, or a subagent descendant of one, runs no model step
     // until it is restored; what it still runs is stopped by the owners that
@@ -246,6 +246,46 @@ export class SessionController extends TypertRemoteService {
       if (event.type !== 'user/message' || event.data.source.kind !== 'user') return
       ctx.emit('api-session/activity', session.id, event.time)
     })
+  }
+
+  private async mediaReader(sessionId: SessionId, signal: AbortSignal): Promise<SessionFileReader | undefined> {
+    signal.throwIfAborted()
+    const agent = this.ctx.agents.get(sessionId)
+    const reader = agent === undefined ? undefined : this.ctx.fs.sessionReader(agent)
+    if (reader !== undefined) return reader
+    const session = this.ctx.sessions.get(sessionId)
+    const persistence = this.ctx.get('sessionPersistence')
+    const stored = agent === undefined && session === undefined
+      ? await persistence?.stat(sessionId, { signal })
+      : undefined
+    if (agent === undefined && session === undefined && stored === undefined) return undefined
+    if (this.ctx.agents.requiresStrictExecution(agent) || (session !== undefined && this.ctx.agents.isStrictSession(session))) {
+      throw new FsError('The Session filesystem is unavailable.', 'FS_SANDBOX_DENIED')
+    }
+    if (persistence !== undefined && stored !== undefined) {
+      if (stored.formatStatus === 'migration-required') {
+        throw new FsError('The Session filesystem is unavailable.', 'FS_SANDBOX_DENIED')
+      }
+      let recorded: SessionExecutionMode | undefined
+      const handle = await persistence.open(sessionId, 'read', { signal }).catch(async (error: unknown) => {
+        const { SessionPersistenceNotFoundError } = await import('@alakai-harness/alakai-session-persistence')
+        if (error instanceof SessionPersistenceNotFoundError) return undefined
+        throw error
+      })
+      if (handle === undefined) return undefined
+      try {
+        const { events } = await handle.read(0, 1)
+        const marker = events[0]
+        if (marker?.type === 'session/execution-mode') recorded = marker.data.mode
+      } finally {
+        await handle.close()
+      }
+      if (await this.ctx.agents.sessionExecutionMode(sessionId, recorded) !== 'ordinary') {
+        throw new FsError('The Session filesystem is unavailable.', 'FS_SANDBOX_DENIED')
+      }
+    }
+    signal.throwIfAborted()
+    return this.ctx.fs
   }
 
   /**

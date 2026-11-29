@@ -52,6 +52,7 @@
     "tests/pajamas-p06.e2e.ts",
     "tests/pajamas-p07.e2e.ts",
     "tests/pajamas-p07-isolation.e2e.ts",
+    "tests/alk104-projection-lifecycle.e2e.ts",
     "tests/pajamas-p08-search-results.e2e.ts",
     "tests/pajamas-p08-workspace-search.e2e.ts",
     "tests/pajamas-p09-inventory.e2e.ts",

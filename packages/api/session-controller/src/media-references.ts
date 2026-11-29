@@ -1,9 +1,8 @@
 /**
  * Authenticated GET/HEAD /api/file reads bounded file responses through
- * the composed filesystem provider. Paths and MIME types do not restrict access;
- * the connection service authenticates requests before this handler. A request
- * without the current `v` version is redirected, uncached, to the versioned URL,
- * whose response is cacheable indefinitely.
+ * the composed filesystem provider. The connection service admits only the
+ * owner. Session-addressed media uses that Session's reader and is never cached.
+ * The legacy owner route retains version redirects and caching.
  * @module @alakai-harness/alakai-api-session-controller/media-references
  */
 
@@ -11,7 +10,9 @@ import { isAbsolute } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@alakai-harness/alakai-client-connection'
 import type {} from '@alakai-harness/alakai-attachment'
-import { FsError, type FileSystem } from '@alakai-harness/alakai-fs'
+import { FsError, type SessionFileReader } from '@alakai-harness/alakai-fs'
+import { SessionId } from '@alakai-harness/alakai-session/types'
+import { SessionPlacementError } from '@alakai-harness/alakai-workspace'
 import mime from 'mime-types'
 
 const BASE_HEADERS = {
@@ -23,14 +24,21 @@ const NO_STORE = { ...BASE_HEADERS, 'Cache-Control': 'private, no-store' }
 // A versioned URL names one file version, so its response never changes.
 const VERSIONED = { ...BASE_HEADERS, 'Cache-Control': 'private, max-age=31536000, immutable' }
 
-async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Promise<Response> {
+type MediaReader = (sessionId: SessionId, signal: AbortSignal) => Promise<SessionFileReader | undefined>
+
+async function serveFile(request: Request, ctx: Context, maxBytes: number, sessionReader?: MediaReader): Promise<Response> {
   const fail = (status: number, text: string): Response =>
     new Response(request.method === 'HEAD' ? null : text, { status, headers: NO_STORE })
   const params = new URL(request.url).searchParams
   const path = params.get('path')
+  const sessionId = params.get('session')
   if (path === null || path.length === 0) return fail(400, 'missing path')
   if (path.includes('\0') || !isAbsolute(path)) return fail(400, 'absolute path required')
+  if (sessionId === '') return fail(400, 'missing Session identity')
+  if (sessionId === null && ctx.get('agents')?.requiresStrictExecution() === true) return fail(403, 'Session identity required')
   try {
+    const fs = sessionId === null ? ctx.fs : await sessionReader?.(SessionId(sessionId), request.signal)
+    if (fs === undefined) return fail(404, 'Session filesystem unavailable')
     const target = await fs.resolve(path, { signal: request.signal })
     const info = await fs.stat(target, request.signal)
     if (info === undefined) return fail(404, 'not found')
@@ -38,11 +46,12 @@ async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Pr
     if (info.size !== undefined && info.size > maxBytes) return fail(413, 'file exceeds byte limit')
     if (params.get('v') !== info.version) {
       // Relative to the request URL, so deployment prefixes and the Desktop scheme are kept.
-      const location = `?${new URLSearchParams({ path, v: info.version }).toString()}`
-      return new Response(null, { status: 302, headers: { ...NO_STORE, Location: location } })
+      const versioned = new URLSearchParams({ path, v: info.version })
+      if (sessionId !== null) versioned.set('session', sessionId)
+      return new Response(null, { status: 302, headers: { ...NO_STORE, Location: `?${versioned}` } })
     }
     const headers: Record<string, string> = {
-      ...VERSIONED,
+      ...(sessionId === null ? VERSIONED : NO_STORE),
       'Content-Type': mime.lookup(target.displayPath) || 'application/octet-stream',
     }
     if (request.method === 'HEAD') {
@@ -53,6 +62,8 @@ async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Pr
     headers['Content-Length'] = String(bytes.byteLength)
     return new Response(bytes.slice(), { headers })
   } catch (error: unknown) {
+    if (request.signal.aborted) return fail(499, 'FS_ABORTED')
+    if (sessionId !== null && error instanceof SessionPlacementError) return fail(403, 'FS_SANDBOX_DENIED')
     if (!(error instanceof FsError)) throw error
     const statuses: Partial<Record<FsError['code'], number>> = {
       FS_NOT_FOUND: 404,
@@ -68,17 +79,17 @@ async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Pr
 
 /**
  * File-display contribution. The connection service supplies authentication;
- * `ctx.fs` supplies the execution world's paths, reads, and access policy.
+ * The Session controller supplies the reader for addressed Sessions.
  */
 export const SessionMediaReferences = {
   inject: ['connection', 'fs', 'attachments'],
-  apply(ctx: Context): void {
+  apply(ctx: Context, sessionReader?: MediaReader): void {
     const maxBytes = ctx.attachments.imageLimits.maxImageBytes
     ctx.effect(() => ctx.connection.fetch.register({
       path: '/api/file',
       methods: ['GET', 'HEAD'],
       requestBody: 'buffered',
-      fetch: request => serveFile(request, ctx.fs, maxBytes),
+      fetch: request => serveFile(request, ctx, maxBytes, sessionReader),
     }), 'session-controller: /api/file')
   },
 }
