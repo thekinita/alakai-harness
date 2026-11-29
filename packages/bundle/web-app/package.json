@@ -34,6 +34,7 @@
     "locale/startup/*.json",
     "lib/index.js",
     "lib/startup.js",
+    "lib/strict-linux-projection.py",
     "lib/strict-mcp-worker.cjs",
     "lib/strict-external-mcp-http-worker.cjs",
     "cordis.patch.yml",

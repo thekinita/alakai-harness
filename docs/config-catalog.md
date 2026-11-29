@@ -314,7 +314,7 @@ export interface SettingsControllerInternals {
 ## `@alakai-harness/alakai-api-terminal-controller`
 
 - `inject`: `subprocess` · `sandboxPolicy` · `workingDirectory` · `typert`
-- `source`: [`packages/api/terminal-controller/src/index.ts:27`](../packages/api/terminal-controller/src/index.ts)
+- `source`: [`packages/api/terminal-controller/src/index.ts:45`](../packages/api/terminal-controller/src/index.ts)
 
 ```ts config-catalog
 /** Deployment limits and an optional shell profile. */
@@ -4703,7 +4703,7 @@ export interface WebRuntimeConfig {
 ## `@alakai-harness/alakai-web-app`
 
 - `inject`: `webServer`
-- `source`: [`packages/bundle/web-app/src/index.ts:59`](../packages/bundle/web-app/src/index.ts)
+- `source`: [`packages/bundle/web-app/src/index.ts:60`](../packages/bundle/web-app/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: composed deployment settings plus per-invocation command-line values. */
@@ -4727,6 +4727,8 @@ export interface Config {
   publicUrl?: string
   /** Enable native Windows Session text tools and optional PowerShell commands with a verified Host runtime inventory. */
   windowsMxcText?: WindowsMxcTextConfig | null
+  /** Enable the confined Linux process and managed filesystem composition. */
+  linuxManaged?: LinuxManagedConfig | null
 }
 
 /** Host-owned runtime files and limits for the fixed MXC text reader. */
@@ -4757,6 +4759,22 @@ export interface WindowsMxcTextConfig {
   externalFilesystemMcp?: ExternalFilesystemMcpConfig | null
   /** Admit a pinned stateless HTTPS MCP mirror for one canonical Session root. */
   remoteFilesystemMcp?: StrictRemoteMcpConfig | null
+}
+
+/** Native runtime configuration for a dedicated Linux Strict Web Host. */
+export interface LinuxManagedConfig {
+  /** Trusted root image, separate from Harness home and the managed backing tree. */
+  runtimeDirectory: string
+  /** Absolute Bash path inside the trusted runtime image. */
+  bash: string
+  /** Foreground command deadline and cap. */
+  timeoutMs: number
+  /** Maximum lifetime for each retained terminal. */
+  retainedLifetimeMs: number
+  /** Combined output cap per workload. */
+  maxOutputBytes: number
+  /** Trusted TypeScript language server in the image. */
+  languageServer?: LinuxLanguageServer | null
 }
 
 /** Host-owned PowerShell runtime and execution limits for a strict Session. */
@@ -4805,6 +4823,13 @@ export interface StrictRemoteMcpConfig {
   endpoint: string
   /** PEM leaf certificate expected at the configured endpoint. */
   certificate: string
+}
+
+interface LinuxLanguageServer {
+  /** Absolute language server executable inside the runtime. */
+  executable: string
+  /** Fixed administrator-configured argument list. */
+  args: string[]
 }
 
 interface RetainedPowerShellConfig {

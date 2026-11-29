@@ -32,7 +32,7 @@ import { LocalFileSystem } from '@alakai-harness/alakai-fs-local'
 import type { Config as LocalConfig } from '@alakai-harness/alakai-fs-local'
 import { FsError } from '@alakai-harness/alakai-fs'
 import type { FsDeleteOutcome, FsMoveOutcome, FsEditOutcome, FsEditRequest, FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@alakai-harness/alakai-fs'
-import type { SessionFileReader, SessionReadAuthority } from '@alakai-harness/alakai-fs'
+import type { ManagedProcessFiles, SessionFileReader, SessionReadAuthority } from '@alakai-harness/alakai-fs'
 import { writableRoots } from '@alakai-harness/alakai-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@alakai-harness/alakai-sandbox'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
@@ -83,6 +83,13 @@ export class SandboxedFileSystem extends LocalFileSystem {
 
   override managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined {
     return this.managed === undefined ? undefined : this.sessionReader(owner)
+  }
+
+  override get managedStorageRoot(): string | undefined { return this.managed?.root }
+
+  override managedProcessFiles(owner: object): ManagedProcessFiles | undefined {
+    const reader = this.sessionReader(owner)
+    return this.managed !== undefined && reader instanceof LinuxSessionReader ? reader.processFiles : undefined
   }
 
   override processPathFromHostPath(hostPath: string): string | undefined {

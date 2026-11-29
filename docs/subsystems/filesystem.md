@@ -422,6 +422,13 @@ sessionReader(owner: object): SessionFileReader | undefined
 managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined
 
 /**
+ * Select the filesystem for a managed process projection.
+ * @param owner - exact Agent identity with a verified Session binding.
+ * @returns The projection's provider, or undefined when managed processes are unavailable.
+ */
+managedProcessFiles(owner: object): ManagedProcessFiles | undefined
+
+/**
  * Observe one file or a directory's direct entries in this provider's execution world.
  * @param target - resolved file or directory, including an absent path to observe for creation.
  * @param changed - invalidation callback; errors can be reported during or after initialization.

@@ -87,6 +87,16 @@ Set `windowsMxcText.remoteFilesystemMcp` to give one canonical Windows Project o
 
 The Host sends a path only after MXC has read the pinned Session file. The native HTTPS client loads when the Session reads the mirror. It revalidates placement while waiting, compares the remote text with the local text and revalidates placement again before returning the result. The deadline and Workspace revocation cancel the HTTP connection. A mismatched certificate, unsupported protocol or different file content yields a tool error. Ordinary MCP tools and resources remain outside the Strict roster.
 
+### Linux managed execution
+
+Set `strictWorkspaceIsolation: true` on the `agent` row, `linuxManagedRoot` on the `fs-sandbox` row, and `linuxManaged.runtimeDirectory` on the `web-runtime` row. Use a dedicated unprivileged Linux service account and private managed backing storage. The Host requires working user and mount namespaces, `/dev/fuse` with FUSE 7.31 support, `pidfd_open`, and the distribution's `unshare`, `fusermount3`, `bwrap`, `setsid`, and Python 3 under `/usr/bin`. Strict admission runs a managed native probe before publishing an Agent and refuses to run if it fails.
+
+Provision the runtime image outside Harness home and managed storage. Include the required runtime executables and libraries, and regular `/workspace`, `/tmp`, `/proc`, and `/dev` directories. The image must contain only administrator-approved runtime resources. The workload has a read-only image, a private PID and network namespace, bounded private `/tmp`, and the verified Session view at `/workspace`. The kernel mount serves regular files and directories. Links, devices, extra mounts, and filesystem features outside the managed operation set are refused.
+
+`bash` runs one bounded command. `agent_terminal` owns a retained PTY with separate input and output from the authenticated Browser Terminal. Both use the configured `bash` image executable, which defaults to `/bin/bash`. For TypeScript navigation, set `linuxManaged.languageServer.executable` and its fixed `args` to the administrator-installed LSP server in the image. Navigation results are resolved through the Session filesystem before returning. General-purpose PTC, third-party process transports, and other unverified workload providers cannot enter the Linux Strict roster.
+
+The Session permission preset may make the mount read-only. A sandbox mode change, placement revocation, provider withdrawal, or lifetime expiry stops the native namespace, including detached descendants. Commands, terminal processes, file tools, and authenticated editor saves share the managed backing store and use observed revisions before publishing changes. A Host restart clears processes and terminal state. Reopening a Session requires its exact stored execution mode, verified placement, and strict checkpoint.
+
 <a id="public-deployments"></a>
 ### Listening, trust, and public deployments
 

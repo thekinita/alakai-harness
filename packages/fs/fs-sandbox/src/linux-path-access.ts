@@ -136,9 +136,10 @@ export class LinuxPathAccess {
    * Unlink a regular entry selected within the active managed mutation.
    * @param parent - held directory containing the file.
    * @param name - checked basename to unlink.
+   * @param directory - when true the entry must be an empty directory.
    */
-  removeFile(parent: LinuxPath, name: string): void {
-    if (this.unlinkat(parent.fd, name, 0) !== 0) {
+  removeFile(parent: LinuxPath, name: string, directory = false): void {
+    if (this.unlinkat(parent.fd, name, directory ? 0x200 : 0) !== 0) { // AT_REMOVEDIR
       throw new FsError('The managed Linux filesystem could not remove the file.', 'FS_IO_ERROR',
         { cause: new Error(`unlinkat failed with errno ${this.koffi.errno()}`) })
     }

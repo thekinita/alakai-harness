@@ -30,6 +30,7 @@ import { installWindowsMxcTextActivation, windowsMxcTextConfig } from './strict-
 import type { WindowsMxcTextConfig } from './strict-workspace.ts'
 import { resolveAlakaiHome } from '@alakai-harness/alakai-home-paths'
 import { WindowsStrictSessionJournal } from './strict-session-journal.ts'
+import { installLinuxManagedActivation, linuxManagedConfig, type LinuxManagedConfig } from './strict-linux.ts'
 
 /** The Web GUI this process serves, provided by the `web-runtime` row. */
 export interface WebApp {
@@ -76,6 +77,8 @@ export interface Config {
   publicUrl?: string
   /** Enable native Windows Session text tools and optional PowerShell commands with a verified Host runtime inventory. */
   windowsMxcText?: WindowsMxcTextConfig | null
+  /** Enable the confined Linux process and managed filesystem composition. */
+  linuxManaged?: LinuxManagedConfig | null
 }
 
 export const Config: z<Config> = z.object({
@@ -84,6 +87,7 @@ export const Config: z<Config> = z.object({
   surfaceContext: z.boolean().default(true),
   publicUrl: z.transform(z.string(), value => parsePublicUrl(value).href),
   windowsMxcText: z.union([windowsMxcTextConfig, z.const(null)]).default(null),
+  linuxManaged: z.union([linuxManagedConfig, z.const(null)]).default(null),
 })
 
 /** Environment variable naming the advertised URL of this Web GUI. */
@@ -212,6 +216,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.provide('webApp', { getAdvertisedUrl: appRootUrl } satisfies WebApp)
   if (process.platform === 'win32') ctx.provide('strictWorkspaceHistory', new WindowsStrictSessionJournal(resolveAlakaiHome()))
   if (config.windowsMxcText != null) installWindowsMxcTextActivation(ctx, config.windowsMxcText)
+  if (config.linuxManaged != null) installLinuxManagedActivation(ctx, config.linuxManaged)
   ctx.plugin(FrontendStatic, { distIndex: internals.resolveDistIndex() })
   if (config.surfaceContext) {
     ctx.inject(['shellEnv'], (runtimeCtx) => {

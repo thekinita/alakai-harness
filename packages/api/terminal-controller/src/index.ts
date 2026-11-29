@@ -3,6 +3,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@alakai-harness/alakai-agent'
 import type { SessionId } from '@alakai-harness/alakai-session'
+import type {} from '@alakai-harness/alakai-fs'
+import type { SubprocessTerminalHandle } from '@alakai-harness/alakai-subprocess'
 import type {} from '@alakai-harness/alakai-sandbox-policy'
 import type {} from '@alakai-harness/alakai-working-directory'
 import { Remote, RemoteError, TypertRemoteService, type RemoteStream } from '@alakai-harness/alakai-typert-protocol'
@@ -16,10 +18,26 @@ import type {
 
 export type * from './types.ts'
 
+/** A verified, Session-owned browser terminal provider installed by strict activation. */
+export interface ManagedBrowserTerminal {
+  /** The single trusted shell in the image. */
+  readonly shell: TerminalShell
+  /**
+   * Allocate a confined interactive terminal on behalf of the browser owner.
+   * @param cwd - selected Session directory.
+   * @param dimensions - initial terminal size.
+   * @param signal - cancellation until allocation returns.
+   * @returns The terminal handle with its owned lifetime.
+   */
+  start(cwd: string, dimensions: { readonly cols: number; readonly rows: number }, signal: AbortSignal): Promise<SubprocessTerminalHandle>
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Interactive user terminals, separate from the Agent terminal tool registry. */
     terminalController: TerminalController
+    /** Session-keyed transports used only after browser owner authorization. */
+    managedBrowserTerminals: { readonly get: (owner: Agent) => ManagedBrowserTerminal | undefined }
   }
 }
 
@@ -139,6 +157,9 @@ export class TerminalController extends TypertRemoteService {
 
   private installedShells(agent: Agent, signal: AbortSignal): Promise<TerminalShell[]> {
     signal.throwIfAborted()
+    const managed = this.ctx.get('managedBrowserTerminals')?.get(agent)
+    if (managed !== undefined) return Promise.resolve([managed.shell])
+    if (agent.ctx.get('fs')?.managedStorageRoot !== undefined) return Promise.resolve([])
     return discoverShells(this.execution(agent).subprocess, this.config.shell, this.config.shellCandidates, signal)
   }
 
@@ -156,7 +177,7 @@ export class TerminalController extends TypertRemoteService {
   }
 
   /**
-   * Allocate a user shell once for a caller-generated identity, without Agent sandbox or approval restrictions.
+   * Allocate a user shell once for a caller-generated identity in the selected execution environment.
    * @param agent - Session owner supplied by the Gateway.
    * @param request - initial dimensions and idempotency identity.
    * @param signal - allocation cancellation; committed terminals survive disconnection.
@@ -165,6 +186,10 @@ export class TerminalController extends TypertRemoteService {
   @Remote
   async create(agent: Agent, request: TerminalCreateRequest, signal: AbortSignal): Promise<WebTerminalInfo> {
     this.requireTerminalCaller('create', agent)
+    const managed = this.ctx.get('managedBrowserTerminals')?.get(agent)
+    if (managed === undefined && agent.ctx.get('fs')?.managedStorageRoot !== undefined) {
+      throw new RemoteError('terminal/unavailable', 'A managed Linux Session requires a confined user terminal provider.', {})
+    }
     this.lifetime.signal.throwIfAborted()
     if (!/^[\w-]{1,128}$/u.test(request.id)) throw new Error('Invalid terminal identity')
     this.dimensions(request.cols, request.rows)
@@ -180,7 +205,7 @@ export class TerminalController extends TypertRemoteService {
       return terminal.info
     }
     if (new Set([...owner.terminals.keys(), ...owner.pending.keys(), ...owner.allocations.keys()]).size >= this.config.maxTerminals) throw new RemoteError('terminal/limit-reached', 'Session terminal limit reached', { limit: this.config.maxTerminals })
-    const allocation = this.spawn(agent, owner, request, AbortSignal.any([signal, this.lifetime.signal, owner.lifetime.signal]))
+    const allocation = this.spawn(agent, owner, request, AbortSignal.any([signal, this.lifetime.signal, owner.lifetime.signal]), managed)
     owner.pending.set(request.id, allocation)
     try {
       const terminal = await allocation
@@ -331,19 +356,23 @@ export class TerminalController extends TypertRemoteService {
     return { subprocess, sandboxPolicy, workingDirectory }
   }
 
-  private async spawn(agent: Agent, owner: OwnedSession, request: TerminalCreateRequest, signal: AbortSignal): Promise<BrowserTerminal> {
+  private async spawn(
+    agent: Agent, owner: OwnedSession, request: TerminalCreateRequest, signal: AbortSignal, managed: ManagedBrowserTerminal | undefined,
+  ): Promise<BrowserTerminal> {
     const { subprocess, workingDirectory } = this.execution(agent)
     const cwd = await workingDirectory.ensure(agent, signal)
-    const shell = request.shellPath === undefined
-      ? await resolveShell(subprocess, this.config.shell, signal)
-      : (await this.installedShells(agent, signal)).find(candidate => candidate.path === request.shellPath)
+    const shell = managed !== undefined
+      ? request.shellPath === undefined || request.shellPath === managed.shell.path ? managed.shell : undefined
+      : request.shellPath === undefined
+        ? await resolveShell(subprocess, this.config.shell, signal)
+        : (await this.installedShells(agent, signal)).find(candidate => candidate.path === request.shellPath)
     if (shell === undefined) throw new Error('Selected shell is not available in this execution environment')
-    const handle = await subprocess.spawnTerminal({
+    const handle = managed === undefined ? await subprocess.spawnTerminal({
       argv: [shell.path, ...shell.args], cwd, cols: request.cols, rows: request.rows,
       terminalType: 'xterm-256color', env: { ALAKAI_SESSION_ID: agent.id },
       shellActivity: true,
       graceMs: this.config.disposeGraceMs, signal,
-    })
+    }) : await managed.start(cwd, request, signal)
     const info: WebTerminalInfo = {
       id: request.id, shell, title: shell.name, cwd,
       cols: request.cols, rows: request.rows, state: 'running', exitCode: null,

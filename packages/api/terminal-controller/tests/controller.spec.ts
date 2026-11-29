@@ -90,6 +90,24 @@ describe('TerminalController', () => {
     await controller.close(agent, id)
   })
 
+  it('cannot fall back to the local subprocess if managed admission disappears during allocation', async () => {
+    const { ctx, agent, controller, subprocess, workingDirectory } = fixture()
+    const cwd = Promise.withResolvers<string>()
+    workingDirectory.ensure.mockReturnValueOnce(cwd.promise)
+    ctx.provide('fs', { managedStorageRoot: '/managed' } as never)
+    const revoked = new Error('The managed Session was revoked.')
+    const start = vi.fn<() => Promise<SubprocessTerminalHandle>>().mockRejectedValue(revoked)
+    const get = vi.fn().mockReturnValueOnce({ shell: config.shell, start }).mockReturnValue(undefined)
+    ctx.provide('managedBrowserTerminals', { get })
+    const pending = controller.create(agent, request, signal())
+    expect(workingDirectory.ensure).toHaveBeenCalledOnce()
+    cwd.resolve('/workspace')
+    await expect(pending).rejects.toBe(revoked)
+    expect(start).toHaveBeenCalledOnce()
+    expect(get).toHaveBeenCalledOnce()
+    expect(subprocess.spawnTerminal).not.toHaveBeenCalled()
+  })
+
   it('creates the environment default shell and keeps an existing identity when that default changes', async () => {
     const { controller, agent, subprocess } = fixture({ shell: undefined })
     subprocess.terminalEnvironment.mockResolvedValue({ platform: 'posix', defaultShell: '/usr/local/bin/zsh' })

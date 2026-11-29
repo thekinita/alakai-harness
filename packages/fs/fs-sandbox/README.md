@@ -67,7 +67,7 @@ The Linux reader observes scoped files and directories by polling verified metad
 
 The provider holds an exclusive kernel lock on the backing directory and serializes mutations across all bound Sessions, including overlapping Workspace and Project grants. A bound Session must be strictly beneath the backing root and outside its private staging directory. Versioned replacement, patch, deletion, and both paths of a move are checked under the same lock. Each operation pins the parent directories and revalidates the grant, parent identities and target versions before publication. Revocation before publication leaves the selected files untouched. A move reports a committed destination and retained source if source removal fails.
 
-The unscoped filesystem denies ordinary writes and native desktop opening for managed paths. For owner saves and their revision guard, see [Workspace file service](../../api/workspace-files/README.md#save-text). A Linux Strict process provider must mediate writes through the same storage owner before admitting executable workloads.
+The unscoped filesystem denies ordinary writes and native desktop opening for managed paths. For owner saves and their revision guard, see [Workspace file service](../../api/workspace-files/README.md#save-text). The [Linux Strict process provider](../../bundle/web-app/README.md#linux-managed-execution) projects the exact scoped reader and its guarded byte-level writes, directory changes, and renames.
 
 -----
 

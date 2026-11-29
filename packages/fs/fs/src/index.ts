@@ -75,6 +75,58 @@ export type SessionFileReader = Pick<FileSystem,
   'resolve' | 'processPath' | 'fileUrl' | 'contains' | 'stat' | 'lstat' | 'readText' | 'streamText'
   | 'readBytes' | 'readByteRange' | 'listDir' | 'watch' | 'writeText' | 'editText' | 'patchText' | 'deleteFile' | 'moveFile'>
 
+/** Filesystem operations offered to a managed Session process projection. */
+export interface ManagedProcessFiles {
+  /** The exact Session's scoped reader. */
+  readonly reader: SessionFileReader
+  /**
+   * Read one entry's attributes for the process.
+   * @param target - reader-owned target.
+   * @param signal - request cancellation.
+   * @returns Verified metadata with permissions, or absence.
+   */
+  attributes(target: FsTarget, signal: AbortSignal): Promise<(FsInfo & { mode: number }) | undefined>
+  /**
+   * Publish process bytes with an explicit entry guard.
+   * @param target - reader-owned destination.
+   * @param bytes - bounded contents to publish.
+   * @param expected - observed revision or absence.
+   * @param mode - requested Unix permission bits.
+   * @param signal - cancellation until publication.
+   * @param policy - Session permissions.
+   * @returns Committed file revision.
+   */
+  write(target: FsTarget, bytes: Uint8Array, expected: FsWriteIntent, mode: number, signal: AbortSignal,
+    policy: SandboxExecutionPolicy): Promise<FsVersion>
+  /**
+   * Create an unused directory under the Session root.
+   * @param target - reader-owned destination.
+   * @param signal - cancellation until creation.
+   * @param policy - Session permissions.
+   */
+  mkdir(target: FsTarget, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>
+  /**
+   * Remove an observed regular file or empty directory.
+   * @param target - reader-owned source.
+   * @param expected - observed revision.
+   * @param directory - whether the request names a directory.
+   * @param signal - cancellation until removal.
+   * @param policy - Session permissions.
+   */
+  remove(target: FsTarget, expected: FsVersion, directory: boolean, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>
+  /**
+   * Atomically move an observed entry to one checked destination.
+   * @param source - reader-owned source.
+   * @param destination - reader-owned destination.
+   * @param expectedSource - observed source revision.
+   * @param expectedDestination - observed destination revision or absence.
+   * @param signal - cancellation until publication.
+   * @param policy - Session permissions.
+   */
+  rename(source: FsTarget, destination: FsTarget, expectedSource: FsVersion, expectedDestination: FsWriteIntent,
+    signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     fs: FileSystem
@@ -133,6 +185,9 @@ export abstract class FileSystem extends Service {
 
   private readonly sessionReaders = new WeakMap<object, SessionFileReader>()
 
+  /** Canonical private backing tree, when this Host owns managed storage. */
+  get managedStorageRoot(): string | undefined { return undefined }
+
   /**
    * Bind verified file access to one live Agent identity.
    * @param owner - exact Agent receiving the authority.
@@ -159,6 +214,16 @@ export abstract class FileSystem extends Service {
    * @returns The managed writer, or undefined when editor writes are unsupported.
    */
   managedSessionWriter(owner: object): Pick<SessionFileReader, 'resolve' | 'stat' | 'writeText'> | undefined {
+    void owner
+    return undefined
+  }
+
+  /**
+   * Select the filesystem for a managed process projection.
+   * @param owner - exact Agent identity with a verified Session binding.
+   * @returns The projection's provider, or undefined when managed processes are unavailable.
+   */
+  managedProcessFiles(owner: object): ManagedProcessFiles | undefined {
     void owner
     return undefined
   }

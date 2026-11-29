@@ -1606,6 +1606,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'The managed writer, or undefined when editor writes are unsupported.',
       },
       {
+        signature: 'managedProcessFiles(owner: object): ManagedProcessFiles | undefined',
+        description: 'Select the filesystem for a managed process projection.',
+        parameters: [{ name: 'owner', description: 'exact Agent identity with a verified Session binding.' }],
+        returns: 'The projection\'s provider, or undefined when managed processes are unavailable.',
+      },
+      {
         signature: 'watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>',
         description: 'Observe one file or a directory\'s direct entries in this provider\'s execution world.',
         parameters: [{ name: 'target', description: 'resolved file or directory, including an absent path to observe for creation.' }, { name: 'changed', description: 'invalidation callback; errors can be reported during or after initialization.' }, { name: 'signal', description: 'cancels watcher initialization; the caller closes an initialized watcher.' }],
@@ -4083,7 +4089,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async create(agent: Agent, request: TerminalCreateRequest, signal: AbortSignal): Promise<WebTerminalInfo>',
-        description: 'Allocate a user shell once for a caller-generated identity, without Agent sandbox or approval restrictions.',
+        description: 'Allocate a user shell once for a caller-generated identity in the selected execution environment.',
         parameters: [{ name: 'agent', description: 'Session owner supplied by the Gateway.' }, { name: 'request', description: 'initial dimensions and idempotency identity.' }, { name: 'signal', description: 'allocation cancellation; committed terminals survive disconnection.' }],
         returns: 'the existing or newly committed terminal.',
       },
@@ -6728,7 +6734,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'FileSystem',
-    declaration: 'export abstract class FileSystem extends Service {\n    constructor(ctx: Context);\n    bindSessionReader(owner: object, authority: SessionReadAuthority): void;\n    sessionReader(owner: object): SessionFileReader | undefined;\n    managedSessionWriter(owner: object): Pick<SessionFileReader, \'resolve\' | \'stat\' | \'writeText\'> | undefined;\n    watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>;\n    get sandboxMode(): SandboxMode | undefined;\n    abstract resolve(path: string, opts?: {\n        cwd?: string;\n        signal?: AbortSignal;\n    }): Promise<FsTarget>;\n    abstract processPath(target: FsTarget): string;\n    processPathFromHostPath(hostPath: string): string | undefined;\n    abstract fileUrl(target: FsTarget): string;\n    abstract contains(parent: FsTarget, child: FsTarget): boolean;\n    abstract stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>;\n    abstract lstat(path: string, opts?: {\n        cwd?: string;\n    }, signal?: AbortSignal): Promise<FsPathInfo | undefined>;\n    abstract readText(target: FsTarget, signal?: AbortSignal): Promise<string>;\n    abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>>;\n    abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>;\n    abstract readByteRange(target: FsTarget, range: {\n        offset: number;\n        length: number;\n    }, signal?: AbortSignal): Promise /* …truncated — full shape in source */',
+    declaration: 'export abstract class FileSystem extends Service {\n    constructor(ctx: Context);\n    get managedStorageRoot(): string | undefined;\n    bindSessionReader(owner: object, authority: SessionReadAuthority): void;\n    sessionReader(owner: object): SessionFileReader | undefined;\n    managedSessionWriter(owner: object): Pick<SessionFileReader, \'resolve\' | \'stat\' | \'writeText\'> | undefined;\n    managedProcessFiles(owner: object): ManagedProcessFiles | undefined;\n    watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>>;\n    get sandboxMode(): SandboxMode | undefined;\n    abstract resolve(path: string, opts?: {\n        cwd?: string;\n        signal?: AbortSignal;\n    }): Promise<FsTarget>;\n    abstract processPath(target: FsTarget): string;\n    processPathFromHostPath(hostPath: string): string | undefined;\n    abstract fileUrl(target: FsTarget): string;\n    abstract contains(parent: FsTarget, child: FsTarget): boolean;\n    abstract stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>;\n    abstract lstat(path: string, opts?: {\n        cwd?: string;\n    }, signal?: AbortSignal): Promise<FsPathInfo | undefined>;\n    abstract readText(target: FsTarget, signal?: AbortSignal): Promise<string>;\n    abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>>;\n    abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>;\n    abstract rea /* …truncated — full shape in source */',
   },
   {
     name: 'FileUploadReceiptId',
@@ -7413,6 +7419,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'LspRange',
     declaration: 'export interface LspRange {\n    readonly start: LspPosition;\n    readonly end: LspPosition;\n}',
+  },
+  {
+    name: 'ManagedProcessFiles',
+    declaration: 'export interface ManagedProcessFiles {\n    readonly reader: SessionFileReader;\n    attributes(target: FsTarget, signal: AbortSignal): Promise<(FsInfo & {\n        mode: number;\n    }) | undefined>;\n    write(target: FsTarget, bytes: Uint8Array, expected: FsWriteIntent, mode: number, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<FsVersion>;\n    mkdir(target: FsTarget, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>;\n    remove(target: FsTarget, expected: FsVersion, directory: boolean, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>;\n    rename(source: FsTarget, destination: FsTarget, expectedSource: FsVersion, expectedDestination: FsWriteIntent, signal: AbortSignal, policy: SandboxExecutionPolicy): Promise<void>;\n}',
   },
   {
     name: 'ManagementError',
