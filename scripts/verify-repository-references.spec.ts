@@ -285,20 +285,21 @@ describe('maintained repository reference policy', () => {
       .toEqual([{ file: '.agents/notes/implemented/process/current.md', line: 1, kind: 'organization-url' }])
   })
 
-  it('retains source revisions only in unchanged P01 evidence', () => {
+  it.each([
+    ['.ui-review/pajamas/p01/inventory/README.md', ['43b', '48bc'].join('')],
+    ['.ui-review/pajamas/p15/execution.md', ['3a0', 'd6e03'].join('')],
+  ])('retains source revisions only in unchanged evidence at %s', (file, recordedRevision) => {
     const hash = 'abcdef123456'
     const source = `${hash}\n${organizationUrl}`
-    for (const file of ['.ui-review/pajamas/p01/inventory/README.md', '.ui-review/pajamas/p01/inventory/new.txt']) {
-      expect(findRepositoryReferences(file, source, new Set([hash]))).toEqual([
-        { file, line: 1, kind: 'commit-hash' },
-        { file, line: 2, kind: 'organization-url' },
-      ])
-    }
-    const file = '.ui-review/pajamas/p01/inventory/README.md'
+    expect(findRepositoryReferences(file, source, new Set([hash]))).toEqual([
+      { file, line: 1, kind: 'commit-hash' },
+      { file, line: 2, kind: 'organization-url' },
+    ])
     const original = readFileSync(join(import.meta.dirname, '..', file), 'utf8')
-    const recordedRevision = ['43b', '48bc'].join('')
     expect(original).toContain(recordedRevision)
     expect(findRepositoryReferences(file, original, new Set([recordedRevision]))).toEqual([])
+    const copy = file.replace(/[^/]+$/u, 'new.md')
+    expect(findRepositoryReferences(copy, original, new Set([recordedRevision]))).not.toHaveLength(0)
     expect(findRepositoryReferences(file, `${original}\n${hash}`, new Set([hash])))
       .toEqual([{ file, line: original.split('\n').length + 1, kind: 'commit-hash' }])
   })

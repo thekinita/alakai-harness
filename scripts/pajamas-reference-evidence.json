@@ -1,4 +1,5 @@
 {
+  ".ui-review/pajamas/p01/inventory/README.md": "138ea4d6b53bf8fff8242e44f9cd9572d4fc268e2d19d1bdd431b8ebe65af611",
   ".ui-review/pajamas/p01/inventory/evidence-current/font-observation.json": "5496cf4e1468535aa3ea5120f8d4e6c22d4673636808389d2b951de99e7b11e0",
   ".ui-review/pajamas/p01/inventory/evidence-current/manifest.json": "287428f5bf4d276ac858ab1209457e177337daf1e6bca35dd0e003cf59eae5da",
   ".ui-review/pajamas/p01/inventory/evidence-current/visual-review.json": "c1e38962a663a6a277133d8f36df08719062bc65e02827a23c6343333bfbc46b",
@@ -23,6 +24,25 @@
   ".ui-review/pajamas/p01/inventory/evidence/settings-plugins-en-light-wide.txt": "639c159c6a2ac6aceeb5ddaecb6b55f53f8ba45294fffe436a22644954b952d1",
   ".ui-review/pajamas/p01/inventory/evidence/sidebar-open-ru-dark-narrow.txt": "d32091a83c1c0a20f83e4041d530a76ce42652f2318604b644d584d1e23f5dcb",
   ".ui-review/pajamas/p01/inventory/historical-scenes.md": "bec380521850a93ff75c553a4233db1d9493472fcbe98e6ba7033e37a7968560",
-  ".ui-review/pajamas/p01/inventory/README.md": "138ea4d6b53bf8fff8242e44f9cd9572d4fc268e2d19d1bdd431b8ebe65af611",
-  ".ui-review/pajamas/p01/inventory/scenes.md": "e3f0ad452a2a2cd7a7e4cfbc162c2ec2d27f79821b70f4c248a3f2f021178086"
+  ".ui-review/pajamas/p01/inventory/scenes.md": "e3f0ad452a2a2cd7a7e4cfbc162c2ec2d27f79821b70f4c248a3f2f021178086",
+  ".ui-review/pajamas/p15/execution.md": "1d64ccc51e7d1b561b887fc8718e7344cffffabc9d4d056a22b292069b1b5a8a",
+  ".ui-review/pajamas/p15/logs/change-scope.json": "f14d38c78be22406094880db7b724f47653fdd8b4cd45b021b9c69e161ff0581",
+  ".ui-review/pajamas/p15/logs/doc-cli-help-retry.log": "0703551d811c31723ed61e7aeb4f12218556a73479d1166b77ca4039054f7137",
+  ".ui-review/pajamas/p15/logs/gui-focused.log": "35a91d15b84952a712ab0acf7cfad7d88a9a1079b749d1b88ad1ba6f5110e8f9",
+  ".ui-review/pajamas/p15/logs/gui-timeout-retry.log": "6bdf65371d7f7cf7d0ab15238211a556e0b814aff5efd2f1838e5f483c650848",
+  ".ui-review/pajamas/p15/logs/owner-local-retry.log": "2bbd42f5b966afa00271e8a44e6eb3b91c028db7424fd8e6d687dbe40c72330a",
+  ".ui-review/pajamas/p15/logs/web-header-retry.log": "d99abb2d3b5e69a081e06b12baa1de1ef7187625e6b086284236066e044260e1",
+  ".ui-review/pajamas/p15/logs/web-layout-retry.log": "c7829f95b54f246a892924c3bc03e7a9b7ebfd9d3a0b3aca916ff4e5380f9bd2",
+  ".ui-review/pajamas/p15/logs/web-layout.log": "ca8aa5b21b35fde4d633bdedeb3d3b8eed6a9b8b520f5cada227fb077e97a542",
+  ".ui-review/pajamas/p15/logs/web-matrix.log": "5539d347d108cfcfb86f1310f9162096da8141ecaa982556f2a3529c48f1dd2c",
+  ".ui-review/pajamas/p15/logs/web-models.log": "2001de16b5cc8190a279419df4c4bd2633a22ce1bf9f68ea9a6a457c6586e582",
+  ".ui-review/pajamas/p15/logs/web-pilot-retry.log": "159f854427e5d02e8e5e9b0668a4f3101ec9912b0edc8eba480d6b0a05045c4f",
+  ".ui-review/pajamas/p15/logs/web-reasoning.log": "9570e6557c48a3f4dd344898c096ab66b6fd54caa9a90e7c810e318e0d74889b",
+  ".ui-review/pajamas/p15/logs/web-right-ru.log": "8d966c0466c378ab8963a798498f26cab5a8bfffba3f2ac6161ad2cbe04c1b79",
+  ".ui-review/pajamas/p15/logs/web-shell.log": "4922b93b3b80932e2236b7e29dd20c6cb792ac1e60234b33fa806f398e9b9a47",
+  ".ui-review/pajamas/p15/logs/web-sticky.log": "35f022a1f89c858def4988d751bcc56cd5460acae732551c8124b56d2cc8d628",
+  ".ui-review/pajamas/p15/logs/web-whale.log": "82460d7b6c34e9a91d359c8fd22ae81577e55bbee58667a76f98683f8bbd38c3",
+  ".ui-review/pajamas/p15/logs/web-zoom-retry.log": "ab6adfa97be966db845a8e15f221ba43406395ba499966c11b48bce9546255d1",
+  ".ui-review/pajamas/p15/logs/web-zoom.log": "32e6f89391b7f10640d68410f36f87955e40d1502d2a8884d3d4fafd10923e31",
+  ".ui-review/pajamas/p15/scope.md": "40851112c7dde1b08129f08447e7ba5339602d4e7aa857c2b38cf885c20811b7"
 }
