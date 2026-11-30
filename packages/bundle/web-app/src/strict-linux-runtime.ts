@@ -2,7 +2,6 @@
 import { spawn } from 'node:child_process'
 import { readlink, realpath, stat } from 'node:fs/promises'
 import { posix } from 'node:path'
-import { createInterface } from 'node:readline'
 import { Socket } from 'node:net'
 import type { Readable, Writable } from 'node:stream'
 import { once } from 'node:events'
@@ -244,6 +243,7 @@ export class LinuxSessionRuntime {
 
   /**
    * Start an executable using only the managed projection, read-only runtime and private temporary storage.
+   * Load the native pipe reader before allocating the workload so the Preview can import the Web bundle independently.
    * @param request - bounded workload properties.
    * @param signal - caller cancellation for the workload.
    * @returns Native owner and streams.
@@ -254,6 +254,7 @@ export class LinuxSessionRuntime {
     const active = AbortSignal.any([
       this.authority.signal, this.lifetime.signal, this.permissions.signal, signal, timeout, controller.signal,
     ])
+    const { createInterface } = await import('node:readline')
     await this.authority.verify(active)
     active.throwIfAborted()
     if (this.processes.size >= 8) throw new Error('The Session process limit has been reached.')
