@@ -61,6 +61,7 @@
     "tests/pajamas-p09-history-export.e2e.ts",
     "tests/pajamas-p09-workspace-management.e2e.ts",
     "tests/pajamas-p10-hero-brand.e2e.ts",
+    "tests/pajamas-p15.e2e.ts",
     "tests/pajamas-p10-experimental.e2e.ts",
     "tests/pajamas-p11-viewer.e2e.ts",
     "tests/p11-liveshare-relay.ts",

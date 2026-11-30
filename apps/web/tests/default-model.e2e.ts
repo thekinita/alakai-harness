@@ -125,7 +125,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
 
   it.each(['root', 'model'])('reanchors the %s menu when a label grows and shrinks without a window resize', async (pane) => {
     const viewport = page.viewportSize()!
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
+    const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     try {
       await page.setViewportSize({ width: 390, height: 844 })
       await trigger.click()
@@ -337,7 +337,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       return stuck
     }
     try {
-      await page.getByRole('button', { name: /^Выберите модели/ }).click()
+      await page.getByRole('button', { name: /^Выберите модель/ }).click()
       await page.getByRole('menuitem', { name: /^Модель/ }).click()
       const menu = page.getByRole('group', { name: 'Модель и рассуждения', exact: true })
       const menuSearch = page.getByRole('searchbox', { name: 'Поиск моделей…' })
@@ -365,7 +365,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
   })
 
   it('hides search only in the button menu when four models remain', async () => {
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
+    const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     const search = page.getByRole('searchbox', { name: 'Поиск моделей…' })
     const setModels = (expanded: boolean) => scaffold.ctx.settings.update('llm-pi-ai', {
       providers: { [ROUTE]: {
@@ -418,7 +418,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       theme: document.body.getAttribute('data-ds-dark-theme'),
     }))
     const surface = page.getByRole('group', { name: 'Модель и рассуждения', exact: true })
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
+    const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     const search = page.getByRole('searchbox', { name: 'Поиск моделей…' })
     try {
       await page.setViewportSize({ width: 1680, height: 220 })
@@ -448,8 +448,17 @@ describe('web e2e: the composer model switch is the default for later sessions',
           expect(await scroller.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThanOrEqual(secondTop)
           await scroller.evaluate((node) => { node.scrollTop = 10 })
           await expect.poll(readPinned).toEqual([true, false, false])
-          expect(await headings.first().evaluate(node => getComputedStyle(node).backgroundColor))
-            .toBe(dark ? 'rgba(48, 49, 54, 0.94)' : 'rgba(248, 249, 250, 0.94)')
+          const material = await headings.first().evaluate((node) => {
+            const sample = node.appendChild(document.createElement('span'))
+            sample.style.backgroundColor = 'var(--gl-dropdown-background-color)'
+            try {
+              return { fill: getComputedStyle(node).backgroundColor, token: getComputedStyle(sample).backgroundColor }
+            } finally {
+              sample.remove()
+            }
+          })
+          expect(material.fill).toBe(material.token)
+          expect(material.fill).toMatch(/^rgb\(/)
           await scroller.evaluate((node, top) => { node.scrollTop = top }, secondTop)
           await expect.poll(readPinned).toEqual([false, true, false])
           await scroller.evaluate((node) => { node.scrollTop = 10 })
@@ -497,7 +506,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       reason: 'initial',
     })
 
-    const trigger = page.getByRole('button', { name: /^Выберите модели/ })
+    const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     await trigger.waitFor({ timeout: 15_000 })
     expect(await trigger.evaluate(element => getComputedStyle(element).fontWeight)).toBe('400')
     await trigger.click()

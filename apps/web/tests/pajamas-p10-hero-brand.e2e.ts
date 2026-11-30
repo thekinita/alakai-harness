@@ -44,7 +44,7 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   onTestFinished(() => browser.close())
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
   const prompts: string[] = []
-  page.on('request', request => {
+  page.on('request', (request) => {
     const path = new URL(request.url()).pathname
     if (path === '/api/session/prompt') prompts.push(path)
   })
@@ -94,7 +94,7 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   await composer.fill('A draft stays in this chat')
   expect(await atlasRequested.count(), 'start button and composer').toBe(0)
 
-  await heading.evaluate(node => {
+  await heading.evaluate((node) => {
     const range = document.createRange()
     range.selectNodeContents(node)
     const selection = window.getSelection()!
@@ -105,7 +105,7 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   })
   expect(await atlasRequested.count(), 'selected headline').toBe(0)
   const scroll = page.locator('[data-conversation-scroll]').first()
-  const blank = await scroll.evaluate(node => {
+  const blank = await scroll.evaluate((node) => {
     const bounds = node.getBoundingClientRect()
     const x = Math.floor(bounds.right - 32)
     const y = Math.floor(bounds.top + bounds.height / 4)
@@ -146,7 +146,12 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   await departingCanvas!.dispose()
   expect(prompts).toEqual([])
 
-  const mobile = await browser.newPage({ locale: 'ru-RU', viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true })
+  const videoDirectory = process.env.ALAKAI_P15_VIDEO_DIR
+  const mobileSize = { width: 390, height: 844 }
+  const mobile = await browser.newPage({
+    locale: 'ru-RU', viewport: mobileSize, colorScheme: 'dark', hasTouch: true, isMobile: true,
+    ...(videoDirectory === undefined ? {} : { recordVideo: { dir: videoDirectory, size: mobileSize } }),
+  })
   await mobile.goto(scaffold.authenticatedUrl)
   await mobile.locator('h1[lang="haw"]').waitFor()
   const mobileCanvas = mobile.locator('canvas[data-home-whale]')
@@ -158,4 +163,10 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   expect(await mobile.locator('html').evaluate(node => node.scrollWidth)).toBe(390)
   await capture(mobile, 'hero-whale-ru-390-dark.png')
   await expect.poll(() => painted(mobileCanvas), { timeout: 8_000 }).toBe(false)
+  const video = mobile.video()
+  await mobile.close()
+  if (videoDirectory !== undefined && video !== null) {
+    await video.saveAs(join(videoDirectory, 'hero-whale.webm'))
+    await video.delete()
+  }
 }, 120_000)

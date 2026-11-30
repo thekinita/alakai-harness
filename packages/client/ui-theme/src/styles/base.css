@@ -41,6 +41,7 @@ body, body[data-ds-dark-theme] {
   --dsw-alias-bg-layer-3: var(--gl-background-color-strong);
   --dsw-alias-label-primary: var(--gl-text-color-default);
   --dsw-alias-label-secondary: var(--gl-text-color-subtle);
+  --dsw-alias-label-caption: var(--gl-text-color-subtle);
   --dsw-alias-border-l3: var(--gl-border-color-default);
   --dsw-alias-border-l4: var(--gl-border-color-strong);
   --dsw-specific-sidebar-fill: var(--gl-background-color-subtle);
