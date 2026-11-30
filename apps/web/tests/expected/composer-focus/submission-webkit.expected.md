@@ -1,0 +1,2 @@
+- webkit mobile Send: clears the draft; focus remains on the composer card through response completion, then advances to the editor and attachment button
+- webkit mobile Enter: clears the draft; focus remains on the composer card through response completion, then advances to the editor and attachment button

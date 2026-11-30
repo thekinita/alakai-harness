@@ -362,7 +362,7 @@ describe('web e2e: shipped right Sidebar', () => {
       agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
       await scaffold.ctx.sessions.flush(agent.session)
       await page.getByText('Ready.').waitFor({ timeout: 10_000 })
-      await page.evaluate(sessionId => {
+      await page.evaluate((sessionId) => {
         const url = new URL(location.href)
         url.searchParams.set('session', sessionId)
         history.replaceState(history.state, '', url)
@@ -1020,7 +1020,7 @@ describe('web e2e: shipped right Sidebar', () => {
         expect(await column.locator('pre').first().innerText()).toContain('produced by the seeded turn')
         const sessionId = await fx.locator('[data-conversation-session]').getAttribute('data-conversation-session')
         if (sessionId === null) throw new Error('recorded Session is not selected')
-        await fx.evaluate(id => {
+        await fx.evaluate((id) => {
           const url = new URL(location.href)
           url.searchParams.set('session', id)
           history.replaceState(history.state, '', url)
@@ -1400,7 +1400,12 @@ describe('web e2e: shipped right Sidebar', () => {
 
     it('renders Russian controls and guidance on a Russian page', async () => {
       const ruPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: RU_BROWSER_LOCALE })
-      await ruPage.addInitScript(() => { Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' }) })
+      const workspace = await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'workspace'))
+      if (workspace === undefined) throw new Error('recorded Workspace missing')
+      await ruPage.addInitScript((workspaceId) => {
+        Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' })
+        localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
+      }, workspace.id)
       const ruTripwire = watchConsole(ruPage)
       onTestFailed(() => saveFailureShot(ruPage, 'web-e2e-sidebar-right-ru'))
       try {
