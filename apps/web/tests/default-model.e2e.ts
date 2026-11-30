@@ -421,10 +421,10 @@ describe('web e2e: the composer model switch is the default for later sessions',
     const trigger = page.getByRole('button', { name: /^Выберите модель/ })
     const search = page.getByRole('searchbox', { name: 'Поиск моделей…' })
     try {
-      await page.setViewportSize({ width: 1680, height: 220 })
       await trigger.click()
       await page.getByRole('menuitem', { name: /Модель/ }).click()
       const scroller = page.getByRole('menu', { name: 'Модель', exact: true })
+      await scroller.evaluate((node) => { node.style.maxHeight = '80px' })
       const headings = surface.locator('section[role="group"] > div')
       const readPinned = () => headings.evaluateAll(nodes => nodes.map(node => node.hasAttribute('data-stuck')))
       const resetScroll = async (): Promise<void> => {
@@ -447,7 +447,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
           })
           expect(await scroller.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThanOrEqual(secondTop)
           await scroller.evaluate((node) => { node.scrollTop = 10 })
-          await expect.poll(readPinned).toEqual([true, false, false])
+          await expect.poll(readPinned, { message: `${platform}, dark=${String(dark)}` }).toEqual([true, false, false])
           const material = await headings.first().evaluate((node) => {
             const sample = node.appendChild(document.createElement('span'))
             sample.style.backgroundColor = 'var(--gl-dropdown-background-color)'
@@ -459,6 +459,10 @@ describe('web e2e: the composer model switch is the default for later sessions',
           })
           expect(material.fill).toBe(material.token)
           expect(material.fill).toMatch(/^rgb\(/)
+          const directory = process.env.ALAKAI_P15_CAPTURE_DIR
+          if (platform === 'web' && directory !== undefined) {
+            await page.screenshot({ path: join(directory, `pinned-model-heading-${dark ? 'dark' : 'light'}.png`) })
+          }
           await scroller.evaluate((node, top) => { node.scrollTop = top }, secondTop)
           await expect.poll(readPinned).toEqual([false, true, false])
           await scroller.evaluate((node) => { node.scrollTop = 10 })
