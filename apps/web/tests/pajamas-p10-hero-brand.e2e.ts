@@ -167,7 +167,7 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
   })
   await expect.poll(() => mobile.evaluate(() => document.visibilityState)).toBe('visible')
   await mobile.touchscreen.tap(touch.x, touch.y)
-  await expect.poll(() => visiblePixels(mobileCanvas), { timeout: 10_000 }).toBeGreaterThan(1_000)
+  await expect.poll(() => painted(mobileCanvas), { timeout: 10_000 }).toBe(true)
   expect(await mobile.locator('html').evaluate(node => node.scrollWidth)).toBe(390)
   await capture(mobile, 'hero-whale-ru-390-dark.png')
   await expect.poll(() => painted(mobileCanvas), { timeout: 8_000 }).toBe(false)
