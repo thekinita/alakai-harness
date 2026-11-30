@@ -413,9 +413,9 @@ export function linkSync(from: PathArg, to: PathArg): void {
 /**
  * Open file handle (`fs.FileHandle` subset): the atomic-write and durability
  * pair the storage backends use. `sync`/`datasync` settle the active VFS's
- * optional write-behind sink.
+ * optional write-behind sink. Async disposal releases the descriptor.
  */
-export interface FileHandle {
+export interface FileHandle extends AsyncDisposable {
   readonly fd: number
   readFile(options?: EncodingOption): Promise<Buffer | string>
   writeFile(data: string | Uint8Array, encoding?: BufferEncoding): Promise<void>
@@ -442,6 +442,11 @@ export function openHandleSync(path: PathArg, flags = 'r', mode?: number): FileH
   const directory = vfs().existsSync(target) && vfs().statSync(target).isDirectory()
   const fd = directory ? -1 : openSync(target, flags, mode)
   let closed = false
+  const close = async (): Promise<void> => {
+    if (closed) return
+    closed = true
+    if (fd !== -1) closeSync(fd)
+  }
   const descriptor = (syscall: string): OpenFile => fileOf(fd, syscall)
   return {
     fd,
@@ -468,22 +473,20 @@ export function openHandleSync(path: PathArg, flags = 'r', mode?: number): FileH
       if (directory) chmodSync(target, mode)
       else descriptor('fchmod').file.chmod(numericMode(mode))
     },
-    stat: async (options?: VfsStatOptions) => directory
-      ? statSync(target, options)
-      : options?.bigint === true
-        ? descriptor('fstat').file.statBigInt()
-        : descriptor('fstat').file.stat(),
+    stat: async (options?: VfsStatOptions) => {
+      if (closed) return badFileDescriptor('fstat')
+      if (directory) return statSync(target, options)
+      const file = descriptor('fstat').file
+      return options?.bigint === true ? file.statBigInt() : file.stat()
+    },
     truncate: async (length = 0) => {
       if (directory) writeFileSync(target, new Uint8Array(length))
       else descriptor('ftruncate').file.truncate(length)
     },
     sync: async () => { await vfs().flush() },
     datasync: async () => { await vfs().flush() },
-    close: async () => {
-      if (closed) return
-      closed = true
-      if (fd !== -1) closeSync(fd)
-    },
+    close,
+    [Symbol.asyncDispose]: close,
   }
 }
 

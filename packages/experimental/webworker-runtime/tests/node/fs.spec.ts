@@ -143,6 +143,16 @@ await appendHandle.writeFile('batch-1\n')
 await appendHandle.sync()
 check('handle.sync flushes the active VFS', flushes, 1)
 await appendHandle.close()
+test.each(['/alakai/log-handle.jsonl', '/alakai/config'])('disposes the handle to %s at the end of its scope', async (path) => {
+  const handle = await fsp.open(path)
+  {
+    await using opened = handle
+    const stats = await opened.stat({ bigint: true }) as VfsBigIntStats
+    expect(stats.ino).toBeGreaterThan(0n)
+  }
+  await expect(handle.stat()).rejects.toMatchObject({ code: 'EBADF' })
+})
+
 const secondHandle = await fsp.open('/alakai/log-handle.jsonl', 'a')
 await secondHandle.writeFile('batch-2\n')
 await secondHandle.close()
