@@ -3,12 +3,12 @@
     "surface": "rgb(255, 255, 255)",
     "viewport": "rgb(255, 255, 255)",
     "underlay": "rgb(255, 255, 255)",
-    "foreground": "rgb(15, 17, 21)"
+    "foreground": "rgb(58, 56, 61)"
   },
   "dark": {
-    "surface": "rgb(21, 21, 23)",
-    "viewport": "rgb(21, 21, 23)",
-    "underlay": "rgb(21, 21, 23)",
-    "foreground": "rgb(249, 250, 251)"
+    "surface": "rgb(24, 23, 29)",
+    "viewport": "rgb(24, 23, 29)",
+    "underlay": "rgb(24, 23, 29)",
+    "foreground": "rgb(236, 235, 234)"
   }
 }

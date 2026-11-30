@@ -55,7 +55,7 @@ async function selectTerminalTheme(page: Page, name: string): Promise<void> {
     dialog.getByRole('button', { name, exact: true }).click(),
   ])
   expect(response.ok()).toBe(true)
-  await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: 'Back to chat', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
 }
 
