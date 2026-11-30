@@ -222,6 +222,7 @@ it('reflows the Web composer at native Chromium tab zoom of 200% and 400%', asyn
     await writeFile(join(extension, 'worker.js'), 'chrome.runtime.onInstalled.addListener(() => {})\n')
     const context = await chromium.launchPersistentContext(join(root, 'browser'), {
       channel: 'chromium', viewport: null,
+      ignoreDefaultArgs: ['--disable-extensions'],
       args: ['--window-size=1280,1000', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
     })
     try {
