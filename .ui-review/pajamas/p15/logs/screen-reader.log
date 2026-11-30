@@ -1,0 +1,2 @@
+$ command -v orca espeak espeak-ng spd-say
+exit 1

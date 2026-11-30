@@ -1,0 +1,12 @@
+SHA 399e3933fecbb74e877591ea917b3f7a096f6755
+ALAKAI_SNAPSHOT=replay pnpm run test:web:built --maxWorkers=1 apps/web/tests/pajamas-pilot.e2e.ts
+$ vitest run --config vitest.web.config.ts --maxWorkers=1 apps/web/tests/pajamas-pilot.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  20:04:39
+   Duration  10.68s (transform 2.24s, setup 0ms, import 3.29s, tests 7.25s, environment 0ms)

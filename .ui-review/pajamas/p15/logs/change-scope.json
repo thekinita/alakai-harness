@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "repositoryRoot": "/workspace/alakai-harness",
+  "input": {
+    "base": "origin/codex/p14-linux-technical-acceptance",
+    "head": "HEAD"
+  },
+  "resolved": {
+    "baseSha": "19df726e89c59e6a3a458421a8caec9da4bdcaf4",
+    "headSha": "73e8b18bc5f7b3fb83f2debcc653949b380e6da0",
+    "mergeBaseSha": "19df726e89c59e6a3a458421a8caec9da4bdcaf4"
+  },
+  "paths": {
+    "committed": [
+      "apps/web/tests/default-model.e2e.ts",
+      "apps/web/tests/pajamas-p10-hero-brand.e2e.ts",
+      "apps/web/tests/pajamas-p15.e2e.ts",
+      "apps/web/tsconfig.json",
+      "packages/client/ui-conversation/src/client/skeleton/InputBar.module.css",
+      "packages/client/ui-primitives/README.md",
+      "packages/client/ui-theme/README.md",
+      "packages/client/ui-theme/src/styles/base.css",
+      "packages/client/ui-theme/src/styles/design-platform.css"
+    ],
+    "staged": [],
+    "unstaged": [],
+    "untracked": []
+  }
+}

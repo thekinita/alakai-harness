@@ -1,0 +1,70 @@
+$ vitest run --config vitest.web.config.ts --maxWorkers=1 apps/web/tests/pajamas-p15.e2e.ts apps/web/tests/default-model.e2e.ts -t 'renders all Web|320 CSS px|paints only pinned'
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+ ❯ apps/web/tests/default-model.e2e.ts (15 tests | 1 failed | 14 skipped) 69582ms
+     × paints only pinned provider headings across themes, filtering, and reopening 60179ms
+ ❯ apps/web/tests/pajamas-p15.e2e.ts (3 tests | 1 failed | 1 skipped) 79874ms
+   × renders all Web locale, theme and width combinations with contained action surfaces 71171ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/web/tests/default-model.e2e.ts > web e2e: the composer model switch is the default for later sessions > paints only pinned provider headings across themes, filtering, and reopening
+TimeoutError: locator.getAttribute: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Выберите модели/ })
+
+ ❯ apps/web/tests/default-model.e2e.ts:479:25
+    477|     } finally {
+    478|       if (await surface.count()) await search.press('Escape')
+    479|       if (await trigger.getAttribute('aria-expanded') === 'true') awai…
+       |                         ^
+    480|       await page.setViewportSize(originalViewport)
+    481|       await page.evaluate(({ platform, theme }) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  apps/web/tests/pajamas-p15.e2e.ts > renders all Web locale, theme and width combinations with contained action surfaces
+AssertionError: WCAG 4.5:1 composer placeholder contrast: expected [ Array(16) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "en-US-1440-light-dark: 2.13",
++   "en-US-390-light-dark: 2.13",
++   "ru-RU-1440-light-dark: 2.13",
++   "ru-RU-390-light-dark: 2.13",
++   "en-US-1440-dark-light: 3.76",
++   "en-US-390-dark-light: 3.76",
++   "ru-RU-1440-dark-light: 3.76",
++   "ru-RU-390-dark-light: 3.76",
++   "en-US-1440-system-light: 2.13",
++   "en-US-390-system-light: 2.13",
++   "ru-RU-1440-system-light: 2.13",
++   "ru-RU-390-system-light: 2.13",
++   "en-US-1440-system-dark: 3.76",
++   "en-US-390-system-dark: 3.76",
++   "ru-RU-1440-system-dark: 3.76",
++   "ru-RU-390-system-dark: 3.76",
++ ]
+
+ ❯ apps/web/tests/pajamas-p15.e2e.ts:145:66
+    143|     await writeFile(join(captureDirectory, 'scene-measurements.json'),…
+    144|   }
+    145|   expect(violations, 'WCAG 4.5:1 composer placeholder contrast').toEqu…
+       |                                                                  ^
+    146| }, 180_000)
+    147|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 1 passed | 15 skipped (18)
+   Start at  19:31:51
+   Duration  155.56s (transform 2.78s, setup 0ms, import 5.52s, tests 149.46s, environment 1ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,37 @@
+8155ef3418cf6013f04d7cd99168e5fcbb161a03
+$ vitest run --config vitest.expected.config.ts --maxWorkers=1 apps/cli/tests/profiles/web/tests/web-best-effort-startup.expected.e2e.ts -t 'logs blocked: true'
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+ ❯ apps/cli/tests/profiles/web/tests/web-best-effort-startup.expected.e2e.ts (8 tests | 1 failed | 7 skipped) 10393ms
+     × fails the full Web profile when its required HTTP server cannot bind (logs blocked: true) 10355ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/cli/tests/profiles/web/tests/web-best-effort-startup.expected.e2e.ts > alakai Web profile best-effort startup > fails the full Web profile when its required HTTP server cannot bind (logs blocked: true)
+AssertionError: expected [ 'EADDRINUSE', 'EADDRINUSE', …(10) ] to have a length of 1 but got 12
+
+- Expected
++ Received
+
+- 1
++ 12
+
+ ❯ apps/cli/tests/profiles/web/tests/web-best-effort-startup.expected.e2e.ts:302:45
+    300|       expect(result.stderr).toContain('at Server.setupListenHandle')
+    301|       const summary = result.stderr.split(/\n\n(?:Full diagnostics:|al…
+    302|       expect(summary.match(/EADDRINUSE/gu)).toHaveLength(1)
+       |                                             ^
+    303|       expect(summary).not.toMatch(/alakai: warning:|\[cause\]|at boot …
+    304|       let report: string
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+   Start at  19:55:30
+   Duration  12.87s (transform 994ms, setup 876ms, import 702ms, tests 10.39s, environment 6ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,31 @@
+SHA 3a0d6e03ed69f88d20e4156e2d9c84c980120f88
+ALAKAI_SNAPSHOT=replay pnpm run test:web:built --maxWorkers=1 apps/web/tests/pajamas-p15.e2e.ts
+$ vitest run --config vitest.web.config.ts --maxWorkers=1 apps/web/tests/pajamas-p15.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+ ❯ apps/web/tests/pajamas-p15.e2e.ts (3 tests | 1 failed) 191247ms
+   × reflows the Web composer at native Chromium tab zoom of 200% and 400% 34879ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/web/tests/pajamas-p15.e2e.ts > reflows the Web composer at native Chromium tab zoom of 200% and 400%
+TimeoutError: browserContext.waitForEvent: Timeout 30000ms exceeded while waiting for event "serviceworker"
+ ❯ apps/web/tests/pajamas-p15.e2e.ts:228:67
+    226|     })
+    227|     try {
+    228|       const worker = context.serviceWorkers()[0] ?? await context.wait…
+       |                                                                   ^
+    229|       await context.addInitScript((workspaceId) => {
+    230|         localStorage.setItem('alakai.workspace.current.v1', JSON.strin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  19:39:07
+   Duration  201.87s (transform 6.74s, setup 0ms, import 9.95s, tests 191.25s, environment 0ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

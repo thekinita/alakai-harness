@@ -1,0 +1,21 @@
+$ tsx scripts/build.ts --scope artifacts
+run-gates: build:artifacts running 8 gate(s) with 4 worker(s) from 4 local default worker(s) of 4 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (2.94s)
+run-gates: PASS Host Typert (21.26s)
+run-gates: start host compiler
+run-gates: PASS host compiler (1.22s)
+run-gates: start Host bundle
+run-gates: PASS Host bundle (16.59s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (4.71s)
+run-gates: start client compiler
+run-gates: PASS client compiler (4.02s)
+run-gates: start Client bundle
+run-gates: PASS Client bundle (14.85s)
+run-gates: start Web build
+run-gates: PASS Web build (15.28s)
+
+run-gates: 8 passed, 0 failed, 0 skipped in 77.95s.
+build: recorded 377 client artifact(s) with 3 public value(s)

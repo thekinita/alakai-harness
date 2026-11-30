@@ -1,0 +1,45 @@
+SHA 3a0d6e03ed69f88d20e4156e2d9c84c980120f88
+ALAKAI_SNAPSHOT=replay pnpm run test:web:built --maxWorkers=1 apps/web/tests/default-model.e2e.ts apps/web/tests/declared-reasoning.e2e.ts -t paints\ only\ pinned\|shares\ provider\ order\|overrides\ in\ one\ composer\ popup\ \\\(Chromium\\\)
+$ vitest run --config vitest.web.config.ts --maxWorkers=1 apps/web/tests/default-model.e2e.ts apps/web/tests/declared-reasoning.e2e.ts -t 'paints only pinned|shares provider order|overrides in one composer popup \(Chromium\)'
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+ ❯ apps/web/tests/default-model.e2e.ts (15 tests | 1 failed | 13 skipped) 32881ms
+     × paints only pinned provider headings across themes, filtering, and reopening 2844ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/web/tests/default-model.e2e.ts > web e2e: the composer model switch is the default for later sessions > paints only pinned provider headings across themes, filtering, and reopening
+AssertionError: expected [ false, false, false ] to deeply equal [ true, false, false ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+    false,
+    false,
+  ]
+
+ ❯ apps/web/tests/default-model.e2e.ts:450:41
+    448|           expect(await scroller.evaluate(node => node.scrollHeight - n…
+    449|           await scroller.evaluate((node) => { node.scrollTop = 10 })
+    450|           await expect.poll(readPinned).toEqual([true, false, false])
+       |                                         ^
+    451|           const material = await headings.first().evaluate((node) => {
+    452|             const sample = node.appendChild(document.createElement('sp…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/web/tests/default-model.e2e.ts:450:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 skipped (2)
+      Tests  1 failed | 1 passed | 15 skipped (17)
+   Start at  19:42:37
+   Duration  46.75s (transform 7.00s, setup 0ms, import 12.76s, tests 32.88s, environment 0ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

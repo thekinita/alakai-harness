@@ -1,0 +1,14 @@
+[
+  {
+    "zoom": 2,
+    "innerWidth": 640,
+    "width": 640,
+    "scroll": 640
+  },
+  {
+    "zoom": 4,
+    "innerWidth": 320,
+    "width": 320,
+    "scroll": 320
+  }
+]

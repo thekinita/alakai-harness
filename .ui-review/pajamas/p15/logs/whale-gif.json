@@ -1,0 +1,15 @@
+{
+  "bytes": 1018049,
+  "durationSeconds": 11.5,
+  "encodedFrames": 115,
+  "endSeconds": 9.48,
+  "finalHoldSeconds": 2.0,
+  "fps": 10,
+  "height": 844,
+  "output": "/workspace/alakai-harness/.ui-review/pajamas/p15/frames/hero-whale-ru-390-dark.gif",
+  "sourceDurationSeconds": 9.48,
+  "sourceVideo": "/workspace/alakai-harness/.ui-review/pajamas/p15/video/hero-whale.webm",
+  "speed": 1.0,
+  "startSeconds": 0.0,
+  "width": 390
+}

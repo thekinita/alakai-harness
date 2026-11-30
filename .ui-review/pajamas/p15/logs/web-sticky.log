@@ -1,0 +1,12 @@
+SHA 977817b3355294b453699bbb1133bb7939ef1eb7
+ALAKAI_SNAPSHOT=replay pnpm run test:web:built --maxWorkers=1 apps/web/tests/default-model.e2e.ts -t paints\ only\ pinned\|shares\ provider\ order
+$ vitest run --config vitest.web.config.ts --maxWorkers=1 apps/web/tests/default-model.e2e.ts -t 'paints only pinned|shares provider order'
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 13 skipped (15)
+   Start at  19:58:40
+   Duration  80.32s (transform 12.60s, setup 0ms, import 18.99s, tests 60.78s, environment 0ms)

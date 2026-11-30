@@ -1,0 +1,29 @@
+╭─────────────────────────────────────╮
+│ lefthook  v2.1.12   hook:  pre-push │
+╰─────────────────────────────────────╯
+┃  typecheck ❯
+$ tsx scripts/build.ts --scope typecheck
+run-gates: typecheck running 5 gate(s) with 4 worker(s) from 4 local default worker(s) of 4 CPU(s).
+run-gates: start Host Typert
+run-gates: PASS Host Typert (49.51s)
+run-gates: start host compiler
+run-gates: PASS host compiler (5.68s)
+run-gates: start client compiler
+run-gates: start host aggregate check
+run-gates: PASS client compiler (4.00s)
+run-gates: start client aggregate check
+run-gates: PASS client aggregate check (5.45s)
+run-gates: PASS host aggregate check (84.88s)
+
+run-gates: 5 passed, 0 failed, 0 skipped in 140.15s.
+
+  ────────────────────────────────────
+summary: (done in 156.79 seconds)
+✓ typecheck (154.28 seconds)
+remote:
+remote: Create a pull request for 'codex/p15-acceptance-prep' on GitHub by visiting:
+remote:      https://github.com/thekinita/alakai-harness/pull/new/codex/p15-acceptance-prep
+remote:
+To https://github.com/thekinita/alakai-harness.git
+ * [new branch]        HEAD -> codex/p15-acceptance-prep
+branch 'codex/p15-acceptance-prep' set up to track 'origin/codex/p15-acceptance-prep'.

@@ -1,0 +1,32 @@
+73e8b18bc5f7b3fb83f2debcc653949b380e6da0
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /workspace/alakai-harness
+
+ ❯ |thread-safe| packages/client/connection/tests/binary-rpc.host.spec.ts (43 tests | 2 failed) 26872ms
+     × preserves gzip configuration through the HTTP bridge 14720ms
+     × preserves none configuration through the HTTP bridge 11756ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/connection/tests/binary-rpc.host.spec.ts > Connection binary RPC > preserves gzip configuration through the HTTP bridge
+ FAIL  |thread-safe| packages/client/connection/tests/binary-rpc.host.spec.ts > Connection binary RPC > preserves none configuration through the HTTP bridge
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ packages/client/connection/tests/binary-rpc.host.spec.ts:24:37
+     22|
+     23| describe('Connection binary RPC', () => {
+     24|   it.each(['gzip', 'none'] as const)('preserves %s configuration throu…
+       |                                     ^
+     25|     const ctx = new Context()
+     26|     try {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed | 177 passed (178)
+      Tests  2 failed | 3372 passed (3374)
+   Start at  19:47:25
+   Duration  775.19s (transform 86.27s, setup 18.83s, import 630.01s, tests 339.10s, environment 408.49s)

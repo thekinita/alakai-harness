@@ -1,0 +1,1298 @@
+[
+  {
+    "id": "en-US-1440-light-dark",
+    "locale": "en",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "14px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "14px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-390-light-dark",
+    "locale": "en",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "16px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "16px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-1440-light-dark",
+    "locale": "ru",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "14px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "14px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-390-light-dark",
+    "locale": "ru",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 98,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "16px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "16px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-1440-dark-light",
+    "locale": "en",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "14px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "14px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-390-dark-light",
+    "locale": "en",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "16px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "16px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-1440-dark-light",
+    "locale": "ru",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "14px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "14px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-390-dark-light",
+    "locale": "ru",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 98,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "16px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "16px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-1440-system-light",
+    "locale": "en",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "14px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "14px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-390-system-light",
+    "locale": "en",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "16px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "16px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-1440-system-light",
+    "locale": "ru",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "14px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "14px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-390-system-light",
+    "locale": "ru",
+    "dark": false,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 98,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 1 1 1 / 0.75)",
+      "underlay": "rgb(247, 247, 245)",
+      "composited": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        252.9921568627451,
+        252.9921568627451,
+        252.49019607843138
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "26px",
+      "ratio": 11.38
+    },
+    "composerInk": {
+      "foreground": [
+        58,
+        56,
+        61
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(58, 56, 61)",
+      "fontSize": "16px",
+      "ratio": 11.58
+    },
+    "placeholderInk": {
+      "foreground": [
+        173,
+        178,
+        184
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "cssColor": "rgb(173, 178, 184)",
+      "fontSize": "16px",
+      "ratio": 2.13
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-1440-system-dark",
+    "locale": "en",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "14px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "14px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "en-US-390-system-dark",
+    "locale": "en",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "16px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "16px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-1440-system-dark",
+    "locale": "ru",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 68,
+    "shell": {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "14px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "14px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  },
+  {
+    "id": "ru-RU-390-system-dark",
+    "locale": "ru",
+    "dark": true,
+    "heading": "He aha kou manaʻo i kēia lā?",
+    "headingLines": 1,
+    "phraseToInputGap": 98,
+    "shell": {
+      "width": 390,
+      "scrollWidth": 390,
+      "top": 48,
+      "rightGap": 0,
+      "bottomGap": 0,
+      "radii": "16px 0px 0px",
+      "fill": "color(srgb 0.0941176 0.0901961 0.113725 / 0.75)",
+      "underlay": "rgb(40, 39, 45)",
+      "composited": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ]
+    },
+    "headingInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        28.015686274509804,
+        27.015686274509804,
+        33.015686274509804
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "26px",
+      "ratio": 14.36
+    },
+    "composerInk": {
+      "foreground": [
+        236,
+        235,
+        234
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(236, 235, 234)",
+      "fontSize": "16px",
+      "ratio": 11.71
+    },
+    "placeholderInk": {
+      "foreground": [
+        129,
+        133,
+        140
+      ],
+      "background": [
+        44,
+        44,
+        46
+      ],
+      "cssColor": "rgb(129, 133, 140)",
+      "fontSize": "16px",
+      "ratio": 3.76
+    },
+    "canvas": {
+      "pointer": "none",
+      "layer": "-1",
+      "hidden": "true"
+    },
+    "fonts": [
+      {
+        "familyName": "GitLab Sans",
+        "postScriptName": "GitLabSans",
+        "isCustomFont": true,
+        "glyphCount": 28
+      }
+    ]
+  }
+]
