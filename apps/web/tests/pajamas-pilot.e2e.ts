@@ -29,9 +29,12 @@ it('loads the pilot under a mounted dark Web host', async () => {
     for (const asset of ['GitLabSans.woff2', 'GitLabMono.woff2', 'search.svg']) {
       const url = new URL(`pajamas-pilot/${asset}`, scaffold.baseUrl).href
       expect(requests).toContain(url)
-      const response = await page.request.get(url)
-      expect(response.status()).toBe(200)
-      expect(response.headers()['content-type']).toMatch(asset.endsWith('.svg') ? /image\/svg\+xml/ : /font\/woff2/)
+      const response = await page.evaluate(async (assetUrl) => {
+        const reply = await fetch(assetUrl)
+        return { status: reply.status, contentType: reply.headers.get('content-type') }
+      }, url)
+      expect(response.status).toBe(200)
+      expect(response.contentType).toMatch(asset.endsWith('.svg') ? /image\/svg\+xml/ : /font\/woff2/)
     }
     expect(requests.filter(url => !url.startsWith(scaffold.baseUrl))).toEqual([])
     expect(await page.evaluate(() => [...document.fonts].filter(face => /GitLab/.test(face.family)).map(face => face.status))).toEqual(['loaded', 'loaded'])
