@@ -1434,11 +1434,16 @@ describe('web e2e: shipped right Sidebar', () => {
         for (const entry of [fileEntry, terminalEntry]) {
           expect(await entry.evaluate(node => getComputedStyle(node).borderRadius)).toBe('20px')
         }
-        expect(await terminalEntry.evaluate(node => getComputedStyle(node).overflow)).toBe('hidden')
         const terminalActions = terminalEntry.getByRole('button')
-        const terminalButtons = await terminalActions.all()
-        for (const [index, action] of terminalButtons.entries()) {
-          expect(await action.evaluate(node => getComputedStyle(node).borderRadius)).toBe(index === 0 ? '0px' : '4px')
+        await expect.poll(() => terminalActions.count()).toBe(2)
+        const primary = terminalActions.first()
+        const shellMenu = terminalActions.last()
+        expect(await primary.evaluate(node => getComputedStyle(node).borderRadius)).toBe('20px')
+        await primary.focus()
+        await ruPage.keyboard.press('Tab')
+        expect(await shellMenu.evaluate(node => node === document.activeElement)).toBe(true)
+        expect(await shellMenu.getAttribute('aria-haspopup')).toBe('menu')
+        for (const action of await terminalActions.all()) {
           await action.hover({ position: { x: 8, y: 8 } })
           expect(await action.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
         }
