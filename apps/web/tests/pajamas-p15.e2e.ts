@@ -1,5 +1,5 @@
 /** Rendered Pajamas Web acceptance across theme, locale, input and viewport. */
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Page } from 'playwright'
@@ -206,27 +206,17 @@ it('keeps the initial draft, keyboard and touch usable at 320 CSS px', async () 
   await screenshot(page, 'draft-en-320-dark')
 })
 
-it('reflows the Web composer at native Chromium tab zoom of 200% and 400%', async () => {
+it('reflows the Web composer at native Chromium zoom of 200% and 400%', async () => {
   const scaffold = await launchWebScaffold({})
   onTestFinished(() => scaffold.close())
   const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'P15 zoom workspace')
   const root = await mkdtemp(join(tmpdir(), 'alakai-p15-zoom-'))
   try {
-    const extension = join(root, 'zoom-extension')
-    await mkdir(extension)
-    // Chromium tab zoom applies to CSS layout. Device scale and pinch zoom alone do not.
-    await writeFile(join(extension, 'manifest.json'), JSON.stringify({
-      manifest_version: 3, name: 'Alakaʻi tab zoom test', version: '1.0',
-      permissions: ['tabs'], background: { service_worker: 'worker.js' },
-    }))
-    await writeFile(join(extension, 'worker.js'), 'chrome.runtime.onInstalled.addListener(() => {})\n')
     const context = await chromium.launchPersistentContext(join(root, 'browser'), {
       channel: 'chromium', viewport: null,
-      ignoreDefaultArgs: ['--disable-extensions'],
-      args: ['--window-size=1280,1000', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+      args: ['--window-size=1280,1000'],
     })
     try {
-      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
       await context.addInitScript((workspaceId) => {
         localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
       }, workspace.id)
@@ -234,19 +224,13 @@ it('reflows the Web composer at native Chromium tab zoom of 200% and 400%', asyn
       await page.goto(scaffold.authenticatedUrl)
       await page.locator(headingSelector).waitFor()
       const initialWidth = await page.evaluate(() => innerWidth)
+      const settings = await context.newPage()
+      await settings.goto('chrome://settings/appearance')
+      const zoom = settings.locator('select#zoomLevel')
       const measurements = []
       for (const factor of [2, 4]) {
-        const verified = await worker.evaluate(async (requested) => {
-          const { tabs } = (globalThis as typeof globalThis & { chrome: { tabs: {
-            query(filter: { active: boolean; currentWindow: boolean }): Promise<{ id: number }[]>
-            setZoom(id: number, factor: number): Promise<void>
-            getZoom(id: number): Promise<number>
-          } } }).chrome
-          const [active] = await tabs.query({ active: true, currentWindow: true })
-          await tabs.setZoom(active!.id, requested)
-          return tabs.getZoom(active!.id)
-        }, factor)
-        expect(verified).toBe(factor)
+        const [selected] = await zoom.selectOption({ label: `${factor * 100}%` })
+        expect(Number(selected)).toBe(factor)
         await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(factor)
         const bounds = await page.evaluate(() => ({
           innerWidth, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
@@ -265,7 +249,7 @@ it('reflows the Web composer at native Chromium tab zoom of 200% and 400%', asyn
         await screenshot(page, `search-en-zoom-${factor * 100}`)
         await query.press('Escape')
         await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
-        measurements.push({ zoom: verified, ...bounds })
+        measurements.push({ zoom: Number(selected), ...bounds })
       }
       if (captureDirectory !== undefined) {
         await writeFile(join(captureDirectory, 'zoom-measurements.json'), JSON.stringify(measurements, null, 2) + '\n')
