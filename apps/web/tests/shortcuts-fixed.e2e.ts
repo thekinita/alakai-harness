@@ -6,7 +6,7 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { SessionEvent } from '@alakai-harness/alakai-session'
 import type {} from '@alakai-harness/alakai-user-approval'
-import { fixtureUserPrompts, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import { fixtureUserPrompts, launchWebScaffold, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/approval-composer/session.v3.jsonl', import.meta.url))
@@ -26,7 +26,8 @@ describe('web e2e: fixed approval rejection keys', () => {
   it.skipIf(webSnapshotMode() === 'record').each(['reject-button-enter', 'container-escape'] as const)(
     'rejects through %s without running the requested write', async (method) => {
       const events: SessionEvent[] = []
-      scaffold = await launchWebScaffold({ replayFixture: FIXTURE, compareReplaySession: false })
+      const fixture = await selectedSessionFixture(FIXTURE)
+      scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: false })
       scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { events.push(event) })
       browser = await chromium.launch()
       page = await newEnglishPage(browser)
@@ -34,10 +35,10 @@ describe('web e2e: fixed approval rejection keys', () => {
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await connectFreshWorkspace(page, scaffold.workspaceCwd)
       await page.locator('[aria-label^="Access mode"]').click()
-      await page.getByRole('menuitem', { name: 'Read Only' }).click()
-      await page.locator('[aria-label="Access mode, current: Read Only"]').waitFor()
+      await page.getByRole('menuitem', { name: /^Read only/ }).click()
+      await page.getByRole('button', { name: 'Access mode, current: Read only', exact: true }).waitFor()
       const input = page.locator('[data-composer-input]').first()
-      const prompts = fixtureUserPrompts(await readFile(FIXTURE, 'utf8'))
+      const prompts = fixtureUserPrompts(await readFile(fixture, 'utf8'))
       expect(prompts).toHaveLength(1)
       const settled = scaffold.whenTurnSettled()
       await input.fill(prompts[0]!)

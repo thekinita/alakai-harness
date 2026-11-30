@@ -20,7 +20,7 @@
 - definition: Зависимость профиля
 - term: Источник кода
 - definition:
-  - code: file:{{fixtures}}\fixture-live-client
+  - code: file:{{fixtures}}/fixture-live-client
 - term: Текущая версия
 - definition: 0.0.1
 - region "Раздел тестового плагина":

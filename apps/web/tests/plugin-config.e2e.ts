@@ -587,7 +587,7 @@ describe('web e2e: plugin configuration pages', () => {
     expect(await bundlePage.locator('[data-live-badge="bundle"]').textContent()).toBe('Метка тестового плагина')
     expect(await bundlePage.getByRole('region', { name: 'Раздел тестового плагина' }).getByText('Содержимое раздела тестового плагина').count()).toBe(1)
     const bundleSnapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-      replacements: [[FIXTURE_PLUGINS, '{{fixtures}}']],
+      replacements: [[join(FIXTURE_PLUGINS, 'fixture-live-client'), '{{fixtures}}/fixture-live-client']],
     })
     await compareOrRefreshGolden(BUNDLE_EXPECTED, bundleSnapshot, MODE)
     await configure.click()

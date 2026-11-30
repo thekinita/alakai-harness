@@ -166,7 +166,12 @@ it('shares settings card materials and control sizes in both palettes', async ()
     await dialog.getByRole('button', { name: 'Общие', exact: true }).click()
     await dialog.getByRole('button', { name: label, exact: true }).click()
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(palette === 'dark')
-    const selector = await appearance(dialog.getByRole('button', { name: 'Запись в рабочей области', exact: true }))
+    const permission = dialog.getByRole('button', { name: 'Запись в рабочей области', exact: true })
+    await expect.poll(() => permission.isEnabled()).toBe(true)
+    const selector = {
+      ...await appearance(permission),
+      insetStroke: await permission.evaluate(node => getComputedStyle(node).boxShadow),
+    }
     expect(selector.radius).toBe('12px')
     expect((await appearance(dialog)).radius).toBe('0px')
 

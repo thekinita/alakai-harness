@@ -7,10 +7,11 @@
   },
   "selector": {
     "radius": "12px",
-    "border": "0px",
-    "stroke": "rgb(236, 235, 234)",
-    "fill": "rgb(53, 54, 56)",
-    "height": 36
+    "border": "1px",
+    "stroke": "rgba(0, 0, 0, 0)",
+    "fill": "rgba(137, 136, 141, 0.4)",
+    "height": 36,
+    "insetStroke": "rgba(0, 0, 0, 0) 0px 0px 0px 1px inset"
   },
   "usage": {
     "radius": "12px",
@@ -29,8 +30,8 @@
   "save": {
     "radius": "12px",
     "border": "0px",
-    "stroke": "rgb(15, 17, 21)",
-    "fill": "rgb(249, 250, 251)",
+    "stroke": "rgb(24, 23, 29)",
+    "fill": "rgb(236, 235, 234)",
     "height": 36
   }
 }

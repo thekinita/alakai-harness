@@ -413,7 +413,7 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
 
   const permission = page.locator('button[aria-label^="Режим доступа, текущий:"]').first()
   await permission.click()
-  await page.getByRole('menuitem', { name: 'Полный доступ', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Полный доступ/ }).click()
   const confirmation = page.getByRole('dialog', { name: 'Включить полный доступ?' })
   await confirmation.getByRole('checkbox', { name: 'Я понимаю риски и хочу продолжить' }).check()
   await confirmation.getByRole('button', { name: 'Включить полный доступ' }).click()
@@ -424,7 +424,7 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
   await page.locator('[data-forge-diff-file="README.md"]').getByText('changed', { exact: true }).waitFor()
 
   await permission.click()
-  await page.getByRole('menuitem', { name: 'Запись в рабочей области', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Запись в рабочей области/ }).click()
   if (!await panel.isVisible()) await page.locator('[data-forge-header]').click()
   await panel.getByText('Не удалось прочитать сведения Git', { exact: true }).waitFor({ timeout: 20_000 })
   await expect.poll(async () => (await readPersistedEvents(scaffold, sessionId))
@@ -443,6 +443,7 @@ it.skipIf(MODE === 'record')('reports incomplete filter configuration and retrie
   await settled
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
   await page.locator('[data-forge-header]').click()
+  await page.locator('[data-forge-panel]').getByRole('button', { name: 'Обновить состояние', exact: true }).click()
   const openChanges = page.locator('[data-forge-local]').getByRole('button', { name: 'Просмотреть изменения сеанса: файлов — 1, добавлено строк — 1, удалено — 0', exact: true })
   await openChanges.waitFor({ timeout: 20_000 })
   const key = `filter.${'long'.repeat(200)}.clean`
@@ -547,6 +548,8 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
     await captureStableAria(page, '[data-forge-session-hover]', scaffold.workspaceCwd, { replacements: [[branch, 'alakai-{{worktree}}']] }), MODE)
   await page.mouse.move(0, 0)
   await rowHover.waitFor({ state: 'detached' })
+  await row.click()
+  await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
   await header.click()
   await expect.poll(() => header.getAttribute('aria-pressed')).toBe('true')
   const panel = page.locator('[data-forge-panel]')
@@ -1147,7 +1150,7 @@ it.skipIf(MODE === 'record')('uses horizontal arrows to navigate files while pre
   await scroll.focus()
   await page.keyboard.press('ArrowLeft')
   expect(await scroll.evaluate(element => element.scrollTop)).toBe(0)
-  expect(await scroll.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none')
+  expect(await scroll.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('solid')
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => scroll.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
   await scroll.evaluate((element) => { element.scrollTop = 0 })
