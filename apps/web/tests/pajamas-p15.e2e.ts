@@ -237,7 +237,7 @@ it('reflows the Web composer at native Chromium tab zoom of 200% and 400%', asyn
       const measurements = []
       for (const factor of [2, 4]) {
         const verified = await worker.evaluate(async (requested) => {
-          const { tabs } = (globalThis as unknown as { chrome: { tabs: {
+          const { tabs } = (globalThis as typeof globalThis & { chrome: { tabs: {
             query(filter: { active: boolean; currentWindow: boolean }): Promise<{ id: number }[]>
             setZoom(id: number, factor: number): Promise<void>
             getZoom(id: number): Promise<number>
