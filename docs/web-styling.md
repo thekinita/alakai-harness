@@ -12,8 +12,8 @@ Global style sheets belong in `ui-theme/src/styles/`. Component styles live besi
 ## Component rules
 
 - Reuse the control before restyling one: the [ui-primitives component catalog](../packages/client/ui-primitives/README.md#component-catalog) is the only channel that crosses feature packages, and a deliberate visual difference belongs in a prop there rather than in a second copy ([reference](../packages/client/ui-primitives/README.md)).
-- Use CSS Modules and `clsx`; do not add a component library or Tailwind.
-- Use `--dsw-alias-*` semantic tokens in feature components. Do not copy static palette values or write literal colors there.
+- Keep React composition in the existing slots. Use CSS Modules and `clsx` without adding a component library or Tailwind.
+- Use the existing Pajamas semantic roles or the theme's shared `--dsw-alias-*` compatibility tokens. Feature components use semantic roles for color instead of literal values or copies of the static palette.
 - Keep theme selectors out of feature component CSS. Light/dark overrides belong to the theme owner.
 - Pair font sizes with line heights and use the theme typography variables when an existing role matches.
 - Keep source text, terminal output, and diff lines unwrapped when their component contract requires column preservation; use the shared scrollbar styles rather than component-specific scrollbar selectors.
@@ -23,7 +23,7 @@ Global style sheets belong in `ui-theme/src/styles/`. Component styles live besi
 - Rounded corners inherit the global superellipse smoothing from ui-theme's `corner-shape.css` on supporting engines. Pair `corner-shape: round` with every full-round `border-radius` (`50%`, `100%`, or a pill radius) so circles and capsules keep circular arcs; the ui-theme corner-shape spec enforces the pairing.
 - Elevated surfaces (menus, popovers, modals, panels, floating buttons, the composer) set `border: 0` and take `box-shadow: var(--dsw-elevation-panel)`, `var(--dsw-elevation-prominent)`, or the composer's `var(--dsw-elevation-soft)` (larger blur at lower alpha): the 0.5px hairline stroke is the first shadow layer, and `--dsw-elevation-stroke-color` rebinds or suppresses it per surface or state. Never pair a `--dsw-alias-border-*` border with an lv/elevation shadow — the ui-theme elevation spec rejects the pairing; state-colored borders (warn panels) stay real borders.
 - Existing and new dropdown, context, submenu, and selection menus use `Menu` or wrap custom content in `MenuSurface`. The material is the theme-owned `--dsw-menu-surface-fill` plus `--dsw-menu-backdrop-filter`; feature and platform CSS must not override either. The ui-theme menu spec rejects unwrapped menu/listbox renderers, material overrides, and token redefinitions. The schedule-owned `TaskMenu` and `ClockPicker` retain their existing containers and material as explicit exceptions ([owner](../packages/client/ui-schedule/README.md)).
-- Modal backdrops, including settings and confirmation dialogs, retain their translucent dark mask without blur. The theme sets `--dsw-mask-blur` to `none`; Desktop-owned modal overlays also leave the parent page unfiltered.
+- Modal backdrops retain their translucent dark mask without blur. The theme sets `--dsw-mask-blur` to `none`. Desktop-owned modal overlays leave the parent page unfiltered.
 - Floating panels preserve horizontal anchor alignment when neither vertical side fits. Try vertical window bounds before a fallback that also clears horizontal anchoring; every candidate reserves the window edge and frame margins.
 
 - Menu background filtering stays on an isolated layer so nested menus and fixed overlays retain their positioning and backdrop. On macOS, `MenuSurface` adds an opaque backing behind page content only within each menu’s bounds, allowing Chromium to blur content over native vibrancy; CSS anchors follow placement and size, and unmounting removes the backing. Overlays without this backing use `--dsw-specific-menu`, whose theme-owned macOS fill is 94% opaque to keep underlying text from bleeding through. Other elevated surfaces using that fill pair it with the same filter on their own isolated background when they contain fixed overlays.
@@ -45,6 +45,14 @@ On a mixed-input device, a mouse preview can appear while the primary-pointer CS
 ## Corner radii and settings cards
 
 The [ALAKAI unified corner-radius standard](ui-radius.md) defines the radius scale, component size mapping, circle and capsule exceptions, nested hover geometry, and settings-card fills and strokes.
+
+## Web shell
+
+The full-window underlay carries the global header and the sidebar, with the Alakaʻi Harness brand in the sidebar at header height. The action surface starts below the header. Its translucent fill preserves foreground opacity, its top-left corner is rounded, and its right and bottom edges meet the viewport. The right panel preserves the existing track, resizing, collapse and fullscreen behavior. [AppFrame](../packages/client/ui-layout/README.md)
+
+Keep Search in the center of the wide header with a grouped popover, and in the narrow header as a button opening a dialog. The avatar sits on the right and leads to Settings and Plugins as pages. Header contributions retain their order and access rules when they move into the narrow avatar menu. The Workspace selector is the first sidebar control below the header. The sidebar then hosts plugin navigation and current-Workspace chats, with Collapse at the bottom. [Search](../packages/client/ui-search/README.md) · [Workspace](../packages/client/ui-workspace/README.md#web-startup) · [Sidebar](../packages/client/ui-sidebar/README.md#collapse-behavior)
+
+Use the bundled GitLab Sans and GitLab Mono defaults with the theme's glyph fallback and saved font choices. New chat places the official mark above the Hawaiian heading and keeps the decorative whale behind the content. The mode and root/project row sits above the composer. Permission has its own left-side popover. One Model + effort trigger with one chevron opens a single shared popover near Send or Stop. Reserve build metadata and Preview controls for their own surfaces. [Theme fonts](../packages/client/ui-theme/README.md) · [Conversation](../packages/client/ui-conversation/README.md) · [Model selection](../packages/client/ui-model-selection/README.md#model-and-effort)
 
 ## Review the assembled design
 

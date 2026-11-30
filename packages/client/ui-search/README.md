@@ -67,7 +67,7 @@ None; this package neither assembles nor sends a provider request.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Workspace selection and chat search use the existing sidebar until the workspace integration supplies confirmed selection and a real chat source. The header requires a registered source and scope provider to return results.
+- The shipped header searches Chats. Additional result groups require a registered, authorized source. Chat search opens a Session rather than an individual matched event.
 
 <a id="dev-note"></a>
 ### Dev Note

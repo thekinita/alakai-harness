@@ -53,7 +53,7 @@ declare module '@alakai-harness/alakai-client-ui-slots' {
   }
 }
 
-/** Theme token dictionary: --dsw-alias-* overrides keyed by variable name. */
+/** CSS custom-property overrides keyed by the name read by the consuming stylesheet. */
 export type ThemeTokens = Record<string, string>
 
 /**

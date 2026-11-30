@@ -155,11 +155,12 @@ const TRANSLUCENT_ELEVATED_SURFACES = new Set(['--dsw-specific-menu'])
  * l1/l2 scrollbar split encodes exactly that step. Reading it from the palette
  * rather than from the sheets that happen to rebind is what lets the check flag
  * a surface NOBODY has rebound yet.
+ * @param rules - theme palette rules in light-to-dark declaration order.
  * @returns surface tokens whose dark value sits on an elevated rung.
  */
-function elevatedRungs(): Set<string> {
+function elevatedRungs(rules: CssRule[]): Set<string> {
   const definitions = new Map<string, string>()
-  for (const rule of platformRules) {
+  for (const rule of rules) {
     // Dark declarations come later in the sheet and overwrite the light ones,
     // which is the palette this distinction exists in.
     for (const [property, value] of rule.declarations) definitions.set(property, value)
@@ -184,7 +185,7 @@ function elevatedRungs(): Set<string> {
   return tokens
 }
 
-const elevatedSurfaces = new Set([...elevatedRungs(), ...TRANSLUCENT_ELEVATED_SURFACES])
+const elevatedSurfaces = new Set([...elevatedRungs(platformRules), ...TRANSLUCENT_ELEVATED_SURFACES])
 
 for (const file of packageStylesheets()) {
   const rules = parseRules(readFileSync(file, 'utf8'))
@@ -483,15 +484,14 @@ describe('elevated surface rebinds', () => {
     // remembered, and a surface nobody has rebound yet — the case the check
     // exists for — would define itself as unelevated. Anchoring it here means a
     // new palette token on an elevated rung is in scope the moment it is
-    // defined. `--dsw-specific-tip` is the regression that proved the point: it
-    // resolves to the same dark rung as the input surface, and the Todo panel
-    // scrolled on it unrebound while a rebind-derived set stayed green. The
-    // translucent menu remains explicit because its alpha color has no rung.
+    // defined. The translucent menu remains explicit because its alpha color
+    // has no rung.
     expect(elevatedSurfaces).toContain('--dsw-alias-bg-layer-2')
     expect(elevatedSurfaces).toContain('--dsw-alias-bg-layer-3')
     expect(elevatedSurfaces).toContain('--dsw-specific-menu')
     expect(elevatedSurfaces).toContain('--dsw-specific-input-major')
-    expect(elevatedSurfaces).toContain('--dsw-specific-tip')
+    const extra = parseRules('body { --dsw-specific-probe: var(--dsw-alias-bg-layer-3); }')
+    expect(elevatedRungs([...platformRules, ...extra])).toContain('--dsw-specific-probe')
     // Base surfaces stay out, or every scroll container would be in scope and
     // the check would say nothing.
     expect(elevatedSurfaces).not.toContain('--dsw-alias-bg-base')

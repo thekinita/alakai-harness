@@ -61,6 +61,7 @@ Extend existing components, containers and interactions when the capability fits
 ## Visual foundation
 
 - Reuse tokens, values and complete treatments from the target page or nearest established sibling before adding literals; Plugins is the usual full-page reference.
+- Review shell changes against the [Web shell rules](../../../docs/web-styling.md#web-shell). Check both header widths and the route between New chat, Settings and Plugins.
 - Verify colors in light and dark themes; keep ink/background pairs readable, especially dimmed text.
 - Feature CSS you add or change uses **font weight ≤500**; emphasize with size or ink. ui-theme markdown typography tokens are the exception.
 - Use theme typography roles, then the page's scale, then a comparable page's size/spacing ratios. Do not invent a size for a single element. Peers share sizes; keep the scale small (13px is the established row/detail size).

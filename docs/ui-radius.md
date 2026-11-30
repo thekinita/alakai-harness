@@ -18,7 +18,7 @@ Choose consistent corner radii by component role and size, and align nested regi
 
 This reference defines the ALAKAI Web and Desktop radius scale, curve rules and component exceptions. Use the [UI design skill's geometry decisions](../.agents/skills/alakai-client-ui-ux/SKILL.md#component-geometry) to select and review their application. A local visual adjustment stays scoped to the named component or family and does not automatically change the global scale.
 
-The [Web UI style reference](web-styling.md) defines general styling ownership. Shared values live in [`base.css`](../packages/client/ui-theme/src/styles/base.css), and curve behavior lives in [`corner-shape.css`](../packages/client/ui-theme/src/styles/corner-shape.css). Update the theme implementation and both language versions of this standard together when changing a rule.
+The [Web UI style reference](web-styling.md) defines general styling ownership. Shared values live in [`base.css`](../packages/client/ui-theme/src/styles/base.css), and curve behavior lives in [`corner-shape.css`](../packages/client/ui-theme/src/styles/corner-shape.css). Update this standard alongside any change to a shared radius or exception.
 
 <a id="radius-scale"></a>
 ## Select the radius
@@ -33,6 +33,8 @@ H means designed outer height in CSS pixels, including borders. R means CSS `bor
 | Large control or grouped content | Large buttons, deliberately multiline cells, nested form groups | R16 | `--dsw-radius-lg` |
 | Independent content card | Settings cards, message bubbles, guide entry cards | R20 | `--dsw-radius-xl` |
 | Main enclosing surface | Composer, dialogs, main or floating panels | R28 | `--dsw-radius-panel` |
+
+The [Web action surface](web-styling.md#web-shell) rounds only its top-left corner using `--dsw-radius-lg`. Its flush edges continue to the viewport.
 
 Prefer an existing shared size variant when a proposed control falls between these bands. A taller card remains a card: do not promote it to R28 merely because it exceeds a button's height. A multiline cell intentionally designed for multiple lines uses R16; an ordinary button whose label wraps retains its button variant.
 
