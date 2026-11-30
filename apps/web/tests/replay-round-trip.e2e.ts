@@ -102,7 +102,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     expect(beforeReload).not.toBeNull()
     const storedSessions = (await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()
     await page.reload({ waitUntil: 'load' })
-    await page.locator('h1[lang="haw"]').waitFor({ timeout: 15_000 })
+    await page.locator('[data-phase="hero"] h1').waitFor({ timeout: 15_000 })
     const startDraft = page.getByRole('button', { name: 'Start a draft', exact: true })
     await startDraft.waitFor({ timeout: 15_000 })
     expect((await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()).toEqual(storedSessions)

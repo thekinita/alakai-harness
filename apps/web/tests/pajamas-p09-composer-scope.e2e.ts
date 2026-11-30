@@ -38,7 +38,7 @@ it('confirms a registered project before opening its draft and leaves existing p
   await scope.waitFor()
   const contextRow = page.locator('[data-draft-context]')
   await expect.poll(() => contextRow.getByRole('button').count()).toBeGreaterThanOrEqual(2)
-  const heading = page.locator('h1[lang="haw"]')
+  const heading = page.locator('[data-phase="hero"] h1')
   const phrase = await heading.textContent()
   const start = page.getByRole('button', { name: 'Start a draft', exact: true })
   const choose = async (name: string) => {

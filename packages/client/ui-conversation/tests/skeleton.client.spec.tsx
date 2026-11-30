@@ -450,7 +450,7 @@ describe('ConversationRoot resident composer', () => {
     const heading = b.view.getByRole('heading', { level: 1 })
     const composer = b.view.container.querySelector('[data-composer-input]')
     const phrase = heading.textContent
-    expect(heading.getAttribute('lang')).toBe('haw')
+    expect(heading.getAttribute('lang')).toBeNull()
     expect(phrase).not.toBe('В неизвестность')
 
     options.webStartup = { enabled: true, workspaceId: workspaceRow.workspaceId }

@@ -136,7 +136,7 @@ it.each(['before opening', 'while joining'] as const)('rejects a Workspace searc
 
   await page.goto(scaffold.authenticatedUrl)
   await selectWebFixtureWorkspace(page, 'Revocable Workspace')
-  const heading = page.locator('h1[lang="haw"]')
+  const heading = page.locator('[data-phase="hero"] h1')
   const initialPhrase = await heading.textContent()
   const trigger = page.locator('[data-search-root]').getByRole('button', { name: 'Search', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Search', exact: true })

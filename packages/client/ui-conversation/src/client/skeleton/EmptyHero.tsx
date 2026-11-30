@@ -100,7 +100,7 @@ export function HeroShell({ t, renderSlot, web = false, presentation = 0, proble
               fallback: <FishLogo size={34} className={css.fish} />,
             })}
           </span>
-          {web ? <h1 lang="haw">{headline}</h1> : (
+          {web ? <h1>{headline}</h1> : (
             <span className={css.titleGroup}>
               <span>{t('hero.headline')}</span>
               <span className={css.previewBadge}>{t('hero.preview')}</span>

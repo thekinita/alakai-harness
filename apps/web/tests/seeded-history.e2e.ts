@@ -846,7 +846,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd)
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
-    await page.locator('h1[lang="haw"]').waitFor()
+    await page.locator('[data-phase="hero"] h1').waitFor()
     await openWebFixtureSessionRow(page, WORKSPACE_TITLE, SEED_ID)
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('alpha\n')
@@ -869,7 +869,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await scaffold.ctx.terminalController.close(agent, previous)
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
-    await page.locator('h1[lang="haw"]').waitFor()
+    await page.locator('[data-phase="hero"] h1').waitFor()
     await openWebFixtureSessionRow(page, WORKSPACE_TITLE, SEED_ID)
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     const terminal = page.locator('[data-sidebar-terminal]')

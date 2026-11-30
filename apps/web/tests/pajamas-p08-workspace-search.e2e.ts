@@ -59,7 +59,7 @@ describe('P08 built Web Workspace and search', () => {
     await page.goto(scaffold.authenticatedUrl)
     await revealNavigationDrawer(page, 'en')
     const selector = page.locator('[data-workspace-selector]').getByRole('button', { name: /Choose workspace/ })
-    const headline = page.locator('h1[lang="haw"]')
+    const headline = page.locator('[data-phase="hero"] h1')
     const find = async (query: string) => {
       await page.locator('[data-search-root]').getByRole('button', { name: 'Search', exact: true }).click()
       await page.getByRole('combobox', { name: 'Search' }).fill(query)
@@ -160,7 +160,7 @@ describe('P08 built Web Workspace and search', () => {
     }
     await choose('Keep P08')
     await trigger.getByText('Keep P08', { exact: true }).waitFor()
-    const headline = page.locator('h1[lang="haw"]')
+    const headline = page.locator('[data-phase="hero"] h1')
     const phrase = await headline.textContent()
     const endpoint = '**/api/workspace/inspectScope'
     const held = Promise.withResolvers<undefined>()

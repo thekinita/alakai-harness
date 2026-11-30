@@ -41,7 +41,7 @@ describe('web e2e: startup auto-selection', () => {
   it('keeps the resident Hero and composer nodes when the first Workspace session appears', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-first-workspace-stable-tree'))
     await page.locator(`${ROOT_PHASE}[data-phase="hero"]`).waitFor({ timeout: 15_000 })
-    const headline = page.locator('h1[lang="haw"]')
+    const headline = page.locator('[data-phase="hero"] h1')
     const fishHitbox = headline.locator('xpath=preceding-sibling::span[1]')
     const fish = fishHitbox.locator('img, svg')
     expect(await fish.evaluate(node => getComputedStyle(node).color))
@@ -170,7 +170,7 @@ describe('web e2e: startup auto-selection', () => {
 
     link.searchParams.set('session', 'unlisted-p07-session')
     await page.goto(link.href)
-    await page.locator('h1[lang="haw"]').waitFor()
+    await page.locator('[data-phase="hero"] h1').waitFor()
     await unavailable.waitFor()
 
     const startDraft = page.getByRole('button', { name: 'Start a draft', exact: true })
@@ -212,7 +212,7 @@ describe('web e2e: startup auto-selection', () => {
       await scene.getByRole('menuitem', { name: title, exact: true }).click()
       const chooser = scene.locator('button[data-draft-scope]')
       await expect.poll(() => chooser.getAttribute('title')).toBe(path)
-      const heading = scene.locator('h1[lang="haw"]')
+      const heading = scene.locator('[data-phase="hero"] h1')
       await heading.waitFor()
       await scene.keyboard.press('ControlOrMeta+Shift+Period')
       await expect.poll(() => heading.textContent()).toBe('Pehea au e kōkua ai iā ʻoe i kēia lā?')

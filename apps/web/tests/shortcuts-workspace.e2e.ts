@@ -156,7 +156,7 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const previousSessionIds = [...workspace.sessionIds]
     const previousStoredIds = (await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()
     await bind('New Session')
-    const hero = page.locator('h1[lang="haw"]')
+    const hero = page.locator('[data-phase="hero"] h1')
     const previousPhrase = await hero.textContent()
     await page.keyboard.press('Meta+Shift+Comma')
     await expect.poll(() => hero.textContent()).not.toBe(previousPhrase)

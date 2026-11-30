@@ -53,7 +53,7 @@ it('composes startup, navigation, Settings, Plugins, the right panel and Inspect
     loading.resolve()
     await page.unrouteAll({ behavior: 'wait' })
   }
-  await page.locator('div[data-phase="hero"] h1[lang="haw"]').waitFor({ timeout: 30_000 })
+  await page.locator('div[data-phase="hero"] h1').waitFor({ timeout: 30_000 })
   expect(await page.locator('[data-alakai-boot]').count()).toBe(0)
   await page.getByRole('button', { name: 'Start a draft', exact: true }).waitFor()
 

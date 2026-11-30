@@ -58,7 +58,7 @@ it.each([false, true])('retains the mounted application across WebSocket recover
     await writeComposerDraft(page, composer, draft)
     await expect.poll(() => sessionBaselines).toBeGreaterThan(0)
   } else {
-    await page.locator('h1[lang="haw"]').waitFor({ timeout: 20_000 })
+    await page.locator('[data-phase="hero"] h1').waitFor({ timeout: 20_000 })
   }
   await expect.poll(() => readyFrames).toBeGreaterThan(0)
   const root = await page.locator('[data-slot="root"]').elementHandle()
@@ -87,5 +87,5 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   }
 
   expect(navigations).toBe(0)
-  if (!activeSession) expect(await page.locator('h1[lang="haw"]').isVisible()).toBe(true)
+  if (!activeSession) expect(await page.locator('[data-phase="hero"] h1').isVisible()).toBe(true)
 })

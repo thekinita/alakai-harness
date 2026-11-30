@@ -9,7 +9,7 @@ import { seedNewSessionShortcut } from './support.ts'
 
 const recording = new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url)
 const captureDirectory = process.env.ALAKAI_P15_CAPTURE_DIR
-const headingSelector = '[data-phase="hero"] h1[lang="haw"]'
+const headingSelector = '[data-phase="hero"] h1'
 const inputSelector = '[data-composer-input]'
 
 async function screenshot(page: Page, name: string) {
