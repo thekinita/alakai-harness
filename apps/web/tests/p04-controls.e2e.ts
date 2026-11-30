@@ -124,9 +124,9 @@ it.each(['en', 'ru'] as const)('keeps localized settings controls usable in both
 })
 
 it.each([
-  { locale: 'en', colorScheme: 'light', width: 390, current: 'Workspace Write', full: 'Full access',
+  { locale: 'en', colorScheme: 'light', width: 390, current: 'Workspace write', full: /^Full access/u,
     title: 'Enable Full access?', acknowledge: 'I understand the risks and want to continue', enable: 'Enable Full access' },
-  { locale: 'ru', colorScheme: 'dark', width: 1440, current: 'Запись в рабочей области', full: 'Полный доступ',
+  { locale: 'ru', colorScheme: 'dark', width: 1440, current: 'Запись в рабочей области', full: /^Полный доступ/u,
     title: 'Включить полный доступ?', acknowledge: 'Я понимаю риски и хочу продолжить', enable: 'Включить полный доступ' },
 ] as const)('requires acknowledgement and cancels without a write ($locale)', async (scene) => {
   const scaffold = await launchWebScaffold({ developerTools: false })
@@ -150,7 +150,7 @@ it.each([
     if (/\/api\/settings\/(mutate|update|replace)$/.test(pathname)) settingsWrites.push(pathname)
   })
   await permission.press('Enter')
-  await page.getByRole('menuitem', { name: scene.full, exact: true }).click()
+  await page.getByRole('menuitem', { name: scene.full }).click()
   const confirmation = page.getByRole('dialog', { name: scene.title, exact: true })
   const acknowledge = confirmation.getByRole('checkbox', { name: scene.acknowledge })
   const confirm = confirmation.getByRole('button', { name: scene.enable, exact: true })

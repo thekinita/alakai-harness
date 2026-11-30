@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { acknowledgeReloadConnectionLoss, captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { openPluginManager, openSettings, saveFailureShot } from './support.ts'
 
 const languages = [
-  ['en', 'en-US', 'Account menu', 'Settings', 'Plugins', 'Language', 'English'],
-  ['ru', 'ru-RU', 'Меню аккаунта', 'Настройки', 'Плагины', 'Язык', 'Русский'],
+  ['en', 'en-US', 'Settings', 'Language', 'English'],
+  ['ru', 'ru-RU', 'Настройки', 'Язык', 'Русский'],
 ] as const
 
-it.each(languages)('selects %s from the browser, localizes metadata and persists an explicit choice', async (id, tag, accountMenu, settings, plugins, language, label) => {
+it.each(languages)('selects %s from the browser, localizes metadata and persists an explicit choice', async (id, tag, settings, language, label) => {
   const resources: { scaffold?: WebScaffold; browser?: Browser } = {}
   onTestFinished(async () => {
     try { await resources.browser?.close() } finally { await resources.scaffold?.close() }
@@ -27,16 +27,15 @@ it.each(languages)('selects %s from the browser, localizes metadata and persists
   onTestFailed(() => saveFailureShot(page, `additional-locale-${id}`))
   await page.goto(scaffold.authenticatedUrl)
   await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(id)
-  await page.getByRole('button', { name: plugins, exact: true }).click()
+  await openPluginManager(page, id)
   const panel = page.locator('[data-plugin-panel]')
   const metadata = JSON.parse(await readFile(new URL(`../../../packages/experimental/auto-review/locale/${id}.json`, import.meta.url), 'utf8')) as { meta: { title: string; description: string } }
   await panel.getByText(metadata.meta.title, { exact: true }).waitFor()
   await panel.getByText(metadata.meta.description, { exact: true }).waitFor()
   await compareOrRefreshGolden(fileURLToPath(new URL(`./expected/additional-locales/${id}.expected.md`, import.meta.url)),
     await captureStableAria(page, `[data-plugin-panel] li:has-text(${JSON.stringify(metadata.meta.title)})`, scaffold.workspaceCwd), webSnapshotMode())
-  await page.getByRole('button', { name: accountMenu, exact: true }).click()
-  await page.getByRole('menuitem', { name: settings, exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: settings, exact: true })
+  await openSettings(page, id)
+  const dialog = page.getByRole('region', { name: settings, exact: true })
   await dialog.getByText(language, { exact: true }).waitFor()
   await dialog.getByRole('button', { name: label, exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -60,11 +59,11 @@ it.each(languages)('selects %s from the browser, localizes metadata and persists
 })
 
 const forgePreviews = [
-  ['en', 'en-US', 'Plugins', 'A conversation linked to a GitHub pull request, with checks, reviews, code diffs, and an isolated worktree'],
-  ['ru', 'ru-RU', 'Плагины', 'Беседа, связанная с pull request GitHub: проверки, рецензии, различия в коде и отдельное рабочее дерево'],
+  ['en', 'en-US', 'A conversation linked to a GitHub pull request, with checks, reviews, code diffs, and an isolated worktree'],
+  ['ru', 'ru-RU', 'Беседа, связанная с pull request GitHub: проверки, рецензии, различия в коде и отдельное рабочее дерево'],
 ] as const
 
-it.each(forgePreviews)('reads the Forge preview in %s before activation', async (id, tag, plugins, alt) => {
+it.each(forgePreviews)('reads the Forge preview in %s before activation', async (id, tag, alt) => {
   const resources: { scaffold?: WebScaffold; browser?: Browser } = {}
   onTestFinished(async () => {
     try { await resources.browser?.close() } finally { await resources.scaffold?.close() }
@@ -79,7 +78,7 @@ it.each(forgePreviews)('reads the Forge preview in %s before activation', async 
   onTestFailed(() => saveFailureShot(page, `forge-preview-${id}`))
   await page.goto(scaffold.authenticatedUrl)
   await expect.poll(() => page.locator('html').getAttribute('lang')).toBe(id)
-  await page.getByRole('button', { name: plugins, exact: true }).click()
+  await openPluginManager(page, id)
   const card = page.locator('[data-plugin-package="@alakai-harness/alakai-experimental-forge-bundle"]')
   expect(await card.getByRole('switch').getAttribute('aria-checked')).toBe('false')
   await card.getByRole('button').click()

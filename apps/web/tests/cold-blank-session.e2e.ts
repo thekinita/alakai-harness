@@ -38,12 +38,19 @@ describe('web e2e: cold Inbox recovery', () => {
     } finally {
       await handle.close()
     }
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Inbox recovery')
+    await workspace.attachSession(SESSION_ID)
     expect(scaffold.ctx.agents.get(SESSION_ID)).toBeUndefined()
     expect(scaffold.ctx.sessions.get(SESSION_ID)).toBeUndefined()
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
-    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.addInitScript((workspaceId) => {
+      localStorage.setItem('alakai.workspace.current.v1', JSON.stringify({ workspaceId }))
+    }, workspace.id)
+    const link = new URL(scaffold.authenticatedUrl)
+    link.searchParams.set('session', SESSION_ID)
+    await page.goto(link.href, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
   }, 120_000)
 
@@ -54,10 +61,6 @@ describe('web e2e: cold Inbox recovery', () => {
 
   it('restores a pending row on opening and reload, then edits and removes it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-cold-inbox'))
-    const group = page.locator('[role="treeitem"]').first()
-    await group.waitFor({ timeout: 15_000 })
-    await group.click()
-    await page.locator('[role="treeitem"]').nth(1).click()
     const dock = page.locator('[data-queue-dock]')
     await dock.getByText(PENDING_TEXT, { exact: true }).waitFor({ timeout: 15_000 })
     await compareOrRefreshGolden(EXPECTED,
