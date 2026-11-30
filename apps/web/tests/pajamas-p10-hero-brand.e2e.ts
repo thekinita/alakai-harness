@@ -152,14 +152,22 @@ it('plays the built whale in blank Hero space and clears it when the chat opens'
     locale: 'ru-RU', viewport: mobileSize, colorScheme: 'dark', hasTouch: true, isMobile: true,
     ...(videoDirectory === undefined ? {} : { recordVideo: { dir: videoDirectory, size: mobileSize } }),
   })
+  await mobile.bringToFront()
   await mobile.goto(scaffold.authenticatedUrl)
   await mobile.locator('h1[lang="haw"]').waitFor()
   const mobileCanvas = mobile.locator('canvas[data-home-whale]')
   await mobileCanvas.waitFor()
   const mobileScroll = mobile.locator('[data-conversation-scroll]').first()
-  const bounds = (await mobileScroll.boundingBox())!
-  await mobile.touchscreen.tap(bounds.x + bounds.width - 24, bounds.y + bounds.height / 4)
-  await expect.poll(() => visiblePixels(mobileCanvas)).toBeGreaterThan(1_000)
+  const touch = await mobileScroll.evaluate((node) => {
+    const bounds = node.getBoundingClientRect()
+    const x = Math.floor(bounds.right - 24)
+    const y = Math.floor(bounds.top + bounds.height / 4)
+    if (document.elementFromPoint(x, y) !== node) throw new Error('Mobile Hero test target is covered')
+    return { x, y }
+  })
+  await expect.poll(() => mobile.evaluate(() => document.visibilityState)).toBe('visible')
+  await mobile.touchscreen.tap(touch.x, touch.y)
+  await expect.poll(() => visiblePixels(mobileCanvas), { timeout: 10_000 }).toBeGreaterThan(1_000)
   expect(await mobile.locator('html').evaluate(node => node.scrollWidth)).toBe(390)
   await capture(mobile, 'hero-whale-ru-390-dark.png')
   await expect.poll(() => painted(mobileCanvas), { timeout: 8_000 }).toBe(false)
