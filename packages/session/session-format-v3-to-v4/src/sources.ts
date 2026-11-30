@@ -41,8 +41,12 @@ const RENAMED_PRODUCERS: Readonly<Record<string, string>> = Object.freeze({
   'tools-code-mode': 'ptc-mode',
   'tools-ptc': 'ptc-mode',
   'alakai-compaction-basic': 'compact-basic',
-  '@alakai-harness/alakai-system-prompt': 'runtime-context',
 })
+
+const SYSTEM_PROMPT_PRODUCERS: ReadonlySet<string> = new Set([
+  '@deepseek-ai/dsh-system-prompt',
+  '@alakai-harness/alakai-system-prompt',
+])
 
 /** First-party V3 plugin identities that intentionally keep their current kind. */
 const RELEASED_SAME_NAME_PRODUCERS: ReadonlySet<string> = new Set([
@@ -57,7 +61,7 @@ const RELEASED_SAME_NAME_PRODUCERS: ReadonlySet<string> = new Set([
 
 /** Resolve the current producer kind for one released V3 plugin string. */
 function producerKind(plugin: string, role: SessionFormatJsonValue | undefined): string {
-  if (plugin === '@alakai-harness/alakai-system-prompt' && role === 'system') return 'system-prompt'
+  if (SYSTEM_PROMPT_PRODUCERS.has(plugin)) return role === 'system' ? 'system-prompt' : 'runtime-context'
   const renamed = Object.hasOwn(RENAMED_PRODUCERS, plugin) ? RENAMED_PRODUCERS[plugin] : undefined
   if (renamed !== undefined) return renamed
   if (RELEASED_SAME_NAME_PRODUCERS.has(plugin)) return plugin

@@ -122,8 +122,8 @@ A plugin source requires a string `plugin`, including the empty string. Conversi
 | `compact` | `compact-checkpoint` |
 | `tools-code-mode`, `tools-ptc` | `ptc-mode` |
 | `alakai-compaction-basic` | `compact-basic` |
-| `@alakai-harness/alakai-system-prompt`, on a system-role message | `system-prompt` |
-| `@alakai-harness/alakai-system-prompt`, on another role | `runtime-context` |
+| `@deepseek-ai/dsh-system-prompt` or `@alakai-harness/alakai-system-prompt`, on a system-role message | `system-prompt` |
+| Either system-prompt plugin, on another role | `runtime-context` |
 | Same-name first-party producers listed below | The exact plugin string |
 | Any other plugin name | `plugin:` followed by the complete original name |
 

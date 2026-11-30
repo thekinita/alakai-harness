@@ -54,13 +54,19 @@ describe('mapEventMessages', () => {
 })
 
 describe('rewritePluginSource', () => {
-  it('rewrites renamed and role-sensitive producers, dropping the plugin field', () => {
+  it('rewrites renamed producers, dropping the plugin field', () => {
     expect(rewritePluginSource({ kind: 'plugin', plugin: 'tools-ptc' }, 1, 'user')).toEqual({ kind: 'ptc-mode' })
     expect(rewritePluginSource({ kind: 'plugin', plugin: 'tools-code-mode' }, 1, 'user')).toEqual({ kind: 'ptc-mode' })
-    expect(rewritePluginSource({ kind: 'plugin', plugin: '@alakai-harness/alakai-system-prompt' }, 1, 'system')).toEqual({ kind: 'system-prompt' })
-    expect(rewritePluginSource({ kind: 'plugin', plugin: '@alakai-harness/alakai-system-prompt' }, 1, 'user')).toEqual({ kind: 'runtime-context' })
     expect(rewritePluginSource({ kind: 'plugin', plugin: 'external', extra: true }, 1, 'user')).toEqual({ kind: 'plugin:external', extra: true })
   })
+
+  it.each(['@deepseek-ai/dsh-system-prompt', '@alakai-harness/alakai-system-prompt'])(
+    'restores the system prompt and runtime context produced by %s', (plugin) => {
+      const source = { kind: 'plugin', plugin }
+      expect(rewritePluginSource(source, 1, 'system')).toEqual({ kind: 'system-prompt' })
+      expect(rewritePluginSource({ ...source, extra: true }, 1, 'user')).toEqual({ kind: 'runtime-context', extra: true })
+    },
+  )
 
   it('refuses a plugin field that is not a string', () => {
     const plugins: readonly SessionFormatJsonValue[] = [null, 7]
