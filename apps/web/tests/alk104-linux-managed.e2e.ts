@@ -52,6 +52,16 @@ async function processesNamed(name: string): Promise<string[]> {
   return matches.filter(pid => pid !== undefined)
 }
 
+async function waitForNamedProcess(name: string, completion: Promise<unknown>): Promise<void> {
+  // Namespace startup and the host-wide /proc scan can exceed Vitest's default poll budget.
+  await Promise.race([
+    expect.poll(() => processesNamed(name), { timeout: 15_000 }).toHaveLength(1),
+    completion.then((result) => {
+      throw new Error(`Managed process ${name} finished before becoming visible: ${JSON.stringify(result)}`)
+    }),
+  ])
+}
+
 nativeLinux('activates Linux Strict in built Web and confines real tools to managed files', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'alakai-runtime-web-'))
   onTestFinished(() => rm(scratch, { recursive: true, force: true }))
@@ -285,8 +295,7 @@ nativeLinux('activates Linux Strict in built Web and confines real tools to mana
   const oldPolicyProcess = `ALK104-POLICY-${randomUUID()}`
   const previous = call('bash', { description: 'Hold a workload admitted by the current preset', command:
     `exec -a "${oldPolicyProcess}" /bin/sleep 60` })
-  void previous.catch(() => { /* The preset transition asserts this exact outcome. */ })
-  await expect.poll(() => processesNamed(oldPolicyProcess)).toHaveLength(1)
+  await waitForNamedProcess(oldPolicyProcess, previous)
   ctx.permissionPresets.set(agent.session, 'read-only')
   await expect(previous).resolves.toMatchObject({ isError: true })
   await expect.poll(() => processesNamed(oldPolicyProcess)).toEqual([])
@@ -315,8 +324,7 @@ nativeLinux('activates Linux Strict in built Web and confines real tools to mana
   const childName = `ALK104-LINUX-${randomUUID()}`
   const child = call('bash', { description: 'Hold a detached managed descendant', command:
     `setsid bash --noprofile --norc -c 'exec -a "${childName}" /bin/sleep 60' & wait` })
-  void child.catch(() => { /* The revocation assertion awaits this exact result. */ })
-  await expect.poll(() => processesNamed(childName)).toHaveLength(1)
+  await waitForNamedProcess(childName, child)
   await workspace.detachSession(sessionId)
   await expect.poll(() => processesNamed(childName), { timeout: 15_000 }).toEqual([])
   await expect(child).resolves.toMatchObject({ isError: true })
