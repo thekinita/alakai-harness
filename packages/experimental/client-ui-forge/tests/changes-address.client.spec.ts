@@ -38,7 +38,7 @@ describe('changes addresses', () => {
   it('name the local view and a change request view by its number when the URL ends in one', () => {
     const t = makeTranslate(ru)
     expect(changesTitle({ kind: 'local' }, t)).toBe('Локальные изменения')
-    expect(changesTitle({ kind: 'change', url: URL }, t)).toBe('#7 的变更')
+    expect(changesTitle({ kind: 'change', url: URL }, t)).toBe('Изменения в #7')
     expect(changesTitle({ kind: 'change', url: 'https://example.com/review' }, t)).toBe('Изменения')
   })
 })

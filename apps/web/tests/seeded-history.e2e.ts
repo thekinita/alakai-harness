@@ -846,6 +846,8 @@ describe('web e2e: seeded history renders through cold resume', () => {
     const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd)
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
+    await page.locator('h1[lang="haw"]').waitFor()
+    await openWebFixtureSessionRow(page, WORKSPACE_TITLE, SEED_ID)
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('alpha\n')
     expect(await column.locator('[data-dockkit-tab]').getAttribute('data-dockkit-tab')).toBe(tabId)
@@ -867,6 +869,8 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await scaffold.ctx.terminalController.close(agent, previous)
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
+    await page.locator('h1[lang="haw"]').waitFor()
+    await openWebFixtureSessionRow(page, WORKSPACE_TITLE, SEED_ID)
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     const terminal = page.locator('[data-sidebar-terminal]')
     await expect.poll(() => terminal.getByRole('alert').innerText()).toContain('no longer exists')
@@ -880,6 +884,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await terminal.locator('.xterm-screen').waitFor({ state: 'visible' })
     // xterm's input proxy can remain zero-sized until its cursor moves.
     await terminal.getByRole('textbox', { name: 'Terminal', exact: true }).waitFor({ state: 'attached' })
+    await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
   })
 
   it.skipIf(MODE === 'record')('omits blank reasoning rows around recorded text in an appended fixture turn', async () => {

@@ -1,6 +1,6 @@
 /** Workspace keyboard commands over the real Web composition and a recorded Session. */
 import { mkdir, readFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -11,12 +11,18 @@ import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
   seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace } from './support.ts'
+import { connectFreshWorkspace, openWebFixtureSessionRow, selectWebFixtureWorkspace } from './support.ts'
 
 const root = fileURLToPath(new URL('./expected/shortcuts-workspace', import.meta.url))
 const seed = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const sourceId = SessionId('shortcuts-workspace-source')
 const mode = webSnapshotMode()
+const workspaceTitle = 'Shortcut fixture workspace'
+
+async function seedShortcutWorkspace(scaffold: WebScaffold, id: SessionId): Promise<void> {
+  const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, workspaceTitle)
+  await workspace.attachSession(await seedSession(scaffold, await readFile(seed, 'utf8'), id))
+}
 
 describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
   let scaffold: WebScaffold
@@ -25,8 +31,12 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
   let previous: string | undefined
   const launched: { app: string; path: string }[] = []
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ developerTools: false, openInAppEnvironment: createLaunchEnvironmentSnapshot([]) })
-    await seedSession(scaffold, await readFile(seed, 'utf8'), sourceId)
+    scaffold = await launchWebScaffold({
+      developerTools: false,
+      openInAppEnvironment: createLaunchEnvironmentSnapshot([]),
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    })
+    await seedShortcutWorkspace(scaffold, sourceId)
     await mkdir(join(scaffold.workspaceCwd, 'keyboard-project'))
     browser = await chromium.launch()
     const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
@@ -41,12 +51,9 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
       launched.push(route.request().postDataJSON() as { app: string; path: string })
       await route.fulfill({ json: { ok: true } })
     })
-    const startup = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = page.getByRole('treeitem').first()
-    await group.waitFor({ timeout: 10_000 }).catch((error: unknown) => { throw new Error(JSON.stringify(startup), { cause: error }) })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.getByRole('treeitem').nth(1).click()
+    await selectWebFixtureWorkspace(page, workspaceTitle)
+    await openWebFixtureSessionRow(page, workspaceTitle, sourceId)
     await page.getByText('DONE', { exact: true }).waitFor()
   })
   afterAll(async () => { await browser?.close(); await scaffold?.close() })
@@ -77,10 +84,13 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const console = watchConsole(page)
     await bind('Search sessions')
     await page.keyboard.press('Meta+Shift+Comma')
-    const search = page.getByPlaceholder('Search session names', { exact: true })
+    const search = page.getByRole('combobox', { name: 'Search', exact: true })
     await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
-    expect(await page.getByRole('button', { name: 'Search sessions', exact: true }).getAttribute('aria-keyshortcuts')).toBe('Shift+Meta+,')
-    await page.keyboard.press('Escape')
+    await search.fill('Use the read tool twice')
+    await search.press('Enter')
+    await page.getByRole('option').filter({ hasText: 'Use the read tool twice' }).waitFor()
+    await search.press('Escape')
+    await search.waitFor({ state: 'hidden' })
 
     await bind('Rename session')
     await page.keyboard.press('Meta+Shift+Comma')
@@ -142,36 +152,18 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     await expect.poll(() => scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'keyboard-project'))).toBeDefined()
     const workspace = (await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'keyboard-project')))!
 
-    const workspaceLabel = basename(workspace.path)
-    const workspaceRow = page.locator('[role="treeitem"][aria-expanded]')
-      .filter({ has: page.getByText(workspaceLabel, { exact: true }) })
-    const details = page.getByRole('button', { name: `Copy: ${workspace.path}`, exact: true })
-    await workspaceRow.getByText(workspaceLabel, { exact: true }).hover()
-    await details.waitFor()
-    await workspaceRow.getByRole('button', { name: `New session in ${workspaceLabel}`, exact: true }).hover()
-    const newSessionTooltip = page.getByRole('tooltip').filter({ hasText: 'New Session' })
-    await newSessionTooltip.waitFor()
-    expect(await details.isVisible()).toBe(true)
-    expect(await newSessionTooltip.evaluate(element => Number(getComputedStyle(element).zIndex)))
-      .toBeGreaterThan(await details.evaluate(element => Number(getComputedStyle(element).zIndex)))
-    await workspaceRow.getByText(workspaceLabel, { exact: true }).hover()
-    await details.waitFor()
-    await page.mouse.move(700, 100)
-
+    await page.locator('[data-workspace-selector]').getByText('keyboard-project', { exact: true }).waitFor()
     const previousSessionIds = [...workspace.sessionIds]
+    const previousStoredIds = (await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()
     await bind('New Session')
-    const newSessionCreated = page.waitForResponse('**/api/session/create')
+    const hero = page.locator('h1[lang="haw"]')
+    const previousPhrase = await hero.textContent()
     await page.keyboard.press('Meta+Shift+Comma')
-    const newSessionResponse = await newSessionCreated
-    const newSessionBody = await newSessionResponse.json() as { result: { ok: boolean; value: { sessionId: string } } }
-    expect(newSessionBody.result.ok).toBe(true)
-    const newSessionId = newSessionBody.result.value.sessionId
-    // The added Workspace's only member is still blank, so New Session returns to it.
-    expect(previousSessionIds).toEqual([newSessionId])
-    expect(newSessionResponse.request().postDataJSON()).toHaveProperty('payload.args.request.sessionId', newSessionId)
-    await page.locator(`[data-conversation-session="${newSessionId}"]`).waitFor()
-    await expect.poll(() => page.getByRole('treeitem', { selected: true }).textContent()).toContain('New Session')
+    await expect.poll(() => hero.textContent()).not.toBe(previousPhrase)
     expect(workspace.sessionIds).toEqual(previousSessionIds)
+    expect((await scaffold.ctx.sessionPersistence.list()).map(({ header }) => header.id).sort()).toEqual(previousStoredIds)
+    await page.getByRole('button', { name: 'Start a draft', exact: true }).click()
+    await page.locator('[data-composer-input][contenteditable="true"]').waitFor()
 
     await bind('Open locally')
     await page.keyboard.press('Meta+Shift+Comma')
@@ -281,17 +273,16 @@ it.skipIf(mode === 'record').each([
   const scaffold = await launchWebScaffold({ developerTools: false })
   let browser: Browser | undefined
   try {
-    await seedSession(scaffold, await readFile(seed, 'utf8'), SessionId('shortcut-defaults-source'))
+    const id = SessionId('shortcut-defaults-source')
+    await seedShortcutWorkspace(scaffold, id)
     browser = await chromium.launch()
     const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
     await context.addInitScript((value) => { Object.defineProperty(navigator, 'platform', { value }) }, platform)
     const page = await context.newPage()
     const console = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = page.getByRole('treeitem').first()
-    await group.waitFor()
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.getByRole('treeitem').nth(1).click()
+    await selectWebFixtureWorkspace(page, workspaceTitle)
+    await openWebFixtureSessionRow(page, workspaceTitle, id)
     await page.getByText('DONE', { exact: true }).waitFor()
     // Synthetic input observes browser ownership without navigating the fixture away.
     expect(await page.evaluate((primary) => {
@@ -314,7 +305,7 @@ it.skipIf(mode === 'record').each([
     await settings.waitFor()
     await page.keyboard.press(`${primary}+Alt+G`)
     expect(await rename.count()).toBe(0)
-    await page.keyboard.press('Escape')
+    await settings.getByRole('button', { name: 'Back to chat', exact: true }).click()
     await settings.waitFor({ state: 'hidden' })
     await page.keyboard.press(`${primary}+Slash`)
     const reference = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true })
@@ -324,17 +315,10 @@ it.skipIf(mode === 'record').each([
     await page.keyboard.press('Escape')
     await reference.waitFor({ state: 'hidden' })
     await page.keyboard.press(`${primary}+Alt+K`)
-    const search = page.getByPlaceholder('Search session names', { exact: true })
+    const search = page.getByRole('combobox', { name: 'Search', exact: true })
     await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
-    const searchAppearance = await search.evaluate((element) => {
-      const input = getComputedStyle(element)
-      const surface = getComputedStyle(element.parentElement!)
-      return { outline: input.outlineStyle, shadow: input.boxShadow,
-        surfaceOutline: surface.outlineStyle, surfaceShadow: surface.boxShadow }
-    })
-    expect(searchAppearance).toEqual({ outline: 'none', shadow: 'none', surfaceOutline: 'none', surfaceShadow: 'none' })
-    await page.keyboard.press('Escape')
-    expect(await search.evaluate(element => getComputedStyle(element).boxShadow)).toBe(searchAppearance.shadow)
+    await search.press('Escape')
+    await search.waitFor({ state: 'hidden' })
     await page.keyboard.press(`${primary}+Alt+B`)
     await page.getByRole('button', { name: 'Open sidebar', exact: true }).waitFor()
     await page.keyboard.press(`${primary}+Alt+B`)
